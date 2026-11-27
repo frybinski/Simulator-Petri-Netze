@@ -74,8 +74,8 @@ export function stateAfter(
   return { marking: nonEmpty(marking), busy };
 }
 
-/** From this number of objects on, a waiting picture shows one object and the number (FA-91). */
-export const OVERFLOW = { zone: 6, queue: 4 } as const;
+/** From this number of objects on, a belt or a station shows one object and the number (FA-91). */
+export const OVERFLOW = { belt: 6, station: 4 } as const;
 
 /** One picture of the state picture (FA-91). */
 export interface Picture {

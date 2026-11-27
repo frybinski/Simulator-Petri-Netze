@@ -16,3 +16,6 @@ The example nets of the acceptance (section 9 of the order). Licensed under
 
 `druckfertigung.language.json` and `druckfertigung.mapping.json` are a language and a mapping for B1, written by
 hand: a printer, an order and a tray, each with a picture of its own.
+
+`sortierung.json` is not part of the acceptance: a sorting hall with a scanner of two places and a choice of
+three lanes, each with a buffer and a gate. `sortierung.mapping.json` names the lanes.

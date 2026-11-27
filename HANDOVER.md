@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 27.11.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0, AP1, AP2, AP3, AP5 und der Kern von AP6 ·
-Nächster Schritt: Abnahme des Gestaltungsentwurfs (Abschnitt 6), dann AP4.
+Nächster Schritt: Abnahme des Gestaltungsentwurfs in der Bildsprache „Halle“ (Abschnitt 6), dann AP4.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme des Gestaltungsentwurfs (Abschnitt 6), dann AP4.
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 203 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 363 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -28,7 +28,8 @@ Nächster Schritt: Abnahme des Gestaltungsentwurfs (Abschnitt 6), dann AP4.
   des Zufallsgenerators nach statt vor der Auswahl gesichert. Der Test „steps back any number of times“
   deckt das ab.
 - Erwartete Ausgaben: 29 Ereignisströme (sieben Beispiele mal vier Schaltpolitiken, dazu das Szenario mit
-  Zugang) und drei Schemata. Sie ändern sich nur mit `npx vitest run -u` als bewusstem Schritt mit H-Punkt.
+  Zugang), sieben Strukturberichte, fünf Schemata und das Verzeichnis der Befehle. Sie ändern sich nur mit
+  `npx vitest run -u` als bewusstem Schritt mit H-Punkt.
 
 ## 3 Bibliotheken
 
@@ -150,9 +151,11 @@ Alle Punkte sind offen, bis Fabian sie bestätigt oder ändert.
   haben keinen Schlüssel und zeigen immer das Standardbild.
 - **H53 Geometrie.** Sie hängt nur vom Strukturbericht ab. Beschriftungen haben festen Platz (zwei Zeilen),
   damit Namen die Anordnung nicht ändern. Rückwege liegen in Korridoren unter der Folge und laufen von
-  rechts nach links; ihre Bilder werden dabei nicht gespiegelt. Nimmt ein Umlauf an mehreren Stationen
-  Träger, steht der Vorrat an der ersten. Ein nicht reduzierbarer Bereich ordnet seine Elemente in
-  Schichten nach dem Abstand vom Eingang.
+  rechts nach links; jedes Bild kennt seine Flussrichtung (`flow`), auf einem Rückweg stehen die Objekte
+  also am linken Ende eines Bands an. Nimmt ein Umlauf an mehreren Stationen Träger, steht der Vorrat an
+  der ersten. Ein nicht reduzierbarer Bereich ordnet seine Elemente in Schichten nach dem Abstand vom
+  Eingang; er wird auch auf einem Rückweg von links nach rechts gezeichnet (im Code als `shortcut:`
+  vermerkt). Maße und Bildsprache stehen in H63 bis H66.
 - **H54 Strukturbericht.** Belegung und Umlauf nennen jetzt ihre Anfangsmarken (`initialTokens`), die
   Geometrie braucht sie für die Zahl der Felder. Der erwartete Bericht für B7 hat sich dadurch geändert.
 - **H55 Protokoll.** Je Ereignis ein Eintrag mit Bündel und Bild. Das Bild ist die Station; bei einem
@@ -300,22 +303,25 @@ Danach der Gestaltungsentwurf nach UI-13 zur Abnahme, bevor die Oberfläche ents
 
 ## 6 Gestaltungsentwurf (UI-13), zur Abnahme
 
-Sechzehn Bildschirmfotos unter `docs/design`, je hell und dunkel:
+Achtzehn Bildschirmfotos unter `docs/design`, je hell und dunkel:
 
-| Datei                       | Inhalt                                                                                                                                                                                                                                                   |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `1-grundzustand-*.png`      | Grundzustand: B1 geladen, Fachsicht sichtbar, unterer Bereich eingeklappt (1440 × 900)                                                                                                                                                                   |
-| `2-beide-sichten-*.png`     | Beide Sichten nebeneinander, mitten in der Animation von Bündel 13: Das Teil läuft über den Rückweg zur Station „Fehldruck“, in der Netzsicht schaltet `t_fehl`                                                                                          |
-| `3-reiter-ereignisse-*.png` | Geöffneter Reiter „Ereignisse“ nach Bündel 12                                                                                                                                                                                                            |
-| `4-schmal-*.png`            | Schmaler Bildschirm (400 × 800): Sichten als Reiter, Leiste für den Lauf in zwei Zeilen                                                                                                                                                                  |
-| `5-idiome-*.png`            | Standarddarstellung der 15 Idiome mit eigenem Bild auf einem Blatt                                                                                                                                                                                       |
-| `6-sprache-*.png`           | Fachsicht von B1 mit der Beispielsprache (`examples/druckfertigung.language.json`): Der Drucker trägt sein Bild in der Station, die Ablage ihr Bild als Schild über dem Warteplatz. Ein Objekt ist ein Auftrag, bis es gedruckt ist, und danach ein Teil |
-| `7-sortierung-plan-*.png`   | Vergleich: eine Sortierhalle (Eingang, Scanner, Sortierer, drei Zonen mit je einem Tor, Verladen) in der Bildsprache des Entwurfs                                                                                                                        |
-| `8-sortierung-halle-*.png`  | Dieselbe Halle als Variante: Bänder statt Linien, auf denen die Objekte anstehen, Bahnen für die Zweige mit ihrem Namen, ein Grund mit dem Namen des Netzes, Felder in der Station                                                                       |
+| Datei                       | Inhalt                                                                                                                                                                                                                                             |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `1-grundzustand-*.png`      | Grundzustand: B1 geladen, Fachsicht sichtbar, unterer Bereich eingeklappt (1440 × 900)                                                                                                                                                             |
+| `2-beide-sichten-*.png`     | Beide Sichten nebeneinander, mitten in der Animation von Bündel 13: Das Teil liegt in der Station „Fehldruck“ auf dem Rückweg, in der Netzsicht schaltet `t_fehl`                                                                                  |
+| `3-reiter-ereignisse-*.png` | Geöffneter Reiter „Ereignisse“ nach Bündel 12                                                                                                                                                                                                      |
+| `4-schmal-*.png`            | Schmaler Bildschirm (400 × 800): Sichten als Reiter, Leiste für den Lauf in zwei Zeilen                                                                                                                                                            |
+| `5-idiome-*.png`            | Standarddarstellung der 15 Idiome mit eigenem Bild auf einem Blatt, je als Ausschnitt aus der berechneten Fachsicht eines Beispiels                                                                                                                |
+| `6-sprache-*.png`           | Fachsicht von B1 mit der Beispielsprache (`examples/druckfertigung.language.json`): Der Drucker trägt sein Bild in der Station, die Ablage ihr Bild als Schild über dem Band. Ein Objekt ist ein Auftrag, bis es gedruckt ist, und danach ein Teil |
+| `7-sortierung-*.png`        | Die Sortierhalle (`examples/sortierung.json`) mit ihrer Abbildung: drei Bahnen mit Namen, Stau auf den Bändern, ein belegtes von zwei Feldern im Scanner                                                                                           |
+| `8-ressourcen-*.png`        | B7: Belegung als Feld in der Station „Bearbeiten“, Umlauf als Vorrat unter „Aufspannen“ mit dem Weg zurück von „Abspannen“                                                                                                                         |
+| `9-bereich-*.png`           | B5: ein Bereich als Rahmen                                                                                                                                                                                                                         |
 
-Die Fotos zeigen keine fertige Anwendung, sondern feste Zustände, gezeichnet mit den echten Werten und dem
-echten Stylesheet (`packages/web/design`). Inhalt ist B1 mit dem Lauf des Beispielszenarios. Neu erzeugen:
-`node packages/web/design/shoot.mjs`.
+Die Fotos zeigen keine fertige Anwendung, sondern feste Zustände mit den echten Werten und dem echten
+Stylesheet (`packages/web/design`). Die Fachsicht ist darin nicht mehr von Hand gesetzt: `scenes.mjs`
+rechnet mit den Paketen des Werkzeugs Geometrie und Zustandsbild echter Läufe aus, `domain.js` zeichnet
+nur, was dabei herauskommt. Von Hand gesetzt ist noch die Netzsicht von B1; ihre Anordnung entsteht in
+AP4. Neu erzeugen: `node packages/web/design/shoot.mjs`.
 
 **Was ich vorschlage (E-5)**
 
@@ -330,11 +336,13 @@ echten Stylesheet (`packages/web/design`). Inhalt ist B1 mit dem Lauf des Beispi
   durchgestrichen, auch im Zähler am Austritt; eine Variante ohne Strich hat die Schrift nicht.
 - **Vier Schriftgrößen** (12, 14, 16, 20 px) und eine Abstandsskala (4 bis 48 px), benannt in
   `tokens.css`. Keine Kästen und Schatten: Bereiche trennen sich durch Abstand und eine feine Linie.
-- **Fachsicht als Plan.** Stationen sind Blöcke mit der Beschriftung innen, Warteplätze gestrichelte
-  Bodenflächen, die Folge eine durchgehende Linie, der Rückweg eine gepunktete Linie darunter mit Richtung.
-  Objekte sind kleine gefüllte Quadrate. Verzweigung und Zusammenführung sind Punkte auf der Linie, ohne
-  Raute und ohne Bedingung. Die Bilder sind Funktionen mit Maßen (`packages/web/design/draw.js`) und werden
-  in AP6 zur Zeichnung der Fachsicht.
+- **Fachsicht als Halle von oben.** Ein Warteplatz ist ein Stück Band, auf dem die Objekte vom Ende her
+  anstehen, sodass ein Stau zu sehen ist. Eine Station ist ein Block mit dem Namen oben und ihren Feldern
+  darunter; was in Arbeit ist, liegt in einem Feld oder in ihrer Mitte. Jeder Zweig einer Wahl oder
+  Aufteilung liegt in einer Bahn, um das Netz liegt ein Grund mit seinem Namen. Der Rückweg ist eine
+  gepunktete Linie darunter mit Richtung. Objekte sind kleine gefüllte Quadrate. Verzweigung und
+  Zusammenführung sind Punkte, ohne Raute und ohne Bedingung. Grund, Bahn und Band sind Stufen desselben
+  Grautons; es gibt keine Szenerie und keine zweite Farbe.
 - **Netzsicht** in der üblichen Notation, Marken schwarz. Aktivierte Transitionen tragen die Markierfarbe
   als Rand, die schaltende ist gefüllt.
 
@@ -342,12 +350,11 @@ echten Stylesheet (`packages/web/design`). Inhalt ist B1 mit dem Lauf des Beispi
 
 - **H44 Netzsicht zuschalten.** Ein Symbolknopf im Kopf der Fachsicht blendet die Netzsicht ein, ein
   Schließen-Knopf dort blendet sie aus. Die Fachsicht erhält 58 Prozent der Breite.
-- **H45 Zusammenführung.** Sie hat keinen Warteplatz (Tabelle 1). Marken der Stelle stehen als Objekte auf
-  der Linie hinter dem Treffpunkt, damit ihre Zahl sichtbar bleibt.
-- **H46 Station in Arbeit.** Eine Station ist während der Animation markiert. Sobald Start und Ende in
-  verschiedenen Bündeln liegen, sitzt das Objekt am linken Rand der Station.
-- **H47 Schmaler Bildschirm.** Die Sichten liegen als Reiter übereinander. Eine lange Folge behält eine
-  lesbare Größe und wird seitlich verschoben. „Über“ wird zum Symbolknopf.
+- **H46 Station in Arbeit.** Eine Station ist markiert, solange eine Schaltung begonnen und nicht beendet
+  ist. In dieser Ausbaustufe liegen Start und Ende im selben Bündel, das ist also der Zustand mitten in
+  der Animation. Das Objekt liegt dann in einem belegten Feld, ohne Felder in der Mitte der Station.
+- **H47 Schmaler Bildschirm.** Die Sichten liegen als Reiter übereinander. Die Fachsicht behält ihre echte
+  Größe und wird verschoben. „Über“ wird zum Symbolknopf.
 - **H48 Vorgehen.** Die verwendete Gestaltungsanleitung sieht ein Interview und eine Auswahl aus mehreren
   Richtungen vor. Beides ersetzt hier der Auftrag: Er legt den Rahmen fest und macht die Abnahme des
   Entwurfs zur Entscheidung. `PRODUCT.md` ist aus dem Auftrag abgeleitet und mit dem Entwurf zu
@@ -355,26 +362,45 @@ echten Stylesheet (`packages/web/design`). Inhalt ist B1 mit dem Lauf des Beispi
   Ausbau aus der fertigen Oberfläche.
 - **H49 Schriftpakete.** `@fontsource-variable/atkinson-hyperlegible-next` und `…-mono` 5.3.0, OFL-1.1,
   zusammen rund 210 kB entpackt, davon 52 kB für die lateinischen Schnitte, die geladen werden.
+- **H58 Eigene Bilder.** Das Bild eines Stationstyps sitzt links oben in der Station. Das Bild eines Typs
+  über einem Band steht wie ein Schild darüber, damit die Objekte ihren Platz behalten. Das Bild des
+  Objekttyps ersetzt das Quadrat und trägt die Markierfarbe.
+- **H62 Bildsprache „Halle“ (27.11.2026).** Anlass war der Vergleich mit der Ansicht des Petri Net
+  Modeler; Fabian fand deren Darstellung besser. Auf die Frage nach mehreren Farben hieß es: „dann machen
+  wir so weiter, erweitern geht ja immer später“. Das lese ich so: Es bleibt bei einer Akzentfarbe, und die
+  Halle wird die Grundlage. Die frühere Bildsprache „Plan“ (Linie mit gestrichelten Bodenflächen) ist
+  damit ersetzt, auch im Kern (H63). Bitte mit der Abnahme bestätigen. Nicht berechenbar und nicht
+  übernommen: frei gesetzte Anordnung, Regale und Wege als Szenerie, ein Maßstab, mehrere Zustandsfarben.
+- **H63 Maße und Anordnung der Halle.** Station 104 × 64, Band 96 × 22, Austritt 96 × 64, Objekt 12, Feld
+  16. In einer Folge stoßen Band und Station aneinander; 16 Abstand gibt es vor und hinter einem Punkt,
+  an dem sich Wege trennen oder treffen, vor einem Austritt und um ein Fragment. Von den Zweigen liegt
+  der mittlere auf der Linie, die anderen darüber und darunter. Eine Bahn gibt es nur, wo mindestens zwei
+  Wege nach vorn führen; der eine Weg durch eine Schleife bekommt keine. Ihren Namen zeigt eine Bahn nur,
+  wenn die Abbildung dem Fragment einen gibt. Über allem ist Platz für den Namen des Netzes.
+- **H64 Felder in der Station (Abweichung von FA-82).** FA-82 nennt die Felder „neben ihrer Station“. Sie
+  liegen jetzt in der Station unter dem Namen, vier in einer Reihe; weitere Reihen machen die Station
+  höher. Der Name der Kapazität steht unter der Station. So sitzt das Objekt in Arbeit im belegten Feld.
+  Teilen sich mehrere Stationen eine Kapazität, zeigt jede dieselben Felder.
+- **H65 Zusammenführung (ersetzt H45).** Tabelle 1 sagt „ohne Warten“. In der Halle ist jede Stelle des
+  Fallflusses ein Band, damit die Zahl der Objekte sichtbar bleibt (FA-95). Die Zusammenführung ist der
+  Punkt, an dem sich die Wege treffen, und das Band dahinter; einen eigenen Warteplatz davor hat sie nicht.
+- **H66 Überlauf (FA-91).** Ab sechs Objekten zeigt ein Band ein Objekt und die Zahl, eine Station ohne
+  Felder ab vier. Fünf Objekte passen auf ein Band.
+- **H67 Größe der Sichten.** Eine Sicht erscheint in echter Größe und wird nur verkleinert, bis sie
+  passt. Nebeneinander schrumpft die Fachsicht von B1 auf rund zwei Drittel, die Schrift ist dann klein.
+  Zoomen und Verschieben (UI-05) bekommt im Ausbau auch die Fachsicht.
+- **H68 Beispiel Sortierung.** `examples/sortierung.json` mit `sortierung.mapping.json` ist neu und gehört
+  nicht zur Abnahme (B1 bis B8). Ein Test prüft seine Fachsicht; erwartete Ereignisströme gibt es dafür
+  nicht.
 
 **Entschieden am 27.11.2026:** Die Standardbilder des Entwurfs sind die Form der Idiome. Eine Sprache darf
 je Typ ein eigenes Bild mitbringen (H50); eine Bibliothek von Domänenbildern gibt es nicht.
 
-**Eigene Bilder im Entwurf (H58).** Das Bild eines Stationstyps sitzt links in der Station. Das Bild eines
-Typs über Warteplatz, Eintritt, Austritt oder Verzweigung steht wie ein Schild über der Fläche, damit die
-Objekte ihren Platz behalten. Das Bild des Objekttyps ersetzt das Quadrat und trägt die Markierfarbe.
-
-**Variante „Halle“ (H62, zur Entscheidung).** Anlass war der Vergleich mit der Ansicht des Petri Net Modeler.
-Die Variante übernimmt, was sich aus der Struktur berechnen lässt: Ein Warteplatz ist ein Stück Band mit
-Länge, auf dem die Objekte hintereinander anstehen, sodass ein Stau zu sehen ist. Jeder Zweig liegt in einer
-Bahn mit seinem Namen (dem Namen des Fragments in der Abbildung). Um das Netz liegt ein Grund mit seinem
-Namen. Eine Station zeigt ihre Felder innen. Es bleibt bei einer Akzentfarbe und ohne Szenerie. Die
-Geometrie müsste dafür Warteplätzen eine Länge geben, Zweige um die Linie zentrieren und Stationen höher
-machen. Nicht berechenbar und nicht übernommen: frei gesetzte Anordnung, Regale und Wege, ein Maßstab,
-mehrere Zustandsfarben (UI-09 erlaubt eine Akzentfarbe).
-
 **Nicht im Entwurf gezeigt:** die Reiter Prüfungen, Struktur, Szenario und Änderungen, die Vorschau eines
 Änderungssatzes, die Zustände Laden, Fehler beim Einlesen, keine Fachsicht möglich und Lauf beendet. Sie
-folgen im Ausbau derselben Sprache: Zeilenlisten wie im Reiter „Ereignisse“, Meldungen als Leiste.
+folgen im Ausbau derselben Sprache: Zeilenlisten wie im Reiter „Ereignisse“, Meldungen als Leiste. Im
+Blatt der Idiome ist „Weg“ eine gezeichnete Linie: Kein Beispiel hat eine Kante direkt in einem Bereich.
 
-**Zur Entscheidung:** Akzentfarbe, Schrift (mit der durchgestrichenen Null), die Bilder der Idiome, der
-Aufbau. Ein anderer Akzent oder eine andere Schrift ist eine Zeile in `tokens.css`.
+**Zur Entscheidung:** Akzentfarbe, Schrift (mit der durchgestrichenen Null), die Bilder der Idiome in der
+Bildsprache „Halle“, der Aufbau. Ein anderer Akzent oder eine andere Schrift ist eine Zeile in
+`tokens.css`.

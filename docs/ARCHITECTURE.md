@@ -147,10 +147,11 @@ with another origin.
 `domainView(net, language?, mapping?)` puts together what does not change during a run:
 
 - the structure report (`analyzeStructure`);
-- the geometry (`layout`): a sequence runs from left to right, the branches of a conflict or split lie in
-  corridors one below the other, a return path in a corridor below, the fields of an occupancy at its
-  stations, the stock of a circulation at the station that takes a carrier, a rest in a frame. It is a
-  function of the structure report alone;
+- the geometry (`layout`): a sequence runs from left to right as belts (places, on which objects queue)
+  and stations, the branches of a conflict or split lie in corridors one above the other, each in a lane,
+  a return path in a corridor below with its flow from right to left, the fields of an occupancy inside
+  its stations, the stock of a circulation at the station that takes a carrier, a rest in a frame. It is
+  a function of the structure report alone;
 - the language (`readLanguage`) and the mapping that applies (`resolveMapping`). Without them the standard
   language and the generic mapping apply, so every net of the input class has a domain view.
 

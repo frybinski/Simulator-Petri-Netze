@@ -16,7 +16,8 @@
     .lead b { color: var(--ink); font-weight: 600; }
     .legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-7); margin: 0; }
     .entry { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); gap: var(--space-4); align-items: center; padding: var(--space-4) 0; border-top: 1px solid var(--line); }
-    .entry svg { width: 13.5rem; height: 6.875rem; }
+    .entry svg { width: 13.5rem; height: 6.875rem; border-radius: var(--radius); background: var(--ground); }
+    .entry .ground, .entry .net-name { display: none; }
     .entry dt { font-size: var(--text-l); font-weight: 600; }
     .entry code { display: block; color: var(--ink-2); font: 400 var(--text-s) var(--font-mono); }
     .entry dd { margin: var(--space-2) 0 0; color: var(--ink-2); }
@@ -29,7 +30,8 @@
 
     const params = new URLSearchParams(location.search);
     if (params.get('theme')) document.documentElement.dataset.theme = params.get('theme');
-    document.body.innerHTML = renderSheet();
+    document.body.innerHTML = renderSheet(await (await fetch('scenes.json')).json());
+    document.body.dataset.ready = 'true';
   </script>
 </body>
 </html>

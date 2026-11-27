@@ -51,6 +51,12 @@
 
   --hover: color-mix(in oklch, var(--ink) 7%, transparent);
   --zone: color-mix(in oklch, var(--canvas), var(--ink) 5%);
+
+  /* The domain view: ground, lane and belt are steps of the same neutral. */
+  --ground: color-mix(in oklch, var(--canvas), var(--ink) 2.5%);
+  --lane: color-mix(in oklch, var(--canvas), var(--ink) 6%);
+  --belt: color-mix(in oklch, var(--canvas), var(--ink) 14%);
+  --belt-edge: color-mix(in oklch, var(--canvas), var(--ink) 30%);
 }
 
 :root[data-theme="dark"] {

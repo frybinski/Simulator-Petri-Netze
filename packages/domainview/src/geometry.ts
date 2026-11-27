@@ -13,8 +13,10 @@ export interface Box {
 export interface ElementBox extends Box {
   /** y of the line of the flow through the picture. */
   line: number;
-  /** Where its objects are drawn: the middle of a zone, the start of a queue, the left edge of a station. */
+  /** Where its objects are drawn. A belt: its end, from which they queue against the flow. Otherwise the middle. */
   anchor: Point;
+  /** 1: the flow runs from left to right here. -1: from right to left, on a return path. */
+  flow: 1 | -1;
 }
 
 /** The geometry of the domain view (FA-82). It is computed from the structure report alone, never entered. */
@@ -22,29 +24,35 @@ export interface Layout {
   width: number;
   height: number;
   elements: Record<string, ElementBox>;
-  /** The lines of the flow. `back` marks a return path, which runs from right to left. */
+  /** The lines between pictures, each in the direction of the flow. `back` marks a return path. */
   routes: { points: Point[]; back: boolean }[];
   /** The points where lines part or meet at a place. */
   forks: Point[];
+  /** The lanes of the branches of a conflict or split, by the id of the branch. */
+  lanes: ({ fragment: string } & Box)[];
   /** The frames of areas. */
   frames: ({ fragment: string } & Box)[];
   /** The arcs directly inside an area, each with its direction. */
   paths: { source: string; target: string; points: Point[] }[];
-  /** Per occupancy: where its fields start at each of its stations. */
-  fields: Record<string, { station: string; x: number; y: number }[]>;
+  /** Per occupancy: the upper left corner of each of its fields, inside each of its stations. */
+  fields: Record<string, { station: string; cells: Point[] }[]>;
   /** Per circulation: its stock at the first station that takes a carrier, and the ways back to it. */
   stocks: Record<string, { x: number; y: number; ways: Point[][] }>;
 }
 
-/** Sizes of the pictures: station and zone (width, height), object and field (edge). */
-export const SIZE = { station: [104, 48], zone: [56, 36], object: 10, field: 12 } as const;
+/** Sizes of the pictures: station, belt (a place where objects wait) and exit as width and height; object and field as edge. */
+export const SIZE = { station: [104, 64], belt: [96, 22], exit: [96, 64], object: 12, field: 16 } as const;
 
-const GAP = 24; // between two pictures on a line
-const DOCK = 14; // between a picture and the point where lines part or meet
+const DOCK = 16; // between a picture and the point where lines part or meet
 const PAD = 16; // between that point and the first picture of a corridor
-const CORRIDOR = 16; // between two corridors
-const CAPTION = 34; // room for two lines of text under a zone
+const CORRIDOR = 14; // between two corridors
+const LANE = 10; // between a branch and the edge of its lane
+const LANE_HEAD = 16; // room for the name of a lane
+const CAPTION = 34; // room for two lines of text under a belt
+const NAMES = 18; // room for the names of the capacities under a station
 const MARGIN = 40;
+const HEAD = 16; // room for the name of the net above everything
+const PER_ROW = 4; // fields in one row of a station
 
 /** A part of the drawing: its width, its extent above and below the line, and how to place it. */
 interface Block {
@@ -54,6 +62,7 @@ interface Block {
   emit(x: number, y: number): void;
 }
 
+type Flow = 1 | -1;
 type Item = string | Fragment;
 const isFragment = (item: Item): item is Fragment => typeof item !== 'string';
 
@@ -64,6 +73,7 @@ export function layout(report: StructureReport): Layout {
     elements: {},
     routes: [],
     forks: [],
+    lanes: [],
     frames: [],
     paths: [],
     fields: {},
@@ -71,87 +81,135 @@ export function layout(report: StructureReport): Layout {
   };
   const elements = new Map(report.elements.map((e) => [e.id, e]));
   const idiomOf = (id: string) => elements.get(id)?.idiom;
-  const isPlace = (id: string) => elements.get(id)?.type === 'place';
   const occupancies = (station: string) =>
     report.elements.filter((e) => e.idiom === 'occupancy' && e.transitions?.includes(station));
   const stocksAt = (station: string) =>
     report.elements.filter((e) => e.idiom === 'circulation' && e.takenAt?.[0] === station);
   const line = (points: Point[], back = false) => out.routes.push({ points, back });
+  const fork = (x: number, y: number) => {
+    if (!out.forks.some(([fx, fy]) => fx === x && fy === y)) out.forks.push([x, y]);
+  };
+
+  /** On which side of its picture a branch or merge has its point: a branch behind its belt, a merge in front. */
+  const forkSide = (id: string, flow: Flow): 'left' | 'right' | undefined => {
+    const idiom = idiomOf(id);
+    if (idiom === 'branch') return flow === 1 ? 'right' : 'left';
+    return idiom === 'merge' ? (flow === 1 ? 'left' : 'right') : undefined;
+  };
 
   /** The picture of one element. */
-  function picture(id: string): Block {
-    const idiom = idiomOf(id);
-    if (idiom === 'pass-through' || idiom === undefined)
+  function picture(id: string, flow: Flow): Block {
+    const element = elements.get(id);
+    if (!element || element.idiom === 'pass-through')
       return {
         w: 0,
         up: 0,
         down: 0,
         emit: (x, y) => {
-          out.elements[id] = { x, y, w: 0, h: 0, line: y, anchor: [x, y] };
+          out.elements[id] = { x, y, w: 0, h: 0, line: y, anchor: [x, y], flow };
         },
       };
-    if (!isPlace(id)) {
+    if (element.type === 'transition') {
       const [w, h] = SIZE.station;
-      const rows = occupancies(id);
+      // A station holds the fields of its capacities, four in a row; more rows make it higher.
+      const capacities = occupancies(id);
+      const rows = capacities.map((c) => Math.max(1, Math.ceil((c.initialTokens ?? 0) / PER_ROW)));
+      const extra = Math.max(0, rows.reduce((sum, n) => sum + n, 0) - 1) * 22;
+      const names = capacities.length > 0 ? NAMES : 0;
       const stocks = stocksAt(id);
       return {
         w,
         up: h / 2,
-        down: h / 2 + rows.length * 20 + stocks.length * 50,
+        down: h / 2 + extra + names + stocks.length * 50,
         emit(x, y) {
-          out.elements[id] = { x, y: y - h / 2, w, h, line: y, anchor: [x + 14, y] };
-          rows.forEach((row, k) => {
-            out.fields[row.id] = [
-              ...(out.fields[row.id] ?? []),
-              { station: id, x: x + 4, y: y + h / 2 + 8 + k * 20 },
-            ];
+          out.elements[id] = { x, y: y - h / 2, w, h: h + extra, line: y, anchor: [x + w / 2, y + 14], flow };
+          let row = 0;
+          capacities.forEach((capacity, k) => {
+            const n = capacity.initialTokens ?? 0;
+            const cells = Array.from({ length: n }, (_, i): Point => {
+              const inRow = Math.min(PER_ROW, n - Math.floor(i / PER_ROW) * PER_ROW);
+              return [
+                x + w / 2 - (inRow * 20 - 4) / 2 + (i % PER_ROW) * 20,
+                y + 6 + (row + Math.floor(i / PER_ROW)) * 22,
+              ];
+            });
+            out.fields[capacity.id] = [...(out.fields[capacity.id] ?? []), { station: id, cells }];
+            row += rows[k];
           });
           stocks.forEach((stock, k) => {
-            out.stocks[stock.id] = { x: x + 4, y: y + h / 2 + rows.length * 20 + 21 + k * 50, ways: [] };
+            out.stocks[stock.id] = { x: x + 4, y: y + h / 2 + extra + names + 21 + k * 50, ways: [] };
           });
         },
       };
     }
-    const [zw, zh] = SIZE.zone;
-    // A branch has its point behind the zone, a merge has it in front and no zone: its objects queue on the line.
-    const w = idiom === 'branch' ? zw + 22 : idiom === 'merge' ? zw + 16 : zw;
+    if (element.idiom === 'exit') {
+      const [w, h] = SIZE.exit;
+      return {
+        w,
+        up: h / 2,
+        down: h / 2,
+        emit(x, y) {
+          out.elements[id] = { x, y: y - h / 2, w, h, line: y, anchor: [x + w / 2, y + 14], flow };
+        },
+      };
+    }
+    // A place of the case flow is a belt: its objects queue on it from its end, against the flow.
+    const [bw, bh] = SIZE.belt;
+    const side = forkSide(id, flow);
+    const w = bw + (side ? 22 : 0);
     return {
       w,
-      up: zh / 2,
-      down: zh / 2 + CAPTION,
+      up: bh / 2,
+      down: bh / 2 + CAPTION,
       emit(x, y) {
-        if (idiom === 'merge') {
-          out.elements[id] = { x: x + 10, y: y - 10, w: zw + 6, h: 20, line: y, anchor: [x + 21, y] };
-          out.forks.push([x, y]);
-        } else {
-          out.elements[id] = { x, y: y - zh / 2, w: zw, h: zh, line: y, anchor: [x + zw / 2, y] };
-          if (idiom === 'branch') out.forks.push([x + w, y]);
-        }
+        const bx = side === 'left' ? x + 22 : x;
+        out.elements[id] = {
+          x: bx,
+          y: y - bh / 2,
+          w: bw,
+          h: bh,
+          line: y,
+          anchor: [flow === 1 ? bx + bw : bx, y],
+          flow,
+        };
+        if (side) fork(side === 'left' ? x : x + w, y);
       },
     };
   }
 
-  /** The distance between an element and the point where the lines of a fragment beside it part or meet. */
-  const dock = (id: string, side: 'in' | 'out') =>
-    idiomOf(id) === (side === 'out' ? 'branch' : 'merge') ? 0 : DOCK;
-
-  /** Branches one below the other, each a corridor between the same two points (FA-82). */
-  function corridors(branches: Block[]): Block {
-    const w = Math.max(0, ...branches.map((b) => b.w)) + 2 * PAD;
+  /** Branches one above the other, each a corridor between the same two points, the middle one on the line (FA-82). */
+  function corridors(branches: { block: Block; fragment?: Fragment }[]): Block {
+    if (branches.length === 0)
+      return {
+        w: 2 * PAD,
+        up: 0,
+        down: 0,
+        emit: (x, y) =>
+          line([
+            [x, y],
+            [x + 2 * PAD, y],
+          ]),
+      };
+    const head = (b: (typeof branches)[number]) => (b.fragment ? LANE + LANE_HEAD : 0);
+    const foot = (b: (typeof branches)[number]) => (b.fragment ? LANE : 0);
+    const w = Math.max(...branches.map((b) => b.block.w)) + 2 * PAD;
     const ys: number[] = [];
-    branches.forEach((b, i) => {
-      ys.push(i === 0 ? 0 : ys[i - 1] + branches[i - 1].down + CORRIDOR + b.up);
-    });
+    let cursor = 0;
+    for (const b of branches) {
+      ys.push(cursor + head(b) + b.block.up);
+      cursor += head(b) + b.block.up + b.block.down + foot(b) + CORRIDOR;
+    }
+    const middle = ys[Math.floor((branches.length - 1) / 2)];
     return {
       w,
-      up: branches[0]?.up ?? 0,
-      down: branches.length > 0 ? ys[ys.length - 1] + branches[branches.length - 1].down : 0,
+      up: middle,
+      down: cursor - CORRIDOR - middle,
       emit(x, y) {
         branches.forEach((b, i) => {
-          const by = y + ys[i];
-          b.emit(x + PAD, by);
+          const by = y - middle + ys[i];
+          b.block.emit(x + PAD, by);
           line(
-            i === 0
+            by === y
               ? [
                   [x, y],
                   [x + PAD, y],
@@ -163,23 +221,38 @@ export function layout(report: StructureReport): Layout {
                 ],
           );
           line(
-            i === 0
+            by === y
               ? [
-                  [x + PAD + b.w, y],
+                  [x + PAD + b.block.w, y],
                   [x + w, y],
                 ]
               : [
-                  [x + PAD + b.w, by],
+                  [x + PAD + b.block.w, by],
                   [x + w, by],
                   [x + w, y],
                 ],
           );
+          if (b.fragment)
+            out.lanes.push({
+              fragment: b.fragment.id,
+              x: x + PAD - LANE,
+              y: by - b.block.up - head(b),
+              w: Math.max(b.block.w, w - 2 * PAD) + 2 * LANE,
+              h: head(b) + b.block.up + b.block.down + foot(b),
+            });
         });
       },
     };
   }
 
-  /** A rest (FA-82): a frame, inside it the elements in layers from the entry on the left to the exit on the right. */
+  const isBranch = (f: Fragment) => f.pattern === 'sequence' || f.pattern === 'loop';
+
+  /**
+   * A rest (FA-82): a frame, inside it the elements in layers from the entry on the left to the exit on the right.
+   *
+   * shortcut: an area on a return path is still drawn from left to right, so its ways in and out cross it;
+   * mirror its layers when nets with an area inside a loop show up.
+   */
   function area(fragment: Fragment): Block {
     const inner = fragment.content.filter((item): item is string => !isFragment(item));
     // A loop that starts and ends at one element of the area stands in it like any other way.
@@ -203,13 +276,13 @@ export function layout(report: StructureReport): Layout {
     });
     // Nothing but ways between the entry and the exit: corridors, as in a conflict or a split.
     if (inner.length === 0 && inside.every((f) => f.entry !== f.exit)) {
-      const direct: Block[] = (fragment.arcs ?? []).map(() => ({ w: 0, up: 0, down: 0, emit: () => {} }));
-      return frame(corridors([...inside.map((f) => sequence(f.content)), ...direct]));
+      const direct = (fragment.arcs ?? []).map(() => ({ block: { w: 0, up: 0, down: 0, emit: () => {} } }));
+      return frame(corridors([...inside.map((f) => ({ block: sequence(f.content, 1) })), ...direct]));
     }
 
     const blocks = new Map<string, Block>([
-      ...inner.map((id): [string, Block] => [id, picture(id)]),
-      ...inside.map((f): [string, Block] => [f.id, isBranch(f) ? sequence(f.content) : sequence([f])]),
+      ...inner.map((id): [string, Block] => [id, picture(id, 1)]),
+      ...inside.map((f): [string, Block] => [f.id, sequence(isBranch(f) ? f.content : [f], 1)]),
     ]);
     const connectors = inside.flatMap((f): [string, string][] => [
       [f.entry, f.id],
@@ -236,9 +309,8 @@ export function layout(report: StructureReport): Layout {
     let half = 0;
     for (const k of [...columns.keys()].sort((a, b) => a - b)) {
       const ids = columns.get(k) ?? [];
-      const total =
-        ids.reduce((sum, id) => sum + (blocks.get(id)?.up ?? 0) + (blocks.get(id)?.down ?? 0), 0) +
-        CORRIDOR * (ids.length - 1);
+      const size = (id: string) => (blocks.get(id)?.up ?? 0) + (blocks.get(id)?.down ?? 0);
+      const total = ids.reduce((sum, id) => sum + size(id), 0) + CORRIDOR * (ids.length - 1);
       let y = -total / 2;
       for (const id of ids) {
         const block = blocks.get(id) as Block;
@@ -269,20 +341,35 @@ export function layout(report: StructureReport): Layout {
     });
   }
 
-  const isBranch = (f: Fragment) => f.pattern === 'sequence' || f.pattern === 'loop';
-  /** A fragment that stands in a line: the branches of a conflict or split, or an area. */
-  const nested = (f: Fragment): Block =>
-    f.pattern === 'rest'
-      ? area(f)
-      : corridors(
-          f.content
-            .filter(isFragment)
-            .filter((b) => b.pattern !== 'loop')
-            .map((b) => sequence(b.content)),
-        );
+  /** A fragment that stands in a line: the branches of a conflict or split in lanes, or an area. */
+  const nested = (f: Fragment, flow: Flow): Block => (f.pattern === 'rest' ? area(f) : forward(f, flow));
+  /** The ways forward through a conflict or split. A lane marks a branch only where there is more than one. */
+  function forward(f: Fragment, flow: Flow): Block {
+    const branches = f.content.filter(isFragment).filter((b) => b.pattern !== 'loop');
+    return corridors(
+      branches.map((b) => ({
+        block: sequence(b.content, flow),
+        fragment: branches.length > 1 ? b : undefined,
+      })),
+    );
+  }
 
-  /** A sequence (FA-82): its items from left to right on one line; return paths run in corridors below it. */
-  function sequence(content: Item[]): Block {
+  /**
+   * A sequence (FA-82): its items one after the other on one line, from left to right, on a return path
+   * from right to left. Return paths run in corridors below it, against its flow.
+   */
+  function sequence(content: Item[], flow: Flow): Block {
+    type Entry = { id: string; own: Fragment[] } | { fragment: Fragment };
+    const entries: Entry[] = [];
+    for (const item of content) {
+      const last = entries.at(-1);
+      if (!isFragment(item)) entries.push({ id: item, own: [] });
+      else if (item.entry !== item.exit) entries.push({ fragment: item });
+      // A loop that starts and ends at one element belongs to that element.
+      else if (last && 'id' in last) last.own.push(item);
+    }
+    if (flow === -1) entries.reverse();
+
     interface Placed {
       x: number;
       block: Block;
@@ -291,57 +378,65 @@ export function layout(report: StructureReport): Layout {
     const placed: Placed[] = [];
     /** Return paths: between which x they run, below what, and their content. */
     const loops: { left: () => number; right: () => number; below: number; block: Block }[] = [];
+    const against = (flow === 1 ? -1 : 1) as Flow;
     let x = 0;
-    let up = 0;
-    let down = 0;
 
-    content.forEach((item, i) => {
-      const next = content.slice(i + 1).find((other) => !isFragment(other) || other.entry !== other.exit);
-      if (!isFragment(item)) {
-        const block = picture(item);
-        // Loops that start and end at this element run below it and may need more room than it has.
-        const own = content
-          .slice(i + 1, next === undefined ? undefined : content.indexOf(next, i + 1))
-          .filter(isFragment);
-        const branches = own
+    entries.forEach((entry, i) => {
+      const next = entries[i + 1];
+      if ('id' in entry) {
+        const block = picture(entry.id, flow);
+        const side = forkSide(entry.id, flow);
+        const branches = entry.own
           .flatMap((f) => f.content.filter(isFragment))
-          .map((b) => sequence([...b.content].reverse()));
-        const reach = idiomOf(item) === 'branch' ? 0 : DOCK;
-        const room = Math.max(0, ...branches.map((b) => b.w + 2 * PAD)) - (block.w + DOCK + reach);
-        if (room > 0) x += room;
-        const at = { x, block, id: item };
+          .map((b) => sequence(b.content, against));
+        // Its own loops leave and come back at points beside it; they may need more room than it has.
+        const [before, after] =
+          branches.length === 0 ? [0, 0] : [side === 'left' ? 0 : DOCK, side === 'right' ? 0 : DOCK];
+        const room = Math.max(0, ...branches.map((b) => b.w + 2 * PAD)) - (block.w + before + after);
+        x += before + Math.max(0, room);
+        const at = { x, block, id: entry.id };
         placed.push(at);
         for (const branch of branches)
           loops.push({
-            left: () => at.x - DOCK - Math.max(0, room),
-            right: () => at.x + block.w + reach,
+            left: () => at.x - before - Math.max(0, room),
+            right: () => at.x + block.w + after,
             below: block.down,
             block: branch,
           });
-        x += block.w + (next === undefined ? 0 : isFragment(next) ? dock(item, 'out') : GAP);
-      } else if (item.entry !== item.exit) {
-        const block = nested(item);
+        x += block.w + after;
+        if (next && 'fragment' in next) x += side === 'right' ? 0 : DOCK;
+        // Pictures stand side by side. A point where lines part or meet, and an exit, keep their distance.
+        else if (
+          next &&
+          (side === 'right' || forkSide(next.id, flow) === 'left' || idiomOf(next.id) === 'exit')
+        )
+          x += DOCK;
+      } else {
+        const block = nested(entry.fragment, flow);
         const at = { x, block };
         placed.push(at);
         // The return paths of a conflict leave at the point behind it and come back to the point in front of it.
-        const before = content[i - 1];
-        const left = placed.find((p) => p.id === before && idiomOf(before as string) === 'merge');
-        const after = typeof next === 'string' ? next : undefined;
-        for (const loop of item.content.filter(isFragment).filter((b) => b.pattern === 'loop')) {
-          const branch = sequence([...loop.content].reverse());
+        const beside = (other: Entry | undefined, side: 'left' | 'right') =>
+          other && 'id' in other && forkSide(other.id, flow) === side ? other.id : undefined;
+        const [leftId, rightId] = [beside(entries[i - 1], 'left'), beside(next, 'right')];
+        const left = placed.find((p) => p.id !== undefined && p.id === leftId);
+        for (const loop of entry.fragment.content.filter(isFragment).filter((b) => b.pattern === 'loop'))
           loops.push({
             left: () => left?.x ?? at.x,
             right: () => {
-              const end = placed.find((p) => p.id === after && idiomOf(after as string) === 'branch');
+              const end = placed.find((p) => p.id !== undefined && p.id === rightId);
               return end ? end.x + end.block.w : at.x + block.w;
             },
-            below: Math.max(block.down, SIZE.zone[1] / 2 + CAPTION),
-            block: branch,
+            below: Math.max(block.down, SIZE.belt[1] / 2 + CAPTION),
+            block: sequence(loop.content, against),
           });
-        }
-        x += block.w + (next === undefined ? 0 : isFragment(next) ? GAP : dock(next, 'in'));
+        x += block.w;
+        if (next && 'id' in next) x += forkSide(next.id, flow) === 'left' ? 0 : DOCK;
       }
     });
+
+    let up = 0;
+    let down = 0;
     for (const { block } of placed) {
       up = Math.max(up, block.up);
       down = Math.max(down, block.down);
@@ -360,22 +455,24 @@ export function layout(report: StructureReport): Layout {
       up,
       down,
       emit(x0, y) {
+        const segments: Point[][] = [];
         let from = x0;
         for (const { x: px, block, id } of placed) {
           block.emit(x0 + px, y);
           if (id === undefined) {
             // A fragment draws its own lines: the line of the sequence stops in front of it and goes on behind it.
-            line([
+            segments.push([
               [from, y],
               [x0 + px, y],
             ]);
             from = x0 + px + block.w;
           }
         }
-        line([
+        segments.push([
           [from, y],
           [x0 + w, y],
         ]);
+        for (const segment of segments) line(flow === 1 ? segment : [...segment].reverse());
         loops.forEach((loop, i) => {
           const [left, right] = [
             x0 + loop.left(),
@@ -384,33 +481,35 @@ export function layout(report: StructureReport): Layout {
           const ly = y + lanes[i];
           const start = left + (right - left - loop.block.w) / 2;
           loop.block.emit(start, ly);
-          line(
-            [
-              [right, y],
-              [right, ly],
-              [start + loop.block.w, ly],
-            ],
-            true,
-          );
-          line(
-            [
-              [start, ly],
-              [left, ly],
-              [left, y],
-            ],
-            true,
-          );
-          for (const point of [left, right])
-            if (!out.forks.some(([fx, fy]) => fx === point && fy === y)) out.forks.push([point, y]);
+          // The way out lies behind the loop in the direction of the flow, the way back in front of it.
+          const out1: Point[] = [
+            [right, y],
+            [right, ly],
+            [start + loop.block.w, ly],
+          ];
+          const out2: Point[] = [
+            [start, ly],
+            [left, ly],
+            [left, y],
+          ];
+          if (flow === 1) {
+            line(out1, true);
+            line(out2, true);
+          } else {
+            line([...out2].reverse(), true);
+            line([...out1].reverse(), true);
+          }
+          fork(left, y);
+          fork(right, y);
         });
       },
     };
   }
 
-  const root = sequence(report.fragments.content);
-  root.emit(MARGIN, MARGIN + root.up);
+  const root = sequence(report.fragments.content, 1);
+  root.emit(MARGIN, MARGIN + HEAD + root.up);
   out.width = root.w + 2 * MARGIN;
-  out.height = root.up + root.down + 2 * MARGIN;
+  out.height = root.up + root.down + 2 * MARGIN + HEAD;
 
   // Circulation: a way of its own from every station that returns a carrier back to the stock, below everything.
   for (const element of report.elements.filter((e): e is ElementReport => e.id in out.stocks)) {

@@ -1,0 +1,45 @@
+{
+  "format": "net",
+  "version": 1,
+  "id": "sortierung",
+  "places": [
+    { "id": "p_ein", "label": "Eingangspuffer", "kind": "start", "initialTokens": 0 },
+    { "id": "p_gescannt", "label": "Gescannt", "initialTokens": 0 },
+    { "id": "p_sortiert", "label": "Sortiert", "initialTokens": 0 },
+    { "id": "p_a", "label": "Puffer A", "initialTokens": 0 },
+    { "id": "p_b", "label": "Puffer B", "initialTokens": 0 },
+    { "id": "p_x", "label": "Puffer Express", "initialTokens": 0 },
+    { "id": "p_verladen", "label": "Verladen", "kind": "end", "initialTokens": 0 },
+    { "id": "r_scanner", "label": "Scanplätze", "initialTokens": 2 }
+  ],
+  "transitions": [
+    { "id": "t_scan", "label": "Scanner" },
+    { "id": "t_sort", "label": "Sortierer" },
+    { "id": "t_zu_a" },
+    { "id": "t_zu_b" },
+    { "id": "t_zu_x" },
+    { "id": "t_tor_a", "label": "Tor 1" },
+    { "id": "t_tor_b", "label": "Tor 2" },
+    { "id": "t_tor_x", "label": "Tor Express" }
+  ],
+  "arcs": [
+    { "source": "p_ein", "target": "t_scan", "weight": 1 },
+    { "source": "r_scanner", "target": "t_scan", "weight": 1 },
+    { "source": "t_scan", "target": "r_scanner", "weight": 1 },
+    { "source": "t_scan", "target": "p_gescannt", "weight": 1 },
+    { "source": "p_gescannt", "target": "t_sort", "weight": 1 },
+    { "source": "t_sort", "target": "p_sortiert", "weight": 1 },
+    { "source": "p_sortiert", "target": "t_zu_a", "weight": 1 },
+    { "source": "p_sortiert", "target": "t_zu_b", "weight": 1 },
+    { "source": "p_sortiert", "target": "t_zu_x", "weight": 1 },
+    { "source": "t_zu_a", "target": "p_a", "weight": 1 },
+    { "source": "t_zu_b", "target": "p_b", "weight": 1 },
+    { "source": "t_zu_x", "target": "p_x", "weight": 1 },
+    { "source": "p_a", "target": "t_tor_a", "weight": 1 },
+    { "source": "p_b", "target": "t_tor_b", "weight": 1 },
+    { "source": "p_x", "target": "t_tor_x", "weight": 1 },
+    { "source": "t_tor_a", "target": "p_verladen", "weight": 1 },
+    { "source": "t_tor_b", "target": "p_verladen", "weight": 1 },
+    { "source": "t_tor_x", "target": "p_verladen", "weight": 1 }
+  ]
+}

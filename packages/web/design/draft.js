@@ -1,22 +1,9 @@
-// Design draft (UI-13): the workspace in fixed states, drawn with the real tokens, stylesheet and idiom
-// pictures. The content is example B1 and the real run of examples/druckfertigung.scenario.json.
-import {
-  arc,
-  chevron,
-  entry,
-  exit,
-  junction,
-  object,
-  place,
-  queue,
-  route,
-  setObjectPicture,
-  station,
-  transition,
-  zone,
-} from './draw.js';
+// Design draft (UI-13): the workspace in fixed states, drawn with the real tokens and stylesheet. The domain
+// view is drawn from what the packages of the tool compute (scenes.mjs); the net view of B1 is placed by hand
+// until the application computes it.
 
-import { sorting } from './hall.js';
+import { drawDomain } from './domain.js';
+import { arc, place, transition } from './draw.js';
 
 const T = {
   de: {
@@ -93,45 +80,6 @@ const L = {
   t_fehl: 'Fehldruck',
 };
 
-/** The domain view of B1. `m` is the marking; `moving` is the transition whose bundle is being animated. */
-function domainView(m, moving, types = {}, names = L, looks = {}) {
-  const L = names;
-  /** Objects drawn after this look as the place says: the picture of its object type, or the square. */
-  const as = (place) => {
-    setObjectPicture(looks[place]);
-    return '';
-  };
-  const y = 120;
-  const low = 232;
-  const n = (p) => m[p] ?? 0;
-  return `<svg class="plan" viewBox="0 64 968 216" role="img" aria-label="Fachsicht des Netzes druckfertigung">
-    ${route([
-      [10, y],
-      [956, y],
-    ])}
-    ${route(
-      [
-        [724, y],
-        [724, low],
-        [236, low],
-        [236, y],
-      ],
-      { back: true },
-    )}
-    ${chevron(660, low, 180)}${chevron(330, low, 180)}${chevron(236, 176, -90)}${chevron(724, 180, 90)}
-    ${as('p_eingang')}${entry(24, y, { n: n('p_eingang'), label: L.p_eingang })}
-    ${station(104, y, L.t_eingang)}
-    ${as('p_wartet')}${junction(236, y)}${queue(252, y, n('p_wartet'), L.p_wartet)}
-    ${station(304, y, L.t_druck, { picture: types.t_druck })}
-    ${as('p_gedruckt')}${zone(434, y, { n: n('p_gedruckt'), label: L.p_gedruckt, picture: types.p_gedruckt })}
-    ${station(516, y, L.t_entnahme)}
-    ${as('p_entnommen')}${zone(646, y, { n: n('p_entnommen'), label: L.p_entnommen })}${junction(724, y)}
-    ${station(752, y, L.t_gut, { active: moving === 't_gut' })}
-    ${exit(884, y, { count: n('p_gut'), label: L.p_gut })}
-    ${station(428, low, L.t_fehl, { active: moving === 't_fehl' })}
-  </svg>`;
-}
-
 /** The net view of B1. */
 function netView(m, moving) {
   const y = 120;
@@ -163,7 +111,7 @@ function netView(m, moving) {
       [x[order[i + 1]] - (fromPlace ? 9 : 17), y],
     ]);
   });
-  return `<svg class="net" viewBox="8 56 578 200" role="img" aria-label="Netzsicht des Netzes druckfertigung">
+  return `<svg class="net" width="578" height="200" viewBox="8 56 578 200" role="img" aria-label="Netzsicht des Netzes druckfertigung">
     ${arcs.join('')}
     ${arc([
       [424, y + 15],
@@ -196,46 +144,21 @@ const EVENTS = [
   ['Drucken', 'p_wartet −1 → p_gedruckt +1'],
 ];
 
+/** Which scene a state of the draft shows. */
+const SCENES = { narrow: 'both' };
+
 /**
  * state: 'default' (B1 just loaded), 'both' (both views, bundle 13 being animated), 'tab' (after bundle 12,
- * the tab with the events open), 'narrow' (as 'both' on a narrow screen, the domain view on top).
+ * the tab with the events open), 'narrow' (as 'both' on a narrow screen, the domain view on top), 'language'
+ * (B1 under its example language), 'sorting', 'resources', 'area' (other example nets).
  */
-export function renderApp(state, lang = 'de', language) {
+export function renderApp(state, lang, scenes) {
   const t = T[lang];
-  const running = state === 'both' || state === 'narrow';
-  const marking =
-    state === 'default'
-      ? { p_eingang: 1 }
-      : running
-        ? { p_wartet: 2, p_gedruckt: 1, p_gut: 1 }
-        : { p_wartet: 2, p_gedruckt: 1, p_entnommen: 1, p_gut: 1 };
-  const moving = running ? 't_fehl' : undefined;
-  const step = state === 'default' ? 0 : running ? 13 : state.startsWith('sorting-') ? 1284 : 12;
-  const both = running;
-  // With the example language: a printer, an order and a tray, each with a picture of its own.
-  const picture = (id) => language?.types.find((type) => type.id === id)?.picture;
-  const typed = state === 'language';
-  // An object is an order until it is printed and a part from then on.
-  const looks = typed
-    ? {
-        p_eingang: picture('auftrag'),
-        p_wartet: picture('auftrag'),
-        p_gedruckt: picture('teil'),
-        p_entnommen: picture('teil'),
-      }
-    : {};
-  const types = typed ? { t_druck: picture('drucker'), p_gedruckt: picture('ablage') } : {};
-  const names = typed
-    ? { ...L, t_druck: 'Drucker', p_gedruckt: 'Ablage am Drucker', t_entnahme: 'Teil entnehmen' }
-    : L;
-  // The comparison: another net, a sorting hall, in the picture language of the draft and as a variant.
-  const sortingStyle = state.startsWith('sorting-') ? state.slice(8) : undefined;
-  const domain = sortingStyle
-    ? sorting(sortingStyle)
-    : domainView(marking, moving, types, names, looks).replace(
-        '</svg>',
-        `${moving ? object(660, 232) : ''}</svg>`,
-      );
+  const scene = scenes[SCENES[state] ?? state];
+  const { running, step } = scene;
+  const both = state === 'both' || state === 'narrow';
+  const [moving] = Object.keys(scene.busy);
+  const domain = drawDomain(scene);
 
   const rows = EVENTS.map(
     ([label, moved], i) =>
@@ -245,7 +168,7 @@ export function renderApp(state, lang = 'de', language) {
   return `<div class="app">
   <header class="header">
     <span class="brand">${BRAND}<span class="wide">${t.name}</span></span>
-    <span class="netname"><span>${t.netLabel}</span><b>${sortingStyle ? 'sortierung' : 'druckfertigung'}</b></span>
+    <span class="netname"><span>${t.netLabel}</span><b>${scene.id}</b></span>
     <span class="group"><button class="button" type="button" title="${t.load}">${icon('load')}<span class="wide">${t.load}</span></button><button class="button" type="button" title="${t.examples}">${icon('list')}<span class="wide">${t.examples}</span></button></span>
     <span class="spacer"></span>
     <span class="segmented" role="group" aria-label="Sprache"><button type="button" aria-pressed="true">DE</button><button type="button" aria-pressed="false">EN</button></span>
@@ -263,7 +186,7 @@ export function renderApp(state, lang = 'de', language) {
       both
         ? `<section class="view" aria-label="${t.net}" ${state === 'narrow' ? 'hidden' : ''}>
       <div class="view-head"><h2>${t.net}</h2><span class="spacer"></span>${iconButton('fit', t.fit)}${iconButton('close', t.hideNet)}</div>
-      <div class="view-body">${netView(marking, moving)}</div>
+      <div class="view-body">${netView(scene.marking, moving)}</div>
     </section>`
         : ''
     }

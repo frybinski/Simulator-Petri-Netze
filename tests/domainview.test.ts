@@ -383,6 +383,9 @@ describe('geometry (FA-82)', () => {
     expect(elements.t_fehl.x).toBeGreaterThan(x('p_wartet'));
     expect(elements.t_fehl.x).toBeLessThan(x('p_entnommen'));
     expect(routes.filter((r) => r.back)).toHaveLength(2);
+    // On the return path the flow runs from right to left; objects queue at the end of a belt in its direction.
+    expect(elements.t_fehl.flow).toBe(-1);
+    expect(elements.p_gedruckt).toMatchObject({ flow: 1, anchor: [x('p_gedruckt') + 96, line] });
   });
 
   it('puts the branches of a choice and of a split in corridors one above the other', () => {
@@ -390,18 +393,48 @@ describe('geometry (FA-82)', () => {
     expect(b3.elements.t_a.x).toBe(b3.elements.t_b.x);
     expect(b3.elements.t_b.line).toBeGreaterThan(b3.elements.t_a.line + 48);
     expect(b3.forks).toHaveLength(2);
+    // Each branch of a choice lies in a lane of its own; the one way forward through a loop needs none.
+    expect(b3.lanes.map((lane) => lane.fragment)).toEqual(['f3', 'f4']);
+    for (const [lane, id] of [
+      [b3.lanes[0], 't_a'],
+      [b3.lanes[1], 't_b'],
+    ] as const) {
+      expect(b3.elements[id].y).toBeGreaterThan(lane.y);
+      expect(b3.elements[id].y + b3.elements[id].h).toBeLessThan(lane.y + lane.h);
+    }
+    expect(b3.lanes[1].y).toBeGreaterThanOrEqual(b3.lanes[0].y + b3.lanes[0].h);
+    expect(layout(domainOf(b1).report).lanes).toEqual([]);
     const b4 = layout(domainOf(loadExample('nebenlaeufigkeit.wfn')).report);
     expect(b4.elements.t_y.line).toBeGreaterThan(b4.elements.t_x.line + 48);
   });
 
   it('puts the fields of an occupancy at its station and the stock of a circulation where carriers are taken', () => {
     const { elements, fields, stocks } = layout(domainOf(b7).report);
-    expect(fields.r_m).toEqual([{ station: 't_2', x: elements.t_2.x + 4, y: elements.t_2.y + 48 + 8 }]);
+    // One field per initial token, inside the station, centred under its name.
+    expect(fields.r_m).toEqual([
+      { station: 't_2', cells: [[elements.t_2.x + 52 - 8, elements.t_2.line + 6]] },
+    ]);
     expect(stocks.r_pal.x).toBe(elements.t_1.x + 4);
     expect(stocks.r_pal.ways).toHaveLength(1);
     // The way back starts under the station that returns the carrier and ends at the stock.
-    expect(stocks.r_pal.ways[0][0]).toEqual([elements.t_3.x + 52, elements.t_3.y + 48]);
+    expect(stocks.r_pal.ways[0][0]).toEqual([elements.t_3.x + 52, elements.t_3.y + elements.t_3.h]);
     expect(stocks.r_pal.ways[0].at(-1)).toEqual([stocks.r_pal.x, stocks.r_pal.y]);
+  });
+
+  it('lays out the sorting hall: three named lanes, the middle one on the line, two fields in the scanner', () => {
+    const { domain, findings } = domainView(
+      loadExample('sortierung.json'),
+      undefined,
+      JSON.parse(readExample('sortierung.mapping.json')),
+    );
+    expect(findings).toEqual([]);
+    if (!domain) throw new Error('no domain view');
+    const { lanes, elements, fields } = domain.layout;
+    expect(lanes.map((lane) => domain.entries[lane.fragment].name)).toEqual(['Zone A', 'Zone B', 'Express']);
+    expect(elements.p_b.line).toBe(elements.t_sort.line);
+    expect(elements.p_a.line).toBeLessThan(elements.p_b.line);
+    expect(elements.p_x.line).toBeGreaterThan(elements.p_b.line);
+    expect(fields.r_scanner[0].cells).toHaveLength(2);
   });
 
   it('frames a rest', () => {
@@ -456,7 +489,7 @@ describe('view and animation (FA-90 to FA-95)', () => {
       r_pal: { available: 0, total: 2 },
     });
     expect(at(stream.bundles.length)).toMatchObject({ p_o: { count: 3 }, r_pal: { available: 2 } });
-    expect(OVERFLOW).toEqual({ zone: 6, queue: 4 });
+    expect(OVERFLOW).toEqual({ belt: 6, station: 4 });
   });
 
   it('is a function of language, mapping and state: the same arguments give the same pictures', () => {

@@ -1,206 +1,139 @@
-// Design draft (UI-13): the standard picture of each idiom on one sheet, as the legend of a plan.
-import {
-  chevron,
-  entry,
-  exit,
-  frame,
-  junction,
-  object,
-  objects,
-  path,
-  queue,
-  route,
-  slots,
-  station,
-  stock,
-  zone,
-} from './draw.js';
+// Design draft (UI-13): the standard picture of each idiom on one sheet. Each picture is a part of the
+// computed domain view of an example net; what is not meant steps back.
+import { drawDomain } from './domain.js';
+import { chevron } from './draw.js';
 
-const y = 46;
-const IDIOMS = [
+const [W, H] = [216, 110];
+
+/** The part of a scene around some of its pictures: at least in real size, in the proportions of the sheet. */
+function around(scene, keys, { left = 0, right = 0, up = 0, down = 0, pad = 14 } = {}) {
+  const stock = (key) => {
+    const at = scene.layout.stocks[key];
+    return at && { x: at.x, y: at.y - 13, w: 44, h: 26 };
+  };
+  const boxes = keys.map(
+    (key) => scene.layout.elements[key] ?? stock(key) ?? scene.layout.frames.find((f) => f.fragment === key),
+  );
+  const x1 = Math.min(...boxes.map((b) => b.x)) - pad - left;
+  const y1 = Math.min(...boxes.map((b) => b.y)) - pad - up;
+  const x2 = Math.max(...boxes.map((b) => b.x + b.w)) + pad + right;
+  const y2 = Math.max(...boxes.map((b) => b.y + b.h)) + pad + down;
+  const scale = Math.max((x2 - x1) / W, (y2 - y1) / H, 1);
+  return `${(x1 + x2 - W * scale) / 2} ${(y1 + y2 - H * scale) / 2} ${W * scale} ${H * scale}`;
+}
+
+const part = (scene, focus, keys, room) =>
+  drawDomain(scene, { focus, viewBox: around(scene, keys ?? focus, room) }).replace(
+    / width="\d+" height="\d+"/,
+    '',
+  );
+const plain = (content) => `<svg class="plan" viewBox="0 0 ${W} ${H}">${content}</svg>`;
+const CAPTION = 30; // room for the name under a belt
+
+const idioms = (s) => [
   [
     'Eintritt',
     'entry',
-    'Hier erscheinen neue Objekte.',
-    `${route([
-      [10, y],
-      [206, y],
-    ])}${entry(40, y, { n: 2 })}`,
+    'Hier erscheinen neue Objekte: hinter der Schwelle, auf dem ersten Band.',
+    part(s.sequence, ['p_a'], undefined, { left: 12, down: CAPTION }),
   ],
   [
     'Austritt',
     'exit',
     'Hier verlassen Objekte den Ablauf. Die Zahl zählt sie.',
-    `${route([
-      [10, y],
-      [190, y],
-    ])}${exit(100, y, { count: 7 })}`,
+    part(s.sequence, ['p_c'], undefined, { right: 12 }),
   ],
   [
     'Warteplatz',
     'waiting-area',
-    'Objekte warten hier auf die nächste Station.',
-    `${route([
-      [10, y],
-      [206, y],
-    ])}${zone(80, y, { n: 3 })}`,
+    'Ein Band. Objekte warten darauf auf die nächste Station, vom Ende her aufgereiht.',
+    part(s.sequence, ['p_b'], undefined, { down: CAPTION }),
   ],
   [
     'Station',
     'station',
-    'Hier wird gearbeitet. Solange ein Objekt in Arbeit ist, ist die Station markiert.',
-    `${route([
-      [10, y],
-      [206, y],
-    ])}${station(56, y, 'Prüfen', { active: true, holding: true })}`,
+    'Hier wird gearbeitet. Solange ein Objekt in Arbeit ist, liegt es in der Station, und sie ist markiert.',
+    part(s.work, ['t_1']),
   ],
   [
     'Verzweigung',
     'branch',
-    'Wartende Objekte nehmen einen der Wege. Welchen, zeigt das Bild nicht.',
-    `${route([
-      [10, y],
-      [206, y],
-    ])}${route([
-      [112, y],
-      [112, 88],
-      [206, 88],
-    ])}${zone(34, y, { n: 1 })}${junction(112, y)}${chevron(160, y)}${chevron(160, 88)}`,
+    'Am Ende des Bands nehmen die Objekte einen der Wege. Welchen, zeigt das Bild nicht.',
+    part(s.choice, ['p_1'], undefined, { right: 70, down: CAPTION }),
   ],
   [
     'Zusammenführung',
     'merge',
-    'Wege treffen sich. Objekte laufen ohne eigenen Platz auf der Linie weiter.',
-    `${route([
-      [10, y],
-      [206, y],
-    ])}${route([
-      [10, 88],
-      [96, 88],
-      [96, y],
-    ])}${junction(96, y)}${queue(116, y, 2)}${chevron(50, y)}${chevron(50, 88)}`,
+    'Wege treffen sich an einem Punkt. Dahinter läuft das Band weiter.',
+    part(s.choice, ['p_2'], undefined, { left: 70, down: CAPTION }),
   ],
   [
     'Aufteilung',
     'split',
-    'Aus einem Objekt wird je Weg eines.',
-    `${route([
-      [10, y],
-      [206, y],
-    ])}${route([
-      [130, y],
-      [150, y],
-      [150, 88],
-      [206, 88],
-    ])}${station(26, y, 'Aufteilen', { comb: 'out' })}${chevron(180, y)}${chevron(180, 88)}`,
+    'Aus einem Objekt wird je Weg eines. Der Balken liegt auf der Seite, auf der die Wege abgehen.',
+    part(s.split, ['t_s'], undefined, { right: 70 }),
   ],
   [
     'Zusammenwarten',
     'join',
     'Die Station beginnt erst, wenn auf jedem Zulauf ein Objekt wartet.',
-    `${route([
-      [4, 24],
-      [84, 24],
-      [84, y],
-      [206, y],
-    ])}${route([
-      [4, 76],
-      [84, 76],
-      [84, y],
-    ])}${zone(14, 24, { n: 1 })}${zone(14, 76, { n: 0 })}${station(98, y, 'Fügen', { comb: 'in' })}`,
+    part(s.split, ['t_j', 'p_4', 'p_5'], ['t_j'], { left: 90, down: 16 }),
   ],
   [
     'Belegung',
     'occupancy',
-    'Felder an der Station zeigen, wie viel einer Kapazität frei und belegt ist.',
-    `${route([
-      [10, 36],
-      [206, 36],
-    ])}${station(56, 36, 'Fräsen')}${slots(60, 68, 3, 1, 'Maschine')}`,
+    'Felder in der Station zeigen, wie viel einer Kapazität frei und belegt ist.',
+    part(s.resources, ['t_2', 'r_m'], ['t_2'], { down: 18 }),
   ],
   [
     'Umlauf',
     'circulation',
-    'Träger werden am Vorrat entnommen und kommen später dorthin zurück.',
-    `${route([
-      [4, 30],
-      [212, 30],
-    ])}${route(
-      [
-        [164, 30],
-        [164, 84],
-        [82, 84],
-      ],
-      { back: true },
-    )}${chevron(124, 84, 180)}${station(10, 30, 'Auf', { w: 72 })}${station(128, 30, 'Ab', { w: 72 })}${stock(20, 84, 3, 2)}`,
+    'Träger werden am Vorrat entnommen und kommen auf einem eigenen Weg dorthin zurück.',
+    part(s.resources, ['r_pal'], ['r_pal'], { pad: 6, up: 34, down: 34, left: 20, right: 110 }),
   ],
   [
     'Folge',
     'sequence',
-    'Die Linie führt von links nach rechts, mit einem Warteplatz vor jeder Station.',
-    `${route([
-      [4, y],
-      [212, y],
-    ])}${zone(10, y, { n: 1 })}${station(90, y, 'Station')}${chevron(204, y)}`,
+    'Band und Station wechseln sich von links nach rechts ab. Als Zweig liegt eine Folge in einer eigenen Bahn.',
+    part(s.sequence, ['p_b', 't_2'], undefined, { pad: 8, down: 14 }),
   ],
   [
     'Rückweg',
     'return-path',
-    'Ein Weg führt zu einer früheren Stelle des Ablaufs zurück.',
-    `${route([
-      [10, 30],
-      [206, 30],
-    ])}${route(
-      [
-        [170, 30],
-        [170, 84],
-        [46, 84],
-        [46, 30],
-      ],
-      { back: true },
-    )}${junction(170, 30)}${junction(46, 30)}${chevron(108, 84, 180)}${chevron(108, 30)}`,
+    'Ein gepunkteter Weg führt zu einer früheren Stelle des Ablaufs zurück.',
+    part(s.default, ['p_entnommen'], undefined, { pad: 8, left: 20, right: 60, down: 100 }),
   ],
   [
     'Bereich',
     'area',
     'Ein Rahmen fasst zusammen, was sich nicht als Folge oder Zweig zeigen lässt.',
-    `${frame(6, 4, 204, 102, 'Bereich')}${path([
-      [50, 52],
-      [88, 52],
-    ])}${path([
-      [128, 52],
-      [166, 52],
-    ])}${path([
-      [36, 64],
-      [36, 88],
-      [180, 88],
-      [180, 66],
-    ])}<rect class="pad" x="22" y="40" width="28" height="24" rx="4"/><rect class="box" x="88" y="38" width="40" height="28" rx="4"/><rect class="pad" x="166" y="40" width="28" height="24" rx="4"/>`,
+    part(s.area, ['t_a', 'p_2', 't_b', 'p_3'], ['f2'], { pad: 10 }),
   ],
   [
     'Weg',
     'path',
     'Eine Verbindung innerhalb eines Bereichs, mit ihrer Richtung.',
-    `${path([
-      [30, y],
-      [186, y],
-    ])}`,
+    plain(`<path class="link" d="M34 55H182"/>${chevron(178, 55)}`),
   ],
   [
     'Objekt',
     'object',
     'Das, was durch den Ablauf läuft: ein Auftrag, ein Teil, ein Fall.',
-    `${objects(108, y, 3)}`,
+    plain(
+      [86, 108, 130]
+        .map((x) => `<rect class="object" x="${x - 6}" y="49" width="12" height="12" rx="3"/>`)
+        .join(''),
+    ),
   ],
 ];
 
-export const renderSheet = () => `<main class="sheet">
+export const renderSheet = (scenes) => `<main class="sheet">
   <h1>Standarddarstellung der Idiome</h1>
-  <p class="lead">Die Fachsicht setzt jedes Netz aus diesen Bildern zusammen. Linien, Flächen und Schrift sind neutral; die Markierfarbe tragen nur die Objekte und was gerade belegt oder in Arbeit ist. Zwei Idiome haben kein eigenes Bild: Der <b>Durchgang</b> (stille Transition) ist die durchlaufende Linie, die <b>Gruppe</b> (Kantengewicht über 1) eine Zahl am Bild.</p>
-  <dl class="legend">${IDIOMS.map(
-    ([name, id, sentence, picture]) =>
-      `<div class="entry"><svg class="plan" viewBox="0 0 216 110" role="img" aria-label="${name}">${picture}</svg><div><dt>${name} <code>${id}</code></dt><dd>${sentence}</dd></div></div>`,
-  ).join('')}</dl>
+  <p class="lead">Die Fachsicht setzt jedes Netz aus diesen Bildern zusammen, als Halle von oben: Bänder, auf denen Objekte warten, Stationen, die arbeiten, Bahnen um die Zweige. Jedes Bild ist ein Ausschnitt aus der <b>berechneten</b> Fachsicht eines Beispielnetzes; was nicht gemeint ist, tritt zurück. Flächen, Linien und Schrift sind neutral; die Markierfarbe tragen nur die Objekte und was gerade belegt oder in Arbeit ist. Zwei Idiome haben kein eigenes Bild: Der <b>Durchgang</b> (stille Transition) ist die durchlaufende Linie, die <b>Gruppe</b> (Kantengewicht über 1) eine Zahl am Bild.</p>
+  <dl class="legend">${idioms(scenes)
+    .map(
+      ([name, id, sentence, picture]) =>
+        `<div class="entry">${picture}<div><dt>${name} <code>${id}</code></dt><dd>${sentence}</dd></div></div>`,
+    )
+    .join('')}</dl>
 </main>`;
-
-export { object };

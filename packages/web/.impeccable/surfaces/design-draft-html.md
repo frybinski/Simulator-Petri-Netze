@@ -24,9 +24,9 @@ THESIS: One run, two readings, one marker colour. The accent is the "Markierung"
 marked (objects and tokens in motion, enabled transitions, the selection, the one primary action).
 Refused: the developer-tool arrangement of panels in boxes with a toolbar of equal buttons.
 
-OWN-WORLD: The legend of a plant layout. Faintly violet neutral paper, ink lines of one weight, floor
-zones with dashed outlines, stations as outlined blocks with their label inside, a deep magenta marker
-(light #af0f6f, dark #f272b0). Atkinson Hyperlegible Next for the interface, its Mono for ids and data.
+OWN-WORLD: A hall seen from above, drawn like the legend of a plant layout. Faintly violet neutral paper,
+a ground around the net, belts on which objects queue, stations as outlined blocks with their label and
+fields inside, lanes around the branches of a choice, a deep magenta marker (light #af0f6f, dark #f272b0). Atkinson Hyperlegible Next for the interface, its Mono for ids and data.
 Hairlines and spacing separate regions; there are no shadows and no cards.
 
 STORY: The viewer sees objects wait and move through stations, understands that the picture is the net,

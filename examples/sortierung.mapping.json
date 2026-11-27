@@ -1,0 +1,17 @@
+{
+  "format": "mapping",
+  "version": 1,
+  "net": {
+    "id": "sortierung",
+    "hash": "f608e0fa77ad13920589b43491889e6f5370aafaeff279b33cfe71cfd9519046"
+  },
+  "language": {
+    "id": "standard",
+    "hash": "fe6d3468cf5c74d8ec2a95b40f2e05338c37a4202f8fad692d2b64a9cf9b468a"
+  },
+  "entries": [
+    { "key": "f3", "type": "sequence", "name": "Zone A" },
+    { "key": "f4", "type": "sequence", "name": "Zone B" },
+    { "key": "f5", "type": "sequence", "name": "Express" }
+  ]
+}
