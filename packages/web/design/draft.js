@@ -16,6 +16,8 @@ import {
   zone,
 } from './draw.js';
 
+import { sorting } from './hall.js';
+
 const T = {
   de: {
     domain: 'Fachsicht',
@@ -208,7 +210,7 @@ export function renderApp(state, lang = 'de', language) {
         ? { p_wartet: 2, p_gedruckt: 1, p_gut: 1 }
         : { p_wartet: 2, p_gedruckt: 1, p_entnommen: 1, p_gut: 1 };
   const moving = running ? 't_fehl' : undefined;
-  const step = state === 'default' ? 0 : running ? 13 : 12;
+  const step = state === 'default' ? 0 : running ? 13 : state.startsWith('sorting-') ? 1284 : 12;
   const both = running;
   // With the example language: a printer, an order and a tray, each with a picture of its own.
   const picture = (id) => language?.types.find((type) => type.id === id)?.picture;
@@ -226,10 +228,14 @@ export function renderApp(state, lang = 'de', language) {
   const names = typed
     ? { ...L, t_druck: 'Drucker', p_gedruckt: 'Ablage am Drucker', t_entnahme: 'Teil entnehmen' }
     : L;
-  const domain = domainView(marking, moving, types, names, looks).replace(
-    '</svg>',
-    `${moving ? object(660, 232) : ''}</svg>`,
-  );
+  // The comparison: another net, a sorting hall, in the picture language of the draft and as a variant.
+  const sortingStyle = state.startsWith('sorting-') ? state.slice(8) : undefined;
+  const domain = sortingStyle
+    ? sorting(sortingStyle)
+    : domainView(marking, moving, types, names, looks).replace(
+        '</svg>',
+        `${moving ? object(660, 232) : ''}</svg>`,
+      );
 
   const rows = EVENTS.map(
     ([label, moved], i) =>
@@ -239,7 +245,7 @@ export function renderApp(state, lang = 'de', language) {
   return `<div class="app">
   <header class="header">
     <span class="brand">${BRAND}<span class="wide">${t.name}</span></span>
-    <span class="netname"><span>${t.netLabel}</span><b>druckfertigung</b></span>
+    <span class="netname"><span>${t.netLabel}</span><b>${sortingStyle ? 'sortierung' : 'druckfertigung'}</b></span>
     <span class="group"><button class="button" type="button" title="${t.load}">${icon('load')}<span class="wide">${t.load}</span></button><button class="button" type="button" title="${t.examples}">${icon('list')}<span class="wide">${t.examples}</span></button></span>
     <span class="spacer"></span>
     <span class="segmented" role="group" aria-label="Sprache"><button type="button" aria-pressed="true">DE</button><button type="button" aria-pressed="false">EN</button></span>

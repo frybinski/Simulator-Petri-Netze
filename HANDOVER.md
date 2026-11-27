@@ -300,7 +300,7 @@ Danach der Gestaltungsentwurf nach UI-13 zur Abnahme, bevor die Oberfläche ents
 
 ## 6 Gestaltungsentwurf (UI-13), zur Abnahme
 
-Zwölf Bildschirmfotos unter `docs/design`, je hell und dunkel:
+Sechzehn Bildschirmfotos unter `docs/design`, je hell und dunkel:
 
 | Datei                       | Inhalt                                                                                                                                                                                                                                                   |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -310,6 +310,8 @@ Zwölf Bildschirmfotos unter `docs/design`, je hell und dunkel:
 | `4-schmal-*.png`            | Schmaler Bildschirm (400 × 800): Sichten als Reiter, Leiste für den Lauf in zwei Zeilen                                                                                                                                                                  |
 | `5-idiome-*.png`            | Standarddarstellung der 15 Idiome mit eigenem Bild auf einem Blatt                                                                                                                                                                                       |
 | `6-sprache-*.png`           | Fachsicht von B1 mit der Beispielsprache (`examples/druckfertigung.language.json`): Der Drucker trägt sein Bild in der Station, die Ablage ihr Bild als Schild über dem Warteplatz. Ein Objekt ist ein Auftrag, bis es gedruckt ist, und danach ein Teil |
+| `7-sortierung-plan-*.png`   | Vergleich: eine Sortierhalle (Eingang, Scanner, Sortierer, drei Zonen mit je einem Tor, Verladen) in der Bildsprache des Entwurfs                                                                                                                        |
+| `8-sortierung-halle-*.png`  | Dieselbe Halle als Variante: Bänder statt Linien, auf denen die Objekte anstehen, Bahnen für die Zweige mit ihrem Namen, ein Grund mit dem Namen des Netzes, Felder in der Station                                                                       |
 
 Die Fotos zeigen keine fertige Anwendung, sondern feste Zustände, gezeichnet mit den echten Werten und dem
 echten Stylesheet (`packages/web/design`). Inhalt ist B1 mit dem Lauf des Beispielszenarios. Neu erzeugen:
@@ -360,6 +362,15 @@ je Typ ein eigenes Bild mitbringen (H50); eine Bibliothek von Domänenbildern gi
 **Eigene Bilder im Entwurf (H58).** Das Bild eines Stationstyps sitzt links in der Station. Das Bild eines
 Typs über Warteplatz, Eintritt, Austritt oder Verzweigung steht wie ein Schild über der Fläche, damit die
 Objekte ihren Platz behalten. Das Bild des Objekttyps ersetzt das Quadrat und trägt die Markierfarbe.
+
+**Variante „Halle“ (H62, zur Entscheidung).** Anlass war der Vergleich mit der Ansicht des Petri Net Modeler.
+Die Variante übernimmt, was sich aus der Struktur berechnen lässt: Ein Warteplatz ist ein Stück Band mit
+Länge, auf dem die Objekte hintereinander anstehen, sodass ein Stau zu sehen ist. Jeder Zweig liegt in einer
+Bahn mit seinem Namen (dem Namen des Fragments in der Abbildung). Um das Netz liegt ein Grund mit seinem
+Namen. Eine Station zeigt ihre Felder innen. Es bleibt bei einer Akzentfarbe und ohne Szenerie. Die
+Geometrie müsste dafür Warteplätzen eine Länge geben, Zweige um die Linie zentrieren und Stationen höher
+machen. Nicht berechenbar und nicht übernommen: frei gesetzte Anordnung, Regale und Wege, ein Maßstab,
+mehrere Zustandsfarben (UI-09 erlaubt eine Akzentfarbe).
 
 **Nicht im Entwurf gezeigt:** die Reiter Prüfungen, Struktur, Szenario und Änderungen, die Vorschau eines
 Änderungssatzes, die Zustände Laden, Fehler beim Einlesen, keine Fachsicht möglich und Lauf beendet. Sie

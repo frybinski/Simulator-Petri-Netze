@@ -504,6 +504,46 @@ body {
   stroke: var(--mark);
 }
 
+/* Variant of the domain view as a hall: belts, lanes and a ground, all in neutral tones. */
+.hall .ground {
+  fill: color-mix(in oklch, var(--canvas), var(--ink) 2.5%);
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+}
+
+.hall .lane {
+  fill: color-mix(in oklch, var(--canvas), var(--ink) 6%);
+  stroke: var(--line);
+}
+
+.hall .lane-name {
+  fill: var(--ink-2);
+  font: 600 12px var(--font-ui);
+}
+
+.hall .belt {
+  fill: color-mix(in oklch, var(--canvas), var(--ink) 14%);
+  stroke: color-mix(in oklch, var(--canvas), var(--ink) 30%);
+}
+
+.hall .belt-link {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-dasharray: 3 4;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.hall .slot {
+  fill: var(--zone);
+  stroke: var(--line);
+}
+
+.hall .slot.used {
+  fill: var(--mark-soft);
+  stroke: var(--mark);
+}
+
 /* The selection is marked in both views (FA-96). */
 .plan .selected .box,
 .plan .selected .pad,

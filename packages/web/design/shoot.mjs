@@ -32,6 +32,8 @@ const shots = [
   ['4-schmal', 'draft.html?state=narrow', 400, 800],
   ['5-idiome', 'idioms.html?', 1440, 900],
   ['6-sprache', 'draft.html?state=language', 1440, 900],
+  ['7-sortierung-plan', 'draft.html?state=sorting-plan', 1440, 900],
+  ['8-sortierung-halle', 'draft.html?state=sorting-hall', 1440, 900],
 ];
 const browser = await chromium.launch();
 for (const theme of ['hell', 'dunkel']) {
