@@ -454,6 +454,15 @@ body {
   fill: var(--mark);
 }
 
+/* The picture of a type is drawn in ink; the picture of an object carries the marker colour. */
+.plan .type-picture {
+  color: var(--ink-2);
+}
+
+.plan .object-picture {
+  color: var(--mark);
+}
+
 .plan .slot {
   fill: var(--surface);
   stroke: var(--stroke);

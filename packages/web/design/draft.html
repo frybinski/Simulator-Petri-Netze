@@ -10,13 +10,15 @@
   <link rel="stylesheet" href="../src/styles/app.css">
 </head>
 <body>
-  <!-- Design draft (UI-13). Open with ?state=default|both|tab|narrow and &theme=light|dark. -->
+  <!-- Design draft (UI-13). Open with ?state=default|both|tab|narrow|language and &theme=light|dark. -->
   <script type="module">
     import { renderApp } from './draft.js';
 
     const params = new URLSearchParams(location.search);
     if (params.get('theme')) document.documentElement.dataset.theme = params.get('theme');
-    document.body.innerHTML = renderApp(params.get('state') ?? 'default');
+    const language = await (await fetch('../../../examples/druckfertigung.language.json')).json();
+    document.body.innerHTML = renderApp(params.get('state') ?? 'default', 'de', language);
+    document.body.dataset.ready = 'true';
   </script>
 </body>
 </html>

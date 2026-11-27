@@ -53,8 +53,21 @@ export const route = (points, { back = false } = {}) =>
   `<path class="route${back ? ' back' : ''}" d="${rounded(points)}"/>`;
 
 /** Object: what a token stands for. */
+/** The picture a type of a language brings (checked SVG), placed in a square at (x, y). */
+const placed = (picture, x, y, size, cls) =>
+  picture.replace('<svg ', `<svg class="${cls}" x="${x}" y="${y}" width="${size}" height="${size}" `);
+
+/** The picture of the type over the idiom object, if the language has one; otherwise objects are squares. */
+let objectPicture;
+export const setObjectPicture = (picture) => {
+  objectPicture = picture;
+};
+const pitch = () => (objectPicture ? 17 : 14);
+
 export const object = (x, y) =>
-  `<rect class="object" x="${x - 5}" y="${y - 5}" width="10" height="10" rx="2.5"/>`;
+  objectPicture
+    ? placed(objectPicture, x - 8, y - 8, 16, 'object-picture')
+    : `<rect class="object" x="${x - 5}" y="${y - 5}" width="10" height="10" rx="2.5"/>`;
 
 /** Up to six objects in a grid around (cx, cy); beyond that one object and the number. */
 export function objects(cx, cy, n) {
@@ -62,7 +75,7 @@ export function objects(cx, cy, n) {
   const columns = Math.min(n, 3);
   const rows = Math.ceil(n / 3);
   return Array.from({ length: n }, (_, i) =>
-    object(cx + ((i % 3) - (columns - 1) / 2) * 14, cy + (Math.floor(i / 3) - (rows - 1) / 2) * 14),
+    object(cx + ((i % 3) - (columns - 1) / 2) * pitch(), cy + (Math.floor(i / 3) - (rows - 1) / 2) * pitch()),
   ).join('');
 }
 
@@ -71,7 +84,7 @@ export function station(
   x,
   y,
   label,
-  { active = false, holding = false, comb, selected = false, w = SIZE.station[0] } = {},
+  { active = false, holding = false, comb, selected = false, w = SIZE.station[0], picture } = {},
 ) {
   const h = SIZE.station[1];
   const bar = comb
@@ -79,16 +92,17 @@ export function station(
     : '';
   const cls = `station${active ? ' active' : ''}${selected ? ' selected' : ''}`;
   // While a station works on an object, the object sits at its left edge.
-  return `<g class="${cls}"><rect class="box" x="${x}" y="${y - h / 2}" width="${w}" height="${h}" rx="6"/>${bar}${text('label', x + w / 2 + (holding ? 6 : 0), y, label, { middle: true })}${holding ? object(x + 14, y) : ''}</g>`;
+  return `<g class="${cls}"><rect class="box" x="${x}" y="${y - h / 2}" width="${w}" height="${h}" rx="6"/>${bar}${text('label', x + w / 2 + (holding ? 6 : 0) + (picture ? 12 : 0), y, label, { middle: true, max: picture ? 10 : 14 })}${holding ? object(x + 14, y) : ''}${picture ? placed(picture, x + 9, y - 10, 20, 'type-picture') : ''}</g>`;
 }
 
 const caption = (cx, y, content) =>
   content ? text('caption', cx, y + 34, content, { max: 16, lineHeight: 14 }) : '';
 
 /** Waiting area: a marked floor zone that holds the objects of a place. */
-export function zone(x, y, { n = 0, label } = {}) {
+export function zone(x, y, { n = 0, label, picture } = {}) {
   const [w, h] = SIZE.zone;
-  return `<g class="zone"><rect class="pad" x="${x}" y="${y - h / 2}" width="${w}" height="${h}" rx="5"/>${objects(x + w / 2, y, n)}${caption(x + w / 2, y, label)}</g>`;
+  // The picture of a type stands above the zone like a sign, so that the objects keep their room.
+  return `<g class="zone"><rect class="pad" x="${x}" y="${y - h / 2}" width="${w}" height="${h}" rx="5"/>${objects(x + w / 2, y, n)}${caption(x + w / 2, y, label)}${picture ? placed(picture, x + w / 2 - 9, y - h / 2 - 22, 18, 'type-picture') : ''}</g>`;
 }
 
 /** Entry: the zone where objects appear, with a threshold on the outside. */
@@ -109,7 +123,7 @@ export function queue(x, y, n, label) {
   const shown =
     n > 4
       ? `${object(x, y)}<text class="counter" x="${x + 20}" y="${y - 10}">${n}</text>`
-      : Array.from({ length: n }, (_, i) => object(x + i * 14, y)).join('');
+      : Array.from({ length: n }, (_, i) => object(x + i * pitch(), y)).join('');
   return `${shown}${label ? text('caption', x - 6, y + 34, label, { max: 16, lineHeight: 14, start: true }) : ''}`;
 }
 

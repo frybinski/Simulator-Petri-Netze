@@ -281,15 +281,16 @@ Danach der Gestaltungsentwurf nach UI-13 zur Abnahme, bevor die Oberfläche ents
 
 ## 6 Gestaltungsentwurf (UI-13), zur Abnahme
 
-Zehn Bildschirmfotos unter `docs/design`, je hell und dunkel:
+Zwölf Bildschirmfotos unter `docs/design`, je hell und dunkel:
 
-| Datei                       | Inhalt                                                                                                                                                          |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `1-grundzustand-*.png`      | Grundzustand: B1 geladen, Fachsicht sichtbar, unterer Bereich eingeklappt (1440 × 900)                                                                          |
-| `2-beide-sichten-*.png`     | Beide Sichten nebeneinander, mitten in der Animation von Bündel 13: Das Teil läuft über den Rückweg zur Station „Fehldruck“, in der Netzsicht schaltet `t_fehl` |
-| `3-reiter-ereignisse-*.png` | Geöffneter Reiter „Ereignisse“ nach Bündel 12                                                                                                                   |
-| `4-schmal-*.png`            | Schmaler Bildschirm (400 × 800): Sichten als Reiter, Leiste für den Lauf in zwei Zeilen                                                                         |
-| `5-idiome-*.png`            | Standarddarstellung der 15 Idiome mit eigenem Bild auf einem Blatt                                                                                              |
+| Datei                       | Inhalt                                                                                                                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `1-grundzustand-*.png`      | Grundzustand: B1 geladen, Fachsicht sichtbar, unterer Bereich eingeklappt (1440 × 900)                                                                                                                        |
+| `2-beide-sichten-*.png`     | Beide Sichten nebeneinander, mitten in der Animation von Bündel 13: Das Teil läuft über den Rückweg zur Station „Fehldruck“, in der Netzsicht schaltet `t_fehl`                                               |
+| `3-reiter-ereignisse-*.png` | Geöffneter Reiter „Ereignisse“ nach Bündel 12                                                                                                                                                                 |
+| `4-schmal-*.png`            | Schmaler Bildschirm (400 × 800): Sichten als Reiter, Leiste für den Lauf in zwei Zeilen                                                                                                                       |
+| `5-idiome-*.png`            | Standarddarstellung der 15 Idiome mit eigenem Bild auf einem Blatt                                                                                                                                            |
+| `6-sprache-*.png`           | Fachsicht von B1 mit der Beispielsprache (`examples/druckfertigung.language.json`): Der Drucker trägt sein Bild in der Station, die Ablage ihr Bild als Schild über dem Warteplatz, die Objekte sind Aufträge |
 
 Die Fotos zeigen keine fertige Anwendung, sondern feste Zustände, gezeichnet mit den echten Werten und dem
 echten Stylesheet (`packages/web/design`). Inhalt ist B1 mit dem Lauf des Beispielszenarios. Neu erzeugen:
@@ -336,6 +337,10 @@ echten Stylesheet (`packages/web/design`). Inhalt ist B1 mit dem Lauf des Beispi
 
 **Entschieden am 27.11.2026:** Die Standardbilder des Entwurfs sind die Form der Idiome. Eine Sprache darf
 je Typ ein eigenes Bild mitbringen (H50); eine Bibliothek von Domänenbildern gibt es nicht.
+
+**Eigene Bilder im Entwurf (H58).** Das Bild eines Stationstyps sitzt links in der Station. Das Bild eines
+Typs über Warteplatz, Eintritt, Austritt oder Verzweigung steht wie ein Schild über der Fläche, damit die
+Objekte ihren Platz behalten. Das Bild des Objekttyps ersetzt das Quadrat und trägt die Markierfarbe.
 
 **Nicht im Entwurf gezeigt:** die Reiter Prüfungen, Struktur, Szenario und Änderungen, die Vorschau eines
 Änderungssatzes, die Zustände Laden, Fehler beim Einlesen, keine Fachsicht möglich und Lauf beendet. Sie

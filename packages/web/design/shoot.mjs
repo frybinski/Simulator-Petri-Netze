@@ -5,7 +5,13 @@ import { extname, join } from 'node:path';
 import { chromium } from 'playwright';
 
 const root = join(import.meta.dirname, '../../..');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
+const types = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.woff2': 'font/woff2',
+  '.json': 'application/json',
+};
 // Module scripts do not load from file URLs, so the repository is served on a local port for the shots.
 const server = createServer(async (request, response) => {
   try {
@@ -25,12 +31,14 @@ const shots = [
   ['3-reiter-ereignisse', 'draft.html?state=tab', 1440, 900],
   ['4-schmal', 'draft.html?state=narrow', 400, 800],
   ['5-idiome', 'idioms.html?', 1440, 900],
+  ['6-sprache', 'draft.html?state=language', 1440, 900],
 ];
 const browser = await chromium.launch();
 for (const theme of ['hell', 'dunkel']) {
   for (const [name, page, width, height] of shots) {
     const tab = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
     await tab.goto(`${base}/${page}&theme=${theme === 'hell' ? 'light' : 'dark'}`);
+    if (page.startsWith('draft')) await tab.waitForSelector('body[data-ready]');
     await tab.evaluate(() => document.fonts.ready);
     await tab.screenshot({
       path: join(root, 'docs/design', `${name}-${theme}.png`),
