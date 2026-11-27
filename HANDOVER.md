@@ -1,19 +1,19 @@
 # HANDOVER
 
 Stand: 27.11.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0, AP1, AP2, AP3, AP5 ·
-Nächster Schritt: Abnahme des Gestaltungsentwurfs (UI-13), dann AP4.
+Nächster Schritt: Abnahme des Gestaltungsentwurfs (Abschnitt 6), dann AP4.
 
 ## 1 Stand je Arbeitspaket
 
-| AP                                                        | Stand  | Inhalt                                                                                                                                                                                                                        |
-| --------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AP0 Gerüst                                                | fertig | Repository mit npm-Workspaces, Pakete nach H2, ein Prüflauf (`npm run check`), Schnittstelle des Kerns mit Vertragstest, Schemata unter `docs/schemas/`, `docs/ARCHITECTURE.md`, `docs/FORMATS.md`                            |
-| AP1 Modell, Formate, Kern, Ablaufsteuerung, Kommandozeile | fertig | FA-01 bis FA-05, FA-10 bis FA-13, FA-20 bis FA-27, FA-30 bis FA-32, FA-40 bis FA-45, FA-60 bis FA-62, FA-64. `validate` (FA-60) läuft mit den Prüfungen, die es schon gibt: Wohlgeformtheit (FA-50) und Workflow-Netz (FA-51) |
-| AP2 Prüfungen                                             | fertig | FA-50 bis FA-54 als Bausteine am Erweiterungspunkt „Prüfung“: `wellformed`, `workflow`, `soundness`, `boundedness`. Erreichbarkeitsgraph mit Grenzen als Optionen. Beispiel B8                                                |
-| AP3 Befehle und Änderungssätze                            | fertig | FA-100 bis FA-105 ohne Oberfläche im Paket `commands`: Zustand der Anwendung, 20 Befehle als Daten mit Schema, Verzeichnis (`docs/schemas/commands.json`), Rückgängig und Wiederholen, Änderungssätze mit Vorschau            |
-| AP4 Oberfläche mit Netzsicht                              | offen  | beginnt mit dem Gestaltungsentwurf nach UI-13                                                                                                                                                                                 |
-| AP5 Strukturanalyse                                       | fertig | FA-70 bis FA-74 im Paket `structure`: Eingangsregel, Knotenarten mit Vermerken, Zerlegung, Idiome, Strukturbericht. `analyze`. Erwartete Berichte für B1 bis B7 unter `tests/golden/structure`                                |
-| AP6 Fachsicht                                             | offen  |                                                                                                                                                                                                                               |
+| AP                                                        | Stand                                    | Inhalt                                                                                                                                                                                                                        |
+| --------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AP0 Gerüst                                                | fertig                                   | Repository mit npm-Workspaces, Pakete nach H2, ein Prüflauf (`npm run check`), Schnittstelle des Kerns mit Vertragstest, Schemata unter `docs/schemas/`, `docs/ARCHITECTURE.md`, `docs/FORMATS.md`                            |
+| AP1 Modell, Formate, Kern, Ablaufsteuerung, Kommandozeile | fertig                                   | FA-01 bis FA-05, FA-10 bis FA-13, FA-20 bis FA-27, FA-30 bis FA-32, FA-40 bis FA-45, FA-60 bis FA-62, FA-64. `validate` (FA-60) läuft mit den Prüfungen, die es schon gibt: Wohlgeformtheit (FA-50) und Workflow-Netz (FA-51) |
+| AP2 Prüfungen                                             | fertig                                   | FA-50 bis FA-54 als Bausteine am Erweiterungspunkt „Prüfung“: `wellformed`, `workflow`, `soundness`, `boundedness`. Erreichbarkeitsgraph mit Grenzen als Optionen. Beispiel B8                                                |
+| AP3 Befehle und Änderungssätze                            | fertig                                   | FA-100 bis FA-105 ohne Oberfläche im Paket `commands`: Zustand der Anwendung, 20 Befehle als Daten mit Schema, Verzeichnis (`docs/schemas/commands.json`), Rückgängig und Wiederholen, Änderungssätze mit Vorschau            |
+| AP4 Oberfläche mit Netzsicht                              | Gestaltungsentwurf liegt zur Abnahme vor | Entwurf nach UI-13 unter `docs/design` (Abschnitt 6). Der Ausbau beginnt nach der Abnahme. Vorhanden sind die benannten Werte (`packages/web/src/styles/tokens.css`), das Stylesheet und die Bilder der Idiome                |
+| AP5 Strukturanalyse                                       | fertig                                   | FA-70 bis FA-74 im Paket `structure`: Eingangsregel, Knotenarten mit Vermerken, Zerlegung, Idiome, Strukturbericht. `analyze`. Erwartete Berichte für B1 bis B7 unter `tests/golden/structure`                                |
+| AP6 Fachsicht                                             | offen                                    |                                                                                                                                                                                                                               |
 
 ## 2 Wie geprüft wurde
 
@@ -243,3 +243,65 @@ FA-51), H3 (TypeScript 7 und Biome). Die übrigen sind Festlegungen in Lücken u
 **Vorschlag für den nächsten Schritt:** AP2 (Soundness, Beschränktheit, B8), AP3 (Befehle und
 Änderungssätze) und AP5 (Strukturanalyse, `analyze`). Alle drei brauchen keine Entscheidung von außen.
 Danach der Gestaltungsentwurf nach UI-13 zur Abnahme, bevor die Oberfläche entsteht.
+
+## 6 Gestaltungsentwurf (UI-13), zur Abnahme
+
+Zehn Bildschirmfotos unter `docs/design`, je hell und dunkel:
+
+| Datei                       | Inhalt                                                                                                                                                          |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `1-grundzustand-*.png`      | Grundzustand: B1 geladen, Fachsicht sichtbar, unterer Bereich eingeklappt (1440 × 900)                                                                          |
+| `2-beide-sichten-*.png`     | Beide Sichten nebeneinander, mitten in der Animation von Bündel 13: Das Teil läuft über den Rückweg zur Station „Fehldruck“, in der Netzsicht schaltet `t_fehl` |
+| `3-reiter-ereignisse-*.png` | Geöffneter Reiter „Ereignisse“ nach Bündel 12                                                                                                                   |
+| `4-schmal-*.png`            | Schmaler Bildschirm (400 × 800): Sichten als Reiter, Leiste für den Lauf in zwei Zeilen                                                                         |
+| `5-idiome-*.png`            | Standarddarstellung der 15 Idiome mit eigenem Bild auf einem Blatt                                                                                              |
+
+Die Fotos zeigen keine fertige Anwendung, sondern feste Zustände, gezeichnet mit den echten Werten und dem
+echten Stylesheet (`packages/web/design`). Inhalt ist B1 mit dem Lauf des Beispielszenarios. Neu erzeugen:
+`node packages/web/design/shoot.mjs`.
+
+**Was ich vorschlage (E-5)**
+
+- **Akzentfarbe: eine Markierfarbe.** Tiefes Magenta (hell `#af0f6f`, dunkel `#f272b0`). Sie trägt nur, was
+  markiert ist: Objekte und Marken in Bewegung, aktivierte Transitionen, die Auswahl und den einen
+  Hauptknopf (Lauf). Linien, Flächen und Schrift bleiben neutral. Magenta stößt nicht mit den Farben der
+  Befunde zusammen (Fehler, Warnung) und ist auf einem Beamer gut zu sehen. Alle Textpaare erreichen
+  mindestens 4,5:1.
+- **Schrift: Atkinson Hyperlegible Next, dazu ihre Mono.** Für gute Lesbarkeit entworfen, mit klar
+  unterscheidbaren Zeichen (0 und O, 1, l und I), was bei Kennungen und auf dem Beamer hilft. Lizenz
+  OFL-1.1, als Paket mitgebaut (34 kB und 18 kB), keine Anfrage an fremde Server. Folge: Die Null ist
+  durchgestrichen, auch im Zähler am Austritt; eine Variante ohne Strich hat die Schrift nicht.
+- **Vier Schriftgrößen** (12, 14, 16, 20 px) und eine Abstandsskala (4 bis 48 px), benannt in
+  `tokens.css`. Keine Kästen und Schatten: Bereiche trennen sich durch Abstand und eine feine Linie.
+- **Fachsicht als Plan.** Stationen sind Blöcke mit der Beschriftung innen, Warteplätze gestrichelte
+  Bodenflächen, die Folge eine durchgehende Linie, der Rückweg eine gepunktete Linie darunter mit Richtung.
+  Objekte sind kleine gefüllte Quadrate. Verzweigung und Zusammenführung sind Punkte auf der Linie, ohne
+  Raute und ohne Bedingung. Die Bilder sind Funktionen mit Maßen (`packages/web/design/draw.js`) und werden
+  in AP6 zur Zeichnung der Fachsicht.
+- **Netzsicht** in der üblichen Notation, Marken schwarz. Aktivierte Transitionen tragen die Markierfarbe
+  als Rand, die schaltende ist gefüllt.
+
+**Festlegungen im Entwurf (H-Punkte)**
+
+- **H44 Netzsicht zuschalten.** Ein Symbolknopf im Kopf der Fachsicht blendet die Netzsicht ein, ein
+  Schließen-Knopf dort blendet sie aus. Die Fachsicht erhält 58 Prozent der Breite.
+- **H45 Zusammenführung.** Sie hat keinen Warteplatz (Tabelle 1). Marken der Stelle stehen als Objekte auf
+  der Linie hinter dem Treffpunkt, damit ihre Zahl sichtbar bleibt.
+- **H46 Station in Arbeit.** Eine Station ist während der Animation markiert. Sobald Start und Ende in
+  verschiedenen Bündeln liegen, sitzt das Objekt am linken Rand der Station.
+- **H47 Schmaler Bildschirm.** Die Sichten liegen als Reiter übereinander. Eine lange Folge behält eine
+  lesbare Größe und wird seitlich verschoben. „Über“ wird zum Symbolknopf.
+- **H48 Vorgehen.** Die verwendete Gestaltungsanleitung sieht ein Interview und eine Auswahl aus mehreren
+  Richtungen vor. Beides ersetzt hier der Auftrag: Er legt den Rahmen fest und macht die Abnahme des
+  Entwurfs zur Entscheidung. `PRODUCT.md` ist aus dem Auftrag abgeleitet und mit dem Entwurf zu
+  bestätigen. Die Richtung steht in `packages/web/.impeccable/surfaces`. `DESIGN.md` entsteht nach dem
+  Ausbau aus der fertigen Oberfläche.
+- **H49 Schriftpakete.** `@fontsource-variable/atkinson-hyperlegible-next` und `…-mono` 5.3.0, OFL-1.1,
+  zusammen rund 210 kB entpackt, davon 52 kB für die lateinischen Schnitte, die geladen werden.
+
+**Nicht im Entwurf gezeigt:** die Reiter Prüfungen, Struktur, Szenario und Änderungen, die Vorschau eines
+Änderungssatzes, die Zustände Laden, Fehler beim Einlesen, keine Fachsicht möglich und Lauf beendet. Sie
+folgen im Ausbau derselben Sprache: Zeilenlisten wie im Reiter „Ereignisse“, Meldungen als Leiste.
+
+**Zur Entscheidung:** Akzentfarbe, Schrift (mit der durchgestrichenen Null), die Bilder der Idiome, der
+Aufbau. Ein anderer Akzent oder eine andere Schrift ist eine Zeile in `tokens.css`.

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Standarddarstellung der Idiome</title>
+  <link rel="stylesheet" href="../../../node_modules/@fontsource-variable/atkinson-hyperlegible-next/index.css">
+  <link rel="stylesheet" href="../../../node_modules/@fontsource-variable/atkinson-hyperlegible-mono/index.css">
+  <link rel="stylesheet" href="../src/styles/tokens.css">
+  <link rel="stylesheet" href="../src/styles/app.css">
+  <style>
+    html, body { height: auto; }
+    .sheet { max-width: 70rem; margin: 0 auto; padding: var(--space-7) var(--space-6); }
+    .sheet h1 { margin: 0 0 var(--space-3); font-size: var(--text-xl); font-weight: 650; }
+    .lead { max-width: 72ch; margin: 0 0 var(--space-6); color: var(--ink-2); }
+    .lead b { color: var(--ink); font-weight: 600; }
+    .legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-7); margin: 0; }
+    .entry { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); gap: var(--space-4); align-items: center; padding: var(--space-4) 0; border-top: 1px solid var(--line); }
+    .entry svg { width: 13.5rem; height: 6.875rem; }
+    .entry dt { font-size: var(--text-l); font-weight: 600; }
+    .entry code { display: block; color: var(--ink-2); font: 400 var(--text-s) var(--font-mono); }
+    .entry dd { margin: var(--space-2) 0 0; color: var(--ink-2); }
+    @media (max-width: 900px) { .legend { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <script type="module">
+    import { renderSheet } from './idioms.js';
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('theme')) document.documentElement.dataset.theme = params.get('theme');
+    document.body.innerHTML = renderSheet();
+  </script>
+</body>
+</html>

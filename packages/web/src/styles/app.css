@@ -1,0 +1,608 @@
+/* The workspace: header, views, run bar, tabs. Regions are separated by distance and hairlines (UI-08). */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 var(--text-m) / 1.4 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--mark-soft);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--mark);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin;
+}
+
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  height: 100%;
+}
+
+/* Header */
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  background: var(--chrome);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.brand svg {
+  color: var(--mark);
+}
+
+.group {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.netname {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--ink-2);
+}
+
+.netname b {
+  overflow: hidden;
+  color: var(--ink);
+  font: 500 var(--text-m) var(--font-mono);
+  text-overflow: ellipsis;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* Controls: one shape and one height everywhere. */
+.button,
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--control);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--quick) var(--ease);
+}
+
+.icon-button {
+  width: var(--control);
+  padding: 0;
+}
+
+.button:hover,
+.icon-button:hover {
+  background: var(--hover);
+}
+
+.button:disabled,
+.icon-button:disabled {
+  color: var(--ink-2);
+  opacity: 0.55;
+  cursor: default;
+  background: transparent;
+}
+
+.button.outlined {
+  border: 1px solid var(--line);
+}
+
+.icon-button.primary {
+  border-radius: 50%;
+  background: var(--mark);
+  color: var(--mark-ink);
+}
+
+.icon-button.primary:hover {
+  background: var(--mark-text);
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.segmented button {
+  height: calc(var(--control) - 6px);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--hover);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Views */
+.views {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  background: var(--canvas);
+}
+
+.views.both {
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+}
+
+.view {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.view + .view {
+  border-left: 1px solid var(--line);
+}
+
+.view-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) 0 var(--space-4);
+  color: var(--ink-2);
+}
+
+.view-head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
+.view-body {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  overflow: hidden;
+}
+
+.view-body svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+}
+
+.view-tabs,
+.narrow {
+  display: none;
+}
+
+/* Run bar */
+.runbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 3rem;
+  padding: 0 var(--space-4);
+  background: var(--chrome);
+  border-top: 1px solid var(--line);
+}
+
+.transport,
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.field {
+  gap: var(--space-2);
+  color: var(--ink-2);
+}
+
+.field output,
+.field .value {
+  min-width: 2ch;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.field input,
+.field select {
+  height: var(--control);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.field input {
+  width: 4.5rem;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-2);
+}
+
+.status b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Tabs below the run bar */
+.drawer {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.tabs {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1);
+  min-height: 2.25rem;
+  padding: 0 var(--space-2);
+}
+
+.tab {
+  position: relative;
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab[aria-selected="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tab[aria-selected="true"]::after {
+  position: absolute;
+  right: var(--space-3);
+  bottom: 0;
+  left: var(--space-3);
+  height: 2px;
+  background: var(--mark);
+  content: "";
+}
+
+.tab .count {
+  margin-left: var(--space-1);
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.panel {
+  height: 15rem;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+}
+
+/* Rows of bundles, findings and change sets share one list. */
+.rows {
+  margin: 0;
+  padding: var(--space-2) 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 3rem 12rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: var(--space-1) var(--space-4);
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--hover);
+}
+
+.row[aria-current="true"] {
+  background: var(--mark-soft);
+}
+
+.row .seq {
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
+.row .moved {
+  overflow: hidden;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-s);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kind {
+  color: var(--ink-2);
+}
+
+/* The domain view: a plan with ink lines, floor zones and stations. */
+.plan .route {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.plan .route.back {
+  stroke-dasharray: 1 5;
+}
+
+.plan .chevron,
+.plan .mark-line {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.plan .box {
+  fill: var(--surface);
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+}
+
+.plan .comb {
+  fill: var(--stroke);
+}
+
+.plan .active .box {
+  stroke: var(--mark);
+  stroke-width: 2.5;
+}
+
+.plan .pad {
+  fill: var(--zone);
+  stroke: var(--stroke);
+  stroke-dasharray: 4 3;
+  stroke-width: 1.25;
+}
+
+.plan .threshold {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+.plan .junction {
+  fill: var(--stroke);
+}
+
+.plan .label {
+  fill: var(--ink);
+  font: 550 13px var(--font-ui);
+  text-anchor: middle;
+}
+
+.plan .caption {
+  fill: var(--ink-2);
+  font: 400 12px var(--font-ui);
+  text-anchor: middle;
+}
+
+.plan .counter {
+  fill: var(--ink);
+  font: 650 16px var(--font-ui);
+  text-anchor: middle;
+}
+
+.plan .object {
+  fill: var(--mark);
+}
+
+.plan .slot {
+  fill: var(--surface);
+  stroke: var(--stroke);
+  stroke-width: 1.25;
+}
+
+.plan .slot.used {
+  fill: var(--mark-soft);
+  stroke: var(--mark);
+}
+
+.plan .carrier {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+}
+
+.plan .frame {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-width: 1.25;
+}
+
+/* The net view: places, transitions, arcs, tokens. */
+.net .shape {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.net .enabled .shape {
+  fill: var(--mark-soft);
+  stroke: var(--mark);
+  stroke-width: 2;
+}
+
+.net .firing .shape {
+  fill: var(--mark);
+  stroke: var(--mark);
+}
+
+/* The selection is marked in both views (FA-96). */
+.plan .selected .box,
+.plan .selected .pad,
+.net .selected .shape {
+  stroke: var(--mark);
+}
+
+.net .arc {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-width: 1.25;
+}
+
+.net .head {
+  fill: var(--stroke);
+}
+
+.net .token {
+  fill: var(--ink);
+}
+
+.net .caption {
+  fill: var(--ink-2);
+  font: 400 11px var(--font-ui);
+  text-anchor: middle;
+}
+
+.net .caption.strong {
+  fill: var(--ink);
+  font-weight: 550;
+}
+
+/* Narrow screens: the views lie on top of each other as tabs (UI-11). */
+@media (max-width: 720px) {
+  .header {
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+  }
+
+  .wide,
+  .netname span {
+    display: none;
+  }
+
+  .narrow {
+    display: inline-flex;
+  }
+
+  .views,
+  .views.both {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .views .view[hidden] {
+    display: none;
+  }
+
+  .view-tabs {
+    display: flex;
+    gap: var(--space-1);
+    min-height: 2.25rem;
+    padding: 0 var(--space-2);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .view {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .view-head {
+    display: none;
+  }
+
+  /* A sequence is wider than the screen: it keeps a readable size and is moved sideways. */
+  .view-body {
+    place-items: center start;
+    padding: var(--space-3);
+    overflow-x: auto;
+  }
+
+  .view-body svg {
+    width: auto;
+    height: 13.5rem;
+  }
+
+  .runbar {
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-2);
+  }
+
+  .tabs {
+    overflow-x: auto;
+  }
+
+  .row {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+
+  .row .moved {
+    grid-column: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .icon-button {
+    transition: none;
+  }
+}

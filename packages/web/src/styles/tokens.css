@@ -1,0 +1,91 @@
+/*
+ * Design tokens. Every colour, font size and distance of the interface is named here and nowhere else
+ * (UI-09). Colours are OKLCH; the contrast of each text pair is at least 4.5:1 (WCAG AA).
+ */
+:root {
+  color-scheme: light;
+
+  /* Faces: one sans-serif for the interface, one monospace for ids, data and text files (UI-08). */
+  --font-ui: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+
+  /* Four sizes and no more. */
+  --text-s: 0.75rem;
+  --text-m: 0.875rem;
+  --text-l: 1rem;
+  --text-xl: 1.25rem;
+
+  /* Distances. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius: 6px;
+  --radius-s: 3px;
+  --control: 2rem;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --quick: 160ms;
+
+  /* Neutral surfaces, faintly violet so that they sit with the marker colour. */
+  --surface: oklch(0.985 0.003 300);
+  --chrome: oklch(0.962 0.005 300);
+  --canvas: oklch(0.975 0.004 300);
+  --line: oklch(0.895 0.008 300);
+  --stroke: oklch(0.42 0.015 300);
+  --ink: oklch(0.24 0.015 300);
+  --ink-2: oklch(0.47 0.015 300);
+
+  /* The one accent: the marker. It marks objects, enabled transitions, the selection and the primary action. */
+  --mark: oklch(0.5 0.2 352);
+  --mark-ink: oklch(1 0 0);
+  --mark-text: oklch(0.46 0.19 352);
+  --mark-soft: oklch(0.93 0.04 352);
+
+  /* Severity of findings. Always shown with an icon and a word, never by colour alone. */
+  --error: oklch(0.5 0.17 28);
+  --warning: oklch(0.5 0.1 75);
+
+  --hover: color-mix(in oklch, var(--ink) 7%, transparent);
+  --zone: color-mix(in oklch, var(--canvas), var(--ink) 5%);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: oklch(0.215 0.008 300);
+  --chrome: oklch(0.25 0.01 300);
+  --canvas: oklch(0.19 0.008 300);
+  --line: oklch(0.33 0.012 300);
+  --stroke: oklch(0.72 0.015 300);
+  --ink: oklch(0.94 0.006 300);
+  --ink-2: oklch(0.74 0.012 300);
+  --mark: oklch(0.72 0.17 352);
+  --mark-ink: oklch(0.2 0.03 352);
+  --mark-text: oklch(0.78 0.14 352);
+  --mark-soft: oklch(0.34 0.07 352);
+  --error: oklch(0.75 0.14 28);
+  --warning: oklch(0.8 0.12 80);
+}
+
+/* Without an explicit choice the scheme follows the system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface: oklch(0.215 0.008 300);
+    --chrome: oklch(0.25 0.01 300);
+    --canvas: oklch(0.19 0.008 300);
+    --line: oklch(0.33 0.012 300);
+    --stroke: oklch(0.72 0.015 300);
+    --ink: oklch(0.94 0.006 300);
+    --ink-2: oklch(0.74 0.012 300);
+    --mark: oklch(0.72 0.17 352);
+    --mark-ink: oklch(0.2 0.03 352);
+    --mark-text: oklch(0.78 0.14 352);
+    --mark-soft: oklch(0.34 0.07 352);
+    --error: oklch(0.75 0.14 28);
+    --warning: oklch(0.8 0.12 80);
+  }
+}

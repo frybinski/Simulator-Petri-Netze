@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestaltungsentwurf</title>
+  <link rel="stylesheet" href="../../../node_modules/@fontsource-variable/atkinson-hyperlegible-next/index.css">
+  <link rel="stylesheet" href="../../../node_modules/@fontsource-variable/atkinson-hyperlegible-mono/index.css">
+  <link rel="stylesheet" href="../src/styles/tokens.css">
+  <link rel="stylesheet" href="../src/styles/app.css">
+</head>
+<body>
+  <!-- Design draft (UI-13). Open with ?state=default|both|tab|narrow and &theme=light|dark. -->
+  <script type="module">
+    import { renderApp } from './draft.js';
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('theme')) document.documentElement.dataset.theme = params.get('theme');
+    document.body.innerHTML = renderApp(params.get('state') ?? 'default');
+  </script>
+</body>
+</html>

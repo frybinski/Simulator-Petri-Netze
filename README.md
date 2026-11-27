@@ -57,21 +57,22 @@ npm run test:browser
 
 ## Layout
 
-| Path                  | Content                                                                                  |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| `packages/model`      | Net model, version hash, kinds of places, well-formedness, registry for extension points |
-| `packages/formats`    | Readers and writers: wfn dialect, PNML, JSON                                             |
-| `packages/kernel-api` | Interface of a net kernel, contract test                                                 |
-| `packages/kernel-pt`  | Kernel for place/transition nets                                                         |
-| `packages/scenario`   | Scenario: schema, check, default                                                         |
-| `packages/engine`     | Run engine, firing policies, random generator, event stream, batch                       |
-| `packages/checks`     | Checks: well-formedness, workflow net, soundness, boundedness; reachability graph        |
-| `packages/structure`  | Structure analysis: kinds of nodes, fragments, idioms, structure report                  |
-| `packages/commands`   | State of the application, commands as data with a directory, undo and redo, change sets  |
-| `packages/cli`        | Command line                                                                             |
-| `examples/`           | Example nets B1 to B8 and a scenario                                                     |
-| `tests/`              | Tests across packages; `tests/golden/` holds the expected event streams                  |
-| `docs/`               | [Architecture](docs/ARCHITECTURE.md), [formats](docs/FORMATS.md), JSON Schemas           |
+| Path                  | Content                                                                                                         |
+| --------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `packages/model`      | Net model, version hash, kinds of places, well-formedness, registry for extension points                        |
+| `packages/formats`    | Readers and writers: wfn dialect, PNML, JSON                                                                    |
+| `packages/kernel-api` | Interface of a net kernel, contract test                                                                        |
+| `packages/kernel-pt`  | Kernel for place/transition nets                                                                                |
+| `packages/scenario`   | Scenario: schema, check, default                                                                                |
+| `packages/engine`     | Run engine, firing policies, random generator, event stream, batch                                              |
+| `packages/checks`     | Checks: well-formedness, workflow net, soundness, boundedness; reachability graph                               |
+| `packages/structure`  | Structure analysis: kinds of nodes, fragments, idioms, structure report                                         |
+| `packages/commands`   | State of the application, commands as data with a directory, undo and redo, change sets                         |
+| `packages/cli`        | Command line                                                                                                    |
+| `packages/web`        | Design tokens, stylesheet and the design draft; the application follows with AP4                                |
+| `examples/`           | Example nets B1 to B8 and a scenario                                                                            |
+| `tests/`              | Tests across packages; `tests/golden/` holds the expected event streams                                         |
+| `docs/`               | [Architecture](docs/ARCHITECTURE.md), [formats](docs/FORMATS.md), JSON Schemas, screenshots of the design draft |
 
 ## License
 
