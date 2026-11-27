@@ -1,0 +1,17 @@
+{
+  "name": "@petri/commands",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@petri/engine": "*",
+    "@petri/formats": "*",
+    "@petri/kernel-api": "*",
+    "@petri/model": "*",
+    "@petri/scenario": "*",
+    "typebox": "^1.4.7"
+  }
+}

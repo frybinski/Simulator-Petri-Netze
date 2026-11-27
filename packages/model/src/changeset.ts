@@ -1,0 +1,25 @@
+import Type, { type Static } from 'typebox';
+
+/** A proposed change to the net or the scenario, with origin and status (FA-103). */
+export const ChangeSet = Type.Object(
+  {
+    id: Type.String({ minLength: 1 }),
+    target: Type.Union([Type.Literal('net'), Type.Literal('scenario')]),
+    /**
+     * Net: lines of the forms `ADD line`, `MOD line` and `DEL key` on the text in the wfn dialect (FA-104).
+     * Scenario: the complete new scenario.
+     */
+    content: Type.Unknown(),
+    /** Who proposed the change. This stage only creates `user`. */
+    origin: Type.Union([
+      Type.Literal('user'),
+      Type.Literal('llm'),
+      Type.Literal('default'),
+      Type.Literal('net'),
+    ]),
+    status: Type.Union([Type.Literal('proposed'), Type.Literal('confirmed'), Type.Literal('rejected')]),
+    note: Type.String(),
+  },
+  { additionalProperties: false },
+);
+export type ChangeSet = Static<typeof ChangeSet>;

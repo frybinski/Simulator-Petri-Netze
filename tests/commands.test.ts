@@ -1,0 +1,357 @@
+import '@petri/kernel-pt';
+import {
+  applyNetChange,
+  commandDirectory,
+  createApp,
+  enabledOf,
+  endOf,
+  markingOf,
+  previewChange,
+} from '@petri/commands';
+import { parseStream } from '@petri/engine';
+import { formats } from '@petri/formats';
+import { describe, expect, it } from 'vitest';
+import { loadExample, readExample } from './examples.ts';
+
+const b1 = loadExample('druckfertigung.wfn');
+
+/** An application with B1 loaded. */
+function app() {
+  const instance = createApp();
+  const run = (name: string, args?: unknown) => instance.dispatch({ name, args });
+  run('net.load', { name: 'druckfertigung', format: 'wfn', text: readExample('druckfertigung.wfn') });
+  return { state: () => instance.getState(), run, subscribe: instance.subscribe };
+}
+
+/** An inspection step after the removal, and no way back for a misprint. */
+const CHANGE = `
+  ADD place p_geprueft "Teil geprüft"
+  ADD t_pruefen "Prüfen" : p_entnommen -> p_geprueft
+  MOD t_gut "Teil in Ordnung" : p_geprueft -> p_gut
+  DEL t_fehl
+`;
+const CHANGED = formats.get('wfn').read(
+  `start p_eingang "Auftrag eingegangen"
+   place p_wartet "Auftrag wartet auf Druck"
+   place p_gedruckt "Teil gedruckt"
+   place p_entnommen "Teil entnommen"
+   place p_geprueft "Teil geprüft"
+   end p_gut "Auftrag versandfertig"
+   t_eingang "Auftrag annehmen" : p_eingang -> p_wartet
+   t_druck "Drucken" : p_wartet -> p_gedruckt
+   t_entnahme "Entnehmen" : p_gedruckt -> p_entnommen
+   t_pruefen "Prüfen" : p_entnommen -> p_geprueft
+   t_gut "Teil in Ordnung" : p_geprueft -> p_gut`,
+  'druckfertigung',
+);
+
+describe('directory of commands (FA-100, FA-101)', () => {
+  it('names all commands with a description in both languages and a schema of the arguments', async () => {
+    expect(commandDirectory.map((c) => c.name)).toEqual([
+      'net.load',
+      'scenario.set',
+      'run.reset',
+      'run.step',
+      'run.back',
+      'run.goto',
+      'run.play',
+      'run.pause',
+      'run.fire',
+      'run.arrive',
+      'events.load',
+      'select',
+      'change.propose',
+      'change.confirm',
+      'change.reject',
+      'undo',
+      'redo',
+      'language.load',
+      'mapping.load',
+      'export',
+    ]);
+    for (const command of commandDirectory) {
+      expect(command.description.de).toMatch(/\S/);
+      expect(command.description.en).toMatch(/\S/);
+      expect(command.args).toMatchObject({ type: 'object', additionalProperties: false });
+    }
+    await expect(`${JSON.stringify(commandDirectory, null, 2)}\n`).toMatchFileSnapshot(
+      '../docs/schemas/commands.json',
+    );
+  });
+
+  it('takes a command as data and checks its arguments against the schema', () => {
+    const { run, state } = app();
+    const command = JSON.parse('{"name":"run.arrive","args":{"count":2}}');
+    expect(createApp().dispatch.length).toBe(1);
+    run(command.name, command.args);
+    expect(markingOf(state())).toEqual({ p_eingang: 3 });
+    expect(() => run('run.arrive', { count: 0 })).toThrow("command 'run.arrive': /count");
+    expect(() => run('run.step', { fast: true })).toThrow("command 'run.step': unsupported field 'fast'");
+    expect(() => run('run.fly')).toThrow("unknown command 'run.fly'");
+    expect(() => createApp().dispatch({ name: 'run.step' })).toThrow('no net is loaded');
+  });
+});
+
+describe('commands of the run', () => {
+  it('loads a net with the default scenario and a fresh run', () => {
+    const { state } = app();
+    expect(state()).toMatchObject({
+      net: b1,
+      scenario: { cases: 1, policy: { name: 'random' }, seed: 1 },
+      position: 0,
+    });
+    expect(markingOf(state())).toEqual({ p_eingang: 1 });
+    expect(enabledOf(state())).toEqual(['t_eingang']);
+  });
+
+  it('steps forward and back without losing the bundles, and jumps to a state', () => {
+    const { run, state } = app();
+    for (let i = 0; i < 3; i++) run('run.step');
+    expect(markingOf(state())).toEqual({ p_entnommen: 1 });
+    run('run.back');
+    run('run.back');
+    expect(state()).toMatchObject({ position: 1, run: { bundles: { length: 3 } } });
+    expect(markingOf(state())).toEqual({ p_wartet: 1 });
+    // A past state: the enabled transitions come from the marking, not from the live run.
+    expect(enabledOf(state())).toEqual(['t_druck']);
+    expect(endOf(state())).toBeUndefined();
+    run('run.step');
+    expect(state().run?.bundles).toHaveLength(3);
+    run('run.goto', { position: 0 });
+    expect(markingOf(state())).toEqual({ p_eingang: 1 });
+    expect(() => run('run.goto', { position: 4 })).toThrow('the run has only 3 bundles');
+  });
+
+  it('plays until the run ends, then pauses and names the end', () => {
+    const { run, state } = app();
+    run('run.play');
+    expect(state().playing).toBe(true);
+    while (state().playing) run('run.step');
+    expect(endOf(state())).toMatchObject({ reason: 'completed' });
+    expect(markingOf(state())).toEqual({ p_gut: 1 });
+    run('run.play');
+    run('run.pause');
+    expect(state().playing).toBe(false);
+  });
+
+  it('fires by hand and puts a case in; from a past state the run branches there', () => {
+    const { run, state } = app();
+    for (let i = 0; i < 3; i++) run('run.step');
+    run('run.goto', { position: 1 });
+    expect(() => run('run.fire', { transition: 't_gut' })).toThrow("transition 't_gut' is not enabled");
+    expect(state().run?.bundles).toHaveLength(3);
+    run('run.fire', { transition: 't_druck' });
+    expect(state()).toMatchObject({ position: 2, run: { bundles: { length: 2 } } });
+    run('run.arrive');
+    run('run.arrive', { place: 'p_wartet', count: 2 });
+    expect(markingOf(state())).toEqual({ p_eingang: 1, p_gedruckt: 1, p_wartet: 2 });
+    expect(() => run('run.arrive', { place: 'p_nope' })).toThrow("unknown place 'p_nope'");
+  });
+
+  it('sets a scenario and resets the run', () => {
+    const { run, state } = app();
+    const scenario = { ...state().scenario, cases: 3, seed: 7 };
+    run('run.step');
+    run('scenario.set', { scenario });
+    expect(state()).toMatchObject({ scenario: { cases: 3, seed: 7 }, position: 0 });
+    expect(markingOf(state())).toEqual({ p_eingang: 3 });
+    expect(() => run('scenario.set', { scenario: { ...scenario, kernel: 'colored' } })).toThrow(
+      "unknown kernel 'colored'",
+    );
+    expect(() => run('scenario.set', { scenario: { ...scenario, providers: [{}] } })).toThrow(
+      '/scenario/providers',
+    );
+    run('run.step');
+    run('run.reset');
+    expect(state().position).toBe(0);
+  });
+
+  it('selects elements of the net', () => {
+    const { run, state } = app();
+    run('select', { elements: ['t_druck', 'p_wartet'] });
+    expect(state().selection).toEqual(['t_druck', 'p_wartet']);
+    expect(() => run('select', { elements: ['t_nope'] })).toThrow("unknown element 't_nope'");
+  });
+
+  it('exports net, scenario and event stream, and replays a loaded stream without a kernel run', () => {
+    const { run, state } = app();
+    expect(() => run('export', { artifact: 'events' })).toThrow('the run has not ended');
+    while (run('run.step'));
+    const events = run('export', { artifact: 'events' }) as { name: string; text: string };
+    expect(events.name).toBe('druckfertigung.events.jsonl');
+    expect(parseStream(events.text).end.reason).toBe('completed');
+    expect(run('export', { artifact: 'net', format: 'pnml' })).toMatchObject({ name: 'druckfertigung.pnml' });
+    expect(JSON.parse((run('export', { artifact: 'scenario' }) as { text: string }).text)).toEqual(
+      state().scenario,
+    );
+
+    run('events.load', { text: events.text });
+    expect(state()).toMatchObject({ position: 0, replay: { end: { reason: 'completed' } } });
+    run('run.step');
+    expect(markingOf(state())).toEqual({ p_wartet: 1 });
+    expect(enabledOf(state())).toEqual(['t_druck']);
+    expect(() => run('run.fire', { transition: 't_druck' })).toThrow(
+      'a loaded event stream cannot be changed',
+    );
+    while (run('run.step'));
+    expect(endOf(state())).toMatchObject({ reason: 'completed' });
+    expect((run('export', { artifact: 'events' }) as { text: string }).text).toBe(events.text);
+    run('run.reset');
+    expect(state().replay).toBeUndefined();
+
+    run('net.load', { name: 'folge', format: 'wfn', text: readExample('folge.wfn') });
+    expect(() => run('events.load', { text: events.text })).toThrow('belongs to another net');
+  });
+
+  it('tells its listeners after every command', () => {
+    const { run, subscribe } = app();
+    let calls = 0;
+    const end = subscribe(() => calls++);
+    run('run.step');
+    run('run.back');
+    end();
+    run('run.step');
+    expect(calls).toBe(2);
+  });
+});
+
+describe('change sets (FA-103 to FA-105)', () => {
+  it('applies ADD, MOD and DEL to the text of the net', () => {
+    expect(applyNetChange(b1, CHANGE)).toEqual(CHANGED);
+  });
+
+  it('shows a proposed change before it takes effect, and changes the net only when confirmed', () => {
+    const { run, state } = app();
+    run('run.step');
+    const id = run('change.propose', { target: 'net', content: CHANGE, note: 'Prüfschritt' });
+    expect(state().changeSets).toEqual([
+      { id: 'c1', target: 'net', content: CHANGE, origin: 'user', status: 'proposed', note: 'Prüfschritt' },
+    ]);
+    expect(state()).toMatchObject({ net: b1, position: 1 });
+    expect(previewChange(state(), id as string)).toEqual({
+      net: CHANGED,
+      added: ['p_geprueft', 't_pruefen'],
+      changed: ['t_gut'],
+      removed: ['t_fehl'],
+    });
+    run('select', { elements: ['t_fehl', 't_gut'] });
+    run('change.confirm', { id });
+    expect(state()).toMatchObject({
+      net: CHANGED,
+      position: 0,
+      selection: ['t_gut'],
+      changeSets: [{ status: 'confirmed' }],
+    });
+    expect(() => run('change.confirm', { id })).toThrow("the change 'c1' is already confirmed");
+  });
+
+  it('rejects a proposed change', () => {
+    const { run, state } = app();
+    run('change.propose', { target: 'net', content: 'DEL t_fehl' });
+    run('change.reject', { id: 'c1' });
+    expect(state()).toMatchObject({ net: b1, changeSets: [{ status: 'rejected', note: '' }] });
+    expect(() => run('change.reject', { id: 'c2' })).toThrow("no change with the id 'c2'");
+  });
+
+  it.each([
+    ['ADD place p_wartet "Doppelt"', "change, line 1: 'p_wartet' exists already"],
+    ['MOD t_neu "Neu" : p_wartet -> p_gut', "change, line 1: 't_neu' does not exist"],
+    ['DEL t_fehl\nDEL t_fehl', "change, line 2: 't_fehl' does not exist"],
+    ['DEL p_gedruckt', "change: place 'p_gedruckt' is not declared"],
+    ['ADD t_neu "Neu" : p_wartet', 'change: cannot read \'t_neu "Neu" : p_wartet\''],
+    ['ADD something else', "change, line 1: 'something else' does not start with a place or a transition"],
+    ['REPLACE t_fehl', "change, line 1: expected 'ADD line', 'MOD line' or 'DEL key'"],
+    ['DEL p_eingang', "change: exactly one line with 'start' is required"],
+    ['\n  \n', 'change: no line with ADD, MOD or DEL'],
+    [42, 'a change to the net is a text'],
+  ])('a faulty change changes nothing and names the reason: %j', (content, reason) => {
+    const { run, state } = app();
+    const before = state();
+    expect(() => run('change.propose', { target: 'net', content })).toThrow(reason);
+    expect(state()).toEqual(before);
+  });
+
+  it('applies a confirmed change to the net as it is then, or not at all', () => {
+    const { run, state } = app();
+    run('change.propose', { target: 'net', content: 'DEL t_fehl' });
+    run('change.propose', { target: 'net', content: 'MOD t_fehl "Ausschuss" : p_entnommen -> p_wartet' });
+    run('change.confirm', { id: 'c1' });
+    const net = state().net;
+    expect(() => run('change.confirm', { id: 'c2' })).toThrow("change, line 1: 't_fehl' does not exist");
+    expect(state()).toMatchObject({ net, changeSets: [{ status: 'confirmed' }, { status: 'proposed' }] });
+  });
+
+  it('works on the text version of a net from PNML, as far as the dialect carries the net', () => {
+    const instance = createApp();
+    const load = (name: string, format: string, text: string) =>
+      instance.dispatch({ name: 'net.load', args: { name, format, text } });
+    const propose = (content: string) =>
+      instance.dispatch({ name: 'change.propose', args: { target: 'net', content } });
+    load('b1', 'pnml', formats.get('pnml').write(b1));
+    expect(propose('DEL t_fehl')).toBe('c1');
+    load('ressourcen', 'pnml', readExample('ressourcen.pnml'));
+    expect(() => propose('DEL t_2')).toThrow('change: the wfn dialect cannot carry this net');
+  });
+
+  it('proposes and confirms a change to the scenario', () => {
+    const { run, state } = app();
+    const scenario = { ...state().scenario, cases: 4 };
+    run('change.propose', { target: 'scenario', content: scenario });
+    expect(state().scenario?.cases).toBe(1);
+    run('change.confirm', { id: 'c1' });
+    expect(markingOf(state())).toEqual({ p_eingang: 4 });
+    expect(() => run('change.propose', { target: 'scenario', content: { ...scenario, seed: -1 } })).toThrow(
+      '/seed',
+    );
+  });
+});
+
+describe('undo and redo over the sequence of commands (FA-102)', () => {
+  it('restores the state before and after a command', () => {
+    const { run, state } = app();
+    run('change.propose', { target: 'net', content: CHANGE });
+    run('change.confirm', { id: 'c1' });
+    run('scenario.set', { scenario: { ...state().scenario, cases: 2 } });
+    for (let i = 0; i < 3; i++) run('run.step');
+    expect(state().history).toEqual({ undo: 4, redo: 0 });
+
+    run('undo');
+    expect(state()).toMatchObject({
+      net: CHANGED,
+      scenario: { cases: 1 },
+      position: 0,
+      history: { undo: 3, redo: 1 },
+    });
+    run('undo');
+    expect(state()).toMatchObject({ net: b1, changeSets: [{ status: 'proposed' }] });
+    run('undo');
+    expect(state()).toMatchObject({ net: b1, changeSets: [], history: { undo: 1, redo: 3 } });
+
+    run('redo');
+    run('redo');
+    expect(state()).toMatchObject({
+      net: CHANGED,
+      changeSets: [{ status: 'confirmed' }],
+      scenario: { cases: 1 },
+    });
+    run('redo');
+    expect(state()).toMatchObject({ scenario: { cases: 2 }, history: { undo: 4, redo: 0 } });
+    expect(markingOf(state())).toEqual({ p_eingang: 2 });
+    expect(() => run('redo')).toThrow('nothing to redo');
+  });
+
+  it('forgets what was undone once a new command follows, and keeps language and mapping in the sequence', () => {
+    const { run, state } = app();
+    run('language.load', { text: '{"format":"language"}' });
+    run('mapping.load', { text: '{"format":"mapping"}' });
+    run('undo');
+    expect(state().language).toEqual({ format: 'language' });
+    expect(state().mapping).toBeUndefined();
+    run('change.propose', { target: 'net', content: 'DEL t_fehl' });
+    expect(state().history).toEqual({ undo: 3, redo: 0 });
+    expect(() => run('language.load', { text: '{' })).toThrow('language:');
+    for (let i = 0; i < 3; i++) run('undo');
+    expect(() => run('undo')).toThrow('nothing to undo');
+    expect(state().net).toBeUndefined();
+  });
+});

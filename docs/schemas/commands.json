@@ -1,0 +1,525 @@
+[
+  {
+    "name": "net.load",
+    "description": {
+      "de": "Lädt ein Netz aus dem Text einer Datei. Lauf, Auswahl und Änderungen beginnen neu.",
+      "en": "Loads a net from the text of a file. Run, selection and changes start anew."
+    },
+    "args": {
+      "type": "object",
+      "required": [
+        "name",
+        "format",
+        "text"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": true
+  },
+  {
+    "name": "scenario.set",
+    "description": {
+      "de": "Setzt das Szenario. Der Lauf beginnt neu.",
+      "en": "Sets the scenario. The run starts anew."
+    },
+    "args": {
+      "type": "object",
+      "required": [
+        "scenario"
+      ],
+      "properties": {
+        "scenario": {
+          "type": "object",
+          "required": [
+            "format",
+            "version",
+            "net",
+            "kernel",
+            "policy",
+            "seed",
+            "end"
+          ],
+          "properties": {
+            "format": {
+              "type": "string",
+              "const": "scenario"
+            },
+            "version": {
+              "type": "number",
+              "const": 1
+            },
+            "net": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kernel": {
+              "type": "string",
+              "minLength": 1
+            },
+            "cases": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "initialMarking": {
+              "type": "object",
+              "patternProperties": {
+                "^.*$": {}
+              }
+            },
+            "policy": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": true
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "end": {
+              "type": "object",
+              "required": [
+                "maxSteps"
+              ],
+              "properties": {
+                "maxSteps": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "arrivals": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "atTime",
+                  "place",
+                  "count"
+                ],
+                "properties": {
+                  "atTime": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "place": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "providers": {
+              "type": "array",
+              "items": {},
+              "maxItems": 0
+            },
+            "metrics": {
+              "type": "array",
+              "items": {},
+              "maxItems": 0
+            },
+            "variants": {
+              "type": "array",
+              "items": {},
+              "maxItems": 0
+            }
+          },
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "required": [
+                "cases"
+              ]
+            },
+            {
+              "required": [
+                "initialMarking"
+              ]
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": true
+  },
+  {
+    "name": "run.reset",
+    "description": {
+      "de": "Setzt den Lauf zurück: ein neuer Lauf des Netzes nach dem Szenario.",
+      "en": "Resets the run: a new run of the net under the scenario."
+    },
+    "args": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "undoable": false
+  },
+  {
+    "name": "run.step",
+    "description": {
+      "de": "Ein Schritt vor: das nächste Bündel.",
+      "en": "One step forward: the next bundle."
+    },
+    "args": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "undoable": false
+  },
+  {
+    "name": "run.back",
+    "description": {
+      "de": "Ein Schritt zurück: der Zustand vor dem letzten gezeigten Bündel.",
+      "en": "One step back: the state before the last bundle shown."
+    },
+    "args": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "undoable": false
+  },
+  {
+    "name": "run.goto",
+    "description": {
+      "de": "Springt zum Zustand nach der genannten Zahl von Bündeln; 0 ist der Anfang.",
+      "en": "Jumps to the state after the given number of bundles; 0 is the beginning."
+    },
+    "args": {
+      "type": "object",
+      "required": [
+        "position"
+      ],
+      "properties": {
+        "position": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": false
+  },
+  {
+    "name": "run.play",
+    "description": {
+      "de": "Lauf: Die Oberfläche schaltet Schritt für Schritt weiter, bis der Lauf endet oder pausiert.",
+      "en": "Play: the interface steps on until the run ends or is paused."
+    },
+    "args": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "undoable": false
+  },
+  {
+    "name": "run.pause",
+    "description": {
+      "de": "Pause: hält den Lauf an.",
+      "en": "Pause: holds the run."
+    },
+    "args": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "undoable": false
+  },
+  {
+    "name": "run.fire",
+    "description": {
+      "de": "Schaltet eine aktivierte Transition von Hand. Spätere Bündel entfallen.",
+      "en": "Fires an enabled transition by hand. Later bundles are dropped."
+    },
+    "args": {
+      "type": "object",
+      "required": [
+        "transition"
+      ],
+      "properties": {
+        "transition": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": false
+  },
+  {
+    "name": "run.arrive",
+    "description": {
+      "de": "Legt einen Fall ein: Marken in eine Stelle, ohne Angabe eine Marke in die Startstelle. Spätere Bündel entfallen.",
+      "en": "Puts a case in: tokens into a place, by default one token into the start place. Later bundles are dropped."
+    },
+    "args": {
+      "type": "object",
+      "properties": {
+        "place": {
+          "type": "string",
+          "minLength": 1
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": false
+  },
+  {
+    "name": "events.load",
+    "description": {
+      "de": "Lädt einen gespeicherten Ereignisstrom des geladenen Netzes zum Abspielen.",
+      "en": "Loads a stored event stream of the loaded net for replay."
+    },
+    "args": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": false
+  },
+  {
+    "name": "select",
+    "description": {
+      "de": "Wählt Stellen und Transitionen aus; eine leere Liste hebt die Auswahl auf.",
+      "en": "Selects places and transitions; an empty list clears the selection."
+    },
+    "args": {
+      "type": "object",
+      "required": [
+        "elements"
+      ],
+      "properties": {
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": false
+  },
+  {
+    "name": "change.propose",
+    "description": {
+      "de": "Schlägt eine Änderung an Netz oder Szenario vor. Sie wirkt erst nach der Bestätigung.",
+      "en": "Proposes a change to the net or the scenario. It takes effect only when confirmed."
+    },
+    "args": {
+      "type": "object",
+      "required": [
+        "target",
+        "content"
+      ],
+      "properties": {
+        "target": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "net"
+            },
+            {
+              "type": "string",
+              "const": "scenario"
+            }
+          ]
+        },
+        "content": {},
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": true
+  },
+  {
+    "name": "change.confirm",
+    "description": {
+      "de": "Bestätigt eine vorgeschlagene Änderung. Netz oder Szenario ändern sich, der Lauf beginnt neu.",
+      "en": "Confirms a proposed change. The net or the scenario changes, the run starts anew."
+    },
+    "args": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": true
+  },
+  {
+    "name": "change.reject",
+    "description": {
+      "de": "Verwirft eine vorgeschlagene Änderung.",
+      "en": "Rejects a proposed change."
+    },
+    "args": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": true
+  },
+  {
+    "name": "undo",
+    "description": {
+      "de": "Nimmt den letzten Befehl zurück, der Netz, Szenario, Änderungen, Sprache oder Abbildung betrifft.",
+      "en": "Undoes the last command that concerns net, scenario, changes, language or mapping."
+    },
+    "args": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "undoable": false
+  },
+  {
+    "name": "redo",
+    "description": {
+      "de": "Wiederholt den zuletzt zurückgenommenen Befehl.",
+      "en": "Redoes the command that was undone last."
+    },
+    "args": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "undoable": false
+  },
+  {
+    "name": "language.load",
+    "description": {
+      "de": "Lädt eine Sprache der Fachsicht aus dem Text einer Datei.",
+      "en": "Loads a language of the domain view from the text of a file."
+    },
+    "args": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": true
+  },
+  {
+    "name": "mapping.load",
+    "description": {
+      "de": "Lädt eine Abbildung der Fachsicht aus dem Text einer Datei.",
+      "en": "Loads a mapping of the domain view from the text of a file."
+    },
+    "args": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": true
+  },
+  {
+    "name": "export",
+    "description": {
+      "de": "Gibt Netz, Szenario oder Ereignisstrom als Datei zurück: Name, Medientyp und Text.",
+      "en": "Returns the net, the scenario or the event stream as a file: name, media type and text."
+    },
+    "args": {
+      "type": "object",
+      "required": [
+        "artifact"
+      ],
+      "properties": {
+        "artifact": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "net"
+            },
+            {
+              "type": "string",
+              "const": "scenario"
+            },
+            {
+              "type": "string",
+              "const": "events"
+            }
+          ]
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": false
+  }
+]

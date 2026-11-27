@@ -1,7 +1,7 @@
 # HANDOVER
 
-Stand: 27.11.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0, AP1, AP2, AP5 ·
-Nächster Schritt: AP2, AP3 und AP5 (Abschnitt 5).
+Stand: 27.11.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0, AP1, AP2, AP3, AP5 ·
+Nächster Schritt: Abnahme des Gestaltungsentwurfs (UI-13), dann AP4.
 
 ## 1 Stand je Arbeitspaket
 
@@ -10,7 +10,7 @@ Nächster Schritt: AP2, AP3 und AP5 (Abschnitt 5).
 | AP0 Gerüst                                                | fertig | Repository mit npm-Workspaces, Pakete nach H2, ein Prüflauf (`npm run check`), Schnittstelle des Kerns mit Vertragstest, Schemata unter `docs/schemas/`, `docs/ARCHITECTURE.md`, `docs/FORMATS.md`                            |
 | AP1 Modell, Formate, Kern, Ablaufsteuerung, Kommandozeile | fertig | FA-01 bis FA-05, FA-10 bis FA-13, FA-20 bis FA-27, FA-30 bis FA-32, FA-40 bis FA-45, FA-60 bis FA-62, FA-64. `validate` (FA-60) läuft mit den Prüfungen, die es schon gibt: Wohlgeformtheit (FA-50) und Workflow-Netz (FA-51) |
 | AP2 Prüfungen                                             | fertig | FA-50 bis FA-54 als Bausteine am Erweiterungspunkt „Prüfung“: `wellformed`, `workflow`, `soundness`, `boundedness`. Erreichbarkeitsgraph mit Grenzen als Optionen. Beispiel B8                                                |
-| AP3 Befehle und Änderungssätze                            | offen  |                                                                                                                                                                                                                               |
+| AP3 Befehle und Änderungssätze                            | fertig | FA-100 bis FA-105 ohne Oberfläche im Paket `commands`: Zustand der Anwendung, 20 Befehle als Daten mit Schema, Verzeichnis (`docs/schemas/commands.json`), Rückgängig und Wiederholen, Änderungssätze mit Vorschau            |
 | AP4 Oberfläche mit Netzsicht                              | offen  | beginnt mit dem Gestaltungsentwurf nach UI-13                                                                                                                                                                                 |
 | AP5 Strukturanalyse                                       | fertig | FA-70 bis FA-74 im Paket `structure`: Eingangsregel, Knotenarten mit Vermerken, Zerlegung, Idiome, Strukturbericht. `analyze`. Erwartete Berichte für B1 bis B7 unter `tests/golden/structure`                                |
 | AP6 Fachsicht                                             | offen  |                                                                                                                                                                                                                               |
@@ -132,6 +132,32 @@ Alle Punkte sind offen, bis Fabian sie bestätigt oder ändert.
 - **H22 Startwert.** Ganze Zahl von 0 bis 2^32 − 1. `batch` zählt hoch und beginnt nach 2^32 − 1 bei 0.
 - **H23 Meldungen.** Befunde tragen ihren Satz in beiden Sprachen. Fehlermeldungen beim Einlesen und aus
   der Ablaufsteuerung sind englisch. Wie die Oberfläche sie zeigt, entscheidet AP4.
+
+**Befehle und Änderungssätze**
+
+- **H37 Befehle über FA-100 hinaus.** `run.goto` springt zu einem Zustand (UI-06: Klick im Reiter
+  „Ereignisse“), `events.load` lädt einen gespeicherten Ereignisstrom zum Abspielen (FA-45). „Lauf“ und
+  „Pause“ setzen nur ein Merkmal; den Takt gibt die Oberfläche mit `run.step`.
+- **H38 Gezeigte Position.** „Zurück“ verschiebt die gezeigte Position, die Bündel bleiben erhalten und
+  „Schritt vor“ zeigt sie wieder. Erst Schalten von Hand oder ein eingelegter Fall aus einem früheren
+  Zustand verwirft die späteren Bündel, über das Zurück der Ablaufsteuerung (FA-26). Ein geladener
+  Ereignisstrom lässt sich nur ansehen; welche Transitionen dort aktiviert sind, sagt ein eigener Kern,
+  der auf die Markierung gesetzt wird.
+- **H39 Rückgängig und Wiederholen.** Zur Folge gehören die Befehle an Netz, Szenario, Änderungen, Sprache
+  und Abbildung. Befehle des Laufs, die Auswahl und der Export gehören nicht dazu; für den Lauf gibt es
+  „Zurück“. Rückgängig spielt die verbleibende Folge neu ab, der Lauf beginnt danach neu.
+- **H40 Änderungssätze.** Ein fehlerhafter Änderungssatz wird beim Vorschlagen abgelehnt und nicht
+  abgelegt. Beim Bestätigen wird er auf das Netz angewendet, wie es dann ist; scheitert das, bleibt er
+  vorgeschlagen. Eine Änderung am Szenario enthält das vollständige neue Szenario. Kennungen sind `c1`,
+  `c2` und so weiter. Die Vorschau nennt hinzugefügte, geänderte und entfernte Elemente; eine Transition
+  gilt als geändert, wenn sich ihre Kanten ändern.
+- **H41 Textfassung.** Änderungen arbeiten auf dem Text, den der Schreiber des wfn-Dialekts für das Netz
+  erzeugt, auch wenn das Netz aus einer wfn-Datei kam. Kommentare der Datei gehören nicht zum Netz. Trägt
+  der Dialekt das Netz nicht (B7), nennt die Meldung den Grund.
+- **H42 Laden und Export.** `net.load` lehnt ein nicht wohlgeformtes Netz ab, der Kern kann es nicht
+  ausführen. `language.load` und `mapping.load` legen den Inhalt ab; die Prüfung nach FA-85 kommt mit AP6.
+  `export` liefert Netz, Szenario oder Ereignisstrom. Den Ereignisstrom gibt es nur von einem beendeten
+  Lauf, weil das Format den Abschluss verlangt (FA-40).
 
 **Strukturanalyse**
 

@@ -1,25 +1,26 @@
 # Architecture
 
-State: work packages AP0 to AP2 and AP5. Decisions and deviations from the order are logged as H points in
+State: work packages AP0 to AP3 and AP5. Decisions and deviations from the order are logged as H points in
 `HANDOVER.md`; this file describes the structure they led to.
 
 ## Packages
 
 One repository, npm workspaces, TypeScript sources consumed directly (no build step per package).
 
-| Package      | Content                                                                                                                                                           | Depends on                  |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `model`      | `Net` (types and schema), `normalizeNet`, `netHash`, `checkWellFormed`, `analyzeRoles`, `createRegistry`, `assertValid`, `sha256`                                 | typebox                     |
-| `kernel-api` | `Kernel`, registry `kernels`, token helpers, contract test                                                                                                        | model                       |
-| `kernel-pt`  | kernel `pt`                                                                                                                                                       | kernel-api, model           |
-| `formats`    | registry `formats` with `wfn`, `pnml`, `json`; `FormatError`; contract test                                                                                       | model, @xmldom/xmldom       |
-| `scenario`   | `Scenario` schema, `checkScenario`, `defaultScenario`, `scenarioHash`                                                                                             | model                       |
-| `engine`     | `createRun`, `runToEnd`, `batch`, registry `policies`, `createRng`, event stream, contract test                                                                   | kernel-api, model, scenario |
-| `checks`     | registry `checks` with `wellformed` (FA-50), `workflow` (FA-51), `soundness` (FA-52, FA-53), `boundedness` (FA-54); `explore` (reachability graph); contract test | model                       |
-| `structure`  | `analyzeStructure` (entry rule, kinds, decomposition, idioms, structure report), `IDIOMS`                                                                         | model                       |
-| `cli`        | `petri validate`, `analyze`, `run`, `batch`, `convert`                                                                                                            | all of the above, Node      |
+| Package      | Content                                                                                                                                                           | Depends on                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `model`      | `Net` (types and schema), `normalizeNet`, `netHash`, `checkWellFormed`, `analyzeRoles`, `createRegistry`, `assertValid`, `sha256`                                 | typebox                                      |
+| `kernel-api` | `Kernel`, registry `kernels`, token helpers, contract test                                                                                                        | model                                        |
+| `kernel-pt`  | kernel `pt`                                                                                                                                                       | kernel-api, model                            |
+| `formats`    | registry `formats` with `wfn`, `pnml`, `json`; `FormatError`; contract test                                                                                       | model, @xmldom/xmldom                        |
+| `scenario`   | `Scenario` schema, `checkScenario`, `defaultScenario`, `scenarioHash`                                                                                             | model                                        |
+| `engine`     | `createRun`, `runToEnd`, `batch`, registry `policies`, `createRng`, event stream, contract test                                                                   | kernel-api, model, scenario                  |
+| `checks`     | registry `checks` with `wellformed` (FA-50), `workflow` (FA-51), `soundness` (FA-52, FA-53), `boundedness` (FA-54); `explore` (reachability graph); contract test | model                                        |
+| `structure`  | `analyzeStructure` (entry rule, kinds, decomposition, idioms, structure report), `IDIOMS`                                                                         | model                                        |
+| `commands`   | `createApp` (state, `dispatch`, undo and redo), `commandDirectory`, `applyNetChange`, `previewChange`, selectors `markingOf`, `enabledOf`, `endOf`                | engine, formats, kernel-api, model, scenario |
+| `cli`        | `petri validate`, `analyze`, `run`, `batch`, `convert`                                                                                                            | all of the above, Node                       |
 
-Still to come with their work packages: `commands` (AP3), `web` (AP4), `domainview` (AP6).
+Still to come with their work packages: `web` (AP4), `domainview` (AP6).
 
 **Core packages** are all packages except `cli` and `web`. They run in the browser and under Node and
 depend on neither. This is enforced, not just intended:
@@ -118,3 +119,24 @@ Provided and typed, not built.
 
 A fragment has an entry and an exit, which belong to the fragment around it, and `content`: elements and
 child fragments in the order of the flow. So every element of the case flow lies in exactly one fragment.
+
+## Commands and state
+
+The state of the application (`AppState` in `@petri/commands`) changes only through commands. A command is
+data: a name and JSON arguments, checked against the schema of the command before it runs. The directory
+`commandDirectory` lists every command with a description in German and English and the schema of its
+arguments; `docs/schemas/commands.json` is generated from it. A rejected command throws with the reason
+and leaves the state as it was.
+
+- The state holds the net, the scenario, the live run (or a loaded event stream), the position shown, the
+  selection and the change sets. Views read the marking through `markingOf`, which rebuilds it from the
+  event stream.
+- Stepping back moves the position; the bundles stay. Firing by hand or putting a case in from a past
+  state drops the later bundles and branches the run there.
+- `undo` and `redo` work on the sequence of the commands that concern net, scenario, changes, language and
+  mapping: the state is rebuilt by replaying the sequence.
+- A change set to the net is a text with lines `ADD line`, `MOD line` and `DEL key` on the net in the wfn
+  dialect. It is checked when proposed, shown through `previewChange`, and applied only when confirmed.
+
+This is also the seam for a copilot of a later stage: it would produce the same commands and change sets,
+with another origin.

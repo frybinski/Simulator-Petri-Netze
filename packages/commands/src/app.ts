@@ -1,0 +1,540 @@
+import {
+  type Bundle,
+  createRun,
+  type End,
+  type EventStream,
+  type Header,
+  markingAfter,
+  parseStream,
+  type Run,
+  serializeStream,
+} from '@petri/engine';
+import { formats } from '@petri/formats';
+import { kernels, type Marking } from '@petri/kernel-api';
+import { analyzeRoles, assertValid, type ChangeSet, type Net, netHash, type Text } from '@petri/model';
+import { checkScenario, defaultScenario, Scenario } from '@petri/scenario';
+import Type, { type Static, type TSchema } from 'typebox';
+import { applyNetChange, diffNets, type NetDiff } from './changes.ts';
+
+/** The state of the application. It changes only through commands (FA-100). */
+export interface AppState {
+  net?: Net;
+  scenario?: Scenario;
+  /** The live run of the net under the scenario. */
+  run?: Run;
+  /** A loaded event stream that is shown instead of the live run. */
+  replay?: EventStream;
+  /** The number of bundles before the state that is shown. Bundles after it are kept until the run branches. */
+  position: number;
+  playing: boolean;
+  selection: string[];
+  changeSets: ChangeSet[];
+  /** Language and mapping of the domain view as loaded; they are checked with AP6. */
+  language?: unknown;
+  mapping?: unknown;
+  /** How many commands can be undone and redone. */
+  history: { undo: number; redo: number };
+}
+
+/** A command as data (FA-101). */
+export interface Command {
+  name: string;
+  args?: unknown;
+}
+
+interface CommandDef<S extends TSchema = TSchema> {
+  name: string;
+  description: Text;
+  /** JSON Schema of the arguments. */
+  args: S;
+  /** Part of the sequence of commands that `undo` and `redo` work on (FA-102). */
+  undoable: boolean;
+  run(state: AppState, args: Static<S>): { state?: Partial<AppState>; result?: unknown };
+}
+
+const closed = { additionalProperties: false };
+const none = Type.Object({}, closed);
+const defs: CommandDef[] = [];
+const define = <S extends TSchema>(def: CommandDef<S>) => defs.push(def as unknown as CommandDef);
+
+const empty = (): AppState => ({
+  position: 0,
+  playing: false,
+  selection: [],
+  changeSets: [],
+  history: { undo: 0, redo: 0 },
+});
+
+function loaded(state: AppState): { net: Net; scenario: Scenario } {
+  if (!state.net || !state.scenario) throw new Error('no net is loaded');
+  return { net: state.net, scenario: state.scenario };
+}
+
+function live(state: AppState): Run {
+  if (state.replay) throw new Error('a loaded event stream cannot be changed; reset the run to continue');
+  if (!state.run) throw new Error('no net is loaded');
+  return state.run;
+}
+
+const freshRun = (net: Net, scenario: Scenario): Partial<AppState> => ({
+  run: createRun(net, scenario),
+  replay: undefined,
+  position: 0,
+  playing: false,
+});
+
+/** Header and bundles of what is shown: the loaded event stream or the live run. */
+export function streamOf(state: AppState): { header: Header; bundles: readonly Bundle[] } | undefined {
+  return state.replay ?? state.run;
+}
+
+/** The marking at the position that is shown, rebuilt from the event stream (FA-44). */
+export function markingOf(state: AppState): Marking {
+  const stream = streamOf(state);
+  return stream ? markingAfter(stream, state.position) : {};
+}
+
+/** The end of the run, if the position shown is its last state. */
+export function endOf(state: AppState): End | undefined {
+  const stream = streamOf(state);
+  if (!stream || state.position < stream.bundles.length) return undefined;
+  return state.replay ? state.replay.end : state.run?.end();
+}
+
+/** The transitions that are enabled at the position shown. */
+export function enabledOf(state: AppState): string[] {
+  const stream = streamOf(state);
+  if (!stream || !state.net) return [];
+  if (state.run && !state.replay && state.position === stream.bundles.length) return state.run.enabled();
+  // A past state or a loaded stream: ask a kernel of its own that is set to the marking.
+  const kernel = kernels.get(stream.header.kernel).create(state.net);
+  const marking = markingOf(state);
+  for (const place of kernel.places()) kernel.setMarking(place, marking[place] ?? 0);
+  return kernel.transitions().filter((t) => kernel.isEnabled(t));
+}
+
+/** What a proposed change to the net would do (FA-105): the changed net and the elements that differ. */
+export function previewChange(state: AppState, id: string): { net: Net } & NetDiff {
+  const change = state.changeSets.find((c) => c.id === id);
+  if (!state.net || change?.target !== 'net') throw new Error(`no change to the net with the id '${id}'`);
+  const net = applyNetChange(state.net, change.content as string);
+  return { net, ...diffNets(state.net, net) };
+}
+
+/** Drops the bundles after the position shown: the run branches there. */
+function branch(state: AppState, run: Run): void {
+  while (run.bundles.length > state.position) run.back();
+}
+
+const proposed = (state: AppState, id: string): ChangeSet => {
+  const change = state.changeSets.find((c) => c.id === id);
+  if (!change) throw new Error(`no change with the id '${id}'`);
+  if (change.status !== 'proposed') throw new Error(`the change '${id}' is already ${change.status}`);
+  return change;
+};
+
+const withStatus = (state: AppState, id: string, status: ChangeSet['status']) =>
+  state.changeSets.map((c) => (c.id === id ? { ...c, status } : c));
+
+define({
+  name: 'net.load',
+  description: {
+    de: 'Lädt ein Netz aus dem Text einer Datei. Lauf, Auswahl und Änderungen beginnen neu.',
+    en: 'Loads a net from the text of a file. Run, selection and changes start anew.',
+  },
+  args: Type.Object(
+    { name: Type.String({ minLength: 1 }), format: Type.String({ minLength: 1 }), text: Type.String() },
+    closed,
+  ),
+  undoable: true,
+  run(state, { name, format, text }) {
+    const net = formats.get(format).read(text, name);
+    const scenario = defaultScenario(net, name);
+    return { state: { ...empty(), language: state.language, net, scenario, ...freshRun(net, scenario) } };
+  },
+});
+
+define({
+  name: 'scenario.set',
+  description: {
+    de: 'Setzt das Szenario. Der Lauf beginnt neu.',
+    en: 'Sets the scenario. The run starts anew.',
+  },
+  args: Type.Object({ scenario: Scenario }, closed),
+  undoable: true,
+  run(state, args) {
+    const scenario = checkScenario(args.scenario);
+    return { state: { scenario, ...freshRun(loaded(state).net, scenario) } };
+  },
+});
+
+define({
+  name: 'run.reset',
+  description: {
+    de: 'Setzt den Lauf zurück: ein neuer Lauf des Netzes nach dem Szenario.',
+    en: 'Resets the run: a new run of the net under the scenario.',
+  },
+  args: none,
+  undoable: false,
+  run: (state) => ({ state: freshRun(loaded(state).net, loaded(state).scenario) }),
+});
+
+define({
+  name: 'run.step',
+  description: { de: 'Ein Schritt vor: das nächste Bündel.', en: 'One step forward: the next bundle.' },
+  args: none,
+  undoable: false,
+  run(state) {
+    const stream = streamOf(state);
+    if (!stream) throw new Error('no net is loaded');
+    // Bundles after the position are shown again; a new bundle comes only from the live run at its end.
+    const bundle = stream.bundles[state.position] ?? (state.replay ? undefined : state.run?.step());
+    return bundle
+      ? { state: { position: state.position + 1 }, result: bundle }
+      : { state: { playing: false } };
+  },
+});
+
+define({
+  name: 'run.back',
+  description: {
+    de: 'Ein Schritt zurück: der Zustand vor dem letzten gezeigten Bündel.',
+    en: 'One step back: the state before the last bundle shown.',
+  },
+  args: none,
+  undoable: false,
+  run: (state) => ({ state: { position: Math.max(0, state.position - 1), playing: false } }),
+});
+
+define({
+  name: 'run.goto',
+  description: {
+    de: 'Springt zum Zustand nach der genannten Zahl von Bündeln; 0 ist der Anfang.',
+    en: 'Jumps to the state after the given number of bundles; 0 is the beginning.',
+  },
+  args: Type.Object({ position: Type.Integer({ minimum: 0 }) }, closed),
+  undoable: false,
+  run(state, { position }) {
+    const length = streamOf(state)?.bundles.length ?? 0;
+    if (position > length) throw new Error(`the run has only ${length} bundles`);
+    return { state: { position, playing: false } };
+  },
+});
+
+define({
+  name: 'run.play',
+  description: {
+    de: 'Lauf: Die Oberfläche schaltet Schritt für Schritt weiter, bis der Lauf endet oder pausiert.',
+    en: 'Play: the interface steps on until the run ends or is paused.',
+  },
+  args: none,
+  undoable: false,
+  run: (state) => ({ state: { playing: streamOf(state) !== undefined } }),
+});
+
+define({
+  name: 'run.pause',
+  description: { de: 'Pause: hält den Lauf an.', en: 'Pause: holds the run.' },
+  args: none,
+  undoable: false,
+  run: () => ({ state: { playing: false } }),
+});
+
+define({
+  name: 'run.fire',
+  description: {
+    de: 'Schaltet eine aktivierte Transition von Hand. Spätere Bündel entfallen.',
+    en: 'Fires an enabled transition by hand. Later bundles are dropped.',
+  },
+  args: Type.Object({ transition: Type.String({ minLength: 1 }) }, closed),
+  undoable: false,
+  run(state, { transition }) {
+    const run = live(state);
+    if (!enabledOf(state).includes(transition)) throw new Error(`transition '${transition}' is not enabled`);
+    branch(state, run);
+    return { state: { position: state.position + 1 }, result: run.step(transition) };
+  },
+});
+
+define({
+  name: 'run.arrive',
+  description: {
+    de: 'Legt einen Fall ein: Marken in eine Stelle, ohne Angabe eine Marke in die Startstelle. Spätere Bündel entfallen.',
+    en: 'Puts a case in: tokens into a place, by default one token into the start place. Later bundles are dropped.',
+  },
+  args: Type.Object(
+    {
+      place: Type.Optional(Type.String({ minLength: 1 })),
+      count: Type.Optional(Type.Integer({ minimum: 1 })),
+    },
+    closed,
+  ),
+  undoable: false,
+  run(state, { place, count = 1 }) {
+    const run = live(state);
+    const { net } = loaded(state);
+    const target = place ?? analyzeRoles(net).start;
+    if (target === undefined) throw new Error('the net has no unique start place; name the place');
+    if (!net.places.some((p) => p.id === target)) throw new Error(`unknown place '${target}'`);
+    branch(state, run);
+    return { state: { position: state.position + 1 }, result: run.arrive(target, count) };
+  },
+});
+
+define({
+  name: 'events.load',
+  description: {
+    de: 'Lädt einen gespeicherten Ereignisstrom des geladenen Netzes zum Abspielen.',
+    en: 'Loads a stored event stream of the loaded net for replay.',
+  },
+  args: Type.Object({ text: Type.String() }, closed),
+  undoable: false,
+  run(state, { text }) {
+    const replay = parseStream(text);
+    if (replay.header.net.hash !== netHash(loaded(state).net))
+      throw new Error(
+        `the event stream belongs to another net or another version of it ('${replay.header.net.id}')`,
+      );
+    return { state: { replay, position: 0, playing: false } };
+  },
+});
+
+define({
+  name: 'select',
+  description: {
+    de: 'Wählt Stellen und Transitionen aus; eine leere Liste hebt die Auswahl auf.',
+    en: 'Selects places and transitions; an empty list clears the selection.',
+  },
+  args: Type.Object({ elements: Type.Array(Type.String()) }, closed),
+  undoable: false,
+  run(state, { elements }) {
+    const ids = new Set(
+      [...(state.net?.places ?? []), ...(state.net?.transitions ?? [])].map((node) => node.id),
+    );
+    const unknown = elements.find((id) => !ids.has(id));
+    if (unknown !== undefined) throw new Error(`unknown element '${unknown}'`);
+    return { state: { selection: elements } };
+  },
+});
+
+define({
+  name: 'change.propose',
+  description: {
+    de: 'Schlägt eine Änderung an Netz oder Szenario vor. Sie wirkt erst nach der Bestätigung.',
+    en: 'Proposes a change to the net or the scenario. It takes effect only when confirmed.',
+  },
+  args: Type.Object(
+    {
+      target: Type.Union([Type.Literal('net'), Type.Literal('scenario')]),
+      content: Type.Unknown(),
+      note: Type.Optional(Type.String()),
+    },
+    closed,
+  ),
+  undoable: true,
+  run(state, { target, content, note = '' }) {
+    const { net } = loaded(state);
+    // A change that cannot be applied is not recorded: it changes nothing and the error names the reason.
+    if (target === 'scenario') createRun(net, checkScenario(content));
+    else if (typeof content !== 'string')
+      throw new Error('change: a change to the net is a text with lines ADD, MOD and DEL');
+    else applyNetChange(net, content);
+    const id = `c${state.changeSets.length + 1}`;
+    const change: ChangeSet = { id, target, content, origin: 'user', status: 'proposed', note };
+    return { state: { changeSets: [...state.changeSets, change] }, result: id };
+  },
+});
+
+define({
+  name: 'change.confirm',
+  description: {
+    de: 'Bestätigt eine vorgeschlagene Änderung. Netz oder Szenario ändern sich, der Lauf beginnt neu.',
+    en: 'Confirms a proposed change. The net or the scenario changes, the run starts anew.',
+  },
+  args: Type.Object({ id: Type.String({ minLength: 1 }) }, closed),
+  undoable: true,
+  run(state, { id }) {
+    const change = proposed(state, id);
+    const current = loaded(state);
+    const net = change.target === 'net' ? applyNetChange(current.net, change.content as string) : current.net;
+    const scenario = change.target === 'scenario' ? checkScenario(change.content) : current.scenario;
+    const ids = new Set([...net.places, ...net.transitions].map((node) => node.id));
+    return {
+      state: {
+        net,
+        scenario,
+        ...freshRun(net, scenario),
+        selection: state.selection.filter((element) => ids.has(element)),
+        changeSets: withStatus(state, id, 'confirmed'),
+      },
+    };
+  },
+});
+
+define({
+  name: 'change.reject',
+  description: { de: 'Verwirft eine vorgeschlagene Änderung.', en: 'Rejects a proposed change.' },
+  args: Type.Object({ id: Type.String({ minLength: 1 }) }, closed),
+  undoable: true,
+  run: (state, { id }) => ({ state: { changeSets: withStatus(state, proposed(state, id).id, 'rejected') } }),
+});
+
+define({
+  name: 'undo',
+  description: {
+    de: 'Nimmt den letzten Befehl zurück, der Netz, Szenario, Änderungen, Sprache oder Abbildung betrifft.',
+    en: 'Undoes the last command that concerns net, scenario, changes, language or mapping.',
+  },
+  args: none,
+  undoable: false,
+  run: () => ({}),
+});
+
+define({
+  name: 'redo',
+  description: {
+    de: 'Wiederholt den zuletzt zurückgenommenen Befehl.',
+    en: 'Redoes the command that was undone last.',
+  },
+  args: none,
+  undoable: false,
+  run: () => ({}),
+});
+
+const json = (text: string, what: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${what}: ${(error as Error).message}`);
+  }
+};
+
+define({
+  name: 'language.load',
+  description: {
+    de: 'Lädt eine Sprache der Fachsicht aus dem Text einer Datei.',
+    en: 'Loads a language of the domain view from the text of a file.',
+  },
+  args: Type.Object({ text: Type.String() }, closed),
+  undoable: true,
+  run: (_state, { text }) => ({ state: { language: json(text, 'language') } }),
+});
+
+define({
+  name: 'mapping.load',
+  description: {
+    de: 'Lädt eine Abbildung der Fachsicht aus dem Text einer Datei.',
+    en: 'Loads a mapping of the domain view from the text of a file.',
+  },
+  args: Type.Object({ text: Type.String() }, closed),
+  undoable: true,
+  run: (_state, { text }) => ({ state: { mapping: json(text, 'mapping') } }),
+});
+
+define({
+  name: 'export',
+  description: {
+    de: 'Gibt Netz, Szenario oder Ereignisstrom als Datei zurück: Name, Medientyp und Text.',
+    en: 'Returns the net, the scenario or the event stream as a file: name, media type and text.',
+  },
+  args: Type.Object(
+    {
+      artifact: Type.Union([Type.Literal('net'), Type.Literal('scenario'), Type.Literal('events')]),
+      format: Type.Optional(Type.String({ minLength: 1 })),
+    },
+    closed,
+  ),
+  undoable: false,
+  run(state, { artifact, format = 'json' }) {
+    const { net, scenario } = loaded(state);
+    if (artifact === 'net') {
+      const block = formats.get(format);
+      return {
+        result: { name: `${net.id}${block.extensions[0]}`, mediaType: 'text/plain', text: block.write(net) },
+      };
+    }
+    if (artifact === 'scenario')
+      return {
+        result: {
+          name: `${net.id}.scenario.json`,
+          mediaType: 'application/json',
+          text: `${JSON.stringify(scenario, null, 2)}\n`,
+        },
+      };
+    const end = state.replay ? state.replay.end : state.run?.end();
+    const stream = streamOf(state);
+    if (!stream || !end) throw new Error('the run has not ended; an event stream is exported with its end');
+    return {
+      result: {
+        name: `${net.id}.events.jsonl`,
+        mediaType: 'application/jsonl',
+        text: serializeStream({ ...stream, end }),
+      },
+    };
+  },
+});
+
+/** The directory of all commands (FA-101): name, description in both languages, schema of the arguments. */
+export const commandDirectory: readonly Omit<CommandDef, 'run'>[] = defs.map(
+  ({ run: _run, ...entry }) => entry,
+);
+
+export interface App {
+  getState(): AppState;
+  /** Runs a command and returns its result. Throws with the reason, and without any effect, if it is rejected. */
+  dispatch(command: Command): unknown;
+  /** Calls the listener after every command; returns the function that ends the subscription. */
+  subscribe(listener: () => void): () => void;
+}
+
+export function createApp(): App {
+  let state = empty();
+  /** The undoable commands that led to the state (FA-102), and those undone. */
+  const done: Command[] = [];
+  const undone: Command[] = [];
+  const listeners = new Set<() => void>();
+
+  const apply = (command: Command): { undoable: boolean; result: unknown } => {
+    const def = defs.find((d) => d.name === command.name);
+    if (!def) throw new Error(`unknown command '${command.name}'`);
+    const args = command.args ?? {};
+    assertValid(def.args, args, `command '${def.name}'`);
+    const { state: changes, result } = def.run(state, args as never);
+    state = { ...state, ...changes };
+    return { undoable: def.undoable, result };
+  };
+
+  return {
+    getState: () => state,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    dispatch(command) {
+      let result: unknown;
+      if (command.name === 'undo') {
+        const last = done.pop();
+        if (!last) throw new Error('nothing to undo');
+        undone.push(last);
+        // The state is a function of the sequence of commands: replay what remains.
+        state = empty();
+        for (const earlier of done) apply(earlier);
+      } else if (command.name === 'redo') {
+        const next = undone.pop();
+        if (!next) throw new Error('nothing to redo');
+        apply(next);
+        done.push(next);
+      } else {
+        const applied = apply(command);
+        result = applied.result;
+        if (applied.undoable) {
+          done.push(command);
+          undone.length = 0;
+        }
+      }
+      state = { ...state, history: { undo: done.length, redo: undone.length } };
+      for (const listener of listeners) listener();
+      return result;
+    },
+  };
+}
