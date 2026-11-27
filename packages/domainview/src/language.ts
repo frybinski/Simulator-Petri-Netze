@@ -6,8 +6,13 @@ import { checkPicture, type PictureNode } from './picture.ts';
 
 const closed = { additionalProperties: false };
 const Name = Type.String({ minLength: 1 });
-/** Who made a type or an entry (seam for a language and mapping from an LLM). This stage creates `user` and `default`. */
+/**
+ * Who made a type or an entry. The tool sets it: what is read without an origin gets the origin of the way
+ * it came in, `user` for a file. A proposal of an LLM of a later stage is read without this field and
+ * stamped `llm`, so that it cannot name itself. This stage creates `user` and `default`.
+ */
 const Origin = Type.Union([Type.Literal('user'), Type.Literal('llm'), Type.Literal('default')]);
+export type Origin = Static<typeof Origin>;
 
 /**
  * A type of a use case over an idiom (FA-83). The form of the picture is that of the idiom; a type may add
@@ -22,7 +27,7 @@ export const DomainType = Type.Object(
     idiom: Name,
     /** A picture as SVG: shapes only, drawn in `currentColor`. Shown inside the form of the idiom. */
     picture: Type.Optional(Type.String({ minLength: 1, maxLength: 8192 })),
-    origin: Origin,
+    origin: Type.Optional(Origin),
   },
   closed,
 );
@@ -42,11 +47,16 @@ export const MappingEntry = Type.Object(
     type: Name,
     /** Name of the instance. */
     name: Name,
-    origin: Origin,
+    /**
+     * Only at a place of the case flow: as what its objects appear, the id of a type over the idiom `object`
+     * or `object` for the standard object. An object changes its look at the end of a firing.
+     */
+    shows: Type.Optional(Name),
+    origin: Type.Optional(Origin),
   },
   closed,
 );
-export type MappingEntry = Static<typeof MappingEntry>;
+export type MappingEntry = Static<typeof MappingEntry> & { origin: Origin };
 
 const Reference = Type.Object({ id: Name, hash: Name }, closed);
 
@@ -66,13 +76,15 @@ export const MappingFile = Type.Object(
 export interface Language {
   id: string;
   hash: string;
-  types: (DomainType & { shapes?: PictureNode })[];
+  types: (DomainType & { origin: Origin; shapes?: PictureNode })[];
 }
 
 /** The standard language (FA-80): one standard type per idiom with a picture, available to every language. */
 export const standardLanguage: Language = { id: 'standard', hash: sha256('standard'), types: [] };
 
 const PICTURED = new Set<string>(IDIOMS.filter((idiom) => idiom.picture).map((idiom) => idiom.id));
+/** The idioms of the places of the case flow: their pictures hold objects. */
+const HOLDING = new Set<string>(['entry', 'exit', 'waiting-area', 'branch', 'merge']);
 const finding = (
   rule: string,
   severity: Finding['severity'],
@@ -90,7 +102,10 @@ const finding = (
  * Reads a language file (FA-85). A file of the wrong form is rejected; a faulty type is dropped with a
  * finding, and the standard type of the idiom takes its place wherever it was used.
  */
-export function readLanguage(file: unknown): { language: Language; findings: Finding[] } {
+export function readLanguage(
+  file: unknown,
+  origin: Origin = 'user',
+): { language: Language; findings: Finding[] } {
   const types = (file as { types?: unknown } | null)?.types;
   assertValid(LanguageFile, { ...(file as object), types: [] }, 'language');
   if (!Array.isArray(types)) throw new Error('language: /types must be an array');
@@ -125,7 +140,8 @@ export function readLanguage(file: unknown): { language: Language; findings: Fin
       drop('Die Kennung ist schon vergeben.', 'its id is used already.');
     else {
       try {
-        valid.push({ ...type, shapes: type.picture === undefined ? undefined : checkPicture(type.picture) });
+        const shapes = type.picture === undefined ? undefined : checkPicture(type.picture);
+        valid.push({ ...type, origin: type.origin ?? origin, shapes });
       } catch (error) {
         drop(`${(error as Error).message}.`, `${(error as Error).message}.`);
       }
@@ -135,7 +151,7 @@ export function readLanguage(file: unknown): { language: Language; findings: Fin
   return { language: { id, hash: sha256(canonicalJson(file)), types: valid }, findings };
 }
 
-/** The picture a type shows for tokens: the one type of the language over the idiom `object`, if there is exactly one. */
+/** As what objects appear where no entry says otherwise: the one type over the idiom `object`, if there is exactly one. */
 export const objectType = (language: Language) => {
   const types = language.types.filter((type) => type.idiom === 'object');
   return types.length === 1 ? types[0] : undefined;
@@ -178,6 +194,7 @@ export function resolveMapping(
   report: StructureReport,
   language: Language,
   file?: unknown,
+  origin: Origin = 'user',
 ): { entries: Record<string, MappingEntry>; findings: Finding[] } {
   const entries = Object.fromEntries(genericMapping(report).map((entry) => [entry.key, entry]));
   if (file === undefined) return { entries, findings: [] };
@@ -239,9 +256,23 @@ export function resolveMapping(
           `Der Typ '${entry.type}' hat das Idiom '${idiom}', der Träger das Idiom '${idioms.get(entry.key)}'.`,
           `the type '${entry.type}' has the idiom '${idiom}', its carrier the idiom '${idioms.get(entry.key)}'.`,
         );
+      else if (entry.shows !== undefined && !HOLDING.has(idiom))
+        drop(
+          `Nur eine Stelle des Fallflusses legt fest, wie Objekte aussehen ('shows').`,
+          `only a place of the case flow says what objects look like ('shows').`,
+        );
+      else if (
+        entry.shows !== undefined &&
+        entry.shows !== 'object' &&
+        !language.types.some((type) => type.id === entry.shows && type.idiom === 'object')
+      )
+        drop(
+          `'${entry.shows}' ist kein Typ der Sprache über dem Idiom 'object'.`,
+          `'${entry.shows}' is no type of the language over the idiom 'object'.`,
+        );
       else {
         seen.add(entry.key);
-        entries[entry.key] = entry;
+        entries[entry.key] = { ...entry, origin: entry.origin ?? origin };
       }
     }
   }

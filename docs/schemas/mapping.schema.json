@@ -60,8 +60,7 @@
         "required": [
           "key",
           "type",
-          "name",
-          "origin"
+          "name"
         ],
         "properties": {
           "key": {
@@ -73,6 +72,10 @@
             "minLength": 1
           },
           "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "shows": {
             "type": "string",
             "minLength": 1
           },

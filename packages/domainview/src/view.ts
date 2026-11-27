@@ -1,9 +1,15 @@
 import { applyBundle, type Bundle, type Header, type StreamEvent } from '@petri/engine';
 import { type Marking, nonEmpty, tokenCount } from '@petri/kernel-api';
 import type { Finding, Net } from '@petri/model';
-import { analyzeStructure, IDIOMS, type Idiom, type StructureReport } from '@petri/structure';
+import { analyzeStructure, fragmentLinks, IDIOMS, type Idiom, type StructureReport } from '@petri/structure';
 import { type ElementBox, type Layout, layout } from './geometry.ts';
-import { type Language, type MappingEntry, resolveMapping, standardLanguage } from './language.ts';
+import {
+  type Language,
+  type MappingEntry,
+  objectType,
+  resolveMapping,
+  standardLanguage,
+} from './language.ts';
 
 /** Everything of the domain view that does not change during a run: structure, geometry, language, mapping. */
 export interface Domain {
@@ -12,6 +18,8 @@ export interface Domain {
   language: Language;
   /** The mapping that applies: one entry per element and fragment with a picture. */
   entries: Record<string, MappingEntry>;
+  /** Per transition its input places in the case flow, in ascending order. */
+  inputs: Record<string, string[]>;
 }
 
 /**
@@ -26,11 +34,21 @@ export function domainView(
   const { report, findings } = analyzeStructure(net);
   if (!report) return { findings };
   const resolved = resolveMapping(report, language, mapping);
+  const transitions = new Set(report.elements.filter((e) => e.type === 'transition').map((e) => e.id));
+  const inputs: Record<string, string[]> = {};
+  for (const [source, target] of fragmentLinks(report.fragments).sort())
+    if (transitions.has(target)) inputs[target] = [...(inputs[target] ?? []), source];
   return {
-    domain: { report, layout: layout(report), language, entries: resolved.entries },
+    domain: { report, layout: layout(report), language, entries: resolved.entries, inputs },
     findings: [...findings, ...resolved.findings],
   };
 }
+
+/** As what the objects of a place appear: what its entry says, otherwise the object type of the language. */
+const look = (domain: Domain, place: string | undefined): string =>
+  (place === undefined ? undefined : domain.entries[place]?.shows) ??
+  objectType(domain.language)?.id ??
+  'object';
 
 /** The state the view shows: the marking, and per transition the firings that have started and not ended. */
 export interface ViewState {
@@ -73,6 +91,11 @@ export interface Picture {
   count?: number;
   /** Station, join, split: the firings in work. */
   busy?: number;
+  /**
+   * As what the objects here appear: the id of a type over the idiom `object`, or `object`. An object in
+   * work at a station still looks as at the place it came from; its look changes at the end of the firing.
+   */
+  shows?: string;
   /** Occupancy: free fields of `total`. Circulation: carriers in the stock of `total`. */
   available?: number;
   total?: number;
@@ -95,11 +118,18 @@ export function view(domain: Domain, state: ViewState): Picture[] {
     if (!entry || !box) return [];
     const tokens = tokenCount(state.marking[element.id]);
     const picture = { key: element.id, idiom: element.idiom, type: entry.type, name: entry.name, box };
-    if (element.type === 'transition') return [{ ...picture, busy: state.busy[element.id] ?? 0 }];
-    if (element.idiom === 'exit') return [{ ...picture, count: tokens }];
+    if (element.type === 'transition')
+      return [
+        {
+          ...picture,
+          busy: state.busy[element.id] ?? 0,
+          shows: look(domain, domain.inputs[element.id]?.[0]),
+        },
+      ];
+    if (element.idiom === 'exit') return [{ ...picture, count: tokens, shows: look(domain, element.id) }];
     if (element.idiom === 'occupancy' || element.idiom === 'circulation')
       return [{ ...picture, available: tokens, total: element.initialTokens ?? 0 }];
-    return [{ ...picture, objects: tokens }];
+    return [{ ...picture, objects: tokens, shows: look(domain, element.id) }];
   });
 }
 
@@ -116,6 +146,8 @@ export interface Motion {
   from?: string;
   to?: string;
   count: number;
+  /** `appear` and `move`: as what the objects appear, see `Picture.shows`. */
+  shows?: string;
 }
 
 /** The record of one handled event (FA-94): its bundle and the picture it shows at. */
@@ -165,6 +197,8 @@ export function animate(domain: Domain, bundle: Bundle): { motions: Motion[]; pr
         kind,
         count,
         ...(taking ? { from: place, to: transition } : { from: known ? transition : undefined, to: place }),
+        // The objects of a motion look as the place says they leave or reach.
+        ...(resource ? {} : { shows: look(domain, place) }),
       });
     }
     const places = moved.map(([place]) => place).filter((place) => PICTURED.has(idioms.get(place) ?? ''));

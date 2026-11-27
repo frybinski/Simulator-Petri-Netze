@@ -350,7 +350,7 @@ describe('undo and redo over the sequence of commands (FA-102)', () => {
       domain: { entries: { t_druck: { type: 'drucker' } } },
     });
     run('undo');
-    expect(state().language?.types.map((t) => t.id)).toEqual(['drucker', 'auftrag', 'ablage']);
+    expect(state().language?.types.map((t) => t.id)).toEqual(['drucker', 'auftrag', 'teil', 'ablage']);
     expect(state().mapping).toBeUndefined();
     expect(domainOf(state()).domain?.entries.t_druck.type).toBe('station');
     run('change.propose', { target: 'net', content: 'DEL t_fehl' });

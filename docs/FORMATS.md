@@ -196,8 +196,7 @@ The types of a use case over the idioms, version 1. Schema: `docs/schemas/langua
       "singular": "Drucker",
       "plural": "Drucker",
       "idiom": "station",
-      "picture": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\">…</svg>",
-      "origin": "user"
+      "picture": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\">…</svg>"
     }
   ]
 }
@@ -207,13 +206,13 @@ The types of a use case over the idioms, version 1. Schema: `docs/schemas/langua
 - `picture` is optional: SVG that is shown inside that form. Allowed are `svg`, `g`, `path`, `rect`,
   `circle`, `ellipse`, `line`, `polyline` and `polygon` with geometric attributes, `fill` and `stroke` only
   as `none` or `currentColor`, at most 8192 characters, with a `viewBox`. Anything else drops the type.
-- `origin` is `user`, `llm` or `default`.
+- `origin` (`user`, `llm` or `default`) is set by the tool: a type read without it is `user`. A file the
+  tool wrote keeps what it states.
 - The id of a type must not be the name of an idiom: those name the standard types, which every language
   has without listing them.
 - A language holds no quantities, times, weights, probabilities, conditions or elements of a net.
 
-A file of the wrong form is rejected. A faulty type is dropped with a finding. Tokens are shown as the type
-over the idiom `object` if the language has exactly one such type.
+A file of the wrong form is rejected. A faulty type is dropped with a finding.
 
 ## Mapping (`"format": "mapping"`)
 
@@ -225,13 +224,23 @@ The assignment of a net to a language, version 1. Schema: `docs/schemas/mapping.
   "version": 1,
   "net": { "id": "druckfertigung", "hash": "…" },
   "language": { "id": "druckfertigung", "hash": "…" },
-  "entries": [{ "key": "t_druck", "type": "drucker", "name": "Drucker", "origin": "user" }]
+  "entries": [
+    { "key": "t_druck", "type": "drucker", "name": "Drucker" },
+    { "key": "p_gedruckt", "type": "ablage", "name": "Ablage am Drucker", "shows": "teil" }
+  ]
 }
 ```
 
 `key` is the id of an element or a fragment with a picture in the structure report. `type` is the id of a
-type of the language, or the name of an idiom for its standard type. An entry is dropped and replaced by
-the generic one (standard type, the label or id as name), with a finding, if its key is unknown or occurs
-twice, its type is unknown, or its type has another idiom than its carrier. A hash of the net or the
-language that does not fit is a warning. The hash of a language is the SHA-256 over the canonical JSON of
-its file.
+type of the language, or the name of an idiom for its standard type. `origin` is set by the tool, as in a
+language.
+
+`shows` is allowed at a place of the case flow and says as what its objects appear: the id of a type over
+the idiom `object`, or `object` for the standard object. An object changes its look at the end of a firing;
+in work at a station it still looks as at the place it came from. Without `shows` the one type of the
+language over `object` applies, if there is exactly one, otherwise the standard object.
+
+An entry is dropped and replaced by the generic one (standard type, the label or id as name), with a
+finding, if its key is unknown or occurs twice, its type is unknown or has another idiom than its carrier,
+or its `shows` is at the wrong carrier or names no object type. A hash of the net or the language that does
+not fit is a warning. The hash of a language is the SHA-256 over the canonical JSON of its file.

@@ -28,8 +28,7 @@
           "id",
           "singular",
           "plural",
-          "idiom",
-          "origin"
+          "idiom"
         ],
         "properties": {
           "id": {

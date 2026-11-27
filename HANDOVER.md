@@ -147,8 +147,7 @@ Alle Punkte sind offen, bis Fabian sie bestätigt oder ändert.
 - **H52 Sprache und Abbildung.** Eine Datei falscher Form wird abgelehnt. Ein fehlerhafter Typ oder Eintrag
   wird verworfen und generisch ersetzt, mit Befund. Kennungen von Typen dürfen keine Idiomnamen sein, die
   sind den Standardtypen vorbehalten. Einträge gibt es für Elemente und Fragmente mit Bild. Kanten (Weg)
-  haben keinen Schlüssel und zeigen immer das Standardbild. Marken zeigen den Typ über dem Idiom Objekt,
-  wenn die Sprache genau einen hat, sonst das Standardobjekt. Herkunft ist `user`, `llm` oder `default`.
+  haben keinen Schlüssel und zeigen immer das Standardbild.
 - **H53 Geometrie.** Sie hängt nur vom Strukturbericht ab. Beschriftungen haben festen Platz (zwei Zeilen),
   damit Namen die Anordnung nicht ändern. Rückwege liegen in Korridoren unter der Folge und laufen von
   rechts nach links; ihre Bilder werden dabei nicht gespiegelt. Nimmt ein Umlauf an mehreren Stationen
@@ -165,6 +164,26 @@ Alle Punkte sind offen, bis Fabian sie bestätigt oder ändert.
   nicht reduzierbaren Teilen, stillen Transitionen, Gewichten und Ressourcen. Geprüft je Netz: Die
   Fragmente stehen für genau die Kanten des Fallflusses, die generische Abbildung besteht die Prüfung,
   die Geometrie ist wiederholbar, kein Bild überlappt ein anderes, und ein Lauf erfüllt FA-95.
+- **H59 Aussehen je Stufe (Entscheidung Fabian, 27.11.2026).** Der Eintrag einer Stelle des Fallflusses
+  darf mit `shows` festlegen, als was die Objekte dort erscheinen: ein Typ über dem Idiom Objekt oder
+  `object` für das Standardobjekt. Ein Objekt wechselt sein Aussehen am Ende einer Schaltung; in Arbeit an
+  einer Station sieht es noch aus wie an der Stelle, von der es kam (bei mehreren Eingängen der ersten).
+  Ohne Angabe gilt der Objekttyp der Sprache, wenn sie genau einen hat, sonst das Standardobjekt. Damit
+  kann eine Sprache mehrere Objekttypen haben (Auftrag, Teil). Das entspricht „trägt“ in der Methode v2.
+- **H60 Herkunft setzt das Werkzeug (Entscheidung Fabian, 27.11.2026).** `origin` ist in Sprache und
+  Abbildung kein Pflichtfeld mehr. Was ohne Herkunft gelesen wird, erhält die Herkunft des Wegs, auf dem es
+  kam: `user` für eine Datei. Eine genannte Herkunft bleibt erhalten, so behält eine vom Werkzeug
+  geschriebene Datei ihre Angaben. Ein Vorschlag eines LLM wird später ohne dieses Feld gelesen und mit
+  `llm` gestempelt, er kann sich also nicht selbst als Nutzer ausgeben. FA-83 und FA-84 nennen die Herkunft
+  als Feld der Datei; das Feld gibt es weiter, es ist nur nicht mehr vom Autor zu füllen.
+- **H61 Abgleich mit dem Petri Net Modeler (Auszug vom 27.11.2026).** R-9 bleibt: kein Code von dort.
+  Übernommen sind zwei Begriffe (H59, H60). Zur Entscheidung offen: ein Emoji als Symbol eines Typs neben
+  dem eigenen Bild (dort V12), und die Rolle der Mengenstelle mit Zählern. Ohne sie gilt eine Stelle, die
+  nur zählt, als zweite Endstelle, und das Netz bekommt keine Fachsicht; sie ändert die verbindlichen
+  Knotenarten des Auftrags. Als Vorgabe für spätere Ausbaustufen vermerkt: der Ablauf mit dem LLM (Prompt,
+  Prompt-Hygiene, höchstens drei Anfragen, Hinweise, verbindliche Wahl, Übernahme als ein
+  Rückgängig-Schritt), Marken- und Fallkennungen im Ereignisstrom, Szenerie und Maßstab. Nicht übernommen:
+  Koordinaten in der Abbildung, das widerspräche FA-82.
 
 **Befehle und Änderungssätze**
 
@@ -283,14 +302,14 @@ Danach der Gestaltungsentwurf nach UI-13 zur Abnahme, bevor die Oberfläche ents
 
 Zwölf Bildschirmfotos unter `docs/design`, je hell und dunkel:
 
-| Datei                       | Inhalt                                                                                                                                                                                                        |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `1-grundzustand-*.png`      | Grundzustand: B1 geladen, Fachsicht sichtbar, unterer Bereich eingeklappt (1440 × 900)                                                                                                                        |
-| `2-beide-sichten-*.png`     | Beide Sichten nebeneinander, mitten in der Animation von Bündel 13: Das Teil läuft über den Rückweg zur Station „Fehldruck“, in der Netzsicht schaltet `t_fehl`                                               |
-| `3-reiter-ereignisse-*.png` | Geöffneter Reiter „Ereignisse“ nach Bündel 12                                                                                                                                                                 |
-| `4-schmal-*.png`            | Schmaler Bildschirm (400 × 800): Sichten als Reiter, Leiste für den Lauf in zwei Zeilen                                                                                                                       |
-| `5-idiome-*.png`            | Standarddarstellung der 15 Idiome mit eigenem Bild auf einem Blatt                                                                                                                                            |
-| `6-sprache-*.png`           | Fachsicht von B1 mit der Beispielsprache (`examples/druckfertigung.language.json`): Der Drucker trägt sein Bild in der Station, die Ablage ihr Bild als Schild über dem Warteplatz, die Objekte sind Aufträge |
+| Datei                       | Inhalt                                                                                                                                                                                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `1-grundzustand-*.png`      | Grundzustand: B1 geladen, Fachsicht sichtbar, unterer Bereich eingeklappt (1440 × 900)                                                                                                                                                                   |
+| `2-beide-sichten-*.png`     | Beide Sichten nebeneinander, mitten in der Animation von Bündel 13: Das Teil läuft über den Rückweg zur Station „Fehldruck“, in der Netzsicht schaltet `t_fehl`                                                                                          |
+| `3-reiter-ereignisse-*.png` | Geöffneter Reiter „Ereignisse“ nach Bündel 12                                                                                                                                                                                                            |
+| `4-schmal-*.png`            | Schmaler Bildschirm (400 × 800): Sichten als Reiter, Leiste für den Lauf in zwei Zeilen                                                                                                                                                                  |
+| `5-idiome-*.png`            | Standarddarstellung der 15 Idiome mit eigenem Bild auf einem Blatt                                                                                                                                                                                       |
+| `6-sprache-*.png`           | Fachsicht von B1 mit der Beispielsprache (`examples/druckfertigung.language.json`): Der Drucker trägt sein Bild in der Station, die Ablage ihr Bild als Schild über dem Warteplatz. Ein Objekt ist ein Auftrag, bis es gedruckt ist, und danach ein Teil |
 
 Die Fotos zeigen keine fertige Anwendung, sondern feste Zustände, gezeichnet mit den echten Werten und dem
 echten Stylesheet (`packages/web/design`). Inhalt ist B1 mit dem Lauf des Beispielszenarios. Neu erzeugen:

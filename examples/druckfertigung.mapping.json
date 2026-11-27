@@ -7,26 +7,48 @@
   },
   "language": {
     "id": "druckfertigung",
-    "hash": "4ab4d4fd04d27e0104cf4b3db6ef2f77be3b767cf1de2f8596c3a3d33fe82b05"
+    "hash": "5dc5b9ec510ab785bab74d0624695781582c28cf4bd007e0be56ef34310b0881"
   },
   "entries": [
     {
+      "key": "p_eingang",
+      "type": "entry",
+      "name": "Auftrag eingegangen",
+      "shows": "auftrag"
+    },
+    {
+      "key": "p_wartet",
+      "type": "merge",
+      "name": "Auftrag wartet auf Druck",
+      "shows": "auftrag"
+    },
+    {
       "key": "t_druck",
       "type": "drucker",
-      "name": "Drucker",
-      "origin": "user"
+      "name": "Drucker"
     },
     {
       "key": "p_gedruckt",
       "type": "ablage",
       "name": "Ablage am Drucker",
-      "origin": "user"
+      "shows": "teil"
     },
     {
       "key": "t_entnahme",
       "type": "station",
-      "name": "Teil entnehmen",
-      "origin": "user"
+      "name": "Teil entnehmen"
+    },
+    {
+      "key": "p_entnommen",
+      "type": "branch",
+      "name": "Teil entnommen",
+      "shows": "teil"
+    },
+    {
+      "key": "p_gut",
+      "type": "exit",
+      "name": "Auftrag versandfertig",
+      "shows": "teil"
     }
   ]
 }

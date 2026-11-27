@@ -126,9 +126,11 @@ describe('language and mapping as files (FA-83 to FA-85)', () => {
     expect(language.types.map((t) => [t.id, t.idiom, t.shapes?.tag])).toEqual([
       ['drucker', 'station', 'svg'],
       ['auftrag', 'object', 'svg'],
+      ['teil', 'object', 'svg'],
       ['ablage', 'waiting-area', 'svg'],
     ]);
-    expect(objectType(language)?.singular).toBe('Auftrag');
+    // Two types over the idiom object: no one of them applies by itself, the entries say which.
+    expect(objectType(language)).toBeUndefined();
     const result = domainView(b1, language, mappingFile());
     expect(result.findings).toEqual([]);
     expect(result.domain?.entries).toMatchObject({
@@ -143,7 +145,9 @@ describe('language and mapping as files (FA-83 to FA-85)', () => {
     const { language } = readLanguage(languageFile());
     const file = mappingFile();
     // p_wartet is a merge; the type ablage is a waiting area.
-    file.entries.push({ key: 'p_wartet', type: 'ablage', name: 'Ablage', origin: 'user' });
+    file.entries = file.entries.map((entry: { key: string }) =>
+      entry.key === 'p_wartet' ? { ...entry, type: 'ablage' } : entry,
+    );
     const { domain, findings } = domainView(b1, language, file);
     expect(findings).toMatchObject([
       {
@@ -211,7 +215,7 @@ describe('language and mapping as files (FA-83 to FA-85)', () => {
       },
     ];
     const { language, findings } = readLanguage({ ...languageFile(), types });
-    expect(language.types.map((t) => t.id)).toEqual(['drucker', 'auftrag', 'ablage']);
+    expect(language.types.map((t) => t.id)).toEqual(['drucker', 'auftrag', 'teil', 'ablage']);
     expect(findings.map((f) => f.message.en)).toEqual([
       "The type 'takt' was dropped: unsupported field 'duration' at /.",
       "The type 'los' was dropped: 'group' is no idiom with a picture of its own.",
@@ -219,6 +223,89 @@ describe('language and mapping as files (FA-83 to FA-85)', () => {
       "The type 'drucker' was dropped: its id is used already.",
       "The type 'kran' was dropped: the picture contains <script>; only shapes are allowed.",
     ]);
+  });
+});
+
+describe('the look of objects by stage, and who made an entry', () => {
+  const typed = () => {
+    const { language } = readLanguage(languageFile());
+    return { language, domain: domainOf(b1, language, mappingFile()) };
+  };
+
+  it('shows objects as the place says they look, and changes the look at the end of a firing', () => {
+    const { domain } = typed();
+    const stream = run(b1, {
+      policy: { name: 'priority', order: ['t_eingang', 't_druck', 't_entnahme', 't_gut'] },
+    });
+    const looks = Object.fromEntries(view(domain, stateAfter(stream, 0)).map((p) => [p.key, p.shows]));
+    expect(looks).toMatchObject({
+      p_eingang: 'auftrag',
+      p_wartet: 'auftrag',
+      p_gedruckt: 'teil',
+      p_entnommen: 'teil',
+      p_gut: 'teil',
+    });
+    // In work at the printer the object is still an order; it leaves the printer as a part.
+    expect(looks.t_druck).toBe('auftrag');
+    expect(animate(domain, stream.bundles[1]).motions).toEqual([
+      { event: 0, kind: 'move', count: 1, from: 'p_wartet', to: 't_druck', shows: 'auftrag' },
+      { event: 1, kind: 'move', count: 1, from: 't_druck', to: 'p_gedruckt', shows: 'teil' },
+    ]);
+  });
+
+  it('falls back to the one object type of the language, otherwise to the standard object', () => {
+    const file = languageFile();
+    const one = readLanguage({
+      ...file,
+      types: file.types.filter((t: { id: string }) => t.id !== 'teil'),
+    }).language;
+    const looks = (language: typeof one) =>
+      view(domainOf(b1, language), stateAfter(run(b1), 0)).map((p) => p.shows);
+    expect(new Set(looks(one))).toEqual(new Set(['auftrag']));
+    expect(new Set(looks(typed().language))).toEqual(new Set(['object']));
+  });
+
+  it.each([
+    [
+      { key: 't_gut', type: 'station', name: 'x', shows: 'teil' },
+      'only a place of the case flow says what objects look like',
+    ],
+    [
+      { key: 'p_gut', type: 'exit', name: 'x', shows: 'drucker' },
+      "'drucker' is no type of the language over the idiom 'object'",
+    ],
+    [
+      { key: 'p_gut', type: 'exit', name: 'x', shows: 'paket' },
+      "'paket' is no type of the language over the idiom 'object'",
+    ],
+  ])('drops the entry %j', (entry, reason) => {
+    const { language } = typed();
+    const file = mappingFile();
+    const entries = [...file.entries.filter((e: { key: string }) => e.key !== entry.key), entry];
+    const { findings, domain } = domainView(b1, language, { ...file, entries });
+    expect(findings.map((f) => f.message.en).join()).toContain(reason);
+    expect(domain?.entries[entry.key].origin).toBe('default');
+  });
+
+  it('sets the origin itself: what a file does not say is from the user, what the tool fills in is default', () => {
+    const { language, domain } = typed();
+    expect(language.types.map((t) => t.origin)).toEqual(['user', 'user', 'user', 'user']);
+    expect(domain.entries.t_druck.origin).toBe('user');
+    expect(domain.entries.t_gut.origin).toBe('default');
+    // A document that comes in another way is stamped with that way; an origin it states is kept.
+    const file = languageFile();
+    file.types[0].origin = 'default';
+    expect(readLanguage(file, 'llm').language.types.map((t) => t.origin)).toEqual([
+      'default',
+      'llm',
+      'llm',
+      'llm',
+    ]);
+    expect(
+      Object.values(resolveMapping(domain.report, language, mappingFile(), 'llm').entries).map(
+        (e) => e.origin,
+      ),
+    ).toContain('llm');
   });
 });
 
@@ -406,7 +493,7 @@ describe('view and animation (FA-90 to FA-95)', () => {
     // The object is at a waiting picture or in a station at any time.
     for (let count = 0; count <= bundles.length; count++) expect(total(count)).toBe(1);
     expect(animate(domain, bundles[0]).motions).toEqual([
-      { event: 0, kind: 'move', count: 1, from: 'p_eingang', to: 't_eingang' },
+      { event: 0, kind: 'move', count: 1, from: 'p_eingang', to: 't_eingang', shows: 'object' },
     ]);
   });
 
@@ -414,9 +501,9 @@ describe('view and animation (FA-90 to FA-95)', () => {
     const domain = domainOf(b7);
     const stream = run(b7, { policy: { name: 'priority' } });
     expect(animate(domain, stream.bundles[0]).motions).toEqual([
-      { event: 0, kind: 'move', count: 1, from: 'p_i', to: 't_1' },
+      { event: 0, kind: 'move', count: 1, from: 'p_i', to: 't_1', shows: 'object' },
       { event: 0, kind: 'take', count: 1, from: 'r_pal', to: 't_1' },
-      { event: 1, kind: 'move', count: 1, from: 't_1', to: 'p_1' },
+      { event: 1, kind: 'move', count: 1, from: 't_1', to: 'p_1', shows: 'object' },
     ]);
     expect(animate(domain, stream.bundles[1]).motions.map((m) => m.kind)).toEqual([
       'move',
@@ -444,7 +531,7 @@ describe('view and animation (FA-90 to FA-95)', () => {
       events: [{ type: 'arrival' as const, place: 'p_eingang', produced: { p_eingang: 2 } }],
     };
     expect(animate(domain, arrival)).toEqual({
-      motions: [{ event: 0, kind: 'appear', count: 2, from: undefined, to: 'p_eingang' }],
+      motions: [{ event: 0, kind: 'appear', count: 2, from: undefined, to: 'p_eingang', shows: 'object' }],
       protocol: [{ seq: 1, event: 0, type: 'arrival', picture: 'p_eingang' }],
     });
     const generated: Net = {
@@ -458,7 +545,9 @@ describe('view and animation (FA-90 to FA-95)', () => {
       end: { maxSteps: 2 },
     });
     const { motions, protocol } = animate(domainOf(generated), stream.bundles[0]);
-    expect(motions).toEqual([{ event: 1, kind: 'appear', count: 1, from: undefined, to: 'p_eingang' }]);
+    expect(motions).toEqual([
+      { event: 1, kind: 'appear', count: 1, from: undefined, to: 'p_eingang', shows: 'object' },
+    ]);
     expect(protocol.map((p) => p.picture)).toEqual(['p_eingang', 'p_eingang']);
   });
 });

@@ -92,8 +92,13 @@ const L = {
 };
 
 /** The domain view of B1. `m` is the marking; `moving` is the transition whose bundle is being animated. */
-function domainView(m, moving, types = {}, names = L) {
+function domainView(m, moving, types = {}, names = L, looks = {}) {
   const L = names;
+  /** Objects drawn after this look as the place says: the picture of its object type, or the square. */
+  const as = (place) => {
+    setObjectPicture(looks[place]);
+    return '';
+  };
   const y = 120;
   const low = 232;
   const n = (p) => m[p] ?? 0;
@@ -112,13 +117,13 @@ function domainView(m, moving, types = {}, names = L) {
       { back: true },
     )}
     ${chevron(660, low, 180)}${chevron(330, low, 180)}${chevron(236, 176, -90)}${chevron(724, 180, 90)}
-    ${entry(24, y, { n: n('p_eingang'), label: L.p_eingang })}
+    ${as('p_eingang')}${entry(24, y, { n: n('p_eingang'), label: L.p_eingang })}
     ${station(104, y, L.t_eingang)}
-    ${junction(236, y)}${queue(252, y, n('p_wartet'), L.p_wartet)}
+    ${as('p_wartet')}${junction(236, y)}${queue(252, y, n('p_wartet'), L.p_wartet)}
     ${station(304, y, L.t_druck, { picture: types.t_druck })}
-    ${zone(434, y, { n: n('p_gedruckt'), label: L.p_gedruckt, picture: types.p_gedruckt })}
+    ${as('p_gedruckt')}${zone(434, y, { n: n('p_gedruckt'), label: L.p_gedruckt, picture: types.p_gedruckt })}
     ${station(516, y, L.t_entnahme)}
-    ${zone(646, y, { n: n('p_entnommen'), label: L.p_entnommen })}${junction(724, y)}
+    ${as('p_entnommen')}${zone(646, y, { n: n('p_entnommen'), label: L.p_entnommen })}${junction(724, y)}
     ${station(752, y, L.t_gut, { active: moving === 't_gut' })}
     ${exit(884, y, { count: n('p_gut'), label: L.p_gut })}
     ${station(428, low, L.t_fehl, { active: moving === 't_fehl' })}
@@ -208,12 +213,20 @@ export function renderApp(state, lang = 'de', language) {
   // With the example language: a printer, an order and a tray, each with a picture of its own.
   const picture = (id) => language?.types.find((type) => type.id === id)?.picture;
   const typed = state === 'language';
-  setObjectPicture(typed ? picture('auftrag') : undefined);
+  // An object is an order until it is printed and a part from then on.
+  const looks = typed
+    ? {
+        p_eingang: picture('auftrag'),
+        p_wartet: picture('auftrag'),
+        p_gedruckt: picture('teil'),
+        p_entnommen: picture('teil'),
+      }
+    : {};
   const types = typed ? { t_druck: picture('drucker'), p_gedruckt: picture('ablage') } : {};
   const names = typed
     ? { ...L, t_druck: 'Drucker', p_gedruckt: 'Ablage am Drucker', t_entnahme: 'Teil entnehmen' }
     : L;
-  const domain = domainView(marking, moving, types, names).replace(
+  const domain = domainView(marking, moving, types, names, looks).replace(
     '</svg>',
     `${moving ? object(660, 232) : ''}</svg>`,
   );
