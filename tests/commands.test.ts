@@ -3,6 +3,7 @@ import {
   applyNetChange,
   commandDirectory,
   createApp,
+  domainOf,
   enabledOf,
   endOf,
   markingOf,
@@ -342,16 +343,35 @@ describe('undo and redo over the sequence of commands (FA-102)', () => {
 
   it('forgets what was undone once a new command follows, and keeps language and mapping in the sequence', () => {
     const { run, state } = app();
-    run('language.load', { text: '{"format":"language"}' });
-    run('mapping.load', { text: '{"format":"mapping"}' });
+    run('language.load', { text: readExample('druckfertigung.language.json') });
+    run('mapping.load', { text: readExample('druckfertigung.mapping.json') });
+    expect(domainOf(state())).toMatchObject({
+      findings: [],
+      domain: { entries: { t_druck: { type: 'drucker' } } },
+    });
     run('undo');
-    expect(state().language).toEqual({ format: 'language' });
+    expect(state().language?.types.map((t) => t.id)).toEqual(['drucker', 'auftrag', 'ablage']);
     expect(state().mapping).toBeUndefined();
+    expect(domainOf(state()).domain?.entries.t_druck.type).toBe('station');
     run('change.propose', { target: 'net', content: 'DEL t_fehl' });
     expect(state().history).toEqual({ undo: 3, redo: 0 });
     expect(() => run('language.load', { text: '{' })).toThrow('language:');
+    expect(() => run('language.load', { text: '{"format":"language"}' })).toThrow('language: /');
+    expect(() => run('mapping.load', { text: '{"format":"mapping","version":1}' })).toThrow('mapping: /');
     for (let i = 0; i < 3; i++) run('undo');
     expect(() => run('undo')).toThrow('nothing to undo');
     expect(state().net).toBeUndefined();
+  });
+
+  it('keeps the language when another net is loaded, and reports a dropped type', () => {
+    const { run, state } = app();
+    const file = JSON.parse(readExample('druckfertigung.language.json'));
+    file.types.push({ id: 'takt', singular: 'Takt', plural: 'Takte', idiom: 'group', origin: 'user' });
+    run('language.load', { text: JSON.stringify(file) });
+    run('mapping.load', { text: readExample('druckfertigung.mapping.json') });
+    run('net.load', { name: 'folge', format: 'wfn', text: readExample('folge.wfn') });
+    expect(state().language?.id).toBe('druckfertigung');
+    expect(state().mapping).toBeUndefined();
+    expect(domainOf(state()).findings.map((f) => f.rule)).toEqual(['language/type']);
   });
 });

@@ -1,3 +1,4 @@
+import { checkMappingFile, type Domain, domainView, type Language, readLanguage } from '@petri/domainview';
 import {
   type Bundle,
   createRun,
@@ -11,7 +12,15 @@ import {
 } from '@petri/engine';
 import { formats } from '@petri/formats';
 import { kernels, type Marking } from '@petri/kernel-api';
-import { analyzeRoles, assertValid, type ChangeSet, type Net, netHash, type Text } from '@petri/model';
+import {
+  analyzeRoles,
+  assertValid,
+  type ChangeSet,
+  type Finding,
+  type Net,
+  netHash,
+  type Text,
+} from '@petri/model';
 import { checkScenario, defaultScenario, Scenario } from '@petri/scenario';
 import Type, { type Static, type TSchema } from 'typebox';
 import { applyNetChange, diffNets, type NetDiff } from './changes.ts';
@@ -29,8 +38,10 @@ export interface AppState {
   playing: boolean;
   selection: string[];
   changeSets: ChangeSet[];
-  /** Language and mapping of the domain view as loaded; they are checked with AP6. */
-  language?: unknown;
+  /** The language of the domain view, checked when loaded, with the findings of that check. */
+  language?: Language;
+  languageFindings?: Finding[];
+  /** The mapping file as loaded; its entries are checked against the net by `domainOf`. */
   mapping?: unknown;
   /** How many commands can be undone and redone. */
   history: { undo: number; redo: number };
@@ -113,6 +124,13 @@ export function enabledOf(state: AppState): string[] {
   return kernel.transitions().filter((t) => kernel.isEnabled(t));
 }
 
+/** The domain view of the loaded net under the loaded language and mapping, or why there is none. */
+export function domainOf(state: AppState): { domain?: Domain; findings: Finding[] } {
+  if (!state.net) return { findings: [] };
+  const { domain, findings } = domainView(state.net, state.language, state.mapping);
+  return { domain, findings: [...(state.languageFindings ?? []), ...findings] };
+}
+
 /** What a proposed change to the net would do (FA-105): the changed net and the elements that differ. */
 export function previewChange(state: AppState, id: string): { net: Net } & NetDiff {
   const change = state.changeSets.find((c) => c.id === id);
@@ -150,7 +168,19 @@ define({
   run(state, { name, format, text }) {
     const net = formats.get(format).read(text, name);
     const scenario = defaultScenario(net, name);
-    return { state: { ...empty(), language: state.language, net, scenario, ...freshRun(net, scenario) } };
+    // A language belongs to a use case and stays; a mapping belongs to one net.
+    const { language, languageFindings } = state;
+    return {
+      state: {
+        ...empty(),
+        language,
+        languageFindings,
+        mapping: undefined,
+        net,
+        scenario,
+        ...freshRun(net, scenario),
+      },
+    };
   },
 });
 
@@ -417,7 +447,10 @@ define({
   },
   args: Type.Object({ text: Type.String() }, closed),
   undoable: true,
-  run: (_state, { text }) => ({ state: { language: json(text, 'language') } }),
+  run(_state, { text }) {
+    const { language, findings } = readLanguage(json(text, 'language'));
+    return { state: { language, languageFindings: findings } };
+  },
 });
 
 define({
@@ -428,7 +461,11 @@ define({
   },
   args: Type.Object({ text: Type.String() }, closed),
   undoable: true,
-  run: (_state, { text }) => ({ state: { mapping: json(text, 'mapping') } }),
+  run(_state, { text }) {
+    const mapping = json(text, 'mapping');
+    checkMappingFile(mapping);
+    return { state: { mapping } };
+  },
 });
 
 define({

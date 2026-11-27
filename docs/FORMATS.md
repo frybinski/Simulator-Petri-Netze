@@ -180,3 +180,58 @@ A fragment has `id` (`f1`, `f2`, … in the order of the tree), `pattern` (`sequ
 `exit` and `content`: element ids and fragments in the order of the flow; for a conflict or split its
 branches, return paths last; for a rest its inner elements and fragments, with its remaining arcs in
 `arcs`. Entry and exit are elements of the fragment around it.
+
+## Language (`"format": "language"`)
+
+The types of a use case over the idioms, version 1. Schema: `docs/schemas/language.schema.json`.
+
+```json
+{
+  "format": "language",
+  "version": 1,
+  "id": "druckfertigung",
+  "types": [
+    {
+      "id": "drucker",
+      "singular": "Drucker",
+      "plural": "Drucker",
+      "idiom": "station",
+      "picture": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\">…</svg>",
+      "origin": "user"
+    }
+  ]
+}
+```
+
+- `idiom` is one of the 15 idioms with a picture of its own. The form of the picture is that of the idiom.
+- `picture` is optional: SVG that is shown inside that form. Allowed are `svg`, `g`, `path`, `rect`,
+  `circle`, `ellipse`, `line`, `polyline` and `polygon` with geometric attributes, `fill` and `stroke` only
+  as `none` or `currentColor`, at most 8192 characters, with a `viewBox`. Anything else drops the type.
+- `origin` is `user`, `llm` or `default`.
+- The id of a type must not be the name of an idiom: those name the standard types, which every language
+  has without listing them.
+- A language holds no quantities, times, weights, probabilities, conditions or elements of a net.
+
+A file of the wrong form is rejected. A faulty type is dropped with a finding. Tokens are shown as the type
+over the idiom `object` if the language has exactly one such type.
+
+## Mapping (`"format": "mapping"`)
+
+The assignment of a net to a language, version 1. Schema: `docs/schemas/mapping.schema.json`. No geometry.
+
+```json
+{
+  "format": "mapping",
+  "version": 1,
+  "net": { "id": "druckfertigung", "hash": "…" },
+  "language": { "id": "druckfertigung", "hash": "…" },
+  "entries": [{ "key": "t_druck", "type": "drucker", "name": "Drucker", "origin": "user" }]
+}
+```
+
+`key` is the id of an element or a fragment with a picture in the structure report. `type` is the id of a
+type of the language, or the name of an idiom for its standard type. An entry is dropped and replaced by
+the generic one (standard type, the label or id as name), with a finding, if its key is unknown or occurs
+twice, its type is unknown, or its type has another idiom than its carrier. A hash of the net or the
+language that does not fit is a warning. The hash of a language is the SHA-256 over the canonical JSON of
+its file.

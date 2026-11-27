@@ -1,0 +1,249 @@
+import { assertValid, canonicalJson, type Finding, sha256, violation } from '@petri/model';
+import { fragmentsOf, IDIOMS, type Idiom, type StructureReport } from '@petri/structure';
+import Type, { type Static } from 'typebox';
+import Value from 'typebox/value';
+import { checkPicture, type PictureNode } from './picture.ts';
+
+const closed = { additionalProperties: false };
+const Name = Type.String({ minLength: 1 });
+/** Who made a type or an entry (seam for a language and mapping from an LLM). This stage creates `user` and `default`. */
+const Origin = Type.Union([Type.Literal('user'), Type.Literal('llm'), Type.Literal('default')]);
+
+/**
+ * A type of a use case over an idiom (FA-83). The form of the picture is that of the idiom; a type may add
+ * a picture of its own. No quantities, times, weights, probabilities, conditions or elements of a net.
+ */
+export const DomainType = Type.Object(
+  {
+    id: Name,
+    singular: Name,
+    plural: Name,
+    /** One of the idioms with a picture of its own. */
+    idiom: Name,
+    /** A picture as SVG: shapes only, drawn in `currentColor`. Shown inside the form of the idiom. */
+    picture: Type.Optional(Type.String({ minLength: 1, maxLength: 8192 })),
+    origin: Origin,
+  },
+  closed,
+);
+export type DomainType = Static<typeof DomainType>;
+
+/** The language of a use case as a file (FA-83), version 1. */
+export const LanguageFile = Type.Object(
+  { format: Type.Literal('language'), version: Type.Literal(1), id: Name, types: Type.Array(DomainType) },
+  closed,
+);
+
+export const MappingEntry = Type.Object(
+  {
+    /** Id of an element or a fragment of the structure report. */
+    key: Name,
+    /** Id of a type of the language, or the name of an idiom for its standard type. */
+    type: Name,
+    /** Name of the instance. */
+    name: Name,
+    origin: Origin,
+  },
+  closed,
+);
+export type MappingEntry = Static<typeof MappingEntry>;
+
+const Reference = Type.Object({ id: Name, hash: Name }, closed);
+
+/** The mapping of a net to a language as a file (FA-84), version 1. No geometry. */
+export const MappingFile = Type.Object(
+  {
+    format: Type.Literal('mapping'),
+    version: Type.Literal(1),
+    net: Reference,
+    language: Reference,
+    entries: Type.Array(MappingEntry),
+  },
+  closed,
+);
+
+/** A language after the check: its valid types, with their pictures checked. */
+export interface Language {
+  id: string;
+  hash: string;
+  types: (DomainType & { shapes?: PictureNode })[];
+}
+
+/** The standard language (FA-80): one standard type per idiom with a picture, available to every language. */
+export const standardLanguage: Language = { id: 'standard', hash: sha256('standard'), types: [] };
+
+const PICTURED = new Set<string>(IDIOMS.filter((idiom) => idiom.picture).map((idiom) => idiom.id));
+const finding = (
+  rule: string,
+  severity: Finding['severity'],
+  elements: string[],
+  de: string,
+  en: string,
+): Finding => ({
+  rule,
+  severity,
+  elements,
+  message: { de, en },
+});
+
+/**
+ * Reads a language file (FA-85). A file of the wrong form is rejected; a faulty type is dropped with a
+ * finding, and the standard type of the idiom takes its place wherever it was used.
+ */
+export function readLanguage(file: unknown): { language: Language; findings: Finding[] } {
+  const types = (file as { types?: unknown } | null)?.types;
+  assertValid(LanguageFile, { ...(file as object), types: [] }, 'language');
+  if (!Array.isArray(types)) throw new Error('language: /types must be an array');
+
+  const findings: Finding[] = [];
+  const valid: Language['types'] = [];
+  for (const [index, type] of types.entries()) {
+    const id = String((type as { id?: unknown } | null)?.id ?? `#${index + 1}`);
+    const drop = (de: string, en: string) =>
+      findings.push(
+        finding(
+          'language/type',
+          'error',
+          [],
+          `Der Typ '${id}' wurde verworfen: ${de}`,
+          `The type '${id}' was dropped: ${en}`,
+        ),
+      );
+    const fault = violation(DomainType, type);
+    if (fault || !Value.Check(DomainType, type)) drop(`${fault}.`, `${fault}.`);
+    else if (!PICTURED.has(type.idiom))
+      drop(
+        `'${type.idiom}' ist kein Idiom mit eigenem Bild.`,
+        `'${type.idiom}' is no idiom with a picture of its own.`,
+      );
+    else if (PICTURED.has(type.id) || IDIOMS.some((idiom) => idiom.id === type.id))
+      drop(
+        'Die Kennung ist der Name eines Idioms und damit einem Standardtyp vorbehalten.',
+        'its id is the name of an idiom and so reserved for a standard type.',
+      );
+    else if (valid.some((other) => other.id === type.id))
+      drop('Die Kennung ist schon vergeben.', 'its id is used already.');
+    else {
+      try {
+        valid.push({ ...type, shapes: type.picture === undefined ? undefined : checkPicture(type.picture) });
+      } catch (error) {
+        drop(`${(error as Error).message}.`, `${(error as Error).message}.`);
+      }
+    }
+  }
+  const { id } = file as { id: string };
+  return { language: { id, hash: sha256(canonicalJson(file)), types: valid }, findings };
+}
+
+/** The picture a type shows for tokens: the one type of the language over the idiom `object`, if there is exactly one. */
+export const objectType = (language: Language) => {
+  const types = language.types.filter((type) => type.idiom === 'object');
+  return types.length === 1 ? types[0] : undefined;
+};
+
+/** What carries an entry of a mapping: the elements and fragments with a picture, with their idiom and label. */
+export function carriers(report: StructureReport): { key: string; idiom: Idiom; label?: string }[] {
+  return [
+    ...report.elements
+      .filter((e) => PICTURED.has(e.idiom))
+      .map((e) => ({ key: e.id, idiom: e.idiom, label: e.label })),
+    ...fragmentsOf(report.fragments).flatMap((f) =>
+      f.idiom ? [{ key: f.id, idiom: f.idiom as Idiom }] : [],
+    ),
+  ];
+}
+
+/** The generic mapping (FA-81): the standard type of the idiom; the name is the label, otherwise the id. */
+export const genericMapping = (report: StructureReport): MappingEntry[] =>
+  carriers(report).map(({ key, idiom, label }) => ({
+    key,
+    type: idiom,
+    name: label ?? key,
+    origin: 'default',
+  }));
+
+/** Checks the form of a mapping file without its entries; they are checked one by one against a net. */
+export function checkMappingFile(file: unknown): Static<typeof MappingFile> {
+  assertValid(MappingFile, { ...(file as object), entries: [] }, 'mapping');
+  if (!Array.isArray((file as { entries?: unknown } | null)?.entries))
+    throw new Error('mapping: /entries must be an array');
+  return file as Static<typeof MappingFile>;
+}
+
+/**
+ * The mapping that applies (FA-85): one entry per carrier. A faulty entry of the file is dropped and
+ * replaced by the generic one, with a finding; a version of net or language that does not fit is a warning.
+ */
+export function resolveMapping(
+  report: StructureReport,
+  language: Language,
+  file?: unknown,
+): { entries: Record<string, MappingEntry>; findings: Finding[] } {
+  const entries = Object.fromEntries(genericMapping(report).map((entry) => [entry.key, entry]));
+  if (file === undefined) return { entries, findings: [] };
+  const head = checkMappingFile(file);
+  const given = (file as { entries: unknown[] }).entries;
+
+  const findings: Finding[] = [];
+  if (head.net.hash !== report.net.hash)
+    findings.push(
+      finding(
+        'mapping/net-version',
+        'warning',
+        [],
+        'Die Abbildung gehört zu einer anderen Fassung des Netzes.',
+        'The mapping belongs to another version of the net.',
+      ),
+    );
+  if (head.language.hash !== language.hash)
+    findings.push(
+      finding(
+        'mapping/language-version',
+        'warning',
+        [],
+        'Die Abbildung gehört zu einer anderen Fassung der Sprache.',
+        'The mapping belongs to another version of the language.',
+      ),
+    );
+
+  const idioms = new Map(carriers(report).map((carrier) => [carrier.key, carrier.idiom]));
+  const seen = new Set<string>();
+  for (const [index, entry] of given.entries()) {
+    const key = String((entry as { key?: unknown } | null)?.key ?? `#${index + 1}`);
+    const drop = (de: string, en: string) =>
+      findings.push(
+        finding(
+          'mapping/entry',
+          'error',
+          idioms.has(key) ? [key] : [],
+          `Der Eintrag '${key}' wurde verworfen und generisch ersetzt: ${de}`,
+          `The entry '${key}' was dropped and replaced by the generic one: ${en}`,
+        ),
+      );
+    const fault = violation(MappingEntry, entry);
+    if (fault || !Value.Check(MappingEntry, entry)) drop(`${fault}.`, `${fault}.`);
+    else if (!idioms.has(entry.key))
+      drop(
+        'Der Schlüssel ist kein Element und kein Fragment mit Bild im Strukturbericht.',
+        'its key is no element and no fragment with a picture in the structure report.',
+      );
+    else if (seen.has(entry.key)) drop('Der Schlüssel kommt mehrfach vor.', 'its key occurs more than once.');
+    else {
+      const idiom = PICTURED.has(entry.type)
+        ? entry.type
+        : language.types.find((type) => type.id === entry.type)?.idiom;
+      if (idiom === undefined)
+        drop(`Die Sprache kennt den Typ '${entry.type}' nicht.`, `the language has no type '${entry.type}'.`);
+      else if (idiom !== idioms.get(entry.key))
+        drop(
+          `Der Typ '${entry.type}' hat das Idiom '${idiom}', der Träger das Idiom '${idioms.get(entry.key)}'.`,
+          `the type '${entry.type}' has the idiom '${idiom}', its carrier the idiom '${idioms.get(entry.key)}'.`,
+        );
+      else {
+        seen.add(entry.key);
+        entries[entry.key] = entry;
+      }
+    }
+  }
+  return { entries, findings };
+}

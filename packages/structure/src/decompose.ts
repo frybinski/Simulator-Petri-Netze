@@ -210,3 +210,27 @@ export function decompose(flow: CaseFlow): Fragment {
 export function fragmentsOf(root: Fragment): Fragment[] {
   return [root, ...root.content.flatMap((item) => (typeof item === 'string' ? [] : fragmentsOf(item)))];
 }
+
+/**
+ * The arcs that a tree of fragments stands for: what a picture built from the tree connects. It equals the
+ * arcs of the case flow; that is the fidelity of the structure (FA-95).
+ */
+export function fragmentLinks(fragment: Fragment): [source: string, target: string][] {
+  const { pattern, entry, exit, content } = fragment;
+  if (pattern === 'conflict' || pattern === 'split')
+    return content.flatMap((branch) => (typeof branch === 'string' ? [] : fragmentLinks(branch)));
+  const inside = content.flatMap((item) => (typeof item === 'string' ? [] : fragmentLinks(item)));
+  if (pattern === 'rest') return [...(fragment.arcs ?? []), ...inside];
+  // Sequence and loop: a chain from the entry to the exit. A fragment in the chain links its own ends.
+  const links: [string, string][] = [];
+  let previous: string | undefined = entry;
+  for (const item of content) {
+    if (typeof item === 'string') {
+      // The root names its own entry and exit in its content.
+      if (previous !== undefined && previous !== item) links.push([previous, item]);
+      previous = item;
+    } else if (item.entry !== item.exit) previous = undefined;
+  }
+  if (previous !== undefined && previous !== exit) links.push([previous, exit]);
+  return [...links, ...inside];
+}

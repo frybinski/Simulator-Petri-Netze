@@ -1,0 +1,179 @@
+import { applyBundle, type Bundle, type Header, type StreamEvent } from '@petri/engine';
+import { type Marking, nonEmpty, tokenCount } from '@petri/kernel-api';
+import type { Finding, Net } from '@petri/model';
+import { analyzeStructure, IDIOMS, type Idiom, type StructureReport } from '@petri/structure';
+import { type ElementBox, type Layout, layout } from './geometry.ts';
+import { type Language, type MappingEntry, resolveMapping, standardLanguage } from './language.ts';
+
+/** Everything of the domain view that does not change during a run: structure, geometry, language, mapping. */
+export interface Domain {
+  report: StructureReport;
+  layout: Layout;
+  language: Language;
+  /** The mapping that applies: one entry per element and fragment with a picture. */
+  entries: Record<string, MappingEntry>;
+}
+
+/**
+ * The domain view of a net under a language and a mapping; without them the standard language and the
+ * generic mapping (FA-80, FA-81). Without `domain` the net has no domain view; `findings` say why.
+ */
+export function domainView(
+  net: Net,
+  language: Language = standardLanguage,
+  mapping?: unknown,
+): { domain?: Domain; findings: Finding[] } {
+  const { report, findings } = analyzeStructure(net);
+  if (!report) return { findings };
+  const resolved = resolveMapping(report, language, mapping);
+  return {
+    domain: { report, layout: layout(report), language, entries: resolved.entries },
+    findings: [...findings, ...resolved.findings],
+  };
+}
+
+/** The state the view shows: the marking, and per transition the firings that have started and not ended. */
+export interface ViewState {
+  marking: Marking;
+  busy: Record<string, number>;
+}
+
+/** The state after the first `count` bundles, rebuilt from the event stream alone (FA-44). */
+export function stateAfter(
+  stream: { header: Header; bundles: readonly Bundle[] },
+  count = stream.bundles.length,
+): ViewState {
+  const marking = { ...stream.header.initialMarking };
+  const busy: Record<string, number> = {};
+  for (const bundle of stream.bundles.slice(0, count)) {
+    applyBundle(marking, bundle);
+    for (const event of bundle.events) {
+      if (event.type === 'start') busy[event.transition] = (busy[event.transition] ?? 0) + 1;
+      else if (event.type === 'end' && busy[event.transition] > 1) busy[event.transition] -= 1;
+      else if (event.type === 'end') delete busy[event.transition];
+    }
+  }
+  return { marking: nonEmpty(marking), busy };
+}
+
+/** From this number of objects on, a waiting picture shows one object and the number (FA-91). */
+export const OVERFLOW = { zone: 6, queue: 4 } as const;
+
+/** One picture of the state picture (FA-91). */
+export interface Picture {
+  key: string;
+  idiom: Idiom;
+  /** Id of the type of the language, or the name of the idiom for its standard type. */
+  type: string;
+  name: string;
+  box: ElementBox;
+  /** Entry, waiting area, branch, merge: the objects that wait here. Their number equals the tokens of the place. */
+  objects?: number;
+  /** Exit: the objects that have left. */
+  count?: number;
+  /** Station, join, split: the firings in work. */
+  busy?: number;
+  /** Occupancy: free fields of `total`. Circulation: carriers in the stock of `total`. */
+  available?: number;
+  total?: number;
+}
+
+const PICTURED = new Set<string>(IDIOMS.filter((idiom) => idiom.picture).map((idiom) => idiom.id));
+
+/**
+ * The view (FA-90): a pure function of language, mapping and state. It keeps no state of its own; the same
+ * arguments give the same pictures.
+ */
+export function view(domain: Domain, state: ViewState): Picture[] {
+  return domain.report.elements.flatMap((element): Picture[] => {
+    const entry = domain.entries[element.id];
+    const station = domain.layout.fields[element.id]?.[0]?.station ?? element.takenAt?.[0];
+    // A resource has no place on the line: its picture sits at the station it belongs to.
+    const box =
+      domain.layout.elements[element.id] ??
+      (station === undefined ? undefined : domain.layout.elements[station]);
+    if (!entry || !box) return [];
+    const tokens = tokenCount(state.marking[element.id]);
+    const picture = { key: element.id, idiom: element.idiom, type: entry.type, name: entry.name, box };
+    if (element.type === 'transition') return [{ ...picture, busy: state.busy[element.id] ?? 0 }];
+    if (element.idiom === 'exit') return [{ ...picture, count: tokens }];
+    if (element.idiom === 'occupancy' || element.idiom === 'circulation')
+      return [{ ...picture, available: tokens, total: element.initialTokens ?? 0 }];
+    return [{ ...picture, objects: tokens }];
+  });
+}
+
+/** One change of the picture, caused by one event of a bundle (FA-92). */
+export interface Motion {
+  /** Index of the event in its bundle. */
+  event: number;
+  /**
+   * `appear`: objects arrive at a place. `move`: objects go from a waiting picture to a station or from a
+   * station to a waiting picture, a group together. `occupy` and `release`: a field of an occupancy.
+   * `take` and `return`: a carrier of a circulation.
+   */
+  kind: 'appear' | 'move' | 'occupy' | 'release' | 'take' | 'return';
+  from?: string;
+  to?: string;
+  count: number;
+}
+
+/** The record of one handled event (FA-94): its bundle and the picture it shows at. */
+export interface ProtocolEntry {
+  seq: number;
+  event: number;
+  type: StreamEvent['type'];
+  picture: string;
+}
+
+/**
+ * The animation of one bundle (FA-92): the difference between the state pictures before and after it, as
+ * motions, one group per event. Start and end of a firing need not be in the same bundle.
+ */
+export function animate(domain: Domain, bundle: Bundle): { motions: Motion[]; protocol: ProtocolEntry[] } {
+  const idioms = new Map(domain.report.elements.map((e) => [e.id, e.idiom]));
+  const motions: Motion[] = [];
+  const protocol: ProtocolEntry[] = [];
+  const start = domain.report.fragments.entry;
+
+  bundle.events.forEach((event, index) => {
+    const moved = Object.entries(event.type === 'start' ? event.consumed : event.produced).map(
+      ([place, tokens]): [string, number] => [place, tokenCount(tokens)],
+    );
+    const transition = event.type === 'arrival' ? undefined : event.transition;
+    // A pass-through and the transition removed by the entry rule have no picture: their events show at the place.
+    const station =
+      transition !== undefined && PICTURED.has(idioms.get(transition) ?? '') ? transition : undefined;
+    const known = transition === undefined || idioms.has(transition);
+    for (const [place, count] of moved) {
+      const idiom = idioms.get(place);
+      if (idiom === undefined) continue;
+      const taking = event.type === 'start';
+      const resource =
+        idiom === 'occupancy'
+          ? (['occupy', 'release'] as const)
+          : idiom === 'circulation'
+            ? (['take', 'return'] as const)
+            : undefined;
+      const kind = resource
+        ? resource[taking ? 0 : 1]
+        : known && transition !== undefined
+          ? 'move'
+          : 'appear';
+      motions.push({
+        event: index,
+        kind,
+        count,
+        ...(taking ? { from: place, to: transition } : { from: known ? transition : undefined, to: place }),
+      });
+    }
+    const places = moved.map(([place]) => place).filter((place) => PICTURED.has(idioms.get(place) ?? ''));
+    protocol.push({
+      seq: bundle.seq,
+      event: index,
+      type: event.type,
+      picture: station ?? places[0] ?? start,
+    });
+  });
+  return { motions, protocol };
+}

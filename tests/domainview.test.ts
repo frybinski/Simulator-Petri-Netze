@@ -1,0 +1,550 @@
+import '@petri/kernel-pt';
+import {
+  animate,
+  carriers,
+  checkPicture,
+  domainView,
+  genericMapping,
+  layout,
+  OVERFLOW,
+  objectType,
+  readLanguage,
+  resolveMapping,
+  standardLanguage,
+  stateAfter,
+  view,
+} from '@petri/domainview';
+import { createRng, createRun, type EventStream, runToEnd } from '@petri/engine';
+import { tokenCount } from '@petri/kernel-api';
+import type { Net } from '@petri/model';
+import { defaultScenario } from '@petri/scenario';
+import { analyzeStructure, fragmentLinks } from '@petri/structure';
+import { describe, expect, it } from 'vitest';
+import { EXAMPLES, loadExample, readExample } from './examples.ts';
+
+const b1 = loadExample('druckfertigung.wfn');
+const b7 = loadExample('ressourcen.pnml');
+const languageFile = () => JSON.parse(readExample('druckfertigung.language.json'));
+const mappingFile = () => JSON.parse(readExample('druckfertigung.mapping.json'));
+function domainOf(net: Net, ...rest: [language?: Parameters<typeof domainView>[1], mapping?: unknown]) {
+  const { domain, findings } = domainView(net, ...rest);
+  if (!domain) throw new Error(findings.map((f) => f.message.en).join(' '));
+  return domain;
+}
+const run = (net: Net, changes = {}): EventStream =>
+  runToEnd(createRun(net, { ...defaultScenario(net), ...changes }));
+
+/** A random workflow net: grown from one transition by steps that keep every node on a way from start to end. */
+function randomNet(seed: number): Net {
+  const rng = createRng(seed);
+  const places = [
+    { id: 'i', initialTokens: 0 },
+    { id: 'o', initialTokens: 0 },
+  ];
+  const transitions: Net['transitions'] = [{ id: 't0', label: 't0' }];
+  const arcs: Net['arcs'] = [
+    { source: 'i', target: 't0', weight: 1 },
+    { source: 't0', target: 'o', weight: 1 },
+  ];
+  const pick = <T>(list: T[]) => list[rng.int(list.length)];
+  const arc = (source: string, target: string) => {
+    if (!arcs.some((a) => a.source === source && a.target === target))
+      arcs.push({ source, target, weight: 1 });
+  };
+  for (let step = 0, n = 1; step < 3 + rng.int(12); step++, n++) {
+    const t = pick(transitions);
+    const kind = rng.int(7);
+    if (kind === 0) {
+      // sequence: t -> p -> t'
+      const outputs = arcs.filter((a) => a.source === t.id);
+      for (const a of outputs) a.source = `t${n}`;
+      places.push({ id: `p${n}`, initialTokens: 0 });
+      transitions.push({ id: `t${n}`, label: rng.int(4) === 0 ? undefined : `t${n}` });
+      arc(t.id, `p${n}`);
+      arc(`p${n}`, `t${n}`);
+    } else if (kind === 1) {
+      // choice: a second transition with the same neighbours
+      transitions.push({ id: `t${n}`, label: `t${n}` });
+      for (const a of [...arcs]) {
+        if (a.target === t.id) arc(a.source, `t${n}`);
+        if (a.source === t.id) arc(`t${n}`, a.target);
+      }
+    } else if (kind === 2) {
+      // concurrency: a second place with the same neighbours as an inner place
+      const inner = places.filter((p) => p.id !== 'i' && p.id !== 'o');
+      if (inner.length === 0) continue;
+      const p = pick(inner);
+      places.push({ id: `p${n}`, initialTokens: 0 });
+      for (const a of [...arcs]) {
+        if (a.target === p.id) arc(a.source, `p${n}`);
+        if (a.source === p.id) arc(`p${n}`, a.target);
+      }
+    } else if (kind === 3 || kind === 4) {
+      // a transition between two places: a loop, a shortcut, or something that cannot be reduced
+      const from = pick(places.filter((p) => p.id !== 'o'));
+      const to = pick(places.filter((p) => p.id !== 'i'));
+      transitions.push({ id: `t${n}`, label: `t${n}` });
+      arc(from.id, `t${n}`);
+      arc(`t${n}`, to.id);
+    } else if (kind === 5) {
+      // a capacity at a transition, or a carrier between two
+      const other = pick(transitions);
+      places.push({ id: `r${n}`, initialTokens: 1 + rng.int(3) });
+      arc(`r${n}`, t.id);
+      arc(other.id, `r${n}`);
+    } else pick(arcs).weight = 2;
+  }
+  return { id: `random${seed}`, places, transitions, arcs };
+}
+const randomNets = Array.from({ length: 300 }, (_, seed) => randomNet(seed));
+
+describe('standard language and generic mapping (FA-80, FA-81)', () => {
+  it.each(EXAMPLES)('%s has a domain view without any further input', (file) => {
+    const { domain, findings } = domainView(loadExample(file));
+    expect(findings.filter((f) => f.severity === 'error')).toEqual([]);
+    expect(domain?.language).toBe(standardLanguage);
+    // Every carrier has an entry with the standard type of its idiom and a place in the picture.
+    for (const { key, idiom, label } of carriers(domain?.report as never))
+      expect(domain?.entries[key]).toEqual({ key, type: idiom, name: label ?? key, origin: 'default' });
+    for (const picture of view(domain as never, stateAfter(run(loadExample(file)), 0)))
+      expect(picture.box.w).toBeGreaterThan(0);
+  });
+
+  it('names an instance by the label, otherwise by the id', () => {
+    const net = { ...b1, transitions: b1.transitions.map((t) => (t.id === 't_fehl' ? { id: t.id } : t)) };
+    const entries = Object.fromEntries(genericMapping(domainOf(net).report).map((e) => [e.key, e.name]));
+    expect(entries).toMatchObject({ t_druck: 'Drucken', p_wartet: 'Auftrag wartet auf Druck', f1: 'f1' });
+    // A silent transition with one way in and one way out is a pass-through and has no picture, so no entry.
+    expect(entries.t_fehl).toBeUndefined();
+  });
+});
+
+describe('language and mapping as files (FA-83 to FA-85)', () => {
+  it('loads a language and a mapping written by hand for B1', () => {
+    const { language, findings } = readLanguage(languageFile());
+    expect(findings).toEqual([]);
+    expect(language.types.map((t) => [t.id, t.idiom, t.shapes?.tag])).toEqual([
+      ['drucker', 'station', 'svg'],
+      ['auftrag', 'object', 'svg'],
+      ['ablage', 'waiting-area', 'svg'],
+    ]);
+    expect(objectType(language)?.singular).toBe('Auftrag');
+    const result = domainView(b1, language, mappingFile());
+    expect(result.findings).toEqual([]);
+    expect(result.domain?.entries).toMatchObject({
+      t_druck: { type: 'drucker', name: 'Drucker', origin: 'user' },
+      p_gedruckt: { type: 'ablage', name: 'Ablage am Drucker' },
+      t_entnahme: { type: 'station', name: 'Teil entnehmen' },
+      t_gut: { type: 'station', name: 'Teil in Ordnung', origin: 'default' },
+    });
+  });
+
+  it('drops an entry with the wrong idiom and replaces it by the generic one, with a finding', () => {
+    const { language } = readLanguage(languageFile());
+    const file = mappingFile();
+    // p_wartet is a merge; the type ablage is a waiting area.
+    file.entries.push({ key: 'p_wartet', type: 'ablage', name: 'Ablage', origin: 'user' });
+    const { domain, findings } = domainView(b1, language, file);
+    expect(findings).toMatchObject([
+      {
+        rule: 'mapping/entry',
+        severity: 'error',
+        elements: ['p_wartet'],
+        message: {
+          de: "Der Eintrag 'p_wartet' wurde verworfen und generisch ersetzt: Der Typ 'ablage' hat das Idiom 'waiting-area', der Träger das Idiom 'merge'.",
+        },
+      },
+    ]);
+    expect(domain?.entries.p_wartet).toEqual({
+      key: 'p_wartet',
+      type: 'merge',
+      name: 'Auftrag wartet auf Druck',
+      origin: 'default',
+    });
+    expect(domain?.entries.t_druck.type).toBe('drucker');
+  });
+
+  it.each([
+    [{ key: 'p_nope', type: 'ablage', name: 'x', origin: 'user' }, 'no element and no fragment'],
+    [{ key: 't_gut', type: 'presse', name: 'x', origin: 'user' }, "no type 'presse'"],
+    [{ key: 't_gut', type: 'drucker', name: 'x', origin: 'user', x: 10 }, "unsupported field 'x'"],
+    [{ key: 't_druck', type: 'drucker', name: 'zweimal', origin: 'user' }, 'more than once'],
+    [{ key: 't_gut', type: 'drucker', name: '', origin: 'user' }, '/name'],
+  ])('drops the faulty entry %j', (entry, reason) => {
+    const { language } = readLanguage(languageFile());
+    const file = mappingFile();
+    const { findings } = domainView(b1, language, { ...file, entries: [...file.entries, entry] });
+    expect(findings.map((f) => f.message.en).join()).toContain(reason);
+    expect(findings).toHaveLength(1);
+  });
+
+  it('warns if the version of the net or of the language does not fit', () => {
+    const { language } = readLanguage(languageFile());
+    const file = mappingFile();
+    const other = { ...b1, places: b1.places.map((p) => (p.id === 'p_gut' ? { ...p, label: 'Fertig' } : p)) };
+    expect(domainView(other, language, file).findings.map((f) => `${f.severity} ${f.rule}`)).toEqual([
+      'warning mapping/net-version',
+    ]);
+    const changed = readLanguage({ ...languageFile(), id: 'andere' }).language;
+    expect(domainView(b1, changed, file).findings.map((f) => f.rule)).toEqual(['mapping/language-version']);
+  });
+
+  it('rejects a file of the wrong form and drops a faulty type', () => {
+    expect(() => readLanguage({ ...languageFile(), version: 2 })).toThrow('language: /version');
+    expect(() => readLanguage({ ...languageFile(), zones: [] })).toThrow("unsupported field 'zones'");
+    expect(() =>
+      resolveMapping(domainOf(b1).report, standardLanguage, { ...mappingFile(), geometry: {} }),
+    ).toThrow("unsupported field 'geometry'");
+    const types = [
+      ...languageFile().types,
+      { id: 'takt', singular: 'Takt', plural: 'Takte', idiom: 'station', origin: 'user', duration: 5 },
+      { id: 'los', singular: 'Los', plural: 'Lose', idiom: 'group', origin: 'user' },
+      { id: 'station', singular: 'Station', plural: 'Stationen', idiom: 'station', origin: 'user' },
+      { id: 'drucker', singular: 'Drucker', plural: 'Drucker', idiom: 'station', origin: 'user' },
+      {
+        id: 'kran',
+        singular: 'Kran',
+        plural: 'Kräne',
+        idiom: 'station',
+        origin: 'user',
+        picture: '<svg viewBox="0 0 24 24"><script>alert(1)</script></svg>',
+      },
+    ];
+    const { language, findings } = readLanguage({ ...languageFile(), types });
+    expect(language.types.map((t) => t.id)).toEqual(['drucker', 'auftrag', 'ablage']);
+    expect(findings.map((f) => f.message.en)).toEqual([
+      "The type 'takt' was dropped: unsupported field 'duration' at /.",
+      "The type 'los' was dropped: 'group' is no idiom with a picture of its own.",
+      "The type 'station' was dropped: its id is the name of an idiom and so reserved for a standard type.",
+      "The type 'drucker' was dropped: its id is used already.",
+      "The type 'kran' was dropped: the picture contains <script>; only shapes are allowed.",
+    ]);
+  });
+});
+
+describe('pictures of a language come from outside and are checked', () => {
+  const svg = (inner: string, attributes = 'viewBox="0 0 24 24"') => `<svg ${attributes}>${inner}</svg>`;
+
+  it('accepts shapes drawn in the colour of the ink', () => {
+    const picture = checkPicture(
+      svg(
+        '<g transform="translate(2 2)"><path d="M1 1L5 5z" stroke="currentColor" fill="none"/><circle cx="4" cy="4" r="2.5"/></g>',
+      ),
+    );
+    expect(picture.children[0].children.map((c) => c.tag)).toEqual(['path', 'circle']);
+  });
+
+  it.each([
+    [svg('<script>alert(1)</script>'), 'contains <script>'],
+    [svg('<image href="https://example.org/x.png"/>'), 'contains <image>'],
+    [svg('<foreignObject><div/></foreignObject>'), 'contains <foreignObject>'],
+    [svg('<text>Drucker</text>'), 'contains <text>'],
+    [svg('<use href="#a"/>'), 'contains <use>'],
+    [svg('<style>*{fill:red}</style>'), 'contains <style>'],
+    [svg('<path d="M0 0" onclick="alert(1)"/>'), 'attribute onclick'],
+    [svg('<path d="M0 0" style="fill:url(https://example.org)"/>'), 'attribute style'],
+    [svg('<path d="M0 0" fill="url(#g)"/>'), 'attribute fill'],
+    [svg('<path d="M0 0" stroke="#ff0000"/>'), 'attribute stroke'],
+    [svg('<a href="https://example.org"><path d="M0 0"/></a>'), 'contains <a>'],
+    [svg('<path d="M0 0"/>label'), 'contains text'],
+    [svg('<path d="M0 0"/>', ''), 'needs a viewBox'],
+    ['<div>no svg</div>', 'must be an <svg> element'],
+    ['<svg viewBox="0 0 24 24"><path>', 'not well-formed'],
+  ])('rejects %j', (picture, reason) => {
+    expect(() => checkPicture(picture)).toThrow(reason);
+  });
+});
+
+describe('geometry (FA-82)', () => {
+  it('lays a sequence out from left to right, a return path below it', () => {
+    const { elements, routes } = layout(domainOf(b1).report);
+    const x = (id: string) => elements[id].x;
+    expect(
+      [
+        'p_eingang',
+        't_eingang',
+        'p_wartet',
+        't_druck',
+        'p_gedruckt',
+        't_entnahme',
+        'p_entnommen',
+        't_gut',
+        'p_gut',
+      ].map(x),
+    ).toEqual(
+      [
+        ...[
+          'p_eingang',
+          't_eingang',
+          'p_wartet',
+          't_druck',
+          'p_gedruckt',
+          't_entnahme',
+          'p_entnommen',
+          't_gut',
+          'p_gut',
+        ].map(x),
+      ].sort((a, b) => a - b),
+    );
+    const line = elements.t_druck.line;
+    expect(
+      new Set(
+        ['p_eingang', 't_eingang', 't_druck', 'p_gedruckt', 't_gut', 'p_gut'].map((id) => elements[id].line),
+      ),
+    ).toEqual(new Set([line]));
+    expect(elements.t_fehl.line).toBeGreaterThan(line + 48);
+    expect(elements.t_fehl.x).toBeGreaterThan(x('p_wartet'));
+    expect(elements.t_fehl.x).toBeLessThan(x('p_entnommen'));
+    expect(routes.filter((r) => r.back)).toHaveLength(2);
+  });
+
+  it('puts the branches of a choice and of a split in corridors one above the other', () => {
+    const b3 = layout(domainOf(loadExample('verzweigung.wfn')).report);
+    expect(b3.elements.t_a.x).toBe(b3.elements.t_b.x);
+    expect(b3.elements.t_b.line).toBeGreaterThan(b3.elements.t_a.line + 48);
+    expect(b3.forks).toHaveLength(2);
+    const b4 = layout(domainOf(loadExample('nebenlaeufigkeit.wfn')).report);
+    expect(b4.elements.t_y.line).toBeGreaterThan(b4.elements.t_x.line + 48);
+  });
+
+  it('puts the fields of an occupancy at its station and the stock of a circulation where carriers are taken', () => {
+    const { elements, fields, stocks } = layout(domainOf(b7).report);
+    expect(fields.r_m).toEqual([{ station: 't_2', x: elements.t_2.x + 4, y: elements.t_2.y + 48 + 8 }]);
+    expect(stocks.r_pal.x).toBe(elements.t_1.x + 4);
+    expect(stocks.r_pal.ways).toHaveLength(1);
+    // The way back starts under the station that returns the carrier and ends at the stock.
+    expect(stocks.r_pal.ways[0][0]).toEqual([elements.t_3.x + 52, elements.t_3.y + 48]);
+    expect(stocks.r_pal.ways[0].at(-1)).toEqual([stocks.r_pal.x, stocks.r_pal.y]);
+  });
+
+  it('frames a rest', () => {
+    const { frames, elements } = layout(domainOf(loadExample('verklemmung.wfn')).report);
+    expect(frames).toHaveLength(1);
+    const [frame] = frames;
+    for (const id of ['t_a', 'p_2', 't_b', 'p_3']) {
+      expect(elements[id].x).toBeGreaterThan(frame.x);
+      expect(elements[id].x + elements[id].w).toBeLessThan(frame.x + frame.w);
+      expect(elements[id].y).toBeGreaterThan(frame.y);
+    }
+  });
+
+  it.each(EXAMPLES)('%s: no two pictures overlap, and the same input gives the same geometry', (file) => {
+    const net = loadExample(file);
+    const first = layout(domainOf(net).report);
+    const boxes = Object.entries(first.elements).filter(([, box]) => box.w > 0);
+    for (const [a, p] of boxes)
+      for (const [b, q] of boxes)
+        if (a < b)
+          expect(
+            p.x + p.w <= q.x || q.x + q.w <= p.x || p.y + p.h <= q.y || q.y + q.h <= p.y,
+            `${a} ${b}`,
+          ).toBe(true);
+    const shuffled = {
+      ...net,
+      places: [...net.places].reverse(),
+      transitions: [...net.transitions].reverse(),
+      arcs: [...net.arcs].reverse(),
+    };
+    expect(layout(domainOf(shuffled).report)).toEqual(first);
+  });
+});
+
+describe('view and animation (FA-90 to FA-95)', () => {
+  it('shows objects at the waiting pictures, a counter at the exit, fields and stock', () => {
+    const domain = domainOf(b7);
+    const stream = run(b7, { cases: 3, policy: { name: 'priority', order: ['t_1', 't_2', 't_3'] } });
+    const at = (count: number) =>
+      Object.fromEntries(view(domain, stateAfter(stream, count)).map((p) => [p.key, p]));
+    expect(at(0)).toMatchObject({
+      p_i: { objects: 3 },
+      p_o: { count: 0 },
+      r_m: { available: 1, total: 1 },
+      r_pal: { available: 2, total: 2 },
+      t_2: { busy: 0 },
+    });
+    // Two pallets are out: the third case waits at the entry.
+    expect(at(2)).toMatchObject({
+      p_i: { objects: 1 },
+      p_1: { objects: 2 },
+      r_pal: { available: 0, total: 2 },
+    });
+    expect(at(stream.bundles.length)).toMatchObject({ p_o: { count: 3 }, r_pal: { available: 2 } });
+    expect(OVERFLOW).toEqual({ zone: 6, queue: 4 });
+  });
+
+  it('is a function of language, mapping and state: the same arguments give the same pictures', () => {
+    const domain = domainOf(b1);
+    const state = stateAfter(run(b1, { cases: 4 }), 5);
+    expect(view(domain, state)).toEqual(view(domain, structuredClone(state)));
+    expect(view(domain, state)).toEqual(view(domainOf(b1), state));
+  });
+
+  it('shows a station as occupied while start and end of its firing lie in different bundles', () => {
+    const domain = domainOf(b1);
+    const stream = run(b1);
+    // The same run with every firing split: the start in one bundle, the end in the next.
+    const bundles = stream.bundles.flatMap((bundle, i) =>
+      bundle.events.map((event, j) => ({
+        record: 'bundle' as const,
+        seq: 2 * i + j + 1,
+        time: 2 * i + j + 1,
+        events: [event],
+      })),
+    );
+    const split = { header: stream.header, bundles };
+    const station = (count: number) =>
+      view(domain, stateAfter(split, count)).find((p) => p.key === 't_eingang');
+    const total = (count: number) =>
+      view(domain, stateAfter(split, count)).reduce(
+        (sum, p) => sum + (p.objects ?? 0) + (p.count ?? 0) + (p.busy ?? 0),
+        0,
+      );
+    expect(station(0)?.busy).toBe(0);
+    expect(station(1)?.busy).toBe(1);
+    expect(view(domain, stateAfter(split, 1)).find((p) => p.key === 'p_eingang')?.objects).toBe(0);
+    expect(station(2)?.busy).toBe(0);
+    // The object is at a waiting picture or in a station at any time.
+    for (let count = 0; count <= bundles.length; count++) expect(total(count)).toBe(1);
+    expect(animate(domain, bundles[0]).motions).toEqual([
+      { event: 0, kind: 'move', count: 1, from: 'p_eingang', to: 't_eingang' },
+    ]);
+  });
+
+  it('moves a group together, occupies a field and takes a carrier', () => {
+    const domain = domainOf(b7);
+    const stream = run(b7, { policy: { name: 'priority' } });
+    expect(animate(domain, stream.bundles[0]).motions).toEqual([
+      { event: 0, kind: 'move', count: 1, from: 'p_i', to: 't_1' },
+      { event: 0, kind: 'take', count: 1, from: 'r_pal', to: 't_1' },
+      { event: 1, kind: 'move', count: 1, from: 't_1', to: 'p_1' },
+    ]);
+    expect(animate(domain, stream.bundles[1]).motions.map((m) => m.kind)).toEqual([
+      'move',
+      'occupy',
+      'move',
+      'release',
+    ]);
+    const heavy = {
+      ...b1,
+      arcs: b1.arcs.map((a) => (a.target === 't_druck' || a.source === 't_druck' ? { ...a, weight: 2 } : a)),
+    };
+    const firing = run(heavy, {
+      cases: 2,
+      policy: { name: 'priority', order: ['t_eingang', 't_druck', 't_gut'] },
+    }).bundles[2];
+    expect(animate(domainOf(heavy), firing).motions.map((m) => m.count)).toEqual([2, 2]);
+  });
+
+  it('shows an arrival at its place, and the firing of a removed generator as an arrival at the entry', () => {
+    const domain = domainOf(b1);
+    const arrival = {
+      record: 'bundle' as const,
+      seq: 1,
+      time: 1,
+      events: [{ type: 'arrival' as const, place: 'p_eingang', produced: { p_eingang: 2 } }],
+    };
+    expect(animate(domain, arrival)).toEqual({
+      motions: [{ event: 0, kind: 'appear', count: 2, from: undefined, to: 'p_eingang' }],
+      protocol: [{ seq: 1, event: 0, type: 'arrival', picture: 'p_eingang' }],
+    });
+    const generated: Net = {
+      ...b1,
+      transitions: [...b1.transitions, { id: 't_quelle', label: 'Quelle' }],
+      arcs: [...b1.arcs, { source: 't_quelle', target: 'p_eingang', weight: 1 }],
+      places: b1.places.map(({ kind: _kind, ...p }) => p),
+    };
+    const stream = run(generated, {
+      policy: { name: 'priority', order: ['t_quelle'] },
+      end: { maxSteps: 2 },
+    });
+    const { motions, protocol } = animate(domainOf(generated), stream.bundles[0]);
+    expect(motions).toEqual([{ event: 1, kind: 'appear', count: 1, from: undefined, to: 'p_eingang' }]);
+    expect(protocol.map((p) => p.picture)).toEqual(['p_eingang', 'p_eingang']);
+  });
+});
+
+/** The checks of FA-95 on one run of a net. */
+function checkRun(net: Net, stream: Pick<EventStream, 'header' | 'bundles'>) {
+  const domain = domainOf(net);
+  const keys = new Set(view(domain, stateAfter(stream, 0)).map((p) => p.key));
+  const flow = domain.report.elements
+    .filter((e) => e.type === 'place' && e.idiom !== 'occupancy' && e.idiom !== 'circulation')
+    .map((e) => e.id);
+  let before = view(domain, stateAfter(stream, 0));
+  stream.bundles.forEach((bundle, index) => {
+    const state = stateAfter(stream, index + 1);
+    const after = view(domain, state);
+    const { motions, protocol } = animate(domain, bundle);
+    // The record has no gap: one entry per event, at a picture that exists.
+    expect(protocol.map((p) => [p.seq, p.event])).toEqual(bundle.events.map((_e, i) => [bundle.seq, i]));
+    for (const entry of protocol) expect(keys.has(entry.picture), `${net.id}: ${entry.picture}`).toBe(true);
+    // The number of objects at a picture equals the tokens of its place.
+    for (const picture of after)
+      if (flow.includes(picture.key))
+        expect(picture.objects ?? picture.count).toBe(tokenCount(state.marking[picture.key]));
+    // No picture changes without the bundle: what differs is named by a motion of this bundle.
+    const touched = new Set(motions.flatMap((m) => [m.from, m.to]));
+    for (const [i, picture] of after.entries())
+      if (JSON.stringify(picture) !== JSON.stringify(before[i]))
+        expect(touched.has(picture.key), `${net.id}: ${picture.key}`).toBe(true);
+    // The animation is the difference of the two state pictures.
+    for (const picture of after) {
+      if (!flow.includes(picture.key)) continue;
+      const delta = motions.reduce(
+        (sum, m) => sum + (m.to === picture.key ? m.count : 0) - (m.from === picture.key ? m.count : 0),
+        0,
+      );
+      const count = (p: (typeof after)[number] | undefined) => p?.objects ?? p?.count ?? 0;
+      expect(count(picture) - count(before.find((p) => p.key === picture.key))).toBe(delta);
+    }
+    before = after;
+  });
+}
+
+describe('properties of the view (FA-95)', () => {
+  it.each(EXAMPLES)('%s: record without gap, objects equal tokens, no change without a bundle', (file) => {
+    const net = loadExample(file);
+    checkRun(net, run(net, { cases: 3, end: { maxSteps: 60 } }));
+  });
+
+  it('holds for random nets of the input class: the generic mapping passes the checks, the geometry is repeatable', () => {
+    for (const net of randomNets) {
+      const { report, findings } = analyzeStructure(net);
+      if (!report) throw new Error(`${net.id}: ${findings.map((f) => f.message.en).join(' ')}`);
+      // The fragments stand for exactly the arcs of the case flow.
+      const resources = new Set(
+        report.elements.filter((e) => e.idiom === 'occupancy' || e.idiom === 'circulation').map((e) => e.id),
+      );
+      const arcs = net.arcs
+        .filter((a) => !resources.has(a.source) && !resources.has(a.target))
+        .map((a) => `${a.source} ${a.target}`);
+      expect(
+        fragmentLinks(report.fragments)
+          .map((l) => l.join(' '))
+          .sort(),
+        net.id,
+      ).toEqual(arcs.sort());
+      // The generic mapping, written as a file, is read back without a finding.
+      const file = {
+        format: 'mapping',
+        version: 1,
+        net: report.net,
+        language: { id: standardLanguage.id, hash: standardLanguage.hash },
+        entries: genericMapping(report),
+      };
+      expect(resolveMapping(report, standardLanguage, file).findings, net.id).toEqual([]);
+      // The geometry is repeatable, and every element of the case flow has its place.
+      const first = layout(report);
+      expect(layout(analyzeStructure(structuredClone(net)).report as never)).toEqual(first);
+      for (const element of report.elements)
+        if (!resources.has(element.id))
+          expect(first.elements[element.id], `${net.id}: ${element.id}`).toBeDefined();
+      for (const value of Object.values(first.elements))
+        expect(Number.isFinite(value.x + value.y + value.w + value.h)).toBe(true);
+      checkRun(
+        net,
+        runToEnd(createRun(net, { ...defaultScenario(net), cases: 2, seed: 3, end: { maxSteps: 30 } })),
+      );
+    }
+  });
+});

@@ -1,19 +1,19 @@
 # HANDOVER
 
-Stand: 27.11.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0, AP1, AP2, AP3, AP5 ·
+Stand: 27.11.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0, AP1, AP2, AP3, AP5 und der Kern von AP6 ·
 Nächster Schritt: Abnahme des Gestaltungsentwurfs (Abschnitt 6), dann AP4.
 
 ## 1 Stand je Arbeitspaket
 
-| AP                                                        | Stand                                    | Inhalt                                                                                                                                                                                                                        |
-| --------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AP0 Gerüst                                                | fertig                                   | Repository mit npm-Workspaces, Pakete nach H2, ein Prüflauf (`npm run check`), Schnittstelle des Kerns mit Vertragstest, Schemata unter `docs/schemas/`, `docs/ARCHITECTURE.md`, `docs/FORMATS.md`                            |
-| AP1 Modell, Formate, Kern, Ablaufsteuerung, Kommandozeile | fertig                                   | FA-01 bis FA-05, FA-10 bis FA-13, FA-20 bis FA-27, FA-30 bis FA-32, FA-40 bis FA-45, FA-60 bis FA-62, FA-64. `validate` (FA-60) läuft mit den Prüfungen, die es schon gibt: Wohlgeformtheit (FA-50) und Workflow-Netz (FA-51) |
-| AP2 Prüfungen                                             | fertig                                   | FA-50 bis FA-54 als Bausteine am Erweiterungspunkt „Prüfung“: `wellformed`, `workflow`, `soundness`, `boundedness`. Erreichbarkeitsgraph mit Grenzen als Optionen. Beispiel B8                                                |
-| AP3 Befehle und Änderungssätze                            | fertig                                   | FA-100 bis FA-105 ohne Oberfläche im Paket `commands`: Zustand der Anwendung, 20 Befehle als Daten mit Schema, Verzeichnis (`docs/schemas/commands.json`), Rückgängig und Wiederholen, Änderungssätze mit Vorschau            |
-| AP4 Oberfläche mit Netzsicht                              | Gestaltungsentwurf liegt zur Abnahme vor | Entwurf nach UI-13 unter `docs/design` (Abschnitt 6). Der Ausbau beginnt nach der Abnahme. Vorhanden sind die benannten Werte (`packages/web/src/styles/tokens.css`), das Stylesheet und die Bilder der Idiome                |
-| AP5 Strukturanalyse                                       | fertig                                   | FA-70 bis FA-74 im Paket `structure`: Eingangsregel, Knotenarten mit Vermerken, Zerlegung, Idiome, Strukturbericht. `analyze`. Erwartete Berichte für B1 bis B7 unter `tests/golden/structure`                                |
-| AP6 Fachsicht                                             | offen                                    |                                                                                                                                                                                                                               |
+| AP                                                        | Stand                                    | Inhalt                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| AP0 Gerüst                                                | fertig                                   | Repository mit npm-Workspaces, Pakete nach H2, ein Prüflauf (`npm run check`), Schnittstelle des Kerns mit Vertragstest, Schemata unter `docs/schemas/`, `docs/ARCHITECTURE.md`, `docs/FORMATS.md`                                                                                                                                         |
+| AP1 Modell, Formate, Kern, Ablaufsteuerung, Kommandozeile | fertig                                   | FA-01 bis FA-05, FA-10 bis FA-13, FA-20 bis FA-27, FA-30 bis FA-32, FA-40 bis FA-45, FA-60 bis FA-62, FA-64. `validate` (FA-60) läuft mit den Prüfungen, die es schon gibt: Wohlgeformtheit (FA-50) und Workflow-Netz (FA-51)                                                                                                              |
+| AP2 Prüfungen                                             | fertig                                   | FA-50 bis FA-54 als Bausteine am Erweiterungspunkt „Prüfung“: `wellformed`, `workflow`, `soundness`, `boundedness`. Erreichbarkeitsgraph mit Grenzen als Optionen. Beispiel B8                                                                                                                                                             |
+| AP3 Befehle und Änderungssätze                            | fertig                                   | FA-100 bis FA-105 ohne Oberfläche im Paket `commands`: Zustand der Anwendung, 20 Befehle als Daten mit Schema, Verzeichnis (`docs/schemas/commands.json`), Rückgängig und Wiederholen, Änderungssätze mit Vorschau                                                                                                                         |
+| AP4 Oberfläche mit Netzsicht                              | Gestaltungsentwurf liegt zur Abnahme vor | Entwurf nach UI-13 unter `docs/design` (Abschnitt 6). Der Ausbau beginnt nach der Abnahme. Vorhanden sind die benannten Werte (`packages/web/src/styles/tokens.css`), das Stylesheet und die Bilder der Idiome                                                                                                                             |
+| AP5 Strukturanalyse                                       | fertig                                   | FA-70 bis FA-74 im Paket `structure`: Eingangsregel, Knotenarten mit Vermerken, Zerlegung, Idiome, Strukturbericht. `analyze`. Erwartete Berichte für B1 bis B7 unter `tests/golden/structure`                                                                                                                                             |
+| AP6 Fachsicht                                             | Kern fertig, Oberfläche offen            | Im Paket `domainview`: Standardsprache, generische Abbildung, Sprache und Abbildung als Dateien mit Prüfung, Geometrie, Ansicht als Funktion, Animation als Bewegungen, Protokoll (FA-80 bis FA-85, FA-90 bis FA-92, FA-94, FA-95). Offen: die Zeichnung in der Oberfläche, Darstellungsmodi (FA-93), Auswahl in beiden Richtungen (FA-96) |
 
 ## 2 Wie geprüft wurde
 
@@ -133,6 +133,39 @@ Alle Punkte sind offen, bis Fabian sie bestätigt oder ändert.
 - **H23 Meldungen.** Befunde tragen ihren Satz in beiden Sprachen. Fehlermeldungen beim Einlesen und aus
   der Ablaufsteuerung sind englisch. Wie die Oberfläche sie zeigt, entscheidet AP4.
 
+**Fachsicht (Kern von AP6)**
+
+- **H50 Eigene Bilder je Typ (Entscheidung Fabian, 27.11.2026).** Abweichend von FA-83 kommt das Bild
+  eines Typs nicht aus einer festen Bibliothek. Die Form gibt das Idiom vor (die 15 Standardbilder), und ein
+  Typ darf ein eigenes Bild als SVG mitbringen, das in dieser Form sitzt. So kann eine Sprache jede Domäne
+  zeigen, und ein LLM füllt später dasselbe Feld. Anordnung, Verbindungen und Bewegung bleiben berechnet.
+- **H51 Prüfung der Bilder.** Eine Sprachdatei kommt von außen, ihre Bilder werden in die Seite gezeichnet.
+  Zugelassen ist nur eine Positivliste: Formen (`path`, `rect`, `circle`, `ellipse`, `line`, `polyline`,
+  `polygon`, `g`) mit geometrischen Attributen. Skripte, Text, Stile, Verweise und fremde Adressen können
+  nicht durchkommen. Farben sind `none` oder `currentColor`, damit ein Bild dem Farbschema folgt. Ein Bild
+  hat höchstens 8192 Zeichen und braucht eine `viewBox`. Ein Typ mit unzulässigem Bild wird verworfen.
+- **H52 Sprache und Abbildung.** Eine Datei falscher Form wird abgelehnt. Ein fehlerhafter Typ oder Eintrag
+  wird verworfen und generisch ersetzt, mit Befund. Kennungen von Typen dürfen keine Idiomnamen sein, die
+  sind den Standardtypen vorbehalten. Einträge gibt es für Elemente und Fragmente mit Bild. Kanten (Weg)
+  haben keinen Schlüssel und zeigen immer das Standardbild. Marken zeigen den Typ über dem Idiom Objekt,
+  wenn die Sprache genau einen hat, sonst das Standardobjekt. Herkunft ist `user`, `llm` oder `default`.
+- **H53 Geometrie.** Sie hängt nur vom Strukturbericht ab. Beschriftungen haben festen Platz (zwei Zeilen),
+  damit Namen die Anordnung nicht ändern. Rückwege liegen in Korridoren unter der Folge und laufen von
+  rechts nach links; ihre Bilder werden dabei nicht gespiegelt. Nimmt ein Umlauf an mehreren Stationen
+  Träger, steht der Vorrat an der ersten. Ein nicht reduzierbarer Bereich ordnet seine Elemente in
+  Schichten nach dem Abstand vom Eingang.
+- **H54 Strukturbericht.** Belegung und Umlauf nennen jetzt ihre Anfangsmarken (`initialTokens`), die
+  Geometrie braucht sie für die Zahl der Felder. Der erwartete Bericht für B7 hat sich dadurch geändert.
+- **H55 Protokoll.** Je Ereignis ein Eintrag mit Bündel und Bild. Das Bild ist die Station; bei einem
+  Durchgang und bei der Transition, die die Eingangsregel entfernt hat, die Stelle. Deren Schalten zeigt
+  die Ansicht als Zugang am Eintritt.
+- **H56 Reihenfolge.** Der Kern von AP6 ist vor AP4 entstanden, weil die Abnahme des Entwurfs ausstand und
+  dieser Teil keine Oberfläche braucht.
+- **H57 Eigenschaftstest.** 300 zufällig gewachsene Workflow-Netze mit Wahl, Nebenläufigkeit, Schleifen,
+  nicht reduzierbaren Teilen, stillen Transitionen, Gewichten und Ressourcen. Geprüft je Netz: Die
+  Fragmente stehen für genau die Kanten des Fallflusses, die generische Abbildung besteht die Prüfung,
+  die Geometrie ist wiederholbar, kein Bild überlappt ein anderes, und ein Lauf erfüllt FA-95.
+
 **Befehle und Änderungssätze**
 
 - **H37 Befehle über FA-100 hinaus.** `run.goto` springt zu einem Zustand (UI-06: Klick im Reiter
@@ -155,7 +188,9 @@ Alle Punkte sind offen, bis Fabian sie bestätigt oder ändert.
   erzeugt, auch wenn das Netz aus einer wfn-Datei kam. Kommentare der Datei gehören nicht zum Netz. Trägt
   der Dialekt das Netz nicht (B7), nennt die Meldung den Grund.
 - **H42 Laden und Export.** `net.load` lehnt ein nicht wohlgeformtes Netz ab, der Kern kann es nicht
-  ausführen. `language.load` und `mapping.load` legen den Inhalt ab; die Prüfung nach FA-85 kommt mit AP6.
+  ausführen. `language.load` prüft die Sprache beim Laden, `mapping.load` die Form der Abbildung; ihre
+  Einträge prüft `domainOf` gegen das geladene Netz. Die Sprache bleibt beim Laden eines anderen Netzes
+  erhalten, die Abbildung nicht.
   `export` liefert Netz, Szenario oder Ereignisstrom. Den Ereignisstrom gibt es nur von einem beendeten
   Lauf, weil das Format den Abschluss verlangt (FA-40).
 
@@ -298,6 +333,9 @@ echten Stylesheet (`packages/web/design`). Inhalt ist B1 mit dem Lauf des Beispi
   Ausbau aus der fertigen Oberfläche.
 - **H49 Schriftpakete.** `@fontsource-variable/atkinson-hyperlegible-next` und `…-mono` 5.3.0, OFL-1.1,
   zusammen rund 210 kB entpackt, davon 52 kB für die lateinischen Schnitte, die geladen werden.
+
+**Entschieden am 27.11.2026:** Die Standardbilder des Entwurfs sind die Form der Idiome. Eine Sprache darf
+je Typ ein eigenes Bild mitbringen (H50); eine Bibliothek von Domänenbildern gibt es nicht.
 
 **Nicht im Entwurf gezeigt:** die Reiter Prüfungen, Struktur, Szenario und Änderungen, die Vorschau eines
 Änderungssatzes, die Zustände Laden, Fehler beim Einlesen, keine Fachsicht möglich und Lauf beendet. Sie

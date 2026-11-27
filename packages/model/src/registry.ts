@@ -47,18 +47,22 @@ export function createRegistry<T extends Block>(point: string): Registry<T> {
   };
 }
 
+/** The first violation of `schema` by `value` in words, or undefined if there is none. */
+export function violation(schema: TSchema, value: unknown): string | undefined {
+  const errors = Value.Errors(schema, value);
+  if (errors.length === 0) return undefined;
+  const extra = errors.find((e) => e.keyword === 'additionalProperties');
+  return extra?.keyword === 'additionalProperties'
+    ? `unsupported field '${extra.params.additionalProperties[0]}' at ${extra.instancePath || '/'}`
+    : `${errors[0].instancePath || '/'} ${errors[0].message}`;
+}
+
 /** Throws with the first violation if `value` does not match `schema`. */
 export function assertValid<S extends TSchema>(
   schema: S,
   value: unknown,
   what: string,
 ): asserts value is Static<S> {
-  const errors = Value.Errors(schema, value);
-  if (errors.length === 0) return;
-  const extra = errors.find((e) => e.keyword === 'additionalProperties');
-  throw new Error(
-    extra?.keyword === 'additionalProperties'
-      ? `${what}: unsupported field '${extra.params.additionalProperties[0]}' at ${extra.instancePath || '/'}`
-      : `${what}: ${errors[0].instancePath || '/'} ${errors[0].message}`,
-  );
+  const problem = violation(schema, value);
+  if (problem !== undefined) throw new Error(`${what}: ${problem}`);
 }

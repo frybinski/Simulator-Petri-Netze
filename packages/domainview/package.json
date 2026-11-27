@@ -1,0 +1,17 @@
+{
+  "name": "@petri/domainview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@petri/engine": "*",
+    "@petri/kernel-api": "*",
+    "@petri/model": "*",
+    "@petri/structure": "*",
+    "@xmldom/xmldom": "^0.9.12",
+    "typebox": "^1.4.7"
+  }
+}

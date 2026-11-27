@@ -1,5 +1,12 @@
 import type { Net } from '@petri/model';
-import { analyzeStructure, type Fragment, fragmentsOf, IDIOMS, type StructureReport } from '@petri/structure';
+import {
+  analyzeStructure,
+  type Fragment,
+  fragmentLinks,
+  fragmentsOf,
+  IDIOMS,
+  type StructureReport,
+} from '@petri/structure';
 import { describe, expect, it } from 'vitest';
 import { EXAMPLES, loadExample } from './examples.ts';
 
@@ -315,5 +322,23 @@ describe('decomposition (FA-72)', () => {
       arcs: [...b1.arcs].reverse(),
     };
     expect(analyzeStructure(shuffled)).toEqual(analyzeStructure(b1));
+  });
+});
+
+describe('fidelity of the structure', () => {
+  it.each(EXAMPLES)('%s: the fragments stand for exactly the arcs of the case flow', (file) => {
+    const net = loadExample(file);
+    const report = example(file);
+    const resources = new Set(
+      report.elements.filter((e) => e.idiom === 'occupancy' || e.idiom === 'circulation').map((e) => e.id),
+    );
+    const arcs = net.arcs
+      .filter((a) => !resources.has(a.source) && !resources.has(a.target))
+      .map((a) => `${a.source} ${a.target}`);
+    expect(
+      fragmentLinks(report.fragments)
+        .map((link) => link.join(' '))
+        .sort(),
+    ).toEqual(arcs.sort());
   });
 });

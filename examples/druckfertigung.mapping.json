@@ -1,0 +1,32 @@
+{
+  "format": "mapping",
+  "version": 1,
+  "net": {
+    "id": "druckfertigung",
+    "hash": "e9ddf5268ba15716c9232eea1a4eb73464a861afbe85f1244fefbcce1ecc8040"
+  },
+  "language": {
+    "id": "druckfertigung",
+    "hash": "4ab4d4fd04d27e0104cf4b3db6ef2f77be3b767cf1de2f8596c3a3d33fe82b05"
+  },
+  "entries": [
+    {
+      "key": "t_druck",
+      "type": "drucker",
+      "name": "Drucker",
+      "origin": "user"
+    },
+    {
+      "key": "p_gedruckt",
+      "type": "ablage",
+      "name": "Ablage am Drucker",
+      "origin": "user"
+    },
+    {
+      "key": "t_entnahme",
+      "type": "station",
+      "name": "Teil entnehmen",
+      "origin": "user"
+    }
+  ]
+}

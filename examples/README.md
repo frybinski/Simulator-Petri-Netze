@@ -13,3 +13,6 @@ The example nets of the acceptance (section 9 of the order). Licensed under
 | B6  | `doppelte-endmarke.wfn` | Not sound: two tokens in the end place                                                                     |
 | B7  | `ressourcen.pnml`       | Resources: circulating pallets and a machine as capacity                                                   |
 | B8  | `zwanzig-zweige.wfn`    | Split into 20 concurrent branches with two stations each: soundness is not decided within the limits       |
+
+`druckfertigung.language.json` and `druckfertigung.mapping.json` are a language and a mapping for B1, written by
+hand: a printer, an order and a tray, each with a picture of its own.

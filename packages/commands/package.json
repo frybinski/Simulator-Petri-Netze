@@ -7,6 +7,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@petri/domainview": "*",
     "@petri/engine": "*",
     "@petri/formats": "*",
     "@petri/kernel-api": "*",

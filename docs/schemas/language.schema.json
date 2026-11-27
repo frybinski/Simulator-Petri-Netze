@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "id",
+    "types"
+  ],
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "language"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "types": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "singular",
+          "plural",
+          "idiom",
+          "origin"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "singular": {
+            "type": "string",
+            "minLength": 1
+          },
+          "plural": {
+            "type": "string",
+            "minLength": 1
+          },
+          "idiom": {
+            "type": "string",
+            "minLength": 1
+          },
+          "picture": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "user"
+              },
+              {
+                "type": "string",
+                "const": "llm"
+              },
+              {
+                "type": "string",
+                "const": "default"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

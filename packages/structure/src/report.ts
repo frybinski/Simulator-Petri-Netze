@@ -24,6 +24,8 @@ export interface ElementReport {
   /** Circulation: the transitions that take a carrier and those that return one. */
   takenAt?: string[];
   returnedAt?: string[];
+  /** Occupancy and circulation: the initial tokens of the place, the number of fields or carriers. */
+  initialTokens?: number;
 }
 
 /** An arc with an idiom: a `group` has a weight above 1, a `path` lies directly inside a rest. */
@@ -131,9 +133,16 @@ export function analyzeStructure(input: Net): { report?: StructureReport; findin
           ...base,
           idiom: 'occupancy',
           transitions: [...new Set([...around(pre), ...around(post)])].sort(),
+          initialTokens: p.initialTokens,
         };
       if (kind === 'carrier')
-        return { ...base, idiom: 'circulation', takenAt: around(post), returnedAt: around(pre) };
+        return {
+          ...base,
+          idiom: 'circulation',
+          takenAt: around(post),
+          returnedAt: around(pre),
+          initialTokens: p.initialTokens,
+        };
       return { ...base, idiom: outputs(p.id) >= 2 ? 'branch' : inputs(p.id) >= 2 ? 'merge' : 'waiting-area' };
     }),
     ...net.transitions.map((t): ElementReport => {

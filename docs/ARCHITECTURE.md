@@ -1,26 +1,27 @@
 # Architecture
 
-State: work packages AP0 to AP3 and AP5. Decisions and deviations from the order are logged as H points in
+State: work packages AP0 to AP3, AP5 and the core of AP6. Decisions and deviations from the order are logged as H points in
 `HANDOVER.md`; this file describes the structure they led to.
 
 ## Packages
 
 One repository, npm workspaces, TypeScript sources consumed directly (no build step per package).
 
-| Package      | Content                                                                                                                                                           | Depends on                                   |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `model`      | `Net` (types and schema), `normalizeNet`, `netHash`, `checkWellFormed`, `analyzeRoles`, `createRegistry`, `assertValid`, `sha256`                                 | typebox                                      |
-| `kernel-api` | `Kernel`, registry `kernels`, token helpers, contract test                                                                                                        | model                                        |
-| `kernel-pt`  | kernel `pt`                                                                                                                                                       | kernel-api, model                            |
-| `formats`    | registry `formats` with `wfn`, `pnml`, `json`; `FormatError`; contract test                                                                                       | model, @xmldom/xmldom                        |
-| `scenario`   | `Scenario` schema, `checkScenario`, `defaultScenario`, `scenarioHash`                                                                                             | model                                        |
-| `engine`     | `createRun`, `runToEnd`, `batch`, registry `policies`, `createRng`, event stream, contract test                                                                   | kernel-api, model, scenario                  |
-| `checks`     | registry `checks` with `wellformed` (FA-50), `workflow` (FA-51), `soundness` (FA-52, FA-53), `boundedness` (FA-54); `explore` (reachability graph); contract test | model                                        |
-| `structure`  | `analyzeStructure` (entry rule, kinds, decomposition, idioms, structure report), `IDIOMS`                                                                         | model                                        |
-| `commands`   | `createApp` (state, `dispatch`, undo and redo), `commandDirectory`, `applyNetChange`, `previewChange`, selectors `markingOf`, `enabledOf`, `endOf`                | engine, formats, kernel-api, model, scenario |
-| `cli`        | `petri validate`, `analyze`, `run`, `batch`, `convert`                                                                                                            | all of the above, Node                       |
+| Package      | Content                                                                                                                                                                  | Depends on                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `model`      | `Net` (types and schema), `normalizeNet`, `netHash`, `checkWellFormed`, `analyzeRoles`, `createRegistry`, `assertValid`, `sha256`                                        | typebox                                              |
+| `kernel-api` | `Kernel`, registry `kernels`, token helpers, contract test                                                                                                               | model                                                |
+| `kernel-pt`  | kernel `pt`                                                                                                                                                              | kernel-api, model                                    |
+| `formats`    | registry `formats` with `wfn`, `pnml`, `json`; `FormatError`; contract test                                                                                              | model, @xmldom/xmldom                                |
+| `scenario`   | `Scenario` schema, `checkScenario`, `defaultScenario`, `scenarioHash`                                                                                                    | model                                                |
+| `engine`     | `createRun`, `runToEnd`, `batch`, registry `policies`, `createRng`, event stream, contract test                                                                          | kernel-api, model, scenario                          |
+| `checks`     | registry `checks` with `wellformed` (FA-50), `workflow` (FA-51), `soundness` (FA-52, FA-53), `boundedness` (FA-54); `explore` (reachability graph); contract test        | model                                                |
+| `structure`  | `analyzeStructure` (entry rule, kinds, decomposition, idioms, structure report), `IDIOMS`                                                                                | model                                                |
+| `domainview` | `domainView` (language, mapping, geometry for a net), `view` (state picture), `animate` (motions and record), `readLanguage`, `resolveMapping`, `checkPicture`, `layout` | engine, kernel-api, model, structure, @xmldom/xmldom |
+| `commands`   | `createApp` (state, `dispatch`, undo and redo), `commandDirectory`, `applyNetChange`, `previewChange`, selectors `markingOf`, `enabledOf`, `endOf`                       | engine, formats, kernel-api, model, scenario         |
+| `cli`        | `petri validate`, `analyze`, `run`, `batch`, `convert`                                                                                                                   | all of the above, Node                               |
 
-Still to come with their work packages: `web` (AP4), `domainview` (AP6).
+Still to come: `web` (AP4) and the drawing of the domain view in it (AP6).
 
 **Core packages** are all packages except `cli` and `web`. They run in the browser and under Node and
 depend on neither. This is enforced, not just intended:
@@ -140,3 +141,25 @@ and leaves the state as it was.
 
 This is also the seam for a copilot of a later stage: it would produce the same commands and change sets,
 with another origin.
+
+## Domain view
+
+`domainView(net, language?, mapping?)` puts together what does not change during a run:
+
+- the structure report (`analyzeStructure`);
+- the geometry (`layout`): a sequence runs from left to right, the branches of a conflict or split lie in
+  corridors one below the other, a return path in a corridor below, the fields of an occupancy at its
+  stations, the stock of a circulation at the station that takes a carrier, a rest in a frame. It is a
+  function of the structure report alone;
+- the language (`readLanguage`) and the mapping that applies (`resolveMapping`). Without them the standard
+  language and the generic mapping apply, so every net of the input class has a domain view.
+
+`view(domain, state)` is the state picture: a pure function without state of its own. `stateAfter(stream,
+n)` rebuilds the state from the event stream. `animate(domain, bundle)` gives the motions of one bundle,
+one group per event, and the record of the handled events. Start and end of a firing may lie in different
+bundles; a station is then occupied in between.
+
+A type of a language has the form of its idiom and may bring a picture of its own. A language file comes
+from outside, later from an LLM, so `checkPicture` lets nothing through but an allow-list of shapes drawn
+in `currentColor`. An LLM of a later stage fills the same files: types, their assignment and names. Idiom,
+structure, geometry and behaviour are not in those files and so not in its reach.

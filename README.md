@@ -3,7 +3,7 @@
 Reads a place/transition net, checks it, runs it as a token game and writes every run as a deterministic
 event stream. This is expansion stage A of the tool: place/transition nets only. Built so far: model,
 formats, kernel, engine, checks, structure analysis, commands and the command line (work packages AP0 to
-AP3 and AP5). The web application with net view and domain view follows; `HANDOVER.md` (in German) has the
+AP3, AP5 and the core of AP6). The web application with both views follows; `HANDOVER.md` (in German) has the
 state per work package.
 
 ## Use
@@ -67,6 +67,7 @@ npm run test:browser
 | `packages/engine`     | Run engine, firing policies, random generator, event stream, batch                                              |
 | `packages/checks`     | Checks: well-formedness, workflow net, soundness, boundedness; reachability graph                               |
 | `packages/structure`  | Structure analysis: kinds of nodes, fragments, idioms, structure report                                         |
+| `packages/domainview` | Domain view without drawing: language, mapping, geometry, state picture, animation                              |
 | `packages/commands`   | State of the application, commands as data with a directory, undo and redo, change sets                         |
 | `packages/cli`        | Command line                                                                                                    |
 | `packages/web`        | Design tokens, stylesheet and the design draft; the application follows with AP4                                |
