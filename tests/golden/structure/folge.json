@@ -1,0 +1,68 @@
+{
+  "format": "structure-report",
+  "version": 1,
+  "net": {
+    "id": "folge",
+    "hash": "e672393cd3e86ecd75e20d2bd6a016d3bd12a3288ecd2f158e96f58fd4ec6851"
+  },
+  "notes": [],
+  "elements": [
+    {
+      "id": "p_a",
+      "type": "place",
+      "label": "Antrag liegt vor",
+      "kind": "start",
+      "idiom": "entry"
+    },
+    {
+      "id": "p_b",
+      "type": "place",
+      "label": "Antrag geprüft",
+      "kind": "place",
+      "idiom": "waiting-area"
+    },
+    {
+      "id": "p_c",
+      "type": "place",
+      "label": "Antrag beschieden",
+      "kind": "end",
+      "idiom": "exit"
+    },
+    {
+      "id": "t_1",
+      "type": "transition",
+      "label": "Prüfen",
+      "kind": "transition",
+      "idiom": "station"
+    },
+    {
+      "id": "t_2",
+      "type": "transition",
+      "label": "Bescheiden",
+      "kind": "transition",
+      "idiom": "station"
+    }
+  ],
+  "arcs": [],
+  "fragments": {
+    "id": "f1",
+    "pattern": "sequence",
+    "idiom": "sequence",
+    "entry": "p_a",
+    "exit": "p_c",
+    "content": [
+      "p_a",
+      "t_1",
+      "p_b",
+      "t_2",
+      "p_c"
+    ]
+  },
+  "frequencies": {
+    "entry": 1,
+    "exit": 1,
+    "sequence": 1,
+    "station": 2,
+    "waiting-area": 1
+  }
+}

@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 27.11.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0, AP1, AP2 ·
+Stand: 27.11.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0, AP1, AP2, AP5 ·
 Nächster Schritt: AP2, AP3 und AP5 (Abschnitt 5).
 
 ## 1 Stand je Arbeitspaket
@@ -12,7 +12,7 @@ Nächster Schritt: AP2, AP3 und AP5 (Abschnitt 5).
 | AP2 Prüfungen                                             | fertig | FA-50 bis FA-54 als Bausteine am Erweiterungspunkt „Prüfung“: `wellformed`, `workflow`, `soundness`, `boundedness`. Erreichbarkeitsgraph mit Grenzen als Optionen. Beispiel B8                                                |
 | AP3 Befehle und Änderungssätze                            | offen  |                                                                                                                                                                                                                               |
 | AP4 Oberfläche mit Netzsicht                              | offen  | beginnt mit dem Gestaltungsentwurf nach UI-13                                                                                                                                                                                 |
-| AP5 Strukturanalyse                                       | offen  | Knotenarten und Fallfluss liegen mit `analyzeRoles` vor                                                                                                                                                                       |
+| AP5 Strukturanalyse                                       | fertig | FA-70 bis FA-74 im Paket `structure`: Eingangsregel, Knotenarten mit Vermerken, Zerlegung, Idiome, Strukturbericht. `analyze`. Erwartete Berichte für B1 bis B7 unter `tests/golden/structure`                                |
 | AP6 Fachsicht                                             | offen  |                                                                                                                                                                                                                               |
 
 ## 2 Wie geprüft wurde
@@ -132,6 +132,38 @@ Alle Punkte sind offen, bis Fabian sie bestätigt oder ändert.
 - **H22 Startwert.** Ganze Zahl von 0 bis 2^32 − 1. `batch` zählt hoch und beginnt nach 2^32 − 1 bei 0.
 - **H23 Meldungen.** Befunde tragen ihren Satz in beiden Sprachen. Fehlermeldungen beim Einlesen und aus
   der Ablaufsteuerung sind englisch. Wie die Oberfläche sie zeigt, entscheidet AP4.
+
+**Strukturanalyse**
+
+- **H31 Verfahren der Zerlegung (E-8).** Vollständige Reduktion von Folgen und Zweigen, wie es der Auftrag
+  erlaubt. Ein Knoten mit einem Weg hinein und einem hinaus geht in eine Folge auf. Mehrere Wege zwischen
+  denselben zwei Knoten werden ein Konflikt (zwischen Stellen), eine Aufteilung (zwischen Transitionen)
+  oder, bei Wegen zurück zwischen Stellen, ein Konflikt mit Rückweg. Was übrig bleibt, wird ein Rest.
+  Begründung: rund 150 Zeilen statt eines Baums über dreifach zusammenhängende Komponenten, und für B1
+  bis B7 das erwartete Ergebnis. Grenze: Ein nicht reduzierbarer Teil wird als ein Rest zwischen seinen
+  äußersten Knoten geführt, auch wenn nur ein kleiner Teil davon nicht reduzierbar ist. Der einzelne Weg
+  hinein und hinaus bleibt in der Folge darum. Die Stelle im Code ist mit `shortcut:` markiert; die
+  Verfeinerung über Dominatoren lohnt sich, sobald echte Netze solche Teile enthalten.
+- **H32 Idiome ohne Zeile in Tabelle 1.** Ein Konflikt und eine Aufteilung tragen ein Muster, aber kein
+  Idiom: Ihr Bild entsteht aus Eingang, Ausgang und Zweigen. Eine Kante mit Gewicht 1 außerhalb eines
+  Bereichs hat kein Idiom. Marken (Objekt) zählen nicht in den Häufigkeiten, sie gehören nicht zur
+  Struktur. „Jedes Fragment und jede Kante genau ein Idiom“ gilt also nur, wo Tabelle 1 eine Zeile hat.
+- **H33 Schleife.** „Schleife“ ist das Muster des Zweigs, der zurückführt (Idiom Rückweg). Das Fragment um
+  ihn bleibt ein Konflikt. Führt ein Weg von einer Stelle zu ihr selbst zurück, hängt der Konflikt mit
+  seinem Rückweg an dieser Stelle. Von zwei Stellen, die in beide Richtungen verbunden sind, ist die dem
+  Start nähere der Eingang.
+- **H34 Gemischte Zweige.** Mehrere Wege zwischen einer Stelle und einer Transition (eine Wahl, die
+  zusammenwartet, wie in B5; eine Aufteilung, die einmündet, wie in B6) sind ein Rest zwischen diesen
+  beiden Knoten. Ebenso Wege zurück zwischen Transitionen.
+- **H35 Ablehnung für die Fachsicht.** Abgelehnt wird jedes Netz, das nach der Eingangsregel kein
+  Workflow-Netz ist, nicht nur eines mit mehreren Anfängen oder Enden. Die Zerlegung braucht einen
+  Fallfluss von Start nach Ende. Die Gründe sind die Befunde der Prüfung „Workflow-Netz“.
+- **H36 Form des Strukturberichts.** Ein Fragment nennt Muster, Idiom, Eingang, Ausgang und `content`:
+  Elemente und Kindfragmente in der Reihenfolge des Flusses, bei Konflikt und Aufteilung die Zweige. Eingang
+  und Ausgang gehören zum umgebenden Fragment, so liegt jedes Element in genau einem Fragment. Stille
+  Transitionen und Kantengewichte stehen an Element (`kind`) und Kante (`group`), nicht am Fragment. Die
+  entfernte Transition der Eingangsregel steht als Vermerk im Bericht und nicht unter den Elementen.
+  Schalten in einem Lauf des ursprünglichen Netzes zeigt die Fachsicht später als Zugang (AP6).
 
 **Prüfung**
 

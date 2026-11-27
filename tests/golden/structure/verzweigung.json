@@ -1,0 +1,119 @@
+{
+  "format": "structure-report",
+  "version": 1,
+  "net": {
+    "id": "verzweigung",
+    "hash": "3be0fd93b6342303345f0399c90c46c418fdb7a045d5516070881cb300a1648d"
+  },
+  "notes": [],
+  "elements": [
+    {
+      "id": "p_0",
+      "type": "place",
+      "label": "Sendung eingetroffen",
+      "kind": "start",
+      "idiom": "entry"
+    },
+    {
+      "id": "p_1",
+      "type": "place",
+      "label": "Sendung erfasst",
+      "kind": "place",
+      "idiom": "branch"
+    },
+    {
+      "id": "p_2",
+      "type": "place",
+      "label": "Sendung zugestellt",
+      "kind": "place",
+      "idiom": "merge"
+    },
+    {
+      "id": "p_3",
+      "type": "place",
+      "label": "Sendung abgeschlossen",
+      "kind": "end",
+      "idiom": "exit"
+    },
+    {
+      "id": "t_0",
+      "type": "transition",
+      "label": "Erfassen",
+      "kind": "transition",
+      "idiom": "station"
+    },
+    {
+      "id": "t_a",
+      "type": "transition",
+      "label": "Per Kurier zustellen",
+      "kind": "transition",
+      "idiom": "station"
+    },
+    {
+      "id": "t_b",
+      "type": "transition",
+      "label": "Per Post zustellen",
+      "kind": "transition",
+      "idiom": "station"
+    },
+    {
+      "id": "t_z",
+      "type": "transition",
+      "label": "Abschließen",
+      "kind": "transition",
+      "idiom": "station"
+    }
+  ],
+  "arcs": [],
+  "fragments": {
+    "id": "f1",
+    "pattern": "sequence",
+    "idiom": "sequence",
+    "entry": "p_0",
+    "exit": "p_3",
+    "content": [
+      "p_0",
+      "t_0",
+      "p_1",
+      {
+        "id": "f2",
+        "pattern": "conflict",
+        "entry": "p_1",
+        "exit": "p_2",
+        "content": [
+          {
+            "id": "f3",
+            "pattern": "sequence",
+            "idiom": "sequence",
+            "entry": "p_1",
+            "exit": "p_2",
+            "content": [
+              "t_a"
+            ]
+          },
+          {
+            "id": "f4",
+            "pattern": "sequence",
+            "idiom": "sequence",
+            "entry": "p_1",
+            "exit": "p_2",
+            "content": [
+              "t_b"
+            ]
+          }
+        ]
+      },
+      "p_2",
+      "t_z",
+      "p_3"
+    ]
+  },
+  "frequencies": {
+    "branch": 1,
+    "entry": 1,
+    "exit": 1,
+    "merge": 1,
+    "sequence": 3,
+    "station": 4
+  }
+}

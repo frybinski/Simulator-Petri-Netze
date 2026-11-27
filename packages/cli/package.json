@@ -13,6 +13,7 @@
     "@petri/kernel-api": "*",
     "@petri/kernel-pt": "*",
     "@petri/model": "*",
-    "@petri/scenario": "*"
+    "@petri/scenario": "*",
+    "@petri/structure": "*"
   }
 }

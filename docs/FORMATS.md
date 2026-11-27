@@ -160,3 +160,23 @@ Output of `petri validate --json`, version 1: `net` (id and hash) and `findings`
 (the id of the check, a slash, the rule), `severity` (`error`, `warning` or `note`), `elements` (ids of
 the places and transitions concerned) and `message` with one sentence in German (`de`) and English
 (`en`). Without `--json` the findings are printed as one line each, in English.
+
+## Structure report (`"format": "structure-report"`)
+
+Output of `petri analyze`, version 1. The basis of the domain view; it holds no names of a language, no
+pictures and no geometry.
+
+| Field         | Content                                                                                                                                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `net`         | id and hash of the net as it was read                                                                                                                                                                  |
+| `notes`       | findings of the entry rule (a removed transition without preset) and notes on kinds of nodes                                                                                                           |
+| `elements`    | per place and transition: `id`, `type`, `label`, `kind`, `idiom`; an occupancy names its `transitions`, a circulation the transitions where a carrier is taken (`takenAt`) and returned (`returnedAt`) |
+| `arcs`        | the arcs that have an idiom: `group` (weight above 1) or `path` (directly inside a rest)                                                                                                               |
+| `fragments`   | the root of the tree of fragments                                                                                                                                                                      |
+| `frequencies` | how often each idiom occurs                                                                                                                                                                            |
+
+A fragment has `id` (`f1`, `f2`, … in the order of the tree), `pattern` (`sequence`, `conflict`, `split`,
+`loop`, `rest`), `idiom` (`sequence`, `return-path` or `area`; none for a conflict or split), `entry`,
+`exit` and `content`: element ids and fragments in the order of the flow; for a conflict or split its
+branches, return paths last; for a rest its inner elements and fragments, with its remaining arcs in
+`arcs`. Entry and exit are elements of the fragment around it.

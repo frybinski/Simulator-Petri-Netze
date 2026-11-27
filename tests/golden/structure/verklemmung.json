@@ -1,0 +1,114 @@
+{
+  "format": "structure-report",
+  "version": 1,
+  "net": {
+    "id": "verklemmung",
+    "hash": "40fcf459539f7b4348b5cc7a6345679de70a57f1d4c67b9482c232fec57c8cc3"
+  },
+  "notes": [],
+  "elements": [
+    {
+      "id": "p_1",
+      "type": "place",
+      "label": "Anfrage eingegangen",
+      "kind": "start",
+      "idiom": "entry"
+    },
+    {
+      "id": "p_2",
+      "type": "place",
+      "label": "Angebot A erstellt",
+      "kind": "place",
+      "idiom": "waiting-area"
+    },
+    {
+      "id": "p_3",
+      "type": "place",
+      "label": "Angebot B erstellt",
+      "kind": "place",
+      "idiom": "waiting-area"
+    },
+    {
+      "id": "p_4",
+      "type": "place",
+      "label": "Anfrage beantwortet",
+      "kind": "end",
+      "idiom": "exit"
+    },
+    {
+      "id": "t_a",
+      "type": "transition",
+      "label": "Angebot A erstellen",
+      "kind": "transition",
+      "idiom": "station"
+    },
+    {
+      "id": "t_b",
+      "type": "transition",
+      "label": "Angebot B erstellen",
+      "kind": "transition",
+      "idiom": "station"
+    },
+    {
+      "id": "t_j",
+      "type": "transition",
+      "label": "Angebote zusammenführen",
+      "kind": "transition",
+      "idiom": "join"
+    }
+  ],
+  "arcs": [],
+  "fragments": {
+    "id": "f1",
+    "pattern": "sequence",
+    "idiom": "sequence",
+    "entry": "p_1",
+    "exit": "p_4",
+    "content": [
+      "p_1",
+      {
+        "id": "f2",
+        "pattern": "rest",
+        "idiom": "area",
+        "entry": "p_1",
+        "exit": "t_j",
+        "content": [
+          {
+            "id": "f3",
+            "pattern": "sequence",
+            "idiom": "sequence",
+            "entry": "p_1",
+            "exit": "t_j",
+            "content": [
+              "t_a",
+              "p_2"
+            ]
+          },
+          {
+            "id": "f4",
+            "pattern": "sequence",
+            "idiom": "sequence",
+            "entry": "p_1",
+            "exit": "t_j",
+            "content": [
+              "t_b",
+              "p_3"
+            ]
+          }
+        ],
+        "arcs": []
+      },
+      "t_j",
+      "p_4"
+    ]
+  },
+  "frequencies": {
+    "area": 1,
+    "entry": 1,
+    "exit": 1,
+    "join": 1,
+    "sequence": 3,
+    "station": 2,
+    "waiting-area": 2
+  }
+}

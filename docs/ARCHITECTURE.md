@@ -1,6 +1,6 @@
 # Architecture
 
-State: work packages AP0 to AP2. Decisions and deviations from the order are logged as H points in
+State: work packages AP0 to AP2 and AP5. Decisions and deviations from the order are logged as H points in
 `HANDOVER.md`; this file describes the structure they led to.
 
 ## Packages
@@ -16,10 +16,10 @@ One repository, npm workspaces, TypeScript sources consumed directly (no build s
 | `scenario`   | `Scenario` schema, `checkScenario`, `defaultScenario`, `scenarioHash`                                                                                             | model                       |
 | `engine`     | `createRun`, `runToEnd`, `batch`, registry `policies`, `createRng`, event stream, contract test                                                                   | kernel-api, model, scenario |
 | `checks`     | registry `checks` with `wellformed` (FA-50), `workflow` (FA-51), `soundness` (FA-52, FA-53), `boundedness` (FA-54); `explore` (reachability graph); contract test | model                       |
-| `cli`        | `petri validate`, `run`, `batch`, `convert`                                                                                                                       | all of the above, Node      |
+| `structure`  | `analyzeStructure` (entry rule, kinds, decomposition, idioms, structure report), `IDIOMS`                                                                         | model                       |
+| `cli`        | `petri validate`, `analyze`, `run`, `batch`, `convert`                                                                                                            | all of the above, Node      |
 
-Still to come with their work packages: `commands` (AP3), `web` (AP4), `structure` (AP5), `domainview`
-(AP6).
+Still to come with their work packages: `commands` (AP3), `web` (AP4), `domainview` (AP6).
 
 **Core packages** are all packages except `cli` and `web`. They run in the browser and under Node and
 depend on neither. This is enforced, not just intended:
@@ -103,3 +103,18 @@ Provided and typed, not built.
 | Metrics, variants, experiments   | `metrics` and `variants` in the scenario (must be empty). Optional `case` field in every event.                                                                                                                                                                                                                                                                                                                     |
 | Language and mapping from an LLM | Origin per type and per entry comes with AP6.                                                                                                                                                                                                                                                                                                                                                                       |
 | Copilot                          | Commands as data and change sets come with AP3.                                                                                                                                                                                                                                                                                                                                                                     |
+
+## Structure analysis
+
+`analyzeStructure(net)` is the basis of the domain view and is computed without any model or language:
+
+1. Entry rule: a transition without preset is removed; the place behind it becomes the start place.
+2. A net that is then no workflow net is rejected for the domain view; the findings say why.
+3. Kinds of the places (`analyzeRoles`); capacity and carrier places leave the case flow.
+4. Decomposition of the case flow by complete reduction (`decompose`): a node with one way in and one way
+   out joins a sequence; several ways between two places are a conflict, between two transitions a split,
+   ways back between places a loop; what cannot be reduced is a rest.
+5. Idioms of elements, fragments and arcs by table 1 of the order.
+
+A fragment has an entry and an exit, which belong to the fragment around it, and `content`: elements and
+child fragments in the order of the flow. So every element of the case flow lies in exactly one fragment.

@@ -1,0 +1,136 @@
+{
+  "format": "structure-report",
+  "version": 1,
+  "net": {
+    "id": "nebenlaeufigkeit",
+    "hash": "3c7eb7963532d0102ee15d667c876cba31c7aa8e234575b0e1603fc36c04de5e"
+  },
+  "notes": [],
+  "elements": [
+    {
+      "id": "p_1",
+      "type": "place",
+      "label": "Bestellung eingegangen",
+      "kind": "start",
+      "idiom": "entry"
+    },
+    {
+      "id": "p_2",
+      "type": "place",
+      "label": "Ware zu packen",
+      "kind": "place",
+      "idiom": "waiting-area"
+    },
+    {
+      "id": "p_3",
+      "type": "place",
+      "label": "Rechnung zu schreiben",
+      "kind": "place",
+      "idiom": "waiting-area"
+    },
+    {
+      "id": "p_4",
+      "type": "place",
+      "label": "Ware gepackt",
+      "kind": "place",
+      "idiom": "waiting-area"
+    },
+    {
+      "id": "p_5",
+      "type": "place",
+      "label": "Rechnung geschrieben",
+      "kind": "place",
+      "idiom": "waiting-area"
+    },
+    {
+      "id": "p_6",
+      "type": "place",
+      "label": "Bestellung versandt",
+      "kind": "end",
+      "idiom": "exit"
+    },
+    {
+      "id": "t_j",
+      "type": "transition",
+      "label": "Versenden",
+      "kind": "transition",
+      "idiom": "join"
+    },
+    {
+      "id": "t_s",
+      "type": "transition",
+      "label": "Bestellung aufteilen",
+      "kind": "transition",
+      "idiom": "split"
+    },
+    {
+      "id": "t_x",
+      "type": "transition",
+      "label": "Ware packen",
+      "kind": "transition",
+      "idiom": "station"
+    },
+    {
+      "id": "t_y",
+      "type": "transition",
+      "label": "Rechnung schreiben",
+      "kind": "transition",
+      "idiom": "station"
+    }
+  ],
+  "arcs": [],
+  "fragments": {
+    "id": "f1",
+    "pattern": "sequence",
+    "idiom": "sequence",
+    "entry": "p_1",
+    "exit": "p_6",
+    "content": [
+      "p_1",
+      "t_s",
+      {
+        "id": "f2",
+        "pattern": "split",
+        "entry": "t_s",
+        "exit": "t_j",
+        "content": [
+          {
+            "id": "f3",
+            "pattern": "sequence",
+            "idiom": "sequence",
+            "entry": "t_s",
+            "exit": "t_j",
+            "content": [
+              "p_2",
+              "t_x",
+              "p_4"
+            ]
+          },
+          {
+            "id": "f4",
+            "pattern": "sequence",
+            "idiom": "sequence",
+            "entry": "t_s",
+            "exit": "t_j",
+            "content": [
+              "p_3",
+              "t_y",
+              "p_5"
+            ]
+          }
+        ]
+      },
+      "t_j",
+      "p_6"
+    ]
+  },
+  "frequencies": {
+    "entry": 1,
+    "exit": 1,
+    "join": 1,
+    "sequence": 3,
+    "split": 1,
+    "station": 2,
+    "waiting-area": 4
+  }
+}

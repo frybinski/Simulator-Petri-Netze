@@ -7,9 +7,11 @@ import { batch, createRun, runToEnd, serializeStream } from '@petri/engine';
 import { type FormatBlock, formats } from '@petri/formats';
 import { type Finding, type Net, netHash } from '@petri/model';
 import { checkScenario, defaultScenario, type Scenario } from '@petri/scenario';
+import { analyzeStructure } from '@petri/structure';
 
 const USAGE = `Usage:
   petri validate <net> [--json] [-o <findings>]               all registered checks
+  petri analyze <net> [-o <report.json>]                      structure report for the domain view
   petri run <net | scenario> [-o <events.jsonl>]              one run, writes the event stream
   petri batch <net | scenario> --runs <n> [-o <result.json>]  many runs with consecutive seeds
   petri convert <from> <to>                                   between the net formats
@@ -102,6 +104,13 @@ export function main(
       const result = { format: 'findings', version: 1, net: { id: net.id, hash: netHash(net) }, findings };
       emit(values.json ? `${JSON.stringify(result, null, 2)}\n` : report(findings));
       return findings.some((f) => f.severity === 'error') ? 1 : 0;
+    }
+    if (command === 'analyze' && files.length === 1) {
+      const { report, findings } = analyzeStructure(readNet(files[0]));
+      if (!report)
+        throw new Error(`no domain view for this net: ${findings.map((f) => f.message.en).join(' ')}`);
+      emit(`${JSON.stringify(report, null, 2)}\n`);
+      return 0;
     }
     if (command === 'run' && files.length === 1) {
       const { net, scenario } = readInput(files[0]);

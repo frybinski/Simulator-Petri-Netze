@@ -141,6 +141,26 @@ describe('run (FA-61)', () => {
   });
 });
 
+describe('analyze (FA-63)', () => {
+  it('writes the structure report as JSON', () => {
+    const { code, out } = petri('analyze', examplePath('ressourcen.pnml'));
+    expect(code).toBe(0);
+    expect(out).toBe(readFileSync(join(import.meta.dirname, 'golden/structure/ressourcen.json'), 'utf8'));
+  });
+
+  it('says why a net has no domain view', () => {
+    writeFileSync(
+      temp('ends.wfn'),
+      'start p_a "A"\nend p_b "B"\nend p_c "C"\nt_1 "T" : p_a -> p_b\nt_2 "U" : p_a -> p_c\n',
+    );
+    expect(petri('analyze', temp('ends.wfn'))).toEqual({
+      code: 1,
+      out: '',
+      err: 'error: no domain view for this net: A workflow net has exactly one end place, this net has 2.\n',
+    });
+  });
+});
+
 describe('convert (FA-64)', () => {
   it.each(EXAMPLES)('takes %s to JSON and back to the same net', (file) => {
     const extension = file.slice(file.lastIndexOf('.'));

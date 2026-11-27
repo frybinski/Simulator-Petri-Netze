@@ -1,0 +1,109 @@
+{
+  "format": "structure-report",
+  "version": 1,
+  "net": {
+    "id": "ressourcen",
+    "hash": "0c80356a60b54431efb2897004eabdfa2f4907b4b682162137bbb5e9d37a9e89"
+  },
+  "notes": [],
+  "elements": [
+    {
+      "id": "p_1",
+      "type": "place",
+      "label": "Rohteil aufgespannt",
+      "kind": "place",
+      "idiom": "waiting-area"
+    },
+    {
+      "id": "p_2",
+      "type": "place",
+      "label": "Teil bearbeitet",
+      "kind": "place",
+      "idiom": "waiting-area"
+    },
+    {
+      "id": "p_i",
+      "type": "place",
+      "label": "Rohteil eingetroffen",
+      "kind": "start",
+      "idiom": "entry"
+    },
+    {
+      "id": "p_o",
+      "type": "place",
+      "label": "Teil fertig",
+      "kind": "end",
+      "idiom": "exit"
+    },
+    {
+      "id": "r_m",
+      "type": "place",
+      "label": "Maschine",
+      "kind": "capacity",
+      "idiom": "occupancy",
+      "transitions": [
+        "t_2"
+      ]
+    },
+    {
+      "id": "r_pal",
+      "type": "place",
+      "label": "Paletten",
+      "kind": "carrier",
+      "idiom": "circulation",
+      "takenAt": [
+        "t_1"
+      ],
+      "returnedAt": [
+        "t_3"
+      ]
+    },
+    {
+      "id": "t_1",
+      "type": "transition",
+      "label": "Aufspannen",
+      "kind": "transition",
+      "idiom": "station"
+    },
+    {
+      "id": "t_2",
+      "type": "transition",
+      "label": "Bearbeiten",
+      "kind": "transition",
+      "idiom": "station"
+    },
+    {
+      "id": "t_3",
+      "type": "transition",
+      "label": "Abspannen",
+      "kind": "transition",
+      "idiom": "station"
+    }
+  ],
+  "arcs": [],
+  "fragments": {
+    "id": "f1",
+    "pattern": "sequence",
+    "idiom": "sequence",
+    "entry": "p_i",
+    "exit": "p_o",
+    "content": [
+      "p_i",
+      "t_1",
+      "p_1",
+      "t_2",
+      "p_2",
+      "t_3",
+      "p_o"
+    ]
+  },
+  "frequencies": {
+    "circulation": 1,
+    "entry": 1,
+    "exit": 1,
+    "occupancy": 1,
+    "sequence": 1,
+    "station": 3,
+    "waiting-area": 2
+  }
+}
