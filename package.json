@@ -15,13 +15,16 @@
     "typecheck": "tsc -p tsconfig.core.json && tsc -p tsconfig.json",
     "test": "vitest run",
     "test:browser": "vitest run -c vitest.browser.config.ts",
-    "build": "vite build packages/cli",
+    "build": "vite build packages/cli && vite build packages/web",
     "format": "biome check --write .",
-    "petri": "node packages/cli/dist/petri.js"
+    "petri": "node packages/cli/dist/petri.js",
+    "dev": "vite packages/web"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "playwright": "^1.63.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",

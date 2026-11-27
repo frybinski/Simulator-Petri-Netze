@@ -74,6 +74,25 @@ export function stateAfter(
   return { marking: nonEmpty(marking), busy };
 }
 
+/**
+ * The state in the middle of bundle `count` (counted from 1), for its animation (FA-92): arrivals have come
+ * and firings have started, but none has ended. Objects are then on their way or in work at a station.
+ */
+export function stateWithin(
+  stream: { header: Header; bundles: readonly Bundle[] },
+  count: number,
+): ViewState {
+  const { marking, busy } = stateAfter(stream, count - 1);
+  for (const event of stream.bundles[count - 1]?.events ?? []) {
+    if (event.type === 'end') continue;
+    const moved = event.type === 'start' ? event.consumed : event.produced;
+    for (const [place, tokens] of Object.entries(moved))
+      marking[place] = tokenCount(marking[place]) + (event.type === 'start' ? -1 : 1) * tokenCount(tokens);
+    if (event.type === 'start') busy[event.transition] = (busy[event.transition] ?? 0) + 1;
+  }
+  return { marking: nonEmpty(marking), busy };
+}
+
 /** From this number of objects on, a belt or a station shows one object and the number (FA-91). */
 export const OVERFLOW = { belt: 6, station: 4 } as const;
 

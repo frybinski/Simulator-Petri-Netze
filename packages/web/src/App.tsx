@@ -1,0 +1,525 @@
+import { type AppState, endOf, previewChange, streamOf } from '@petri/commands';
+import { stateAfter, stateWithin } from '@petri/domainview';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, type CanvasHandle } from './Canvas.tsx';
+import { EXAMPLES, exampleText } from './examples.ts';
+import { Brand, Icon, IconButton } from './icons.tsx';
+import { app, commandsFor, type Prefs, readPrefs, useAppState, writePrefs } from './store.ts';
+import { Drawer } from './tabs.tsx';
+import { type Lang, TEXTS, type Texts } from './texts.ts';
+import { availableViews, type ViewBlock, type ViewProps } from './views.ts';
+
+/** One step of a run at speed 1, and the part of it in which the bundle is animated, in milliseconds. */
+const STEP_MS = 700;
+const MOVE_MS = 420;
+const SPEEDS = [0.5, 1, 2, 4, 8];
+
+/** What the message bar says (UI-10). It names texts by key, so that it follows the language. */
+interface Message {
+  kind: 'loading' | 'failed' | 'rejected';
+  file?: string;
+  /** The reason as the tool gave it; reasons are in English (H23). */
+  detail?: string;
+}
+
+/** Loads the text of a file, whatever it is. Throws with the reason and changes nothing if it cannot. */
+function load(file: string, text: string): void {
+  for (const command of commandsFor(file, text)) app.dispatch(command);
+}
+
+/** Opens an example of the menu with the files that belong to it. */
+export function openExample({ net, with: more = [] }: (typeof EXAMPLES)[number]): void {
+  for (const file of [net, ...more]) load(file, exampleText(file));
+}
+
+function useMedia(query: string): boolean {
+  const [matches, setMatches] = useState(() => globalThis.matchMedia?.(query).matches ?? false);
+  useEffect(() => {
+    const list = matchMedia(query);
+    const update = () => setMatches(list.matches);
+    update();
+    list.addEventListener('change', update);
+    return () => list.removeEventListener('change', update);
+  }, [query]);
+  return matches;
+}
+
+export function App() {
+  const state = useAppState();
+  const [prefs, setPrefs] = useState(readPrefs);
+  const [message, setMessage] = useState<Message>();
+  const [speed, setSpeed] = useState(1);
+  const t = TEXTS[prefs.lang];
+
+  useEffect(() => {
+    writePrefs(prefs);
+    document.documentElement.lang = prefs.lang;
+    document.title = TEXTS[prefs.lang].name;
+    if (prefs.theme) document.documentElement.dataset.theme = prefs.theme;
+    else delete document.documentElement.dataset.theme;
+  }, [prefs]);
+
+  const send = useCallback((name: string, args?: unknown) => {
+    try {
+      return app.dispatch({ name, args });
+    } catch (error) {
+      setMessage({ kind: 'rejected', detail: (error as Error).message });
+      return undefined;
+    }
+  }, []);
+
+  // The animation (UI-12): a bundle that has just been added to the picture is shown in its middle first.
+  const stream = streamOf(state);
+  const motion = useMedia('(prefers-reduced-motion: no-preference)');
+  const [shownAt, setShownAt] = useState({ stream, position: state.position, moving: false });
+  if (shownAt.stream !== stream || shownAt.position !== state.position)
+    setShownAt({
+      stream,
+      position: state.position,
+      moving: motion && shownAt.stream === stream && state.position === shownAt.position + 1,
+    });
+  const moving = shownAt.moving ? stream?.bundles[state.position - 1] : undefined;
+  useEffect(() => {
+    if (!shownAt.moving) return;
+    const timer = setTimeout(() => setShownAt((at) => ({ ...at, moving: false })), MOVE_MS / speed);
+    return () => clearTimeout(timer);
+  }, [shownAt, speed]);
+  const shown = useMemo(
+    () =>
+      !stream
+        ? { marking: {}, busy: {} }
+        : moving
+          ? stateWithin(stream, state.position)
+          : stateAfter(stream, state.position),
+    [stream, state.position, moving],
+  );
+
+  // Play (H37): the command sets the mark, the interface gives the beat.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: every new position sets the timer for the next step
+  useEffect(() => {
+    if (!state.playing) return;
+    const timer = setTimeout(() => send('run.step'), STEP_MS / speed);
+    return () => clearTimeout(timer);
+  }, [state.playing, state.position, speed, send]);
+
+  // A proposed change to the net is shown before it is confirmed (FA-105): the latest one.
+  const pending = state.changeSets.filter((c) => c.status === 'proposed' && c.target === 'net').at(-1);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the preview depends on the net and the change alone
+  const preview = useMemo(() => {
+    if (!pending) return undefined;
+    try {
+      return { id: pending.id, ...previewChange(state, pending.id) };
+    } catch {
+      // The net has changed since the proposal; confirming it will say why it no longer applies.
+      return undefined;
+    }
+  }, [state.net, pending?.id]);
+
+  const props: ViewProps = { state, shown, moving, preview, lang: prefs.lang, t, send };
+
+  async function loadFiles(files: FileList) {
+    for (const file of files) {
+      setMessage({ kind: 'loading', file: file.name });
+      try {
+        load(file.name, await file.text());
+        setMessage(undefined);
+      } catch (error) {
+        setMessage({ kind: 'failed', file: file.name, detail: (error as Error).message });
+        return;
+      }
+    }
+  }
+
+  return (
+    <div className="app">
+      <Header
+        state={state}
+        prefs={prefs}
+        setPrefs={setPrefs}
+        t={t}
+        onFiles={loadFiles}
+        onExample={(example) => {
+          try {
+            openExample(example);
+            setMessage(undefined);
+          } catch (error) {
+            setMessage({ kind: 'failed', file: example.net, detail: (error as Error).message });
+          }
+        }}
+      />
+      {message && (
+        <div className={`message ${message.kind}`} role={message.kind === 'loading' ? 'status' : 'alert'}>
+          {message.kind !== 'loading' && <Icon name="warning" />}
+          <span>
+            {message.kind === 'loading'
+              ? t.loading(message.file ?? '')
+              : message.kind === 'failed'
+                ? t.failed(message.file ?? '')
+                : t.rejected}
+          </span>
+          {message.detail && <code>{message.detail}</code>}
+          <span className="spacer" />
+          <IconButton icon="close" label={t.close} onClick={() => setMessage(undefined)} />
+        </div>
+      )}
+      {/* The workspace: the views, and to their right the place for a later column (UI-07). */}
+      <div className="workspace">
+        <Views props={props} prefs={prefs} setPrefs={setPrefs} />
+      </div>
+      <RunBar state={state} t={t} send={send} speed={speed} setSpeed={setSpeed} />
+      <Drawer {...props} fail={(detail) => setMessage({ kind: 'rejected', detail })} />
+    </div>
+  );
+}
+
+function Header({
+  state,
+  prefs,
+  setPrefs,
+  t,
+  onFiles,
+  onExample,
+}: {
+  state: AppState;
+  prefs: Prefs;
+  setPrefs: (prefs: Prefs) => void;
+  t: Texts;
+  onFiles: (files: FileList) => void;
+  onExample: (example: (typeof EXAMPLES)[number]) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const dark = useMedia('(prefers-color-scheme: dark)');
+  return (
+    <header className="header">
+      <span className="brand">
+        <Brand />
+        <span className="wide">{t.name}</span>
+      </span>
+      <span className="netname">
+        <span>{t.net}</span>
+        <b>{state.net?.id}</b>
+      </span>
+      <span className="group">
+        <button
+          type="button"
+          className="button"
+          aria-label={t.load}
+          title={t.loadHint}
+          onClick={() => input.current?.click()}
+        >
+          <Icon name="load" />
+          <span className="wide">{t.load}</span>
+        </button>
+        <input
+          ref={input}
+          type="file"
+          hidden
+          multiple
+          accept=".wfn,.pnml,.json,.jsonl"
+          aria-label={t.loadHint}
+          onChange={(event) => {
+            if (event.target.files?.length) onFiles(event.target.files);
+            // The same file can be chosen again, for example after it was corrected.
+            event.target.value = '';
+          }}
+        />
+        <button
+          type="button"
+          className="button"
+          aria-label={t.examples}
+          title={t.examples}
+          popoverTarget="examples"
+        >
+          <Icon name="list" />
+          <span className="wide">{t.examples}</span>
+        </button>
+        <div ref={menu} id="examples" popover="auto" className="menu">
+          {EXAMPLES.map((example) => (
+            <button
+              key={example.net}
+              type="button"
+              onClick={() => {
+                menu.current?.hidePopover();
+                onExample(example);
+              }}
+            >
+              {t.exampleTitles[example.net] ?? example.net}
+            </button>
+          ))}
+        </div>
+      </span>
+      <span className="spacer" />
+      {/* biome-ignore lint/a11y/useSemanticElements: a group of two buttons is no fieldset of a form */}
+      <span className="segmented" role="group" aria-label={t.language}>
+        {(['de', 'en'] as Lang[]).map((lang) => (
+          <button
+            key={lang}
+            type="button"
+            aria-pressed={prefs.lang === lang}
+            onClick={() => setPrefs({ ...prefs, lang })}
+          >
+            {lang.toUpperCase()}
+          </button>
+        ))}
+      </span>
+      <IconButton
+        icon="theme"
+        label={t.theme}
+        onClick={() =>
+          setPrefs({
+            ...prefs,
+            theme: (prefs.theme ?? (dark ? 'dark' : 'light')) === 'dark' ? 'light' : 'dark',
+          })
+        }
+      />
+      <button type="button" className="button wide" popoverTarget="about">
+        {t.about}
+      </button>
+      <button
+        type="button"
+        className="icon-button narrow"
+        aria-label={t.about}
+        title={t.about}
+        popoverTarget="about"
+      >
+        <Icon name="info" />
+      </button>
+      <div id="about" popover="auto" className="about">
+        <h2>{t.name}</h2>
+        <p>{t.aboutText}</p>
+        <p>{t.licence}</p>
+      </div>
+    </header>
+  );
+}
+
+/** The views side by side; on a narrow screen one at a time, chosen by tabs (UI-11). */
+function Views({
+  props,
+  prefs,
+  setPrefs,
+}: {
+  props: ViewProps;
+  prefs: Prefs;
+  setPrefs: (prefs: Prefs) => void;
+}) {
+  const { state, lang, t } = props;
+  const narrow = useMedia('(max-width: 720px)');
+  const offered = availableViews(state);
+  const chosen = offered.filter((view) => prefs.views?.includes(view.id));
+  const on = chosen.length > 0 ? chosen : offered.slice(0, 1);
+  const visible = narrow ? on.slice(0, 1) : on;
+  const show = (ids: string[]) => setPrefs({ ...prefs, views: ids });
+
+  if (offered.length === 0)
+    return (
+      <main className="views">
+        <p className="empty">{t.noNet}</p>
+      </main>
+    );
+  return (
+    <main
+      className="views"
+      style={{
+        gridTemplateColumns: visible.map((_, i) => `minmax(0, ${i === 0 ? 58 : 42}fr)`).join(' '),
+      }}
+    >
+      {narrow && offered.length > 1 && (
+        <div className="view-tabs" role="tablist" aria-label={t.views}>
+          {offered.map((view) => (
+            <button
+              key={view.id}
+              type="button"
+              className="tab"
+              role="tab"
+              aria-selected={view === visible[0]}
+              onClick={() => show([view.id])}
+            >
+              {view.names[lang]}
+            </button>
+          ))}
+        </div>
+      )}
+      {visible.map((view) => (
+        <ViewFrame key={view.id} view={view} props={props}>
+          {!narrow &&
+            offered
+              .filter((other) => !visible.includes(other))
+              .map((other) => (
+                <IconButton
+                  key={other.id}
+                  icon="panes"
+                  label={t.show(other.names[lang])}
+                  onClick={() => show([...visible, other].map((v) => v.id))}
+                />
+              ))}
+          {visible.length > 1 && (
+            <IconButton
+              icon="close"
+              label={t.hide(view.names[lang])}
+              onClick={() => show(visible.filter((v) => v !== view).map((v) => v.id))}
+            />
+          )}
+        </ViewFrame>
+      ))}
+    </main>
+  );
+}
+
+/** One view in the workspace: its name, the controls of its frame, the picture, and the picture as text. */
+function ViewFrame({
+  view,
+  props,
+  children,
+}: {
+  view: ViewBlock;
+  props: ViewProps;
+  children: React.ReactNode;
+}) {
+  const { state, lang, t, send } = props;
+  const canvas = useRef<CanvasHandle>(null);
+  const { width, height, content } = view.draw(props);
+  const name = view.names[lang];
+  return (
+    <section className="view" aria-label={name}>
+      <div className="view-head">
+        <h2>{name}</h2>
+        <span className="spacer" />
+        <IconButton icon="zoomOut" label={t.zoomOut} onClick={() => canvas.current?.zoom(0.8)} />
+        <IconButton icon="zoomIn" label={t.zoomIn} onClick={() => canvas.current?.zoom(1.25)} />
+        <IconButton icon="fit" label={t.fit} onClick={() => canvas.current?.fit()} />
+        {children}
+      </div>
+      <div className="view-body">
+        {/* A picture of another size is another picture: it starts fitted again. */}
+        <Canvas
+          key={`${width} ${height}`}
+          ref={canvas}
+          width={width}
+          height={height}
+          label={`${name}: ${state.net?.id}`}
+          describedBy={`${view.id}-keys`}
+          onGround={() => state.selection.length > 0 && send('select', { elements: [] })}
+        >
+          {content}
+        </Canvas>
+        <span id={`${view.id}-keys`} className="sr-only">
+          {t.canvasHint}
+        </span>
+        <ul className="sr-only" aria-label={`${name}, ${t.elements}`}>
+          {view.describe(props).map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** The bar for the run (UI-04): beginning, step back, play or pause, step forward, counter, speed, seed, add a case. */
+function RunBar({
+  state,
+  t,
+  send,
+  speed,
+  setSpeed,
+}: {
+  state: AppState;
+  t: Texts;
+  send: ViewProps['send'];
+  speed: number;
+  setSpeed: (speed: number) => void;
+}) {
+  const end = endOf(state);
+  const seed = state.scenario?.seed ?? 0;
+  const [draft, setDraft] = useState(String(seed));
+  useEffect(() => setDraft(String(seed)), [seed]);
+  const total = streamOf(state)?.bundles.length ?? 0;
+  const status = state.playing
+    ? t.running
+    : end
+      ? t.ended[end.reason]
+      : state.replay
+        ? t.replay
+        : state.position === 0
+          ? t.ready
+          : t.paused;
+  return (
+    <div className="runbar" role="toolbar" aria-label={t.run}>
+      <div className="transport">
+        <IconButton
+          icon="toStart"
+          label={t.toStart}
+          disabled={state.position === 0}
+          onClick={() => send('run.goto', { position: 0 })}
+        />
+        <IconButton
+          icon="back"
+          label={t.back}
+          disabled={state.position === 0}
+          onClick={() => send('run.back')}
+        />
+        <IconButton
+          icon={state.playing ? 'pause' : 'play'}
+          label={state.playing ? t.pause : t.play}
+          primary
+          disabled={!state.net || end !== undefined}
+          onClick={() => (state.playing ? send('run.pause') : send('run.play'))}
+        />
+        <IconButton
+          icon="forward"
+          label={t.forward}
+          disabled={!state.net || end !== undefined}
+          onClick={() => send('run.step')}
+        />
+      </div>
+      <div className="field">
+        <span>{t.step}</span>
+        <output aria-label={t.step}>
+          {state.position}
+          {state.position < total && <span className="of"> / {total}</span>}
+        </output>
+      </div>
+      <label className="field">
+        <span>{t.tempo}</span>
+        <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
+          {SPEEDS.map((value) => (
+            <option key={value} value={value}>
+              {String(value).replace('.', ',')}×
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        <span>{t.seed}</span>
+        <input
+          type="number"
+          min={0}
+          max={0xffffffff}
+          value={draft}
+          disabled={!state.scenario}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            const value = Number(event.target.value);
+            if (event.target.value !== '' && Number.isInteger(value) && value >= 0 && value <= 0xffffffff)
+              send('scenario.set', { scenario: { ...state.scenario, seed: value } });
+          }}
+        />
+      </label>
+      <span className="spacer" />
+      <span className="status" role="status">
+        {status}
+      </span>
+      <button
+        type="button"
+        className="button outlined"
+        disabled={!state.net || state.replay !== undefined}
+        onClick={() => send('run.arrive')}
+      >
+        <Icon name="plus" />
+        {t.addCase}
+      </button>
+    </div>
+  );
+}

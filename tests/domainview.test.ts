@@ -12,6 +12,7 @@ import {
   resolveMapping,
   standardLanguage,
   stateAfter,
+  stateWithin,
   view,
 } from '@petri/domainview';
 import { createRng, createRun, type EventStream, runToEnd } from '@petri/engine';
@@ -490,6 +491,23 @@ describe('view and animation (FA-90 to FA-95)', () => {
     });
     expect(at(stream.bundles.length)).toMatchObject({ p_o: { count: 3 }, r_pal: { available: 2 } });
     expect(OVERFLOW).toEqual({ belt: 6, station: 4 });
+  });
+
+  it('shows the middle of a bundle: the firing has started, its field is taken, nothing has come out', () => {
+    const stream = run(b7, { cases: 3, policy: { name: 'priority', order: ['t_1', 't_2', 't_3'] } });
+    // The first bundle in which t_2 fires; it works on the machine r_m.
+    const count =
+      1 + stream.bundles.findIndex((b) => b.events.some((e) => e.type === 'start' && e.transition === 't_2'));
+    const before = stateAfter(stream, count - 1);
+    const within = stateWithin(stream, count);
+    expect(within.busy).toEqual({ t_2: 1 });
+    expect(tokenCount(within.marking.p_1)).toBe(tokenCount(before.marking.p_1) - 1);
+    expect(within.marking.r_m).toBeUndefined();
+    expect(tokenCount(within.marking.p_2)).toBe(tokenCount(before.marking.p_2));
+    expect(tokenCount(stateAfter(stream, count).marking.p_2)).toBe(tokenCount(before.marking.p_2) + 1);
+    expect(stateAfter(stream, count).marking.r_m).toBe(1);
+    // The stream itself is not touched.
+    expect(stateAfter(stream, count - 1)).toEqual(before);
   });
 
   it('is a function of language, mapping and state: the same arguments give the same pictures', () => {

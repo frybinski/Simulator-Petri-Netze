@@ -3,10 +3,9 @@
 import '@petri/kernel-pt';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { domainView, OVERFLOW, readLanguage, stateAfter, view } from '@petri/domainview';
+import { domainView, OVERFLOW, readLanguage, stateAfter, stateWithin, view } from '@petri/domainview';
 import { createRun, runToEnd } from '@petri/engine';
 import { formats } from '@petri/formats';
-import { tokenCount } from '@petri/kernel-api';
 import { checkScenario, defaultScenario } from '@petri/scenario';
 
 const examples = join(import.meta.dirname, '../../../examples');
@@ -35,14 +34,7 @@ function scene({ net: file, scenario = {}, language, mapping, at = 0, working = 
       ),
     ),
   );
-  const state = stateAfter(stream, at);
-  if (working)
-    for (const event of stream.bundles[at].events)
-      if (event.type === 'start') {
-        for (const [place, tokens] of Object.entries(event.consumed))
-          state.marking[place] = tokenCount(state.marking[place]) - tokenCount(tokens);
-        state.busy[event.transition] = (state.busy[event.transition] ?? 0) + 1;
-      }
+  const state = working ? stateWithin(stream, at + 1) : stateAfter(stream, at);
   return {
     id: net.id,
     layout: domain.layout,

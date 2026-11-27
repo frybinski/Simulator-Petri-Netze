@@ -2,9 +2,9 @@
 
 Reads a place/transition net, checks it, runs it as a token game and writes every run as a deterministic
 event stream. This is expansion stage A of the tool: place/transition nets only. Built so far: model,
-formats, kernel, engine, checks, structure analysis, commands and the command line (work packages AP0 to
-AP3, AP5 and the core of AP6). The web application with both views follows; `HANDOVER.md` (in German) has the
-state per work package.
+formats, kernel, engine, checks, structure analysis, commands, the command line and the web application
+with the net view (work packages AP0 to AP5 and the core of AP6). The domain view in the application
+follows; `HANDOVER.md` (in German) has the state per work package.
 
 ## Use
 
@@ -18,7 +18,16 @@ npm install
 npm run check
 ```
 
-`check` runs style, types and tests in one go. The command line is built into one file:
+`check` runs style, types and tests in one go. The web application runs from the sources while
+developing:
+
+```bash
+npm run dev
+```
+
+`build` builds the command line into one file and the web application into a static package under
+`packages/web/dist`, which any file server can serve. Everything is processed in the browser; the page
+asks no other server for anything.
 
 ```bash
 npm run build
@@ -48,8 +57,8 @@ node packages/cli/dist/petri.js convert examples/druckfertigung.wfn druckfertigu
 place, policy `random`, seed 1, at most 10000 steps). The same net, scenario and seed give the same
 bytes on every runtime.
 
-The comparison in real browsers is a separate run, because it needs Playwright's browsers
-(`npx playwright install`):
+The tests in real browsers (the same bytes as under Node, and the acceptance of the web application) are
+a separate run, because they need Playwright's browsers (`npx playwright install`):
 
 ```bash
 npm run test:browser
@@ -70,10 +79,10 @@ npm run test:browser
 | `packages/domainview` | Domain view without drawing: language, mapping, geometry, state picture, animation                              |
 | `packages/commands`   | State of the application, commands as data with a directory, undo and redo, change sets                         |
 | `packages/cli`        | Command line                                                                                                    |
-| `packages/web`        | Design tokens, stylesheet and the design draft; the application follows with AP4                                |
+| `packages/web`        | The web application (React): workspace, net view, run bar, tabs; design tokens, stylesheet and the design draft |
 | `examples/`           | Example nets B1 to B8 and a scenario                                                                            |
 | `tests/`              | Tests across packages; `tests/golden/` holds the expected event streams                                         |
-| `docs/`               | [Architecture](docs/ARCHITECTURE.md), [formats](docs/FORMATS.md), JSON Schemas, screenshots of the design draft |
+| `docs/`               | [Architecture](docs/ARCHITECTURE.md), [formats](docs/FORMATS.md), JSON Schemas, design draft, screenshots       |
 
 ## License
 

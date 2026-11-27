@@ -1,6 +1,6 @@
 # Architecture
 
-State: work packages AP0 to AP3, AP5 and the core of AP6. Decisions and deviations from the order are logged as H points in
+State: work packages AP0 to AP5 and the core of AP6. Decisions and deviations from the order are logged as H points in
 `HANDOVER.md`; this file describes the structure they led to.
 
 ## Packages
@@ -20,8 +20,9 @@ One repository, npm workspaces, TypeScript sources consumed directly (no build s
 | `domainview` | `domainView` (language, mapping, geometry for a net), `view` (state picture), `animate` (motions and record), `readLanguage`, `resolveMapping`, `checkPicture`, `layout` | engine, kernel-api, model, structure, @xmldom/xmldom |
 | `commands`   | `createApp` (state, `dispatch`, undo and redo), `commandDirectory`, `applyNetChange`, `previewChange`, selectors `markingOf`, `enabledOf`, `endOf`                       | engine, formats, kernel-api, model, scenario         |
 | `cli`        | `petri validate`, `analyze`, `run`, `batch`, `convert`                                                                                                                   | all of the above, Node                               |
+| `web`        | the application: registry `views` with the net view, workspace, run bar, tabs, checks in a worker, all texts in `texts.ts`; contract test                                | all core packages, react, @dagrejs/dagre, the DOM    |
 
-Still to come: `web` (AP4) and the drawing of the domain view in it (AP6).
+Still to come: the drawing of the domain view in `web` (AP6).
 
 **Core packages** are all packages except `cli` and `web`. They run in the browser and under Node and
 depend on neither. This is enforced, not just intended:
@@ -53,11 +54,13 @@ passes; `tests/blocks.test.ts` runs it for everything that is registered.
 | Format          | `formats` in `@petri/formats`    | `@petri/formats/contract`    | `wfn`, `pnml`, `json`                                |
 | Firing policy   | `policies` in `@petri/engine`    | `@petri/engine/contract`     | `priority`, `random`, `weighted`, `manual`           |
 | Check           | `checks` in `@petri/checks`      | `@petri/checks/contract`     | `wellformed`, `workflow`, `soundness`, `boundedness` |
+| View            | `views` in `@petri/web`          | `@petri/web/contract`        | `net`; the domain view follows with AP6              |
 
-The view gets its registry with AP4. Provider and metric have no blocks in this stage.
+Provider and metric have no blocks in this stage.
 
 Proof of the seam: `tests/blocks.test.ts` registers a second kernel (`safe`), passes the contract test
-with it and runs a scenario on it, without a change to any package.
+with it and runs a scenario on it, without a change to any package. `tests/web.test.ts` does the same
+with a second view (`list`).
 
 ## Determinism (R-4)
 
@@ -103,8 +106,8 @@ Provided and typed, not built.
 | Time and duration                | `Clock.timeOf(seq)` gives the time of a bundle; the engine never computes with step numbers. `Kernel.wakeTimes()` exists and is unused. Start and end of a firing are separate events and need not share a bundle.                                                                                                                                                                                                  |
 | Providers                        | `providers` in the scenario (must be empty). `RunOptions.afterFiring(kernel, events)` is called after a firing and before the clock is asked for the time of its bundle.                                                                                                                                                                                                                                            |
 | Metrics, variants, experiments   | `metrics` and `variants` in the scenario (must be empty). Optional `case` field in every event.                                                                                                                                                                                                                                                                                                                     |
-| Language and mapping from an LLM | Origin per type and per entry comes with AP6.                                                                                                                                                                                                                                                                                                                                                                       |
-| Copilot                          | Commands as data and change sets come with AP3.                                                                                                                                                                                                                                                                                                                                                                     |
+| Language and mapping from an LLM | `origin` per type and per entry (`user`, `llm`, `default`). The tool stamps it by the way a file came in (`readLanguage(file, origin)`, `resolveMapping(report, language, file, origin)`), so a proposal cannot name itself.                                                                                                                                                                                        |
+| Copilot                          | Commands as data with a schema each and a directory (`commandDirectory`). Change sets with origin and status (`ChangeSet`), shown as a preview before they are confirmed. A place in the layout of the application (`.workspace`, UI-07). No code for an LLM.                                                                                                                                                       |
 
 ## Structure analysis
 
@@ -164,3 +167,33 @@ A type of a language has the form of its idiom and may bring a picture of its ow
 from outside, later from an LLM, so `checkPicture` lets nothing through but an allow-list of shapes drawn
 in `currentColor`. An LLM of a later stage fills the same files: types, their assignment and names. Idiom,
 structure, geometry and behaviour are not in those files and so not in its reach.
+
+## Web application
+
+`packages/web` is the only package that knows React and the DOM. It is a static page (R-3): the examples,
+the typeface and the worker are part of the build, and the page asks no other server for anything.
+
+- **State.** There is one application (`createApp` in `store.ts`). Components read its state with
+  `useSyncExternalStore` and change it only by `send(name, args)`, which is `dispatch` with the message
+  bar for rejected commands (FA-100). `tests/web.test.ts` checks that every name sent is in the command
+  directory and that no component runs or changes a net by itself. What is not state of the application
+  stays in the components: language, colour scheme and visible views (remembered in `localStorage`,
+  NF-06), the open tab, the speed, zoom and position of a picture.
+- **Views (UI-03).** A view is a block: `available(state)`, `draw(props)` (size and SVG content in the
+  picture's own coordinates) and `describe(props)` (the text alternative, NF-05). The workspace reads the
+  registry, shows the first available view by rank and offers the others; it holds no list of views.
+  `Canvas` zooms, moves and fits every picture the same way.
+- **Net view.** `layoutNet` arranges a net in layers from left to right with dagre; nodes and arcs go in
+  in ascending order, so the same net gives the same arrangement. Arcs end at the shapes, and two arcs
+  in opposite directions between the same nodes bow apart.
+- **Animation.** A bundle that has just been added is first shown in its middle (`stateWithin` of
+  `domainview`: firings started, nothing produced yet) with its tokens on their way, then in the state
+  after it. With reduced motion the middle is skipped. Play sets a mark in the state; the interface
+  gives the beat with `run.step`.
+- **Checks (NF-02).** All registered checks run in a worker, anew for every net and for the preview of a
+  proposed change. Ending the worker cancels them.
+- **Texts (R-6).** Every text of the interface is in `texts.ts`, in German and English. Reasons of
+  rejected commands and files come from the core packages and are English.
+- **Place for a later column (UI-07).** `.workspace` is a grid of the views and one more column that is
+  empty in this stage. A later panel (for example a conversation) is a second child of it; the views are
+  not touched.
