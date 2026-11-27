@@ -1,0 +1,9 @@
+# B5: nicht sound. Nach t_a oder t_b fehlt t_j die zweite Marke, das Netz verklemmt.
+start p_1 "Anfrage eingegangen"
+place p_2 "Angebot A erstellt"
+place p_3 "Angebot B erstellt"
+end p_4 "Anfrage beantwortet"
+
+t_a "Angebot A erstellen" : p_1 -> p_2
+t_b "Angebot B erstellen" : p_1 -> p_3
+t_j "Angebote zusammenführen" : p_2, p_3 -> p_4

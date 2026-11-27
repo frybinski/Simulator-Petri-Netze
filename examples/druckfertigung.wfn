@@ -1,0 +1,12 @@
+# B1: Druckfertigung. Ein Fehldruck führt zurück zum Drucken.
+start p_eingang "Auftrag eingegangen"
+place p_wartet "Auftrag wartet auf Druck"
+place p_gedruckt "Teil gedruckt"
+place p_entnommen "Teil entnommen"
+end p_gut "Auftrag versandfertig"
+
+t_eingang "Auftrag annehmen" : p_eingang -> p_wartet
+t_druck "Drucken" : p_wartet -> p_gedruckt
+t_entnahme "Entnehmen" : p_gedruckt -> p_entnommen
+t_gut "Teil in Ordnung" : p_entnommen -> p_gut
+t_fehl "Fehldruck" : p_entnommen -> p_wartet

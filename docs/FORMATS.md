@@ -1,0 +1,162 @@
+# Formats
+
+All formats are read strictly: what the tool does not support rejects the file with a message that names
+the element and, where the format has lines, the line. Nothing is skipped silently; what is skipped by
+design is listed here. The JSON Schemas under `docs/schemas/` are generated from the code
+(`tests/docs.test.ts` keeps them in step).
+
+Net formats are blocks at the extension point "format" and are chosen by file extension.
+
+## wfn dialect (`.wfn`)
+
+A text format for workflow nets without weights, initial tokens and resources.
+
+```
+start p_x "Text"
+place p_x "Text"
+end   p_x "Text"
+t_x "Text" : p_a, p_b -> p_c, p_d
+```
+
+- One form per line. Empty lines are allowed; a comment starts at a `#` outside of a quoted text.
+- The order of the lines has no meaning.
+- Ids: `p_` or `t_`, then one or more of `[a-z0-9_]`. Every id is declared once.
+- Exactly one `start` line. Any number of `place` and `end` lines.
+- A text is everything between two double quotes; there are no escapes, so a text cannot contain `"`.
+  An empty text means no label: `t_x "" : …` is a silent transition.
+- Both lists of a transition are not empty, name declared places and name no place twice.
+- The keyword is the explicit kind of the place (`start`, `place`, `end`) in the model.
+
+The dialect is not extended. A net with arc weights, initial tokens, resource places, other ids, a `"`
+or a line break in a label, a transition without input or output, or not exactly one start place
+cannot be written as wfn; `convert` then refuses and says why.
+
+## PNML (`.pnml`)
+
+Place/transition nets. Conventions were checked against the source of pm4py 2.7.23.15
+(`pm4py/objects/petri_net/importer|exporter/variants/pnml.py`). The grammar at pnml.org and the source
+of ProM were not reachable when this was written (H15 in `HANDOVER.md`).
+
+Read:
+
+| Element                                                        | Meaning                                                                                                                                |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnml` > `net`                                                 | exactly one net; its `id` is the id of the net (file name if missing)                                                                  |
+| `page`                                                         | grouping, may be nested; nodes may also stand directly in `net`                                                                        |
+| `place` `id`, `name/text`, `initialMarking/text`               | place, label, initial tokens (whole number ≥ 0)                                                                                        |
+| `transition` `id`, `name/text`                                 | transition, label; without a name it is silent                                                                                         |
+| `transition/toolspecific[@tool~"ProM"][@activity~"invisible"]` | silent transition, the convention of ProM and pm4py (`tool="ProM" version="6.4" activity="$invisible$"`); the name is then not a label |
+| `arc` `source`, `target`, `inscription/text`                   | arc, weight (whole number ≥ 1, default 1)                                                                                              |
+| `place/toolspecific[@tool="petri-simulator"]/kind`             | explicit kind of the place: `start`, `end`, `capacity`, `carrier`, `place`                                                             |
+
+Skipped by design:
+
+- `graphics` anywhere: the tool computes its own layout.
+- `toolspecific` of other tools, as the standard intends.
+- `finalmarkings` (written by ProM and pm4py): the tool derives the end of a run from the structure.
+- The `name` of the net and of pages, the `type` of the net, ids of arcs and pages.
+
+Rejected with element and line: every other element (for example `arctype`, `referencePlace`,
+`variables`, labels of high-level nets), a `guard` attribute at a transition, `toolspecific` of
+`StochasticPetriNet` (time, priority, weight), more or less than one `net`, numbers that are not whole
+or too small, and XML that is not well-formed (warnings of the parser count as errors).
+
+Written: the form pm4py writes and reads. One page, net type `pnmlcoremodel`, no namespace, an
+`inscription` only for weights above 1, an `initialMarking` only above 0, the ProM convention for silent
+transitions (with the id as name and as `localNodeID`), the kind of a place only if it is explicit.
+Control characters in ids or labels cannot be written.
+
+## JSON net (`.json`, `"format": "net"`)
+
+The tool's own format, version 1. Schema: `docs/schemas/net.schema.json`. All fields shown are required
+except `label` and `kind`; other fields reject the file. Errors name the JSON pointer instead of a line.
+
+```json
+{
+  "format": "net",
+  "version": 1,
+  "id": "example",
+  "places": [
+    { "id": "p_a", "label": "Waiting", "kind": "start", "initialTokens": 0 },
+    { "id": "r_m", "initialTokens": 1 }
+  ],
+  "transitions": [{ "id": "t_1", "label": "Work" }, { "id": "t_2" }],
+  "arcs": [{ "source": "p_a", "target": "t_1", "weight": 1 }]
+}
+```
+
+The model is the same content without `format` and `version`, with places, transitions and arcs in
+ascending order. The version of a net is the SHA-256 over the canonical JSON (object keys sorted) of
+`{ places, transitions, arcs }`; the id is a name and not part of it.
+
+## Scenario (`"format": "scenario"`)
+
+Everything that determines a run and is not in the net, version 1. Schema:
+`docs/schemas/scenario.schema.json`.
+
+| Field                              | Content                                                                                  |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| `net`                              | file name of the net, relative to the scenario file                                      |
+| `kernel`                           | id of a registered kernel (`pt`)                                                         |
+| `cases`                            | number of tokens in the start place; all other places keep the initial tokens of the net |
+| `initialMarking`                   | instead of `cases`: the complete marking, tokens per place; a place not named is empty   |
+| `policy`                           | `{ "name": … }` with the options of the policy next to the name                          |
+| `seed`                             | whole number from 0 to 4294967295                                                        |
+| `end`                              | `{ "maxSteps": n }`: the run ends when n transitions have fired and one more could       |
+| `arrivals`                         | optional list of `{ "atTime", "place", "count" }`                                        |
+| `providers`, `metrics`, `variants` | reserved for later stages; optional, must be empty                                       |
+
+Exactly one of `cases` and `initialMarking` is given. `cases` needs a net with exactly one start place.
+Without a scenario the default applies: `cases` 1, policy `random`, seed 1, `maxSteps` 10000; for a net
+without a unique start place the net's own initial tokens instead of `cases`.
+
+Options of the policies:
+
+| Policy     | Options                                                                                             |
+| ---------- | --------------------------------------------------------------------------------------------------- |
+| `priority` | `order`: list of transitions, highest rank first; the others follow in ascending order of their ids |
+| `random`   | none                                                                                                |
+| `weighted` | `weights`: whole number from 1 to 1000000 per transition; default 1                                 |
+| `manual`   | none; the caller chooses every transition                                                           |
+
+## Event stream (`.jsonl`, `"format": "event-stream"`)
+
+A run as JSON lines, version 1: one header, one line per bundle, one end. Schema of a line:
+`docs/schemas/event-stream-record.schema.json`.
+
+```json
+{"record":"header","format":"event-stream","version":1,"net":{"id":"druckfertigung","hash":"…"},"scenarioHash":"…","kernel":"pt","seed":1,"initialMarking":{"p_eingang":3}}
+{"record":"bundle","seq":1,"time":1,"events":[{"type":"start","transition":"t_eingang","consumed":{"p_eingang":1}},{"type":"end","transition":"t_eingang","produced":{"p_wartet":1}}]}
+{"record":"bundle","seq":5,"time":5,"events":[{"type":"arrival","place":"p_eingang","produced":{"p_eingang":2}}]}
+{"record":"end","reason":"completed","bundles":17}
+```
+
+The serialization is fixed, so that equal runs are equal files:
+
+- UTF-8, one JSON object per line, `\n` after every line including the last, no other white space.
+- Fields in the order shown above. An event has `type`, then `transition` or `place`, then `consumed`
+  or `produced`. The optional `case` field is reserved for a later stage and is not written.
+- Whole numbers only.
+- Markings (`initialMarking`, `consumed`, `produced`) name only places with tokens. Their places are in
+  ascending order of the UTF-16 code units of the id; ids that are canonical array indices (`"0"`,
+  `"17"`) come first in numeric order, as ECMAScript orders object keys.
+- `seq` counts the bundles from 1. `time` is the time of the bundle; in this stage it equals `seq`.
+- `reason` is `completed`, `dead` or `maxSteps`; `bundles` is the number of bundles.
+
+In this stage the tokens of a place are a whole number. Start and end of a firing are in the same
+bundle; readers must not rely on that. Every marking of the run follows from the header and the bundles
+alone: start with `initialMarking`, subtract `consumed` at a `start`, add `produced` at an `end` or
+`arrival` (`markingAfter` in `@petri/engine`).
+
+## Batch result (`"format": "batch-result"`)
+
+Output of `petri batch`, version 1: `net` (id and hash), `runs`, `firstSeed`, `firings` (number of
+firings per transition over all runs), `endReasons` (share of the runs per reason, 0 to 1) and `steps`
+(`min`, `mean`, `max` of the firings per run). Run i uses the seed `firstSeed + i`, modulo 2^32.
+
+## Findings (`"format": "findings"`)
+
+Output of `petri validate --json`, version 1: `net` (id and hash) and `findings`. A finding has `rule`
+(the id of the check, a slash, the rule), `severity` (`error`, `warning` or `note`), `elements` (ids of
+the places and transitions concerned) and `message` with one sentence in German (`de`) and English
+(`en`). Without `--json` the findings are printed as one line each, in English.

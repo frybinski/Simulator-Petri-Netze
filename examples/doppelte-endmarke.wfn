@@ -1,0 +1,9 @@
+# B6: nicht sound. Beide Zweige legen eine Marke in die Endstelle.
+start p_1 "Meldung eingegangen"
+place p_2 "Meldung an Technik"
+place p_3 "Meldung an Vertrieb"
+end p_4 "Meldung erledigt"
+
+t_s "Meldung verteilen" : p_1 -> p_2, p_3
+t_a "Technik bearbeitet" : p_2 -> p_4
+t_b "Vertrieb bearbeitet" : p_3 -> p_4

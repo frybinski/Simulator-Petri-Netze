@@ -1,0 +1,12 @@
+# B4: Aufteilung in zwei nebenläufige Zweige mit Zusammenwarten.
+start p_1 "Bestellung eingegangen"
+place p_2 "Ware zu packen"
+place p_3 "Rechnung zu schreiben"
+place p_4 "Ware gepackt"
+place p_5 "Rechnung geschrieben"
+end p_6 "Bestellung versandt"
+
+t_s "Bestellung aufteilen" : p_1 -> p_2, p_3
+t_x "Ware packen" : p_2 -> p_4
+t_y "Rechnung schreiben" : p_3 -> p_5
+t_j "Versenden" : p_4, p_5 -> p_6

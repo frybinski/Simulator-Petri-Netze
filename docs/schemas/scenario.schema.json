@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "net",
+    "kernel",
+    "policy",
+    "seed",
+    "end"
+  ],
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "scenario"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "net": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kernel": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cases": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "initialMarking": {
+      "type": "object",
+      "patternProperties": {
+        "^.*$": {}
+      }
+    },
+    "policy": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "end": {
+      "type": "object",
+      "required": [
+        "maxSteps"
+      ],
+      "properties": {
+        "maxSteps": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "arrivals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "atTime",
+          "place",
+          "count"
+        ],
+        "properties": {
+          "atTime": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "place": {
+            "type": "string",
+            "minLength": 1
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "providers": {
+      "type": "array",
+      "items": {},
+      "maxItems": 0
+    },
+    "metrics": {
+      "type": "array",
+      "items": {},
+      "maxItems": 0
+    },
+    "variants": {
+      "type": "array",
+      "items": {},
+      "maxItems": 0
+    }
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "required": [
+        "cases"
+      ]
+    },
+    {
+      "required": [
+        "initialMarking"
+      ]
+    }
+  ]
+}

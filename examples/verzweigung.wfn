@@ -1,0 +1,10 @@
+# B3: Verzweigung mit Zusammenführung.
+start p_0 "Sendung eingetroffen"
+place p_1 "Sendung erfasst"
+place p_2 "Sendung zugestellt"
+end p_3 "Sendung abgeschlossen"
+
+t_0 "Erfassen" : p_0 -> p_1
+t_a "Per Kurier zustellen" : p_1 -> p_2
+t_b "Per Post zustellen" : p_1 -> p_2
+t_z "Abschließen" : p_2 -> p_3

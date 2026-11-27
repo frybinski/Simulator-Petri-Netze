@@ -1,0 +1,30 @@
+{
+  "name": "petri-simulator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "check": "biome check . && npm run typecheck && vitest run",
+    "typecheck": "tsc -p tsconfig.core.json && tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:browser": "vitest run -c vitest.browser.config.ts",
+    "build": "vite build packages/cli",
+    "format": "biome check --write .",
+    "petri": "node packages/cli/dist/petri.js"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@types/node": "^22.20.7",
+    "playwright": "^1.63.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

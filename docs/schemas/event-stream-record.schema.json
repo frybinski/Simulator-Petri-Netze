@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "type": "object",
+      "required": [
+        "record",
+        "format",
+        "version",
+        "net",
+        "scenarioHash",
+        "kernel",
+        "seed",
+        "initialMarking"
+      ],
+      "properties": {
+        "record": {
+          "type": "string",
+          "const": "header"
+        },
+        "format": {
+          "type": "string",
+          "const": "event-stream"
+        },
+        "version": {
+          "type": "number",
+          "const": 1
+        },
+        "net": {
+          "type": "object",
+          "required": [
+            "id",
+            "hash"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "hash": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "scenarioHash": {
+          "type": "string"
+        },
+        "kernel": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "initialMarking": {
+          "type": "object",
+          "patternProperties": {
+            "^.*$": {}
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "record",
+        "seq",
+        "time",
+        "events"
+      ],
+      "properties": {
+        "record": {
+          "type": "string",
+          "const": "bundle"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "time": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "type",
+                  "place",
+                  "produced"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "arrival"
+                  },
+                  "place": {
+                    "type": "string"
+                  },
+                  "produced": {
+                    "type": "object",
+                    "patternProperties": {
+                      "^.*$": {}
+                    }
+                  },
+                  "case": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "type",
+                  "transition",
+                  "consumed"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "start"
+                  },
+                  "transition": {
+                    "type": "string"
+                  },
+                  "consumed": {
+                    "type": "object",
+                    "patternProperties": {
+                      "^.*$": {}
+                    }
+                  },
+                  "case": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "type",
+                  "transition",
+                  "produced"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "end"
+                  },
+                  "transition": {
+                    "type": "string"
+                  },
+                  "produced": {
+                    "type": "object",
+                    "patternProperties": {
+                      "^.*$": {}
+                    }
+                  },
+                  "case": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "record",
+        "reason",
+        "bundles"
+      ],
+      "properties": {
+        "record": {
+          "type": "string",
+          "const": "end"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "completed"
+            },
+            {
+              "type": "string",
+              "const": "dead"
+            },
+            {
+              "type": "string",
+              "const": "maxSteps"
+            }
+          ]
+        },
+        "bundles": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "format": "scenario",
+  "version": 1,
+  "net": "druckfertigung.wfn",
+  "kernel": "pt",
+  "cases": 3,
+  "policy": { "name": "random" },
+  "seed": 1,
+  "end": { "maxSteps": 1000 },
+  "arrivals": [{ "atTime": 5, "place": "p_eingang", "count": 2 }],
+  "providers": [],
+  "metrics": [],
+  "variants": []
+}

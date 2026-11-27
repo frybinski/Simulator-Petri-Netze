@@ -1,0 +1,71 @@
+# Petri net simulator (working title)
+
+Reads a place/transition net, checks it, runs it as a token game and writes every run as a deterministic
+event stream. This is expansion stage A of the tool: place/transition nets only. Built so far: model,
+formats, kernel, engine, the first checks and the command line (work packages AP0 and AP1). Soundness,
+commands, the web application with net view and domain view follow; `HANDOVER.md` (in German) has the state per work package.
+
+## Use
+
+Needs Node 22 or later.
+
+```bash
+npm install
+```
+
+```bash
+npm run check
+```
+
+`check` runs style, types and tests in one go. The command line is built into one file:
+
+```bash
+npm run build
+```
+
+```bash
+node packages/cli/dist/petri.js validate examples/druckfertigung.wfn
+```
+
+```bash
+node packages/cli/dist/petri.js run examples/druckfertigung.scenario.json -o events.jsonl
+```
+
+```bash
+node packages/cli/dist/petri.js batch examples/druckfertigung.wfn --runs 1000
+```
+
+```bash
+node packages/cli/dist/petri.js convert examples/druckfertigung.wfn druckfertigung.pnml
+```
+
+`run` takes a scenario file or a net file (then the default scenario applies: one case in the start
+place, policy `random`, seed 1, at most 10000 steps). The same net, scenario and seed give the same
+bytes on every runtime.
+
+The comparison in real browsers is a separate run, because it needs Playwright's browsers
+(`npx playwright install`):
+
+```bash
+npm run test:browser
+```
+
+## Layout
+
+| Path                  | Content                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| `packages/model`      | Net model, version hash, kinds of places, well-formedness, registry for extension points |
+| `packages/formats`    | Readers and writers: wfn dialect, PNML, JSON                                             |
+| `packages/kernel-api` | Interface of a net kernel, contract test                                                 |
+| `packages/kernel-pt`  | Kernel for place/transition nets                                                         |
+| `packages/scenario`   | Scenario: schema, check, default                                                         |
+| `packages/engine`     | Run engine, firing policies, random generator, event stream, batch                       |
+| `packages/checks`     | Checks: well-formedness, workflow net                                                    |
+| `packages/cli`        | Command line                                                                             |
+| `examples/`           | Example nets B1 to B7 and a scenario                                                     |
+| `tests/`              | Tests across packages; `tests/golden/` holds the expected event streams                  |
+| `docs/`               | [Architecture](docs/ARCHITECTURE.md), [formats](docs/FORMATS.md), JSON Schemas           |
+
+## License
+
+Code: MIT, see `LICENSE`. Examples: CC BY 4.0.

@@ -1,0 +1,7 @@
+# B2: Folge aus zwei Schritten.
+start p_a "Antrag liegt vor"
+place p_b "Antrag geprüft"
+end p_c "Antrag beschieden"
+
+t_1 "Prüfen" : p_a -> p_b
+t_2 "Bescheiden" : p_b -> p_c

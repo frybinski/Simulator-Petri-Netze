@@ -1,0 +1,10 @@
+{"record":"header","format":"event-stream","version":1,"net":{"id":"nebenlaeufigkeit","hash":"3c7eb7963532d0102ee15d667c876cba31c7aa8e234575b0e1603fc36c04de5e"},"scenarioHash":"7cdd2ef9b4cf82e615258d6995529b9ffda72fbcdab17462857c4aa2f3bff323","kernel":"pt","seed":1,"initialMarking":{"p_1":2}}
+{"record":"bundle","seq":1,"time":1,"events":[{"type":"start","transition":"t_s","consumed":{"p_1":1}},{"type":"end","transition":"t_s","produced":{"p_2":1,"p_3":1}}]}
+{"record":"bundle","seq":2,"time":2,"events":[{"type":"start","transition":"t_s","consumed":{"p_1":1}},{"type":"end","transition":"t_s","produced":{"p_2":1,"p_3":1}}]}
+{"record":"bundle","seq":3,"time":3,"events":[{"type":"start","transition":"t_y","consumed":{"p_3":1}},{"type":"end","transition":"t_y","produced":{"p_5":1}}]}
+{"record":"bundle","seq":4,"time":4,"events":[{"type":"start","transition":"t_y","consumed":{"p_3":1}},{"type":"end","transition":"t_y","produced":{"p_5":1}}]}
+{"record":"bundle","seq":5,"time":5,"events":[{"type":"start","transition":"t_x","consumed":{"p_2":1}},{"type":"end","transition":"t_x","produced":{"p_4":1}}]}
+{"record":"bundle","seq":6,"time":6,"events":[{"type":"start","transition":"t_j","consumed":{"p_4":1,"p_5":1}},{"type":"end","transition":"t_j","produced":{"p_6":1}}]}
+{"record":"bundle","seq":7,"time":7,"events":[{"type":"start","transition":"t_x","consumed":{"p_2":1}},{"type":"end","transition":"t_x","produced":{"p_4":1}}]}
+{"record":"bundle","seq":8,"time":8,"events":[{"type":"start","transition":"t_j","consumed":{"p_4":1,"p_5":1}},{"type":"end","transition":"t_j","produced":{"p_6":1}}]}
+{"record":"end","reason":"completed","bundles":8}

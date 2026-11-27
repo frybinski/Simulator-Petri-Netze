@@ -1,0 +1,105 @@
+# Architecture
+
+State: work packages AP0 and AP1. Decisions and deviations from the order are logged as H points in
+`HANDOVER.md`; this file describes the structure they led to.
+
+## Packages
+
+One repository, npm workspaces, TypeScript sources consumed directly (no build step per package).
+
+| Package      | Content                                                                                                                           | Depends on                  |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `model`      | `Net` (types and schema), `normalizeNet`, `netHash`, `checkWellFormed`, `analyzeRoles`, `createRegistry`, `assertValid`, `sha256` | typebox                     |
+| `kernel-api` | `Kernel`, registry `kernels`, token helpers, contract test                                                                        | model                       |
+| `kernel-pt`  | kernel `pt`                                                                                                                       | kernel-api, model           |
+| `formats`    | registry `formats` with `wfn`, `pnml`, `json`; `FormatError`; contract test                                                       | model, @xmldom/xmldom       |
+| `scenario`   | `Scenario` schema, `checkScenario`, `defaultScenario`, `scenarioHash`                                                             | model                       |
+| `engine`     | `createRun`, `runToEnd`, `batch`, registry `policies`, `createRng`, event stream, contract test                                   | kernel-api, model, scenario |
+| `checks`     | registry `checks` with `wellformed` (FA-50) and `workflow` (FA-51); contract test                                                 | model                       |
+| `cli`        | `petri validate`, `run`, `batch`, `convert`                                                                                       | all of the above, Node      |
+
+Still to come with their work packages: `commands` (AP3), `web` (AP4), `structure` (AP5), `domainview`
+(AP6). `checks` gets soundness and boundedness with AP2.
+
+**Core packages** are all packages except `cli` and `web`. They run in the browser and under Node and
+depend on neither. This is enforced, not just intended:
+
+- `tsconfig.core.json` compiles them with `lib: ["ES2022"]` and without any `@types`, so a DOM or Node
+  global does not type-check.
+- Biome forbids imports of Node modules and the globals `Date` and `performance` in them (`biome.json`).
+- `tests/docs.test.ts` fails if a core source contains `Math.random`.
+
+## Extension points
+
+Whatever is meant to be exchangeable is a **block** at an **extension point**. A block is an object
+with `id`, `names` (German and English), `optionsSchema` (JSON Schema) and the functions of its point.
+It registers itself when its module is imported:
+
+```ts
+import { kernels } from '@petri/kernel-api';
+
+kernels.register({ id: 'pt', names: { de: '…', en: '…' }, optionsSchema, create });
+```
+
+No package holds a list of blocks. Consumers ask the registry (`get(id)`, `all()`); an application
+decides what exists by what it imports. Every extension point has a contract test that every block
+passes; `tests/blocks.test.ts` runs it for everything that is registered.
+
+| Extension point | Registry                         | Contract test                | Blocks in this stage                       |
+| --------------- | -------------------------------- | ---------------------------- | ------------------------------------------ |
+| Kernel          | `kernels` in `@petri/kernel-api` | `@petri/kernel-api/contract` | `pt`                                       |
+| Format          | `formats` in `@petri/formats`    | `@petri/formats/contract`    | `wfn`, `pnml`, `json`                      |
+| Firing policy   | `policies` in `@petri/engine`    | `@petri/engine/contract`     | `priority`, `random`, `weighted`, `manual` |
+| Check           | `checks` in `@petri/checks`      | `@petri/checks/contract`     | `wellformed`, `workflow`                   |
+
+The view gets its registry with AP4. Provider and metric have no blocks in this stage.
+
+Proof of the seam: `tests/blocks.test.ts` registers a second kernel (`safe`), passes the contract test
+with it and runs a scenario on it, without a change to any package.
+
+## Determinism (R-4)
+
+- Chance comes only from `createRng(seed)`: mulberry32, 32-bit integer arithmetic only. Seed 1 yields
+  2693262067, 11749833, 2265367787, 4213581821. `int(n)` draws by rejection, without floats.
+- Ids are processed in ascending order of their UTF-16 code units everywhere (kernel, policies, files).
+  The order of lines or elements in a net file has no effect.
+- The event stream has a fixed serialization (`docs/FORMATS.md`).
+- A net and a scenario have a version: SHA-256 over their canonical JSON.
+
+`tests/golden/streams` holds the expected stream of every example with every policy. The same code
+(`tests/streams.ts`) produces them under Node (`tests/golden.test.ts`) and inside a browser page
+(`tests/browser/determinism.test.ts`), and both compare against the same files.
+
+## A run
+
+`createRun(net, scenario)` builds the kernel named by the scenario, sets the initial marking and returns
+a `Run`. One call of `step()` produces one bundle:
+
+1. If the next arrival of the scenario is due (its `atTime` is not after the time of the next bundle),
+   or no transition is enabled and an arrival is pending, the arrival is the bundle.
+2. Otherwise the policy chooses one of the enabled transitions. It fires; the bundle holds a `start`
+   event with the consumed tokens and an `end` event with the produced tokens.
+
+`step(transition)` fires a transition by hand instead, whatever the policy says. `arrive(place, count)`
+puts tokens in from outside as a bundle of its own. `back()` restores the state before the last bundle
+(kernel snapshot, generator state, pending arrivals), any number of times.
+
+`end()` is derived from the current state: `maxSteps` if a transition is enabled and the number of
+firings has reached the limit; `completed` if nothing is enabled, no arrival is pending and all tokens
+of the case flow are in the end place of a workflow net; `dead` if nothing is enabled otherwise.
+
+Views do not read the kernel. `markingAfter(stream, n)` rebuilds every marking of a run from the header
+and the bundles alone.
+
+## Seams for later stages
+
+Provided and typed, not built.
+
+| Later                            | Seam                                                                                                                                                                                                                                                                                                                                                                                                                |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kernel for JSON nets             | `Tokens` and `Binding` are `unknown` outside the kernel. Only `tokenCount`, `addTokens`, `removeTokens` in `kernel-api` know the representation in markings and events; a new representation is added there. `Kernel.bindings` may return several bindings; the engine takes the first and marks the place where a rule for the choice belongs (`fire` in `run.ts`). `Kernel.setMarking` sets a place from outside. |
+| Time and duration                | `Clock.timeOf(seq)` gives the time of a bundle; the engine never computes with step numbers. `Kernel.wakeTimes()` exists and is unused. Start and end of a firing are separate events and need not share a bundle.                                                                                                                                                                                                  |
+| Providers                        | `providers` in the scenario (must be empty). `RunOptions.afterFiring(kernel, events)` is called after a firing and before the clock is asked for the time of its bundle.                                                                                                                                                                                                                                            |
+| Metrics, variants, experiments   | `metrics` and `variants` in the scenario (must be empty). Optional `case` field in every event.                                                                                                                                                                                                                                                                                                                     |
+| Language and mapping from an LLM | Origin per type and per entry comes with AP6.                                                                                                                                                                                                                                                                                                                                                                       |
+| Copilot                          | Commands as data and change sets come with AP3.                                                                                                                                                                                                                                                                                                                                                                     |

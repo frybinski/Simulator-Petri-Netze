@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- B7: Fertigung mit Ressourcen. Paletten laufen um (r_pal), die Maschine ist eine Kapazität (r_m). -->
+<pnml>
+  <net id="ressourcen" type="http://www.pnml.org/version-2009/grammar/pnmlcoremodel">
+    <page id="page">
+      <place id="p_i"><name><text>Rohteil eingetroffen</text></name></place>
+      <place id="p_1"><name><text>Rohteil aufgespannt</text></name></place>
+      <place id="p_2"><name><text>Teil bearbeitet</text></name></place>
+      <place id="p_o"><name><text>Teil fertig</text></name></place>
+      <place id="r_pal"><name><text>Paletten</text></name><initialMarking><text>2</text></initialMarking></place>
+      <place id="r_m"><name><text>Maschine</text></name><initialMarking><text>1</text></initialMarking></place>
+      <transition id="t_1"><name><text>Aufspannen</text></name></transition>
+      <transition id="t_2"><name><text>Bearbeiten</text></name></transition>
+      <transition id="t_3"><name><text>Abspannen</text></name></transition>
+      <arc id="a1" source="p_i" target="t_1"/>
+      <arc id="a2" source="r_pal" target="t_1"/>
+      <arc id="a3" source="t_1" target="p_1"/>
+      <arc id="a4" source="p_1" target="t_2"/>
+      <arc id="a5" source="r_m" target="t_2"/>
+      <arc id="a6" source="t_2" target="p_2"/>
+      <arc id="a7" source="t_2" target="r_m"/>
+      <arc id="a8" source="p_2" target="t_3"/>
+      <arc id="a9" source="t_3" target="p_o"/>
+      <arc id="a10" source="t_3" target="r_pal"/>
+    </page>
+  </net>
+</pnml>

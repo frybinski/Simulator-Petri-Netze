@@ -1,0 +1,172 @@
+# HANDOVER
+
+Stand: 27.11.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 und AP1 ·
+Nächster Schritt: AP2, AP3 und AP5 (Abschnitt 5).
+
+## 1 Stand je Arbeitspaket
+
+| AP                                                        | Stand  | Inhalt                                                                                                                                                                                                                        |
+| --------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AP0 Gerüst                                                | fertig | Repository mit npm-Workspaces, Pakete nach H2, ein Prüflauf (`npm run check`), Schnittstelle des Kerns mit Vertragstest, Schemata unter `docs/schemas/`, `docs/ARCHITECTURE.md`, `docs/FORMATS.md`                            |
+| AP1 Modell, Formate, Kern, Ablaufsteuerung, Kommandozeile | fertig | FA-01 bis FA-05, FA-10 bis FA-13, FA-20 bis FA-27, FA-30 bis FA-32, FA-40 bis FA-45, FA-60 bis FA-62, FA-64. `validate` (FA-60) läuft mit den Prüfungen, die es schon gibt: Wohlgeformtheit (FA-50) und Workflow-Netz (FA-51) |
+| AP2 Prüfungen                                             | offen  | Der Erweiterungspunkt „Prüfung“ mit Vertragstest, FA-50 und FA-51 liegen vor. Es fehlen Soundness (FA-52, FA-53), Beschränktheit und tote Transitionen (FA-54) und Beispiel B8                                                |
+| AP3 Befehle und Änderungssätze                            | offen  |                                                                                                                                                                                                                               |
+| AP4 Oberfläche mit Netzsicht                              | offen  | beginnt mit dem Gestaltungsentwurf nach UI-13                                                                                                                                                                                 |
+| AP5 Strukturanalyse                                       | offen  | Knotenarten und Fallfluss liegen mit `analyzeRoles` vor                                                                                                                                                                       |
+| AP6 Fachsicht                                             | offen  |                                                                                                                                                                                                                               |
+
+## 2 Wie geprüft wurde
+
+- `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
+  und Tests (Vitest) in einem Lauf. Stand: 203 Tests, alle grün.
+- `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
+  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
+  Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
+  dann (H18).
+- Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
+- Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
+  des Zufallsgenerators nach statt vor der Auswahl gesichert. Der Test „steps back any number of times“
+  deckt das ab.
+- Erwartete Ausgaben: 29 Ereignisströme (sieben Beispiele mal vier Schaltpolitiken, dazu das Szenario mit
+  Zugang) und drei Schemata. Sie ändern sich nur mit `npx vitest run -u` als bewusstem Schritt mit H-Punkt.
+
+## 3 Bibliotheken
+
+Geprüft an der npm-Registry am 27.11.2026. Laufzeitabhängigkeiten gibt es zwei.
+
+| Bibliothek              | Zweck                                   | Lizenz | Pflegezustand                     | Größe                                 | Begründung                                                                                                                                                                                                            |
+| ----------------------- | --------------------------------------- | ------ | --------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `typebox` 1.4.7         | JSON-Schemata, daraus Typen und Prüfung | MIT    | aktiv, letzte Änderung 12.11.2026 | 1,5 MB entpackt, keine Abhängigkeiten | Eine Definition liefert Schema, TypeScript-Typ und Prüfung. Das vermeidet doppelte Pflege bei Netz, Szenario, Ereignisstrom und Optionen der Bausteine. Alternative Ajv: nur Prüfung, Typen wären getrennt zu pflegen |
+| `@xmldom/xmldom` 0.9.12 | XML für PNML                            | MIT    | aktiv, letzte Änderung 23.08.2026 | 440 kB entpackt, keine Abhängigkeiten | Läuft ohne DOM und Node und liefert die Zeile je Element, die FA-05 verlangt. Alternativen: `saxes` (ISC, seit 2022 ohne Veröffentlichung), `fast-xml-parser` (MIT, 1,3 MB, sechs Abhängigkeiten, keine Zeilen)       |
+
+Entwicklung: TypeScript 7.0.2 (Apache-2.0), Vite 8.4.0 (MIT), Vitest 5.1.2 (MIT), Biome 2.6.9 (MIT oder
+Apache-2.0), Playwright 1.63.0 (Apache-2.0, nur für den Browser-Test), `@types/node` 22.
+
+Offen für AP4: Das gebaute Kommandozeilenprogramm hat 660 kB (nicht minimiert, 139 kB gepackt). Welcher
+Anteil auf TypeBox entfällt, ist nicht gemessen. Für die Weboberfläche ist das vor dem Ausbau zu prüfen.
+
+## 4 Annahmen und Abweichungen (H-Punkte)
+
+Alle Punkte sind offen, bis Fabian sie bestätigt oder ändert.
+
+**Gerüst**
+
+- **H1 Name.** Das Repository heißt `Simulator-Petri-Netze` und nicht `petri-simulator` (E-1), weil es so
+  angelegt war. Die Pakete heißen `@petri/…` und sind privat. Als Werkzeugkennung in PNML dient
+  `petri-simulator`. Ein späterer Name ändert diese drei Stellen.
+- **H2 Pakete.** Angelegt sind die acht Pakete, die AP0 und AP1 füllen: `model`, `formats`, `kernel-api`,
+  `kernel-pt`, `scenario`, `engine`, `checks`, `cli`. `commands`, `structure`, `domainview` und `web`
+  entstehen mit ihrem Arbeitspaket. Leere Pakete hätten nichts geprüft.
+- **H3 Werkzeuge.** TypeScript 7 und Biome statt ESLint. `typescript-eslint` 8.74 unterstützt TypeScript
+  nur unter 6.1. Biome prüft Stil und Format in einem Werkzeug. Biome kennt keine Regel für
+  `Math.random`; diese Vorgabe aus R-4 prüft ein Test (`tests/docs.test.ts`). Uhr, DOM und Node hält die
+  Typprüfung der Kernpakete und Biome fern.
+- **H4 Fassung.** SHA-256 ist in `model` selbst geschrieben (rund 60 Zeilen, gegen Referenzwerte und
+  gegen Node geprüft). Die Kernpakete dürfen Node nicht benutzen, und Web Crypto rechnet nur asynchron.
+  Die Fassung eines Netzes umfasst Stellen, Transitionen und Kanten, nicht die Kennung des Netzes.
+- **H25 Commits.** AP0 und AP1 liegen in einem Commit. Sie sind in einem Zug entstanden, und die Abnahme
+  von AP0 (ein zweiter Kern fährt einen Lauf) braucht die Ablaufsteuerung aus AP1. Ab AP2 gibt es je
+  abgeschlossenem Schritt einen Commit.
+- **H19 Lizenz.** MIT für den Code mit Fabian Rybinski als Rechteinhaber, CC BY 4.0 für die Beispiele
+  (E-2, Standard).
+
+**Netzmodell und Knotenarten**
+
+- **H5 Ressourcenstellen brauchen Anfangsmarken.** Nach dem Wortlaut von FA-71 wäre jede Stelle einer
+  Folge ein Träger, denn ihr Vorbereich und Nachbereich sind nicht leer und disjunkt. Eine Stelle ohne
+  ausdrückliche Knotenart gilt deshalb nur dann als Kapazität oder Träger, wenn sie Anfangsmarken trägt.
+  Das folgt dem Satz „Eine Stelle mit Anfangsmarken, die weder Kapazität noch Träger ist, bleibt im
+  Fallfluss“. Bitte bestätigen, die Strukturanalyse in AP5 baut darauf.
+- **H6 „Im Fallfluss“.** Eine Transition liegt im Fallfluss, wenn sie eine Eingangs- und eine
+  Ausgangsstelle hat, die keine Ressourcenstelle ist. Verlöre eine Transition sonst ihren einzigen
+  Eingang oder Ausgang, bleiben die betroffenen Stellen im Fallfluss.
+- **H7 Start und Ende.** Eine Stelle ohne ausdrückliche Knotenart ist Startstelle bei leerem Vorbereich
+  und nicht leerem Nachbereich, Endstelle umgekehrt. Eine Stelle ganz ohne Kante ist keines von beiden.
+- **H8 Reservierte Kennungen.** Kennungen wie `toString` oder `__proto__` sind ein Fehler der
+  Wohlgeformtheit. Markierungen sind JSON-Objekte mit der Kennung als Schlüssel.
+- **H9 Parallele Kanten.** Zwei Kanten derselben Richtung zwischen denselben Knoten sind ein Fehler der
+  Wohlgeformtheit und werden nicht zu einem Gewicht addiert.
+
+**Formate**
+
+- **H10 wfn-Dialekt.** Beide Listen einer Transition sind nicht leer, eine Transition ohne Vorbereich
+  kommt nur über PNML oder JSON. Ein leerer Text (`""`) bedeutet keine Beschriftung, bei einer Transition
+  also eine stille Transition. Texte kennen keine Maskierung und können kein `"` enthalten. Das
+  Schlüsselwort ist die ausdrückliche Knotenart der Stelle.
+- **H15 PNML, Quellenlage.** Die Konvention für stille Transitionen ist am Quelltext von pm4py 2.7.23.15
+  geprüft (`tool="ProM" version="6.4" activity="$invisible$"`). Der Quelltext von ProM und die Grammatik
+  auf pnml.org waren aus der Arbeitsumgebung nicht erreichbar. Folgen: Der Schreiber erzeugt die Form von
+  pm4py (Netztyp `pnmlcoremodel`, kein Namensraum) und nicht den Netztyp `ptnet`. Der Leser lässt nur zu,
+  was belegt ist. Dateien aus ProM können Elemente enthalten, die er ablehnt (mit Element und Zeile).
+  Abhilfe: pnml.org freigeben oder eine Datei aus ProM beilegen, dann ziehe ich das nach.
+- **H16 PNML, bewusst übergangen.** `graphics`, `toolspecific` fremder Werkzeuge, `finalmarkings`, Namen
+  und Typ des Netzes. Abgelehnt werden unter anderem `arctype`, `guard`, Referenzknoten und
+  `toolspecific` von `StochasticPetriNet` (Zeit, Priorität, Gewicht). Liste in `docs/FORMATS.md`.
+- **H17 JSON.** Eine abgelehnte JSON-Datei nennt den JSON-Pointer des Elements und keine Zeile. Der
+  JSON-Leser der Plattform kennt keine Zeilen.
+
+**Szenario und Lauf**
+
+- **H11 Zahl der Fälle.** `cases` setzt die Marken der Startstelle, alle anderen Stellen behalten die
+  Anfangsmarken des Netzes. So legt eine PNML-Datei aus pm4py, die schon eine Marke in der Startstelle
+  hat, nicht zwei Fälle ein. `initialMarking` ist die vollständige Markierung. Ohne eindeutige
+  Startstelle gilt als Standard die Markierung des Netzes.
+- **H12 Pflichtfelder.** Eine Szenario-Datei nennt alle Felder aus FA-30. Nur `arrivals`, `providers`,
+  `metrics` und `variants` dürfen fehlen. Der Standard aus FA-32 gilt ohne Szenario, nicht je Feld.
+- **H13 Höchstzahl der Schritte.** `maxSteps` zählt Schaltungen, keine Zugänge. Der Lauf endet mit
+  `maxSteps`, wenn die Zahl erreicht ist und noch eine Transition schalten könnte, auch wenn ein Zugang
+  aussteht. Der Satz „Ein Lauf endet nicht, solange ein Zugang aussteht“ gilt damit für `completed` und
+  `dead`. Sonst könnte ein später Zugang einen Lauf über die Grenze hinaus offen halten.
+- **H14 Zeitpunkt eines Zugangs.** Ein Zugang kommt, sobald der Zeitpunkt des nächsten Bündels seinen
+  Zeitpunkt erreicht. Ist nichts aktiviert, kommt er sofort. Sein Bündel trägt dann die laufende Nummer
+  als Zeit (FA-25) und kann vor dem genannten Zeitpunkt liegen. Mit einer echten Uhr springt später die
+  Uhr.
+- **H20 Schalten von Hand.** `step(transition)` schaltet unabhängig von Schaltpolitik und `maxSteps`. Die
+  Schaltpolitik `manual` wählt nie selbst; `run` und `batch` der Kommandozeile lehnen sie mit einer
+  Meldung ab. Unter `completed` fällt auch B6 mit zwei Marken in der Endstelle, das ist der Wortlaut von
+  FA-21. Dass B6 nicht sound ist, zeigt AP2.
+- **H21 Marken.** Außerhalb des Kerns ist eine Marke undurchsichtig. FA-44 verlangt aber, Markierungen
+  ohne Kern zu rechnen. Deshalb kennen genau drei Funktionen in `kernel-api` die Darstellung (`tokenCount`,
+  `addTokens`, `removeTokens`); in dieser Ausbaustufe ist das eine Anzahl. Hat eine Transition später
+  mehrere Belegungen, nimmt die Ablaufsteuerung bisher die erste.
+- **H22 Startwert.** Ganze Zahl von 0 bis 2^32 − 1. `batch` zählt hoch und beginnt nach 2^32 − 1 bei 0.
+- **H23 Meldungen.** Befunde tragen ihren Satz in beiden Sprachen. Fehlermeldungen beim Einlesen und aus
+  der Ablaufsteuerung sind englisch. Wie die Oberfläche sie zeigt, entscheidet AP4.
+
+**Prüfung**
+
+- **H24 Schwere bei FA-51.** Ein Verstoß gegen die Workflow-Eigenschaft ist ein Fehler, ein Knoten ohne
+  Kante eine Warnung (FA-50). `validate` endet mit dem Code 1, wenn ein Befund ein Fehler ist. Ein Netz,
+  das bewusst kein Workflow-Netz ist, zeigt damit Fehler. Soll das eine Warnung sein, ist es eine Zeile.
+- **H18 Browser.** Der Vergleich im Browser ist ein eigener Lauf (`npm run test:browser`), weil er
+  installierte Browser braucht. Geprüft ist Chromium. Firefox und WebKit laufen mit, sobald sie über
+  `npx playwright install` vorhanden sind.
+
+## 5 Bericht nach AP1
+
+**Abnahme AP0**
+
+| Punkt                                 | Ergebnis                                                                                                                                                                                |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Der Testlauf ist grün                 | erfüllt, `npm run check`, 203 Tests                                                                                                                                                     |
+| Der Test meldet einen zweiten Kern an | erfüllt, `tests/blocks.test.ts` meldet den Kern `safe` an, besteht mit ihm den Vertragstest und fährt ein Szenario darauf, ohne Änderung an einem Paket. Die zweite Sicht folgt mit AP4 |
+
+**Abnahme AP1**
+
+| Punkt                                                                                                              | Ergebnis                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| B1 bis B7 lassen sich einlesen und ausführen, je Schaltpolitik liegt ein erwarteter Ereignisstrom vor              | erfüllt, 28 Dateien unter `tests/golden/streams`, dazu der Strom zum Szenario mit Zugang                                                  |
+| Zwei Läufe mit denselben Eingaben erzeugen identische Dateien, unter Node und im Browser                           | erfüllt unter Node (`tests/cli.test.ts`, Prüfsumme) und in Chromium (`npm run test:browser`). Firefox und Safari sind nicht geprüft (H18) |
+| Aus jedem Ereignisstrom lässt sich ohne Kern jede Markierung wiederherstellen und stimmt mit der des Kerns überein | erfüllt, `tests/golden.test.ts` vergleicht nach jedem Bündel                                                                              |
+| Ein Zugang nach FA-23 erscheint als eigenes Bündel                                                                 | erfüllt, `tests/run.test.ts`                                                                                                              |
+| wfn-Dialekt nach JSON und zurück ergibt dasselbe Netz, PNML ebenso                                                 | erfüllt für alle sieben Beispiele über `convert`                                                                                          |
+| Eine Datei mit einem nicht unterstützten Element erzeugt die Meldung nach FA-05                                    | erfüllt, zum Beispiel `line 20: unsupported element <arctype>`. Für JSON nennt die Meldung den Pfad statt der Zeile (H17)                 |
+| Ein Szenario mit gefülltem Feld `providers` wird abgelehnt                                                         | erfüllt, ebenso `metrics` und `variants`                                                                                                  |
+
+**Offene H-Punkte mit Entscheidungsbedarf:** H5 (Ressourcenstellen brauchen Anfangsmarken), H13
+(`maxSteps` bei ausstehendem Zugang), H15 (PNML: ProM und pnml.org nicht geprüft), H24 (Schwere bei
+FA-51), H3 (TypeScript 7 und Biome). Die übrigen sind Festlegungen in Lücken und können stehen bleiben.
+
+**Vorschlag für den nächsten Schritt:** AP2 (Soundness, Beschränktheit, B8), AP3 (Befehle und
+Änderungssätze) und AP5 (Strukturanalyse, `analyze`). Alle drei brauchen keine Entscheidung von außen.
+Danach der Gestaltungsentwurf nach UI-13 zur Abnahme, bevor die Oberfläche entsteht.

@@ -1,0 +1,13 @@
+{"record":"header","format":"event-stream","version":1,"net":{"id":"druckfertigung","hash":"e9ddf5268ba15716c9232eea1a4eb73464a861afbe85f1244fefbcce1ecc8040"},"scenarioHash":"35ef60a17679670b82a79d9c140fecc5ef1cc2e97ee15cbef8e4ef0fe2354497","kernel":"pt","seed":1,"initialMarking":{"p_eingang":2}}
+{"record":"bundle","seq":1,"time":1,"events":[{"type":"start","transition":"t_eingang","consumed":{"p_eingang":1}},{"type":"end","transition":"t_eingang","produced":{"p_wartet":1}}]}
+{"record":"bundle","seq":2,"time":2,"events":[{"type":"start","transition":"t_eingang","consumed":{"p_eingang":1}},{"type":"end","transition":"t_eingang","produced":{"p_wartet":1}}]}
+{"record":"bundle","seq":3,"time":3,"events":[{"type":"start","transition":"t_druck","consumed":{"p_wartet":1}},{"type":"end","transition":"t_druck","produced":{"p_gedruckt":1}}]}
+{"record":"bundle","seq":4,"time":4,"events":[{"type":"start","transition":"t_entnahme","consumed":{"p_gedruckt":1}},{"type":"end","transition":"t_entnahme","produced":{"p_entnommen":1}}]}
+{"record":"bundle","seq":5,"time":5,"events":[{"type":"start","transition":"t_gut","consumed":{"p_entnommen":1}},{"type":"end","transition":"t_gut","produced":{"p_gut":1}}]}
+{"record":"bundle","seq":6,"time":6,"events":[{"type":"start","transition":"t_druck","consumed":{"p_wartet":1}},{"type":"end","transition":"t_druck","produced":{"p_gedruckt":1}}]}
+{"record":"bundle","seq":7,"time":7,"events":[{"type":"start","transition":"t_entnahme","consumed":{"p_gedruckt":1}},{"type":"end","transition":"t_entnahme","produced":{"p_entnommen":1}}]}
+{"record":"bundle","seq":8,"time":8,"events":[{"type":"start","transition":"t_fehl","consumed":{"p_entnommen":1}},{"type":"end","transition":"t_fehl","produced":{"p_wartet":1}}]}
+{"record":"bundle","seq":9,"time":9,"events":[{"type":"start","transition":"t_druck","consumed":{"p_wartet":1}},{"type":"end","transition":"t_druck","produced":{"p_gedruckt":1}}]}
+{"record":"bundle","seq":10,"time":10,"events":[{"type":"start","transition":"t_entnahme","consumed":{"p_gedruckt":1}},{"type":"end","transition":"t_entnahme","produced":{"p_entnommen":1}}]}
+{"record":"bundle","seq":11,"time":11,"events":[{"type":"start","transition":"t_gut","consumed":{"p_entnommen":1}},{"type":"end","transition":"t_gut","produced":{"p_gut":1}}]}
+{"record":"end","reason":"completed","bundles":11}

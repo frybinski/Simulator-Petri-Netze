@@ -1,0 +1,14 @@
+# Examples
+
+The example nets of the acceptance (section 9 of the order). Licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+| No. | File                    | Content                                                                                                    |
+| --- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| B1  | `druckfertigung.wfn`    | Print production with a loop for misprints; `druckfertigung.scenario.json` adds three cases and an arrival |
+| B2  | `folge.wfn`             | Sequence of two steps                                                                                      |
+| B3  | `verzweigung.wfn`       | Choice with merge                                                                                          |
+| B4  | `nebenlaeufigkeit.wfn`  | Split into two concurrent branches with join                                                               |
+| B5  | `verklemmung.wfn`       | Not sound: deadlock                                                                                        |
+| B6  | `doppelte-endmarke.wfn` | Not sound: two tokens in the end place                                                                     |
+| B7  | `ressourcen.pnml`       | Resources: circulating pallets and a machine as capacity                                                   |

@@ -1,0 +1,4 @@
+{"record":"header","format":"event-stream","version":1,"net":{"id":"verklemmung","hash":"40fcf459539f7b4348b5cc7a6345679de70a57f1d4c67b9482c232fec57c8cc3"},"scenarioHash":"5d909d5c2f6b8d911cd8db953d5e3c8064f8d304286e3727648d8f24b4f0329a","kernel":"pt","seed":1,"initialMarking":{"p_1":2}}
+{"record":"bundle","seq":1,"time":1,"events":[{"type":"start","transition":"t_b","consumed":{"p_1":1}},{"type":"end","transition":"t_b","produced":{"p_3":1}}]}
+{"record":"bundle","seq":2,"time":2,"events":[{"type":"start","transition":"t_b","consumed":{"p_1":1}},{"type":"end","transition":"t_b","produced":{"p_3":1}}]}
+{"record":"end","reason":"dead","bundles":2}

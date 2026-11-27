@@ -1,0 +1,16 @@
+{
+  "name": "@petri/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./contract": "./src/contract.ts"
+  },
+  "dependencies": {
+    "@petri/kernel-api": "*",
+    "@petri/model": "*",
+    "@petri/scenario": "*",
+    "typebox": "^1.4.7"
+  }
+}

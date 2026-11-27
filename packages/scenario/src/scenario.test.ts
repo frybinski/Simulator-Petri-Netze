@@ -1,0 +1,81 @@
+import { expect, it } from 'vitest';
+import { checkScenario, defaultScenario, scenarioHash } from './index.ts';
+
+/** The example of the order (section 5.4). */
+const example = {
+  format: 'scenario',
+  version: 1,
+  net: 'druckfertigung.wfn',
+  kernel: 'pt',
+  cases: 3,
+  policy: { name: 'random' },
+  seed: 1,
+  end: { maxSteps: 1000 },
+  arrivals: [{ atTime: 5, place: 'p_eingang', count: 2 }],
+  providers: [],
+  metrics: [],
+  variants: [],
+};
+
+it('accepts the example scenario and options of the policy', () => {
+  expect(checkScenario(example)).toBe(example);
+  expect(() =>
+    checkScenario({ ...example, policy: { name: 'weighted', weights: { t_gut: 3 } } }),
+  ).not.toThrow();
+});
+
+it.each(['providers', 'metrics', 'variants'])(
+  'rejects a scenario with a filled field %s (FA-31)',
+  (field) => {
+    expect(() => checkScenario({ ...example, [field]: [{ name: 'clock' }] })).toThrow(
+      `the field '${field}' must be empty`,
+    );
+  },
+);
+
+it('rejects unknown fields, wrong values and an unclear initial marking', () => {
+  expect(() => checkScenario({ ...example, speed: 2 })).toThrow("unsupported field 'speed'");
+  expect(() => checkScenario({ ...example, seed: 1.5 })).toThrow('/seed');
+  expect(() => checkScenario({ ...example, version: 2 })).toThrow('/version');
+  expect(() => checkScenario({ ...example, initialMarking: { p_eingang: 1 } })).toThrow('exactly one of');
+  const { cases: _cases, ...neither } = example;
+  expect(() => checkScenario(neither)).toThrow('exactly one of');
+});
+
+it('has a default: one case, policy random, seed 1, at most 10000 steps (FA-32)', () => {
+  const arcs = [
+    { source: 'a', target: 't', weight: 1 },
+    { source: 't', target: 'b', weight: 1 },
+  ];
+  const places = [
+    { id: 'a', initialTokens: 0 },
+    { id: 'b', initialTokens: 0 },
+  ];
+  const net = { id: 'n', places, transitions: [{ id: 't' }], arcs };
+  const scenario = defaultScenario(net, 'n.wfn');
+  expect(scenario).toEqual({
+    format: 'scenario',
+    version: 1,
+    net: 'n.wfn',
+    kernel: 'pt',
+    cases: 1,
+    policy: { name: 'random' },
+    seed: 1,
+    end: { maxSteps: 10000 },
+  });
+  expect(checkScenario(scenario)).toBe(scenario);
+  expect(scenarioHash(scenario)).toBe(scenarioHash({ ...scenario }));
+  expect(scenarioHash({ ...scenario, seed: 2 })).not.toBe(scenarioHash(scenario));
+
+  // Without a unique start place the net's own marking applies.
+  const cycle = {
+    ...net,
+    places: [{ id: 'a', initialTokens: 2 }, places[1]],
+    arcs: [...arcs, { source: 'b', target: 't', weight: 1 }],
+  };
+  expect(
+    defaultScenario({ ...cycle, arcs: [...cycle.arcs, { source: 't', target: 'a', weight: 1 }] }),
+  ).toMatchObject({
+    initialMarking: { a: 2 },
+  });
+});

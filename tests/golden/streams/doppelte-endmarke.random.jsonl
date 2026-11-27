@@ -1,0 +1,8 @@
+{"record":"header","format":"event-stream","version":1,"net":{"id":"doppelte-endmarke","hash":"038c7dd87a48877b303f76e908d8ceadc102115d6592f4b5c177a99b19751247"},"scenarioHash":"0dfe61c726e0729c9d7476507712d06da213c5e16bc76404ceaee672fb405c38","kernel":"pt","seed":1,"initialMarking":{"p_1":2}}
+{"record":"bundle","seq":1,"time":1,"events":[{"type":"start","transition":"t_s","consumed":{"p_1":1}},{"type":"end","transition":"t_s","produced":{"p_2":1,"p_3":1}}]}
+{"record":"bundle","seq":2,"time":2,"events":[{"type":"start","transition":"t_a","consumed":{"p_2":1}},{"type":"end","transition":"t_a","produced":{"p_4":1}}]}
+{"record":"bundle","seq":3,"time":3,"events":[{"type":"start","transition":"t_s","consumed":{"p_1":1}},{"type":"end","transition":"t_s","produced":{"p_2":1,"p_3":1}}]}
+{"record":"bundle","seq":4,"time":4,"events":[{"type":"start","transition":"t_b","consumed":{"p_3":1}},{"type":"end","transition":"t_b","produced":{"p_4":1}}]}
+{"record":"bundle","seq":5,"time":5,"events":[{"type":"start","transition":"t_b","consumed":{"p_3":1}},{"type":"end","transition":"t_b","produced":{"p_4":1}}]}
+{"record":"bundle","seq":6,"time":6,"events":[{"type":"start","transition":"t_a","consumed":{"p_2":1}},{"type":"end","transition":"t_a","produced":{"p_4":1}}]}
+{"record":"end","reason":"completed","bundles":6}
