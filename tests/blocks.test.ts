@@ -65,7 +65,7 @@ for (const block of checks.all()) {
 it('knows the blocks of this stage and the kernel of the test', () => {
   expect(kernels.all().map((b) => b.id)).toEqual(['pt', 'safe']);
   expect(formats.all().map((b) => b.id)).toEqual(['json', 'pnml', 'wfn']);
-  expect(checks.all().map((b) => b.id)).toEqual(['wellformed', 'workflow']);
+  expect(checks.all().map((b) => b.id)).toEqual(['boundedness', 'soundness', 'wellformed', 'workflow']);
   expect(policies.all().map((b) => b.id)).toEqual(['manual', 'priority', 'random', 'weighted']);
 });
 

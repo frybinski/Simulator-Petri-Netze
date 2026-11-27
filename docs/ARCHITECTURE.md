@@ -1,25 +1,25 @@
 # Architecture
 
-State: work packages AP0 and AP1. Decisions and deviations from the order are logged as H points in
+State: work packages AP0 to AP2. Decisions and deviations from the order are logged as H points in
 `HANDOVER.md`; this file describes the structure they led to.
 
 ## Packages
 
 One repository, npm workspaces, TypeScript sources consumed directly (no build step per package).
 
-| Package      | Content                                                                                                                           | Depends on                  |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `model`      | `Net` (types and schema), `normalizeNet`, `netHash`, `checkWellFormed`, `analyzeRoles`, `createRegistry`, `assertValid`, `sha256` | typebox                     |
-| `kernel-api` | `Kernel`, registry `kernels`, token helpers, contract test                                                                        | model                       |
-| `kernel-pt`  | kernel `pt`                                                                                                                       | kernel-api, model           |
-| `formats`    | registry `formats` with `wfn`, `pnml`, `json`; `FormatError`; contract test                                                       | model, @xmldom/xmldom       |
-| `scenario`   | `Scenario` schema, `checkScenario`, `defaultScenario`, `scenarioHash`                                                             | model                       |
-| `engine`     | `createRun`, `runToEnd`, `batch`, registry `policies`, `createRng`, event stream, contract test                                   | kernel-api, model, scenario |
-| `checks`     | registry `checks` with `wellformed` (FA-50) and `workflow` (FA-51); contract test                                                 | model                       |
-| `cli`        | `petri validate`, `run`, `batch`, `convert`                                                                                       | all of the above, Node      |
+| Package      | Content                                                                                                                                                           | Depends on                  |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `model`      | `Net` (types and schema), `normalizeNet`, `netHash`, `checkWellFormed`, `analyzeRoles`, `createRegistry`, `assertValid`, `sha256`                                 | typebox                     |
+| `kernel-api` | `Kernel`, registry `kernels`, token helpers, contract test                                                                                                        | model                       |
+| `kernel-pt`  | kernel `pt`                                                                                                                                                       | kernel-api, model           |
+| `formats`    | registry `formats` with `wfn`, `pnml`, `json`; `FormatError`; contract test                                                                                       | model, @xmldom/xmldom       |
+| `scenario`   | `Scenario` schema, `checkScenario`, `defaultScenario`, `scenarioHash`                                                                                             | model                       |
+| `engine`     | `createRun`, `runToEnd`, `batch`, registry `policies`, `createRng`, event stream, contract test                                                                   | kernel-api, model, scenario |
+| `checks`     | registry `checks` with `wellformed` (FA-50), `workflow` (FA-51), `soundness` (FA-52, FA-53), `boundedness` (FA-54); `explore` (reachability graph); contract test | model                       |
+| `cli`        | `petri validate`, `run`, `batch`, `convert`                                                                                                                       | all of the above, Node      |
 
 Still to come with their work packages: `commands` (AP3), `web` (AP4), `structure` (AP5), `domainview`
-(AP6). `checks` gets soundness and boundedness with AP2.
+(AP6).
 
 **Core packages** are all packages except `cli` and `web`. They run in the browser and under Node and
 depend on neither. This is enforced, not just intended:
@@ -45,12 +45,12 @@ No package holds a list of blocks. Consumers ask the registry (`get(id)`, `all()
 decides what exists by what it imports. Every extension point has a contract test that every block
 passes; `tests/blocks.test.ts` runs it for everything that is registered.
 
-| Extension point | Registry                         | Contract test                | Blocks in this stage                       |
-| --------------- | -------------------------------- | ---------------------------- | ------------------------------------------ |
-| Kernel          | `kernels` in `@petri/kernel-api` | `@petri/kernel-api/contract` | `pt`                                       |
-| Format          | `formats` in `@petri/formats`    | `@petri/formats/contract`    | `wfn`, `pnml`, `json`                      |
-| Firing policy   | `policies` in `@petri/engine`    | `@petri/engine/contract`     | `priority`, `random`, `weighted`, `manual` |
-| Check           | `checks` in `@petri/checks`      | `@petri/checks/contract`     | `wellformed`, `workflow`                   |
+| Extension point | Registry                         | Contract test                | Blocks in this stage                                 |
+| --------------- | -------------------------------- | ---------------------------- | ---------------------------------------------------- |
+| Kernel          | `kernels` in `@petri/kernel-api` | `@petri/kernel-api/contract` | `pt`                                                 |
+| Format          | `formats` in `@petri/formats`    | `@petri/formats/contract`    | `wfn`, `pnml`, `json`                                |
+| Firing policy   | `policies` in `@petri/engine`    | `@petri/engine/contract`     | `priority`, `random`, `weighted`, `manual`           |
+| Check           | `checks` in `@petri/checks`      | `@petri/checks/contract`     | `wellformed`, `workflow`, `soundness`, `boundedness` |
 
 The view gets its registry with AP4. Provider and metric have no blocks in this stage.
 

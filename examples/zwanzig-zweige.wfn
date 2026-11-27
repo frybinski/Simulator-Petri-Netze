@@ -1,0 +1,107 @@
+# B8: Aufteilung in 20 nebenläufige Zweige mit je zwei Stationen, danach Zusammenwarten.
+# Der Erreichbarkeitsgraph hat 3^20 Markierungen, Soundness ist innerhalb der Grenzen nicht entscheidbar.
+start p_start "Auftrag eingegangen"
+place p_a01 "Teil 1 bereit"
+place p_b01 "Teil 1 gefertigt"
+place p_c01 "Teil 1 geprüft"
+place p_a02 "Teil 2 bereit"
+place p_b02 "Teil 2 gefertigt"
+place p_c02 "Teil 2 geprüft"
+place p_a03 "Teil 3 bereit"
+place p_b03 "Teil 3 gefertigt"
+place p_c03 "Teil 3 geprüft"
+place p_a04 "Teil 4 bereit"
+place p_b04 "Teil 4 gefertigt"
+place p_c04 "Teil 4 geprüft"
+place p_a05 "Teil 5 bereit"
+place p_b05 "Teil 5 gefertigt"
+place p_c05 "Teil 5 geprüft"
+place p_a06 "Teil 6 bereit"
+place p_b06 "Teil 6 gefertigt"
+place p_c06 "Teil 6 geprüft"
+place p_a07 "Teil 7 bereit"
+place p_b07 "Teil 7 gefertigt"
+place p_c07 "Teil 7 geprüft"
+place p_a08 "Teil 8 bereit"
+place p_b08 "Teil 8 gefertigt"
+place p_c08 "Teil 8 geprüft"
+place p_a09 "Teil 9 bereit"
+place p_b09 "Teil 9 gefertigt"
+place p_c09 "Teil 9 geprüft"
+place p_a10 "Teil 10 bereit"
+place p_b10 "Teil 10 gefertigt"
+place p_c10 "Teil 10 geprüft"
+place p_a11 "Teil 11 bereit"
+place p_b11 "Teil 11 gefertigt"
+place p_c11 "Teil 11 geprüft"
+place p_a12 "Teil 12 bereit"
+place p_b12 "Teil 12 gefertigt"
+place p_c12 "Teil 12 geprüft"
+place p_a13 "Teil 13 bereit"
+place p_b13 "Teil 13 gefertigt"
+place p_c13 "Teil 13 geprüft"
+place p_a14 "Teil 14 bereit"
+place p_b14 "Teil 14 gefertigt"
+place p_c14 "Teil 14 geprüft"
+place p_a15 "Teil 15 bereit"
+place p_b15 "Teil 15 gefertigt"
+place p_c15 "Teil 15 geprüft"
+place p_a16 "Teil 16 bereit"
+place p_b16 "Teil 16 gefertigt"
+place p_c16 "Teil 16 geprüft"
+place p_a17 "Teil 17 bereit"
+place p_b17 "Teil 17 gefertigt"
+place p_c17 "Teil 17 geprüft"
+place p_a18 "Teil 18 bereit"
+place p_b18 "Teil 18 gefertigt"
+place p_c18 "Teil 18 geprüft"
+place p_a19 "Teil 19 bereit"
+place p_b19 "Teil 19 gefertigt"
+place p_c19 "Teil 19 geprüft"
+place p_a20 "Teil 20 bereit"
+place p_b20 "Teil 20 gefertigt"
+place p_c20 "Teil 20 geprüft"
+end p_ende "Auftrag fertig"
+
+t_split "Auftrag aufteilen" : p_start -> p_a01, p_a02, p_a03, p_a04, p_a05, p_a06, p_a07, p_a08, p_a09, p_a10, p_a11, p_a12, p_a13, p_a14, p_a15, p_a16, p_a17, p_a18, p_a19, p_a20
+t_x01 "Teil 1 fertigen" : p_a01 -> p_b01
+t_y01 "Teil 1 prüfen" : p_b01 -> p_c01
+t_x02 "Teil 2 fertigen" : p_a02 -> p_b02
+t_y02 "Teil 2 prüfen" : p_b02 -> p_c02
+t_x03 "Teil 3 fertigen" : p_a03 -> p_b03
+t_y03 "Teil 3 prüfen" : p_b03 -> p_c03
+t_x04 "Teil 4 fertigen" : p_a04 -> p_b04
+t_y04 "Teil 4 prüfen" : p_b04 -> p_c04
+t_x05 "Teil 5 fertigen" : p_a05 -> p_b05
+t_y05 "Teil 5 prüfen" : p_b05 -> p_c05
+t_x06 "Teil 6 fertigen" : p_a06 -> p_b06
+t_y06 "Teil 6 prüfen" : p_b06 -> p_c06
+t_x07 "Teil 7 fertigen" : p_a07 -> p_b07
+t_y07 "Teil 7 prüfen" : p_b07 -> p_c07
+t_x08 "Teil 8 fertigen" : p_a08 -> p_b08
+t_y08 "Teil 8 prüfen" : p_b08 -> p_c08
+t_x09 "Teil 9 fertigen" : p_a09 -> p_b09
+t_y09 "Teil 9 prüfen" : p_b09 -> p_c09
+t_x10 "Teil 10 fertigen" : p_a10 -> p_b10
+t_y10 "Teil 10 prüfen" : p_b10 -> p_c10
+t_x11 "Teil 11 fertigen" : p_a11 -> p_b11
+t_y11 "Teil 11 prüfen" : p_b11 -> p_c11
+t_x12 "Teil 12 fertigen" : p_a12 -> p_b12
+t_y12 "Teil 12 prüfen" : p_b12 -> p_c12
+t_x13 "Teil 13 fertigen" : p_a13 -> p_b13
+t_y13 "Teil 13 prüfen" : p_b13 -> p_c13
+t_x14 "Teil 14 fertigen" : p_a14 -> p_b14
+t_y14 "Teil 14 prüfen" : p_b14 -> p_c14
+t_x15 "Teil 15 fertigen" : p_a15 -> p_b15
+t_y15 "Teil 15 prüfen" : p_b15 -> p_c15
+t_x16 "Teil 16 fertigen" : p_a16 -> p_b16
+t_y16 "Teil 16 prüfen" : p_b16 -> p_c16
+t_x17 "Teil 17 fertigen" : p_a17 -> p_b17
+t_y17 "Teil 17 prüfen" : p_b17 -> p_c17
+t_x18 "Teil 18 fertigen" : p_a18 -> p_b18
+t_y18 "Teil 18 prüfen" : p_b18 -> p_c18
+t_x19 "Teil 19 fertigen" : p_a19 -> p_b19
+t_y19 "Teil 19 prüfen" : p_b19 -> p_c19
+t_x20 "Teil 20 fertigen" : p_a20 -> p_b20
+t_y20 "Teil 20 prüfen" : p_b20 -> p_c20
+t_join "Teile zusammenführen" : p_c01, p_c02, p_c03, p_c04, p_c05, p_c06, p_c07, p_c08, p_c09, p_c10, p_c11, p_c12, p_c13, p_c14, p_c15, p_c16, p_c17, p_c18, p_c19, p_c20 -> p_ende

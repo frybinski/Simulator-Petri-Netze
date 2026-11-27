@@ -29,8 +29,11 @@ function petri(...args: string[]) {
 }
 
 describe('validate (FA-60)', () => {
-  it.each(EXAMPLES)('has no findings for %s', (file) => {
-    expect(petri('validate', examplePath(file))).toEqual({ code: 0, out: 'no findings\n', err: '' });
+  it.each(EXAMPLES)('ends with 0 for the sound examples and with 1 for the others: %s', (file) => {
+    const sound = !['verklemmung.wfn', 'doppelte-endmarke.wfn'].includes(file);
+    const { code, out, err } = petri('validate', examplePath(file));
+    expect({ code, err }).toEqual({ code: sound ? 0 : 1, err: '' });
+    expect(out.includes('note    soundness/sound')).toBe(sound);
   });
 
   it('reports findings as text and as JSON and fails on an error', () => {
@@ -42,9 +45,11 @@ describe('validate (FA-60)', () => {
     expect(text.code).toBe(1);
     expect(text.out).toBe(
       [
+        'note    boundedness/bounded  []  The net is bounded (3 reachable markings, at most 1 tokens in a place).',
+        'warning boundedness/dead-transition  [t_3]  These transitions fire in no reachable marking: t_3.',
         "warning wellformed/isolated  [p_z]  The node 'p_z' has no arc.",
         'error   workflow/path  [p_x, p_y, p_z, t_3]  Not every node lies on a path from the start place to the end place: p_x, p_y, p_z, t_3.',
-        '1 errors, 1 warnings, 0 notes',
+        '1 errors, 2 warnings, 1 notes',
         '',
       ].join('\n'),
     );
@@ -55,6 +60,8 @@ describe('validate (FA-60)', () => {
       version: 1,
       net: { id: 'two' },
       findings: [
+        { rule: 'boundedness/bounded', severity: 'note' },
+        { rule: 'boundedness/dead-transition', severity: 'warning', elements: ['t_3'] },
         {
           rule: 'wellformed/isolated',
           severity: 'warning',

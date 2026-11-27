@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 27.11.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 und AP1 ·
+Stand: 27.11.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0, AP1, AP2 ·
 Nächster Schritt: AP2, AP3 und AP5 (Abschnitt 5).
 
 ## 1 Stand je Arbeitspaket
@@ -9,7 +9,7 @@ Nächster Schritt: AP2, AP3 und AP5 (Abschnitt 5).
 | --------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | AP0 Gerüst                                                | fertig | Repository mit npm-Workspaces, Pakete nach H2, ein Prüflauf (`npm run check`), Schnittstelle des Kerns mit Vertragstest, Schemata unter `docs/schemas/`, `docs/ARCHITECTURE.md`, `docs/FORMATS.md`                            |
 | AP1 Modell, Formate, Kern, Ablaufsteuerung, Kommandozeile | fertig | FA-01 bis FA-05, FA-10 bis FA-13, FA-20 bis FA-27, FA-30 bis FA-32, FA-40 bis FA-45, FA-60 bis FA-62, FA-64. `validate` (FA-60) läuft mit den Prüfungen, die es schon gibt: Wohlgeformtheit (FA-50) und Workflow-Netz (FA-51) |
-| AP2 Prüfungen                                             | offen  | Der Erweiterungspunkt „Prüfung“ mit Vertragstest, FA-50 und FA-51 liegen vor. Es fehlen Soundness (FA-52, FA-53), Beschränktheit und tote Transitionen (FA-54) und Beispiel B8                                                |
+| AP2 Prüfungen                                             | fertig | FA-50 bis FA-54 als Bausteine am Erweiterungspunkt „Prüfung“: `wellformed`, `workflow`, `soundness`, `boundedness`. Erreichbarkeitsgraph mit Grenzen als Optionen. Beispiel B8                                                |
 | AP3 Befehle und Änderungssätze                            | offen  |                                                                                                                                                                                                                               |
 | AP4 Oberfläche mit Netzsicht                              | offen  | beginnt mit dem Gestaltungsentwurf nach UI-13                                                                                                                                                                                 |
 | AP5 Strukturanalyse                                       | offen  | Knotenarten und Fallfluss liegen mit `analyzeRoles` vor                                                                                                                                                                       |
@@ -135,6 +135,21 @@ Alle Punkte sind offen, bis Fabian sie bestätigt oder ändert.
 
 **Prüfung**
 
+- **H26 Anfangsmarkierung der Prüfungen.** Soundness und Beschränktheit rechnen ab der Markierung, mit der
+  auch ein Lauf mit einem Fall beginnt (H11): eine Marke in der Startstelle, alle anderen Stellen mit
+  ihren Anfangsmarken. Für übliche Netze ist das der Wortlaut von FA-52. Bei einem Netz ohne eindeutige
+  Startstelle gilt die Markierung des Netzes.
+- **H27 Endmarkierung.** Eine Endmarkierung hat genau eine Marke in der Endstelle und keine in den übrigen
+  Stellen des Fallflusses. Ressourcenstellen sind nicht festgelegt, es kann also mehrere Endmarkierungen
+  geben.
+- **H28 Befunde der Soundness.** Je verletzter Bedingung ein Befund mit Markierung und Weg im Satz. Als
+  Beleg dient bevorzugt eine Verklemmung und bei der Endstelle eine Markierung mit mehreren Marken. Ein
+  soundes Netz erhält einen Hinweis `soundness/sound`, „nicht entschieden“ ist eine Warnung.
+- **H29 Beschränktheit.** „Nein“ meldet die Prüfung nur mit Beleg: Die Markierung jenseits der Grenze
+  überdeckt eine frühere auf ihrem Weg. Sonst lautet das Ergebnis „nicht entschieden“. Tote Transitionen
+  nennt sie nur bei vollständigem Graphen. Für Workflow-Netze sagt sie nichts, dort gilt die Soundness.
+- **H30 Grenzen.** Die Grenzen aus FA-53 sind Optionen der Bausteine. `validate` rechnet mit dem Standard;
+  einen Schalter dafür gibt es nicht. B8 braucht bis zur Grenze rund 1,5 Sekunden.
 - **H24 Schwere bei FA-51.** Ein Verstoß gegen die Workflow-Eigenschaft ist ein Fehler, ein Knoten ohne
   Kante eine Warnung (FA-50). `validate` endet mit dem Code 1, wenn ein Befund ein Fehler ist. Ein Netz,
   das bewusst kein Workflow-Netz ist, zeigt damit Fehler. Soll das eine Warnung sein, ist es eine Zeile.

@@ -12,3 +12,4 @@ The example nets of the acceptance (section 9 of the order). Licensed under
 | B5  | `verklemmung.wfn`       | Not sound: deadlock                                                                                        |
 | B6  | `doppelte-endmarke.wfn` | Not sound: two tokens in the end place                                                                     |
 | B7  | `ressourcen.pnml`       | Resources: circulating pallets and a machine as capacity                                                   |
+| B8  | `zwanzig-zweige.wfn`    | Split into 20 concurrent branches with two stations each: soundness is not decided within the limits       |
