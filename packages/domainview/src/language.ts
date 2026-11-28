@@ -176,7 +176,53 @@ export function readLanguage(
     }
   }
   const { id } = file as { id: string };
-  return { language: { id, hash: sha256(canonicalJson(file)), types: valid }, findings };
+  return {
+    language: { id, hash: sha256(canonicalJson(file)), types: valid },
+    findings: [...findings, ...shared(valid)],
+  };
+}
+
+/**
+ * A reader tells types apart by picture and name: a symbol stands for one concept and a concept has one
+ * symbol (Frank 2013, guidelines 6 and 7). Two types that share one of the two stay, with a warning.
+ */
+function shared(types: Language['types']): Finding[] {
+  const marks = [
+    // The checked shapes, not the text of the file: the same drawing written differently is the same.
+    [
+      'language/picture',
+      (type: Language['types'][number]) => type.emoji ?? (type.shapes && canonicalJson(type.shapes)),
+      'dasselbe Bild. Ein Bild steht für einen Typ.',
+      'the same picture. A picture stands for one type.',
+    ],
+    [
+      'language/name',
+      // Not by locale: the same file gives the same findings everywhere (R-4).
+      (type: Language['types'][number]) => type.singular.toLowerCase(),
+      'denselben Namen. Ein Name steht für einen Typ.',
+      'the same name. A name stands for one type.',
+    ],
+  ] as const;
+  const findings: Finding[] = [];
+  for (const [rule, markOf, de, en] of marks) {
+    const first = new Map<string, string>();
+    for (const type of types) {
+      const mark = markOf(type);
+      const other = mark === undefined ? undefined : first.get(mark);
+      if (other !== undefined)
+        findings.push(
+          finding(
+            rule,
+            'warning',
+            [],
+            `Die Typen '${other}' und '${type.id}' haben ${de}`,
+            `The types '${other}' and '${type.id}' have ${en}`,
+          ),
+        );
+      else if (mark !== undefined) first.set(mark, type.id);
+    }
+  }
+  return findings;
 }
 
 /** As what objects appear where no entry says otherwise: the one type over the idiom `object`, if there is exactly one. */
@@ -307,5 +353,19 @@ export function resolveMapping(
       }
     }
   }
+  // A language holds only what its use case needs (Frank 2013, p. 146). The one object type applies by itself.
+  const used = new Set(Object.values(entries).flatMap((entry) => [entry.type, entry.shows]));
+  used.add(objectType(language)?.id);
+  for (const type of language.types)
+    if (!used.has(type.id))
+      findings.push(
+        finding(
+          'mapping/unused-type',
+          'note',
+          [],
+          `Der Typ '${type.id}' der Sprache kommt in der Abbildung nicht vor.`,
+          `The type '${type.id}' of the language does not occur in the mapping.`,
+        ),
+      );
   return { entries, findings };
 }

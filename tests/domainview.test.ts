@@ -226,6 +226,60 @@ describe('language and mapping as files (FA-83 to FA-85)', () => {
       "The type 'kran' was dropped: the picture contains <script>; only shapes are allowed.",
     ]);
   });
+
+  it('warns if two types share a picture or a name, and keeps them (Frank 2013, guidelines 6 and 7)', () => {
+    const type = (id: string, more: object) => ({ id, singular: id, plural: id, idiom: 'station', ...more });
+    const drawn = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>';
+    const { language, findings } = readLanguage({
+      format: 'language',
+      version: 1,
+      id: 'doppelt',
+      types: [
+        type('scanner', { symbol: 'gear' }),
+        type('sortierer', { symbol: 'gear' }),
+        type('paket', { idiom: 'object', emoji: '📦' }),
+        type('karton', { idiom: 'object', emoji: '📦' }),
+        type('kreis', { picture: drawn }),
+        // The same drawing with its attributes in another order.
+        type('rund', { picture: drawn.replace('cx="12" cy="12" r="6"', 'r="6" cy="12" cx="12"') }),
+        type('pruefer', { singular: 'Prüfer' }),
+        type('kontrolle', { singular: 'PRÜFER', idiom: 'waiting-area' }),
+        type('ohne', {}),
+        type('auch-ohne', {}),
+      ],
+    });
+    expect(language.types).toHaveLength(10);
+    expect(findings.map((f) => `${f.severity} ${f.rule}: ${f.message.en}`)).toEqual([
+      "warning language/picture: The types 'scanner' and 'sortierer' have the same picture. A picture stands for one type.",
+      "warning language/picture: The types 'paket' and 'karton' have the same picture. A picture stands for one type.",
+      "warning language/picture: The types 'kreis' and 'rund' have the same picture. A picture stands for one type.",
+      "warning language/name: The types 'pruefer' and 'kontrolle' have the same name. A name stands for one type.",
+    ]);
+  });
+
+  it('notes a type of the language that the mapping does not use', () => {
+    const file = languageFile();
+    file.types.push({ id: 'presse', singular: 'Presse', plural: 'Pressen', idiom: 'station' });
+    const { language } = readLanguage(file);
+    const mapping = { ...mappingFile(), language: { id: language.id, hash: language.hash } };
+    expect(domainView(b1, language, mapping).findings).toMatchObject([
+      { rule: 'mapping/unused-type', severity: 'note', message: { en: expect.stringContaining("'presse'") } },
+    ]);
+    // Without a mapping file nothing is in use yet, and the one object type applies without an entry.
+    expect(domainView(b1, language).findings).toEqual([]);
+    const sorting = readLanguage(JSON.parse(readExample('sortierung.language.json'))).language;
+    const none = { format: 'mapping', version: 1, net: { id: b1.id, hash: domainOf(b1).report.net.hash } };
+    expect(
+      domainView(b1, sorting, {
+        ...none,
+        language: { id: sorting.id, hash: sorting.hash },
+        entries: [],
+      }).findings.map((f) => f.message.en),
+    ).toEqual([
+      "The type 'scanner' of the language does not occur in the mapping.",
+      "The type 'rampe' of the language does not occur in the mapping.",
+    ]);
+  });
 });
 
 describe('the look of objects by stage, and who made an entry', () => {

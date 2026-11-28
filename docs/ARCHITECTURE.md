@@ -174,6 +174,33 @@ from outside, later from an LLM, so `checkPicture` lets nothing through but an a
 in `currentColor`. An LLM of a later stage fills the same files: types, their assignment and names. Idiom,
 structure, geometry and behaviour are not in those files and so not in its reach.
 
+## Where the rules of a language come from
+
+The tool does not design a language from scratch. Per use case it specialises a fixed family: the net, the
+idioms and the schema of a language give structure and behaviour, a language adds names and pictures, and
+a mapping names the instances. The rules for that follow the requirements (P) and the guidelines for a
+graphical notation (G) that Frank gives for domain-specific modelling languages [1].
+
+| Frank 2013                              | In the tool                                                                       | Kept by                       |
+| --------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------- |
+| P2 invariant semantics                  | An idiom means the same in every use case; a type only names and depicts          | construction                  |
+| P4 types and instances apart            | A language holds types, a mapping named instances, tokens appear as objects       | construction                  |
+| P5 clear mapping to the target          | Every entry points at an element or a fragment of the structure report            | check `mapping/entry`         |
+| G1, G2 categories with a generic symbol | The form of a picture is that of the idiom, a type adds a picture inside it       | construction                  |
+| G3, G6 no symbol for two concepts       | Two types do not share a picture                                                  | warning `language/picture`    |
+| G7 no concept with two symbols          | Two types do not share a name                                                     | warning `language/name`       |
+| G5 shape, colour and text               | Form for idiom, picture for type, text for instance, colour for state             | construction, except an emoji |
+| G8 composition                          | Form, picture, sign of the state and name are put together                        | construction                  |
+| Relevance of a concept (p. 146)         | A type that no entry uses is said                                                 | note `mapping/unused-type`    |
+
+P1, terms and symbols the users know, is not checked: the tool cannot know them. [1] is about languages for
+drawing diagrams by hand. It says nothing about motion and the colours of states, and nothing about a
+language proposed by an LLM.
+
+[1] U. Frank: Domain-Specific Modeling Languages: Requirements Analysis and Design Guidelines. In:
+I. Reinhartz-Berger et al. (eds.): Domain Engineering. Springer 2013, pp. 133–157.
+doi:10.1007/978-3-642-36654-3_6
+
 ## Web application
 
 `packages/web` is the only package that knows React and the DOM. It is a static page (R-3): the examples,

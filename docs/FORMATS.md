@@ -217,6 +217,10 @@ The types of a use case over the idioms, version 1. Schema: `docs/schemas/langua
 
 A file of the wrong form is rejected. A faulty type is dropped with a finding.
 
+Two types that share a picture (the same symbol, the same emoji or the same drawing) or a name
+(`singular`, without regard to case) stay, each pair with a warning: a reader tells types apart by
+picture and name. Where these rules come from is said in `docs/ARCHITECTURE.md`.
+
 ## Mapping (`"format": "mapping"`)
 
 The assignment of a net to a language, version 1. Schema: `docs/schemas/mapping.schema.json`. The pictures
@@ -248,6 +252,9 @@ An entry is dropped and replaced by the generic one (standard type, the label or
 finding, if its key is unknown or occurs twice, its type is unknown or has another idiom than its carrier,
 or its `shows` is at the wrong carrier or names no object type. A hash of the net or the language that does
 not fit is a warning. The hash of a language is the SHA-256 over the canonical JSON of its file.
+
+A type of the language that no entry uses, neither as `type` nor in `shows`, is a note. The one type over
+`object` that applies by itself counts as used.
 
 `decor` is optional scenery: what stands around the process and takes no part in it.
 

@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme des Ausbaus der Fachsicht (Abschnitt 9). Berichte: Ab
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 480 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 482 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -425,6 +425,25 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Entwurf unter `docs/design` und sein Code unter `packages/web/design` zeigen den Stand vom 27.11. und
   sind nicht nachgezogen.
 
+**Regeln der Sprache nach Frank 2013 (Wunsch Fabian, 28.11.2026)**
+
+- **H100 Drei Prüfungen an Sprache und Abbildung.** Grundlage ist U. Frank, „Domain-Specific Modeling
+  Languages: Requirements Analysis and Design Guidelines“ (Springer 2013, S. 133–157), von Fabian
+  vorgelegt und ganz gelesen. Der Auftrag kennt diese Prüfungen nicht; sie ergänzen FA-85. Neu: Zwei
+  Typen mit demselben Bild (Symbol, Emoji oder Zeichnung, verglichen an den geprüften Formen) geben die
+  Warnung `language/picture` (Richtlinien 3 und 6). Zwei Typen mit demselben Namen im Singular, ohne
+  Rücksicht auf Groß- und Kleinschreibung, geben die Warnung `language/name` (Richtlinie 7). Ein Typ,
+  den kein Eintrag der Abbildung nutzt, gibt den Hinweis `mapping/unused-type` (Relevanz, S. 146). Die
+  Typen bleiben in allen drei Fällen erhalten. Meine Lesart, zu bestätigen: Beide Warnungen gelten über
+  die ganze Sprache und nicht nur innerhalb eines Idioms. Richtlinie 7 meint bei Frank ein Konzept mit
+  zwei Symbolen; ich lese zwei Typen gleichen Namens als diesen Fall. Zwei Typen ohne Bild geben keinen
+  Befund. Die Zuordnung der Regeln zum Papier steht in `docs/ARCHITECTURE.md`. Angesehen in Chromium:
+  Die Warnung steht in der Meldungsleiste, der Hinweis im Reiter „Struktur“.
+- **H101 Offen aus dem Papier: Emoji und Zustandsfarben.** Richtlinie 5 trennt Form, Farbe und Text.
+  Hier steht die Form für das Idiom, das Bild für den Typ, der Text für die Instanz und die Farbe für
+  den Zustand (H96). Ein Emoji bringt eigene Farben mit (H97) und kann einer Zustandsfarbe gleichen.
+  Nichts geändert. Zu entscheiden: Emoji behalten oder für Typen nur einfarbige Bilder zulassen.
+
 **Vorgemerkt für spätere Ausbaustufen**
 
 - **H94 Fortschrittsbalken (Entscheidung Fabian, 28.11.2026).** Gewünscht: In einer Transition und in
@@ -435,6 +454,14 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Bündel hat seinen Zeitpunkt, und die Ansicht zählt je Transition die laufenden Schaltungen (`busy`).
   Es fehlt: das geplante Ende einer Schaltung im Startereignis, der Beginn je laufender Schaltung im
   Zustand der Ansicht (heute nur die Anzahl), und ein Abspielen nach Zeit statt nach Schritten.
+- **H102 Glossar mit Fundstelle und Freigabe am Bild (aus Frank 2013, für die Stufe mit LLM, E-6).**
+  Nicht gebaut, weil es in dieser Ausbaustufe keinen Vorschlag eines LLM gibt. Vorgemerkt: Ein Vorschlag
+  beginnt mit einem Glossar, je Begriff mit Fundstelle (Beschriftung im Netz oder Beschreibung des
+  Anwendungsfalls), Entscheidung (Typ, Name einer Instanz, verworfen) und Begründung, nach Franks
+  erweitertem Glossar (S. 146–147). Ein Begriff ohne Fundstelle wird nicht übernommen, dann bleibt die
+  Standardsprache (Anforderung P1). Der Mensch gibt den Vorschlag an der Vorschau der Fachsicht frei und
+  nicht an der Datei (S. 149–150). Vorhanden: die Herkunft je Typ und Eintrag (`origin`), die Vorschau
+  mit Bestätigen und Verwerfen für Änderungen am Netz, die Prüfungen aus H100.
 
 ## 5 Bericht nach AP1
 
