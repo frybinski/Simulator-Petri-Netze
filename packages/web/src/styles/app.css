@@ -924,30 +924,90 @@ code {
   fill: var(--mark);
 }
 
-/* A token on its way along an arc: first to the transition, then on to the places behind it. */
-.net .fly {
+/*
+ * The animation of a bundle (FA-92): what moves goes along its way in two halves, first to the transition
+ * or station, then on to what lies behind it. `--move` is the time of the whole bundle at the chosen speed.
+ */
+.canvas .fly {
+  visibility: hidden;
   offset-rotate: 0deg;
-  animation: fly 210ms linear both;
+  pointer-events: none;
+  animation: fly calc(var(--move, 420ms) / 2) linear;
 }
 
-.net .fly.end {
-  animation-delay: 210ms;
+.canvas .fly.end {
+  animation-delay: calc(var(--move, 420ms) / 2);
 }
 
+/* What flies is seen only during its own half. */
 @keyframes fly {
   from {
+    visibility: visible;
     offset-distance: 0%;
   }
 
   to {
+    visibility: visible;
     offset-distance: 100%;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .net .fly {
-    display: none;
+/* What a station works on comes in with the first half of its bundle and leaves with the second. */
+.plan .work {
+  pointer-events: none;
+}
+
+.plan .work.arrive {
+  animation: come 0s linear calc(var(--move, 420ms) / 2) both;
+}
+
+.plan .work.leave {
+  animation: go 0s linear calc(var(--move, 420ms) / 2) forwards;
+}
+
+@keyframes come {
+  from {
+    visibility: hidden;
   }
+
+  to {
+    visibility: visible;
+  }
+}
+
+@keyframes go {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* An object that has just arrived from outside appears. */
+.plan .new {
+  animation: appear var(--quick) var(--ease) both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The marks of a proposed change and of the selection in the domain view. */
+.plan .sign {
+  fill: var(--mark-text);
+  font: 650 14px var(--font-mono);
+}
+
+.plan .added .box,
+.plan .added .belt,
+.plan .added .dock,
+.plan .changed .box,
+.plan .changed .belt,
+.plan .changed .dock,
+.plan .selected .store,
+.plan .selected .slot {
+  stroke: var(--mark);
+  stroke-width: 2;
 }
 
 /* The focus on an element of a picture shows around its shape. */
@@ -957,7 +1017,10 @@ code {
 
 .canvas [role="button"]:focus-visible .shape,
 .canvas [role="button"]:focus-visible .box,
-.canvas [role="button"]:focus-visible .belt {
+.canvas [role="button"]:focus-visible .belt,
+.canvas [role="button"]:focus-visible .dock,
+.canvas [role="button"]:focus-visible .store,
+.canvas [role="button"]:focus-visible .slot {
   outline: 2px solid var(--mark);
   outline-offset: 3px;
 }

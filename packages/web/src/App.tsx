@@ -1,7 +1,10 @@
-import { type AppState, endOf, previewChange, streamOf } from '@petri/commands';
+import { type AppState, endOf, markingOf, previewChange, streamOf } from '@petri/commands';
 import { stateAfter, stateWithin } from '@petri/domainview';
+import { tokenCount } from '@petri/kernel-api';
+import type { Finding } from '@petri/model';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, type CanvasHandle } from './Canvas.tsx';
+import { domainFor } from './domainview.tsx';
 import { EXAMPLES, exampleText } from './examples.ts';
 import { Brand, Icon, IconButton } from './icons.tsx';
 import { app, commandsFor, type Prefs, readPrefs, useAppState, writePrefs } from './store.ts';
@@ -13,13 +16,18 @@ import { availableViews, type ViewBlock, type ViewProps } from './views.ts';
 const STEP_MS = 700;
 const MOVE_MS = 420;
 const SPEEDS = [0.5, 1, 2, 4, 8];
+/** With more objects than this in the net a bundle is not animated: the picture jumps (FA-93, NF-03). */
+const JUMP = 200;
 
 /** What the message bar says (UI-10). It names texts by key, so that it follows the language. */
 interface Message {
-  kind: 'loading' | 'failed' | 'rejected';
+  kind: 'loading' | 'failed' | 'rejected' | 'noDomain' | 'finding';
   file?: string;
   /** The reason as the tool gave it; reasons are in English (H23). */
   detail?: string;
+  /** A finding about the domain view, and how many more there are. */
+  finding?: Finding;
+  more?: number;
 }
 
 /** Loads the text of a file, whatever it is. Throws with the reason and changes nothing if it cannot. */
@@ -72,12 +80,14 @@ export function App() {
   const stream = streamOf(state);
   const motion = useMedia('(prefers-reduced-motion: no-preference)');
   const [shownAt, setShownAt] = useState({ stream, position: state.position, moving: false });
-  if (shownAt.stream !== stream || shownAt.position !== state.position)
-    setShownAt({
-      stream,
-      position: state.position,
-      moving: motion && shownAt.stream === stream && state.position === shownAt.position + 1,
-    });
+  if (shownAt.stream !== stream || shownAt.position !== state.position) {
+    const next = motion && shownAt.stream === stream && state.position === shownAt.position + 1;
+    // The modes of display (FA-93) decide how a bundle is shown, never what it does: speed, reduced motion,
+    // and the jump when the net is too crowded to follow single objects.
+    const crowded = () =>
+      Object.values(markingOf(state)).reduce<number>((sum, tokens) => sum + tokenCount(tokens), 0) > JUMP;
+    setShownAt({ stream, position: state.position, moving: next && !crowded() });
+  }
   const moving = shownAt.moving ? stream?.bundles[state.position - 1] : undefined;
   useEffect(() => {
     if (!shownAt.moving) return;
@@ -117,7 +127,17 @@ export function App() {
 
   const props: ViewProps = { state, shown, moving, preview, lang: prefs.lang, t, send };
 
-  async function loadFiles(files: FileList) {
+  // What stands in the way of the domain view is said when net, language or mapping change (UI-10, FA-85).
+  const { net, language, mapping, languageFindings } = state;
+  useEffect(() => {
+    if (!net) return;
+    const { domain, findings } = domainFor(net, language, mapping);
+    const serious = [...(languageFindings ?? []), ...findings].filter((f) => f.severity !== 'note');
+    if (serious.length > 0)
+      setMessage({ kind: domain ? 'finding' : 'noDomain', finding: serious[0], more: serious.length - 1 });
+  }, [net, language, mapping, languageFindings]);
+
+  async function loadFiles(files: File[]) {
     for (const file of files) {
       setMessage({ kind: 'loading', file: file.name });
       try {
@@ -131,7 +151,7 @@ export function App() {
   }
 
   return (
-    <div className="app">
+    <div className="app" style={{ '--move': `${MOVE_MS / speed}ms` } as React.CSSProperties}>
       <Header
         state={state}
         prefs={prefs}
@@ -155,9 +175,15 @@ export function App() {
               ? t.loading(message.file ?? '')
               : message.kind === 'failed'
                 ? t.failed(message.file ?? '')
-                : t.rejected}
+                : message.kind === 'noDomain'
+                  ? t.noDomainView
+                  : message.kind === 'finding'
+                    ? t.domainFinding
+                    : t.rejected}
           </span>
           {message.detail && <code>{message.detail}</code>}
+          {message.finding && <span>{message.finding.message[prefs.lang]}</span>}
+          {message.more ? <span className="kind">{t.more(message.more)}</span> : null}
           <span className="spacer" />
           <IconButton icon="close" label={t.close} onClick={() => setMessage(undefined)} />
         </div>
@@ -184,7 +210,7 @@ function Header({
   prefs: Prefs;
   setPrefs: (prefs: Prefs) => void;
   t: Texts;
-  onFiles: (files: FileList) => void;
+  onFiles: (files: File[]) => void;
   onExample: (example: (typeof EXAMPLES)[number]) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -219,7 +245,8 @@ function Header({
           accept=".wfn,.pnml,.json,.jsonl"
           aria-label={t.loadHint}
           onChange={(event) => {
-            if (event.target.files?.length) onFiles(event.target.files);
+            // A copy: the list of the input empties when its value is reset below, while files are still read.
+            if (event.target.files?.length) onFiles([...event.target.files]);
             // The same file can be chosen again, for example after it was corrected.
             event.target.value = '';
           }}

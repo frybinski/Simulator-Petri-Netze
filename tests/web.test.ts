@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { commandDirectory, createApp, streamOf } from '@petri/commands';
-import { stateAfter } from '@petri/domainview';
+import { commandDirectory, createApp, previewChange, streamOf } from '@petri/commands';
+import { stateAfter, stateWithin } from '@petri/domainview';
 import {
   availableViews,
   commandsFor,
@@ -15,7 +15,8 @@ import {
   views,
 } from '@petri/web';
 import { viewContract } from '@petri/web/contract';
-import { createElement } from 'react';
+import { createElement, type ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import Type from 'typebox';
 import { describe, expect, it } from 'vitest';
 import { EXAMPLES, loadExample, readExample } from './examples.ts';
@@ -24,22 +25,26 @@ const sources = join(import.meta.dirname, '../packages/web/src');
 const files = readdirSync(sources).filter((file) => /\.tsx?$/.test(file));
 const source = (file: string) => readFileSync(join(sources, file), 'utf8');
 
-/** What a view gets for an example after some steps of its run. */
-function propsFor(file: string, steps = 3): ViewProps {
+/** An application with an example after some steps of its run, and what a view gets for its state. */
+function appFor(file: string, steps = 3) {
   const app = createApp();
   for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
   for (let i = 0; i < steps; i++) app.dispatch({ name: 'run.step' });
-  const state = app.getState();
-  const stream = streamOf(state);
-  if (!stream) throw new Error('no run');
-  return {
-    state,
-    shown: stateAfter(stream, state.position),
-    lang: 'de',
-    t: TEXTS.de,
-    send: (name, args) => app.dispatch({ name, args }),
+  const props = (): ViewProps => {
+    const state = app.getState();
+    const stream = streamOf(state);
+    if (!stream) throw new Error('no run');
+    return {
+      state,
+      shown: stateAfter(stream, state.position),
+      lang: 'de',
+      t: TEXTS.de,
+      send: (name, args) => app.dispatch({ name, args }),
+    };
   };
+  return { app, props };
 }
+const propsFor = (file: string, steps = 3) => appFor(file, steps).props();
 
 // A second, simple view (section 8 of the order): the elements as lines of text. No package is changed for it.
 const list: ViewBlock = {
@@ -63,7 +68,22 @@ describe('views (UI-03)', () => {
   for (const block of views.all()) for (const file of EXAMPLES) viewContract(block, propsFor(file));
 
   it('offers the registered views by rank, the second one without a change to the interface', () => {
-    expect(availableViews(propsFor('folge.wfn').state).map((view) => view.id)).toEqual(['net', 'list']);
+    // The domain view comes first (UI-02); a net without one starts with the net view.
+    expect(availableViews(propsFor('folge.wfn').state).map((view) => view.id)).toEqual([
+      'domain',
+      'net',
+      'list',
+    ]);
+    const twoEnds = createApp();
+    twoEnds.dispatch({
+      name: 'net.load',
+      args: {
+        name: 'x',
+        format: 'wfn',
+        text: 'start p_a ""\nend p_b ""\nend p_c ""\nt_x "" : p_a -> p_b, p_c\n',
+      },
+    });
+    expect(availableViews(twoEnds.getState()).map((view) => view.id)).toEqual(['net', 'list']);
     expect(availableViews(createApp().getState())).toEqual([]);
   });
 
@@ -76,6 +96,93 @@ describe('views (UI-03)', () => {
       'Transition Prüfen: aktiviert',
       'Transition Bescheiden: nicht aktiviert',
     ]);
+  });
+});
+
+describe('the domain view in the interface (AP6)', () => {
+  const picture = (props: ViewProps) =>
+    renderToStaticMarkup(views.get('domain').draw(props).content as ReactElement);
+
+  it('lists its pictures with what they show as text (NF-05)', () => {
+    const props = propsFor('ressourcen.pnml', 1);
+    expect(views.get('domain').describe(props)).toEqual([
+      'Warteplatz Rohteil aufgespannt: 1 Objekt',
+      'Warteplatz Teil bearbeitet: 0 Objekte',
+      'Eintritt Rohteil eingetroffen: 0 Objekte',
+      'Austritt Teil fertig: 0 haben den Ablauf verlassen',
+      'Belegung Maschine: 1 von 1 frei',
+      'Umlauf Paletten: 1 von 2 im Vorrat',
+      'Station Aufspannen: frei',
+      'Station Bearbeiten: frei',
+      'Station Abspannen: frei',
+    ]);
+    expect(views.get('domain').describe({ ...props, lang: 'en', t: TEXTS.en })).toContain(
+      'Circulation Paletten: 1 of 2 in stock',
+    );
+  });
+
+  it('draws what the core computes: belts, stations, lanes, fields, a stock, and the selection (FA-96)', () => {
+    const b3 = picture(propsFor('verzweigung.wfn', 0));
+    expect(b3.match(/class="lane"/g)).toHaveLength(2);
+    expect(b3.match(/class="belt"/g)).toHaveLength(3);
+    expect(b3.match(/class="object /g)).toHaveLength(1);
+    const b7 = appFor('ressourcen.pnml', 0);
+    expect(picture(b7.props())).toMatch(/class="slot"/);
+    expect(picture(b7.props()).match(/class="carrier"/g)).toHaveLength(2);
+    expect(picture(b7.props())).not.toMatch(/selected/);
+    b7.app.dispatch({ name: 'select', args: { elements: ['t_2', 'r_pal'] } });
+    const marked = picture(b7.props());
+    expect(marked).toMatch(
+      /class="station selected"[^>]*aria-pressed="true"[^>]*aria-label="Station Bearbeiten/,
+    );
+    expect(marked).toMatch(/class="stock selected"/);
+  });
+
+  it('shows a bundle in its middle: the station works, and the objects are on their way (FA-92)', () => {
+    const b2 = appFor('folge.wfn', 1);
+    const stream = streamOf(b2.app.getState());
+    if (!stream) throw new Error('no run');
+    const middle = picture({ ...b2.props(), shown: stateWithin(stream, 1), moving: stream.bundles[0] });
+    expect(middle).toMatch(/class="station active"/);
+    expect(middle.match(/class="fly start"/g)).toHaveLength(1);
+    expect(middle.match(/class="fly end"/g)).toHaveLength(1);
+    // The object that passes through is not drawn a second time at rest in the station.
+    expect(middle).not.toMatch(/class="work/);
+    const after = picture(b2.props());
+    expect(after).not.toMatch(/fly|active/);
+  });
+
+  it('draws the picture of a type from its checked shapes, and marks what a proposed change adds', () => {
+    const app = createApp();
+    const send = (name: string, args?: unknown) => app.dispatch({ name, args });
+    for (const file of ['druckfertigung.wfn', 'druckfertigung.language.json', 'druckfertigung.mapping.json'])
+      for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+    const stream = streamOf(app.getState());
+    if (!stream) throw new Error('no run');
+    const props = (): ViewProps => ({
+      state: app.getState(),
+      shown: stateAfter(stream, 0),
+      lang: 'de',
+      t: TEXTS.de,
+      send,
+    });
+    const typed = picture(props());
+    expect(typed.match(/class="type-picture"/g)).toHaveLength(2);
+    expect(typed).toMatch(/<svg[^>]*class="object-picture "[^>]*><path d="M7 3h7l4 4v14H7z"/);
+    expect(typed).toMatch(/aria-label="Drucker Drucker: frei"/);
+
+    const id = send('change.propose', {
+      target: 'net',
+      content:
+        'ADD place p_neu "Neu"\nMOD t_gut "Teil in Ordnung" : p_entnommen -> p_neu\nADD t_neu "Verpacken" : p_neu -> p_gut',
+    }) as string;
+    const preview = { id, ...previewChange(app.getState(), id) };
+    const changed = picture({ ...props(), preview });
+    expect(changed.match(/ added"/g)).toHaveLength(2);
+    expect(changed).toMatch(/class="station changed"/);
+    expect(changed).toMatch(/aria-label="Station Verpacken: frei"/);
+    // The net itself has not changed: without the preview the picture is the old one.
+    expect(picture(props())).toBe(typed);
   });
 });
 

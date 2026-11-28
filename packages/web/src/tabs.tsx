@@ -4,17 +4,10 @@ import { type Bundle, policies } from '@petri/engine';
 import { kernels, tokenCount } from '@petri/kernel-api';
 import type { Finding, Net } from '@petri/model';
 import type { Scenario } from '@petri/scenario';
-import { analyzeStructure, type Fragment } from '@petri/structure';
-import {
-  type FormEvent,
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import type { Fragment } from '@petri/structure';
+import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { type CheckResults, useChecks } from './checks.ts';
+import { domainFor } from './domainview.tsx';
 import { Icon, IconButton } from './icons.tsx';
 import type { ViewProps } from './views.ts';
 
@@ -242,10 +235,12 @@ function Checks({ state, found, ...rest }: TabProps & { found: Checked }) {
 
 /** The structure report (UI-06): notes, elements with kind and idiom, the tree of fragments. */
 function Structure({ state, lang, t, send }: TabProps) {
-  const { report, findings } = useMemo(
-    () => (state.net ? analyzeStructure(state.net) : { report: undefined, findings: [] }),
-    [state.net],
-  );
+  // The findings of the structure analysis, of the language and of the mapping (FA-85) stand together here.
+  const { domain, findings: found } = state.net
+    ? domainFor(state.net, state.language, state.mapping)
+    : { domain: undefined, findings: [] };
+  const report = domain?.report;
+  const findings = [...(state.languageFindings ?? []), ...found];
   if (!report)
     return (
       <>
@@ -268,9 +263,9 @@ function Structure({ state, lang, t, send }: TabProps) {
   ];
   return (
     <>
-      {report.notes.length > 0 && (
+      {findings.length > 0 && (
         <ul className="rows">
-          <Findings findings={report.notes} net={state.net} lang={lang} t={t} send={send} />
+          <Findings findings={findings} net={state.net} lang={lang} t={t} send={send} />
         </ul>
       )}
       <table className="table">

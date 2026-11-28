@@ -1,12 +1,16 @@
+import '@petri/kernel-pt';
 import { join } from 'node:path';
+import { createRun, runToEnd, serializeStream } from '@petri/engine';
+import { defaultScenario } from '@petri/scenario';
 import { type Browser, chromium, type Page } from 'playwright';
 import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { serve } from '../../packages/web/shoot.ts';
+import { loadExample, readExample } from '../examples.ts';
 
 /**
- * Acceptance of AP4: the built application in a real browser. It is served from a local port; every
- * request the page makes is recorded.
+ * Acceptance of AP4 and of the domain view of AP6: the built application in a real browser. It is served
+ * from a local port; every request the page makes is recorded.
  */
 describe('the application in the browser', () => {
   let browser: Browser;
@@ -27,12 +31,17 @@ describe('the application in the browser', () => {
     const page = await browser.newPage(options);
     page.on('request', (request) => requests.push(request.url()));
     await page.goto(site.url);
-    await page.getByRole('group', { name: /Netzsicht/ }).waitFor();
+    // The page opens with the domain view (UI-02); the tests of the net view switch that on as well.
+    await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
+    const more = page.getByRole('button', { name: 'Netzsicht einblenden' });
+    if (await more.isVisible()) await more.click();
     return page;
   }
   const step = (page: Page) => page.locator('.runbar output');
   const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
-  const lines = (page: Page) => page.locator('.view .sr-only li').allTextContents();
+  /** The text alternative of a view: its elements, one line each. */
+  const lines = (page: Page, view = 'Netzsicht') =>
+    page.locator(`section[aria-label="${view}"] .sr-only li`).allTextContents();
   const file = (name: string, text: string) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(text) });
 
   it('opens with B1, and step, back, play, pause, adding a case and firing by hand work', async () => {
@@ -122,6 +131,10 @@ describe('the application in the browser', () => {
     await button(page, 'Vorschlagen').click();
     await page.locator('.net .added').first().waitFor();
     expect(await page.locator('.net .place.added, .net .transition.added').count()).toBe(2);
+    // The domain view shows the changed net, with what is new and what has changed marked (FA-105).
+    expect(await page.locator('.plan .added').count()).toBe(2);
+    expect(await page.locator('.plan .changed').count()).toBe(1);
+    expect(await lines(page, 'Fachsicht')).toContain('Station Einlagern: frei');
     expect(await page.locator('.panel').textContent()).toMatch(/\+ hinzugefügt: p_lager, t_lager/);
     // The net itself is still the old one.
     expect((await lines(page)).some((line) => line.includes('Einlagern'))).toBe(false);
@@ -164,6 +177,12 @@ describe('the application in the browser', () => {
     const page = await open({ viewport: { width: 400, height: 800 }, colorScheme: 'dark' });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(400);
     expect(await page.evaluate(() => getComputedStyle(document.body).colorScheme)).toBe('dark');
+    // The views lie on top of each other as tabs (UI-11).
+    expect(await page.locator('section.view').count()).toBe(1);
+    await page.getByRole('tab', { name: 'Netzsicht' }).click();
+    await page.getByRole('group', { name: /Netzsicht/ }).waitFor();
+    await page.getByRole('tab', { name: 'Fachsicht' }).click();
+    await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
     for (const name of [
       'Schritt vor',
       'Schritt zurück',
@@ -199,6 +218,192 @@ describe('the application in the browser', () => {
     expect(await context.cookies()).toEqual([]);
     await context.close();
   }, 60_000);
+
+  it('shows the same run in both views, and a selection in one marks the element in the other (FA-96)', async () => {
+    const page = await open();
+    for (let i = 0; i < 4; i++) await button(page, 'Schritt vor').click();
+    await expect.poll(() => step(page).textContent()).toBe('4');
+    // Once the last bundle has been shown: what one view counts as tokens, the other shows as objects.
+    await expect.poll(() => page.locator('.fly').count()).toBe(0);
+    const counts = async (view: string) =>
+      Object.fromEntries(
+        (await lines(page, view)).map((line) => {
+          const [name, shows] = line.replace(/^\S+ /, '').split(': ');
+          return [name, Number.parseInt(shows, 10)];
+        }),
+      );
+    const [tokens, objects] = [await counts('Netzsicht'), await counts('Fachsicht')];
+    const places = ['Auftrag eingegangen', 'Auftrag wartet auf Druck', 'Teil gedruckt', 'Teil entnommen'];
+    for (const place of places) expect(objects[place], place).toBe(tokens[place]);
+    // Three cases are on their way or at the end.
+    expect(places.reduce((sum, place) => sum + objects[place], objects['Auftrag versandfertig'])).toBe(3);
+
+    await page
+      .getByRole('button', { name: /^Warteplatz Teil gedruckt/ })
+      .locator('.belt')
+      .click();
+    await expect.poll(() => page.locator('.net .place.selected').count()).toBe(1);
+    expect(
+      await page.getByRole('button', { name: /^Stelle Teil gedruckt/ }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    // And the other way round: a place selected in the net view marks its belt.
+    // The click goes to the shape: the middle of circle and label together may lie between them.
+    await page
+      .getByRole('button', { name: /^Stelle Auftrag wartet auf Druck/ })
+      .locator('.shape')
+      .click();
+    await expect.poll(() => page.locator('.plan .waiting.selected').count()).toBe(1);
+    expect(
+      await page
+        .getByRole('button', { name: /^Zusammenführung Auftrag wartet auf Druck/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    await page.close();
+  }, 60_000);
+
+  it('loads a language and a mapping for B1 and replaces an entry with the wrong idiom, with a finding', async () => {
+    const page = await open();
+    const input = page.locator('input[type=file]');
+    await input.setInputFiles(
+      ['druckfertigung.language.json', 'druckfertigung.mapping.json'].map((name) =>
+        file(name, readExample(name)),
+      ),
+    );
+    await expect.poll(() => lines(page, 'Fachsicht')).toContain('Drucker Drucker: frei');
+    expect(await lines(page, 'Fachsicht')).toContain('Ablage Ablage am Drucker: 0 Objekte');
+    // The pictures of the types are drawn: the printer in its station, the tray over its belt, the orders.
+    expect(await page.locator('.plan .type-picture').count()).toBe(2);
+    expect(await page.locator('.plan .object-picture').count()).toBe(3);
+
+    // The printer is a station; an entry that makes it a tray is dropped and replaced by the generic one.
+    const mapping = JSON.parse(readExample('druckfertigung.mapping.json'));
+    mapping.entries = mapping.entries.map((entry: { key: string }) =>
+      entry.key === 't_druck' ? { key: 't_druck', type: 'ablage', name: 'Falsch' } : entry,
+    );
+    await input.setInputFiles(file('falsch.mapping.json', JSON.stringify(mapping)));
+    await expect
+      .poll(() => page.getByRole('alert').textContent())
+      .toMatch(/Sprache und Abbildung:.*Der Eintrag 't_druck' wurde verworfen und generisch ersetzt/);
+    expect(await lines(page, 'Fachsicht')).toContain('Station Drucken: frei');
+    await page.getByRole('tab', { name: 'Struktur' }).click();
+    expect(await page.locator('.panel .row.finding').first().textContent()).toMatch(/Fehler.*t_druck/);
+    await page.close();
+  }, 60_000);
+
+  it('shows a station as occupied while start and end of its firing lie in different bundles', async () => {
+    // The run of B2 with every firing split: the start in one bundle, the end in the next.
+    const net = loadExample('folge.wfn');
+    const whole = runToEnd(createRun(net, defaultScenario(net, 'folge.wfn')));
+    const bundles = whole.bundles.flatMap((bundle, i) =>
+      bundle.events.map((event, j) => ({
+        ...bundle,
+        seq: 2 * i + j + 1,
+        time: 2 * i + j + 1,
+        events: [event],
+      })),
+    );
+    const split = serializeStream({ ...whole, bundles, end: { ...whole.end, bundles: bundles.length } });
+
+    const page = await open();
+    await button(page, 'Beispiele').click();
+    await page.getByRole('button', { name: /B2/ }).click();
+    await page.locator('input[type=file]').setInputFiles(file('folge.events.jsonl', split));
+    await expect.poll(() => page.locator('.runbar .status').textContent()).toBe('geladener Ereignisstrom');
+    expect(await lines(page, 'Fachsicht')).toContain('Station Prüfen: frei');
+
+    await button(page, 'Schritt vor').click();
+    await expect.poll(() => lines(page, 'Fachsicht')).toContain('Station Prüfen: 1 in Arbeit');
+    expect(await lines(page, 'Fachsicht')).toContain('Eintritt Antrag liegt vor: 0 Objekte');
+    await expect.poll(() => page.locator('.plan .station.active').count()).toBe(1);
+    // The object rests in the station once the bundle has been shown.
+    await expect.poll(() => page.locator('.plan .work:not(.arrive) .object').count()).toBe(1);
+
+    await button(page, 'Schritt vor').click();
+    await expect.poll(() => lines(page, 'Fachsicht')).toContain('Station Prüfen: frei');
+    expect(await lines(page, 'Fachsicht')).toContain('Warteplatz Antrag geprüft: 1 Objekt');
+    await page.close();
+  }, 60_000);
+
+  it('animates a bundle, and jumps instead with reduced motion or in a crowded net (FA-93)', async () => {
+    const flying = async (page: Page) => {
+      await button(page, 'Schritt vor').click();
+      const seen = await page
+        .locator('.plan .fly')
+        .first()
+        .waitFor({ state: 'attached', timeout: 350 })
+        .then(
+          () => true,
+          () => false,
+        );
+      await expect.poll(() => step(page).textContent()).toBe('1');
+      await expect.poll(() => page.locator('.fly').count()).toBe(0);
+      return seen;
+    };
+    const page = await open();
+    expect(await flying(page)).toBe(true);
+    // The picture after the bundle is the same in every mode: only the way there differs.
+    const after = await lines(page, 'Fachsicht');
+    await page.close();
+
+    const still = await open({ reducedMotion: 'reduce' });
+    expect(await flying(still)).toBe(false);
+    expect(await lines(still, 'Fachsicht')).toEqual(after);
+    await still.close();
+
+    // More than 200 objects: the picture jumps.
+    const crowded = await open();
+    const scenario = { ...JSON.parse(readExample('druckfertigung.scenario.json')), cases: 201, arrivals: [] };
+    await crowded
+      .locator('input[type=file]')
+      .setInputFiles(file('viele.scenario.json', JSON.stringify(scenario)));
+    await expect
+      .poll(() => lines(crowded, 'Fachsicht'))
+      .toContain('Eintritt Auftrag eingegangen: 201 Objekte');
+    expect(await flying(crowded)).toBe(false);
+    expect(await lines(crowded, 'Fachsicht')).toContain('Eintritt Auftrag eingegangen: 200 Objekte');
+    await crowded.close();
+  }, 60_000);
+
+  it('shows the net view and says why, if a net has no domain view (UI-02, UI-10)', async () => {
+    const page = await open();
+    await page
+      .locator('input[type=file]')
+      .setInputFiles(
+        file('zwei-enden.wfn', 'start p_a "A"\nend p_b "B"\nend p_c "C"\nt_x "Teilen" : p_a -> p_b, p_c\n'),
+      );
+    await expect
+      .poll(() => page.getByRole('alert').textContent())
+      .toMatch(/Dieses Netz hat keine Fachsicht:/);
+    expect(await page.locator('section.view').count()).toBe(1);
+    expect(await lines(page)).toContain('Stelle A: 1 Marke');
+    await page.close();
+  }, 60_000);
+
+  it('opens every example in both views and runs it without an error on the page', async () => {
+    const page = await open();
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    await page.getByLabel('Tempo').selectOption('8');
+    const titles = await page.locator('#examples button').allTextContents();
+    expect(titles).toHaveLength(9);
+    for (const title of titles) {
+      await button(page, 'Beispiele').click();
+      await page.getByRole('button', { name: title, exact: true }).click();
+      // Every example of the menu has a domain view (acceptance of AP6: B1 to B7 without further input).
+      await expect.poll(() => page.locator('section.view').count(), { message: title }).toBe(2);
+      await button(page, 'Fall einlegen').click();
+      await button(page, 'Lauf').click();
+      await expect
+        .poll(async () => Number.parseInt((await step(page).textContent()) ?? '', 10))
+        .toBeGreaterThan(2);
+      await button(page, 'Anfang').click();
+    }
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 120_000);
 
   it('asks no other server for anything (R-3)', () => {
     expect(requests.length).toBeGreaterThan(5);

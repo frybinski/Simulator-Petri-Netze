@@ -31,19 +31,34 @@ export async function serve() {
   return { url: `http://127.0.0.1:${port}/`, close: () => server.close() };
 }
 
+const examples = join(import.meta.dirname, '../../examples');
+const forward = (page: Page) => page.getByRole('button', { name: /^(Schritt vor|Step forward)$/ });
+const example = async (page: Page, name: RegExp) => {
+  await page.getByRole('button', { name: 'Beispiele' }).click();
+  await page.getByRole('button', { name }).click();
+};
+const steps = async (page: Page, count: number) => {
+  for (let i = 0; i < count; i++) await forward(page).click();
+  await page.waitForTimeout(600);
+};
+
 /** The states to look at: a name, the size of the window, and what to do before the shot. */
 const shots: [name: string, width: number, height: number, act: (page: Page) => Promise<void>][] = [
   ['1-grundzustand', 1440, 900, async () => {}],
   [
-    '2-lauf',
+    '2-beide-sichten',
     1440,
     900,
     async (page) => {
-      for (let i = 0; i < 12; i++)
-        await page.getByRole('button', { name: /Schritt vor|Step forward/ }).click();
-      await page.waitForTimeout(600);
-      await page.getByRole('button', { name: /Schritt vor|Step forward/ }).click();
-      await page.waitForTimeout(120);
+      await page.getByRole('button', { name: 'Netzsicht einblenden' }).click();
+      await steps(page, 12);
+      await page
+        .getByRole('button', { name: /Auftrag wartet auf Druck/ })
+        .first()
+        .click();
+      // The shot falls into the animation of the next bundle.
+      await forward(page).click();
+      await page.waitForTimeout(110);
     },
   ],
   [
@@ -51,29 +66,17 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     1440,
     900,
     async (page) => {
-      for (let i = 0; i < 12; i++)
-        await page.getByRole('button', { name: /Schritt vor|Step forward/ }).click();
-      await page.getByRole('tab', { name: /Ereignisse|Events/ }).click();
-      await page.waitForTimeout(600);
+      await steps(page, 12);
+      await page.getByRole('tab', { name: /Ereignisse/ }).click();
     },
   ],
-  [
-    '4-schmal',
-    400,
-    800,
-    async (page) => {
-      for (let i = 0; i < 5; i++)
-        await page.getByRole('button', { name: /Schritt vor|Step forward/ }).click();
-      await page.waitForTimeout(600);
-    },
-  ],
+  ['4-schmal', 400, 800, async (page) => steps(page, 5)],
   [
     '5-pruefungen',
     1440,
     900,
     async (page) => {
-      await page.getByRole('button', { name: 'Beispiele' }).click();
-      await page.getByRole('button', { name: /B5/ }).click();
+      await example(page, /B5/);
       await page.getByRole('tab', { name: 'Prüfungen' }).click();
       await page.getByText('Beschränktheit').waitFor();
       await page.waitForTimeout(800);
@@ -85,24 +88,18 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     1440,
     900,
     async (page) => {
-      await page.getByRole('button', { name: 'Beispiele' }).click();
-      await page.getByRole('button', { name: /B7/ }).click();
+      await example(page, /B7/);
+      await steps(page, 2);
       await page.getByRole('tab', { name: 'Struktur' }).click();
     },
   ],
-  [
-    '7-szenario',
-    1440,
-    900,
-    async (page) => {
-      await page.getByRole('tab', { name: 'Szenario' }).click();
-    },
-  ],
+  ['7-szenario', 1440, 900, async (page) => page.getByRole('tab', { name: 'Szenario' }).click()],
   [
     '8-aenderung',
     1440,
     900,
     async (page) => {
+      await page.getByRole('button', { name: 'Netzsicht einblenden' }).click();
       await page.getByRole('tab', { name: /Änderungen/ }).click();
       await page
         .getByLabel('Änderung am Netz')
@@ -130,25 +127,71 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     },
   ],
   [
-    '11-beispiele-ende',
-    1440,
-    900,
-    async (page) => {
-      await page.getByRole('button', { name: 'Beispiele' }).click();
-      await page.getByRole('button', { name: /B5/ }).click();
-      await page.getByRole('button', { name: 'Schritt vor' }).click();
-      await page.waitForTimeout(600);
-      await page.getByRole('button', { name: 'Beispiele' }).click();
-    },
-  ],
-  [
     '10-englisch-schmal',
     400,
     800,
     async (page) => {
       await page.getByRole('button', { name: 'EN', exact: true }).click();
+      await page.getByRole('tab', { name: 'Net view' }).click();
       await page.getByRole('tab', { name: 'Checks' }).click();
       await page.getByText('The net is sound').waitFor();
+    },
+  ],
+  [
+    '11-beispiele-ende',
+    1440,
+    900,
+    async (page) => {
+      await example(page, /B5/);
+      await steps(page, 1);
+      await page.getByRole('button', { name: 'Beispiele' }).click();
+    },
+  ],
+  [
+    '12-sprache',
+    1440,
+    900,
+    async (page) => {
+      await page
+        .locator('input[type=file]')
+        .setInputFiles(
+          ['druckfertigung.language.json', 'druckfertigung.mapping.json'].map((f) => join(examples, f)),
+        );
+      await page
+        .getByRole('button', { name: /Drucker/ })
+        .first()
+        .waitFor();
+      await steps(page, 12);
+      await forward(page).click();
+      await page.waitForTimeout(110);
+    },
+  ],
+  [
+    '13-sortierung',
+    1440,
+    900,
+    async (page) => {
+      await example(page, /Sortierhalle/);
+      for (let i = 0; i < 9; i++) await page.getByRole('button', { name: 'Fall einlegen' }).click();
+      await page.getByLabel('Tempo').selectOption('8');
+      await steps(page, 22);
+      await forward(page).click();
+      await page.waitForTimeout(20);
+    },
+  ],
+  [
+    '14-keine-fachsicht',
+    1440,
+    900,
+    async (page) => {
+      await page.locator('input[type=file]').setInputFiles({
+        name: 'zwei-enden.wfn',
+        mimeType: 'text/plain',
+        buffer: Buffer.from(
+          'start p_a "Anfang"\nend p_b "Ende B"\nend p_c "Ende C"\nt_x "Teilen" : p_a -> p_b, p_c\n',
+        ),
+      });
+      await page.getByRole('alert').waitFor();
     },
   ],
 ];

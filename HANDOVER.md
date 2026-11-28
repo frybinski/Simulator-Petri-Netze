@@ -1,35 +1,38 @@
 # HANDOVER
 
-Stand: 27.11.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 bis AP5 und der Kern von AP6 ·
-Nächster Schritt: die Fachsicht in der Oberfläche (Rest von AP6). Bericht nach AP4: Abschnitt 7.
+Stand: 28.11.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 bis AP6 ·
+Nächster Schritt: Abnahme durch Fabian. Bericht nach AP6: Abschnitt 8.
 
 ## 1 Stand je Arbeitspaket
 
-| AP                                                        | Stand                         | Inhalt                                                                                                                                                                                                                                                                                                                                     |
-| --------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| AP0 Gerüst                                                | fertig                        | Repository mit npm-Workspaces, Pakete nach H2, ein Prüflauf (`npm run check`), Schnittstelle des Kerns mit Vertragstest, Schemata unter `docs/schemas/`, `docs/ARCHITECTURE.md`, `docs/FORMATS.md`                                                                                                                                         |
-| AP1 Modell, Formate, Kern, Ablaufsteuerung, Kommandozeile | fertig                        | FA-01 bis FA-05, FA-10 bis FA-13, FA-20 bis FA-27, FA-30 bis FA-32, FA-40 bis FA-45, FA-60 bis FA-62, FA-64. `validate` (FA-60) läuft mit den Prüfungen, die es schon gibt: Wohlgeformtheit (FA-50) und Workflow-Netz (FA-51)                                                                                                              |
-| AP2 Prüfungen                                             | fertig                        | FA-50 bis FA-54 als Bausteine am Erweiterungspunkt „Prüfung“: `wellformed`, `workflow`, `soundness`, `boundedness`. Erreichbarkeitsgraph mit Grenzen als Optionen. Beispiel B8                                                                                                                                                             |
-| AP3 Befehle und Änderungssätze                            | fertig                        | FA-100 bis FA-105 ohne Oberfläche im Paket `commands`: Zustand der Anwendung, 20 Befehle als Daten mit Schema, Verzeichnis (`docs/schemas/commands.json`), Rückgängig und Wiederholen, Änderungssätze mit Vorschau                                                                                                                         |
-| AP4 Oberfläche mit Netzsicht                              | fertig                        | Entwurf nach UI-13 abgenommen (Abschnitt 6). Webanwendung mit React im Paket `web`: Arbeitsbereich, Netzsicht als Baustein am Erweiterungspunkt „Sicht“, Leiste für den Lauf, fünf Reiter, Meldungsleiste, Prüfungen in einem Worker, Texte in Deutsch und Englisch (UI-01 bis UI-12, FA-106, NF-02 bis NF-06). Bericht in Abschnitt 7     |
-| AP5 Strukturanalyse                                       | fertig                        | FA-70 bis FA-74 im Paket `structure`: Eingangsregel, Knotenarten mit Vermerken, Zerlegung, Idiome, Strukturbericht. `analyze`. Erwartete Berichte für B1 bis B7 unter `tests/golden/structure`                                                                                                                                             |
-| AP6 Fachsicht                                             | Kern fertig, Oberfläche offen | Im Paket `domainview`: Standardsprache, generische Abbildung, Sprache und Abbildung als Dateien mit Prüfung, Geometrie, Ansicht als Funktion, Animation als Bewegungen, Protokoll (FA-80 bis FA-85, FA-90 bis FA-92, FA-94, FA-95). Offen: die Zeichnung in der Oberfläche, Darstellungsmodi (FA-93), Auswahl in beiden Richtungen (FA-96) |
+| AP                                                        | Stand  | Inhalt                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| AP0 Gerüst                                                | fertig | Repository mit npm-Workspaces, Pakete nach H2, ein Prüflauf (`npm run check`), Schnittstelle des Kerns mit Vertragstest, Schemata unter `docs/schemas/`, `docs/ARCHITECTURE.md`, `docs/FORMATS.md`                                                                                                                                                                                                                       |
+| AP1 Modell, Formate, Kern, Ablaufsteuerung, Kommandozeile | fertig | FA-01 bis FA-05, FA-10 bis FA-13, FA-20 bis FA-27, FA-30 bis FA-32, FA-40 bis FA-45, FA-60 bis FA-62, FA-64. `validate` (FA-60) läuft mit den Prüfungen, die es schon gibt: Wohlgeformtheit (FA-50) und Workflow-Netz (FA-51)                                                                                                                                                                                            |
+| AP2 Prüfungen                                             | fertig | FA-50 bis FA-54 als Bausteine am Erweiterungspunkt „Prüfung“: `wellformed`, `workflow`, `soundness`, `boundedness`. Erreichbarkeitsgraph mit Grenzen als Optionen. Beispiel B8                                                                                                                                                                                                                                           |
+| AP3 Befehle und Änderungssätze                            | fertig | FA-100 bis FA-105 ohne Oberfläche im Paket `commands`: Zustand der Anwendung, 20 Befehle als Daten mit Schema, Verzeichnis (`docs/schemas/commands.json`), Rückgängig und Wiederholen, Änderungssätze mit Vorschau                                                                                                                                                                                                       |
+| AP4 Oberfläche mit Netzsicht                              | fertig | Entwurf nach UI-13 abgenommen (Abschnitt 6). Webanwendung mit React im Paket `web`: Arbeitsbereich, Netzsicht als Baustein am Erweiterungspunkt „Sicht“, Leiste für den Lauf, fünf Reiter, Meldungsleiste, Prüfungen in einem Worker, Texte in Deutsch und Englisch (UI-01 bis UI-12, FA-106, NF-02 bis NF-06). Bericht in Abschnitt 7                                                                                   |
+| AP5 Strukturanalyse                                       | fertig | FA-70 bis FA-74 im Paket `structure`: Eingangsregel, Knotenarten mit Vermerken, Zerlegung, Idiome, Strukturbericht. `analyze`. Erwartete Berichte für B1 bis B7 unter `tests/golden/structure`                                                                                                                                                                                                                           |
+| AP6 Fachsicht                                             | fertig | Im Paket `domainview`: Standardsprache, generische Abbildung, Sprache und Abbildung als Dateien mit Prüfung, Geometrie, Ansicht als Funktion, Animation als Bewegungen, Protokoll (FA-80 bis FA-85, FA-90 bis FA-92, FA-94, FA-95). Im Paket `web`: die Fachsicht als Sicht mit Zeichnung, Animation, Darstellungsmodi (FA-93), Auswahl in beiden Richtungen (FA-96) und Vorschau einer Änderung. Bericht in Abschnitt 8 |
 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 439 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 471 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
-- Derselbe Lauf prüft die Abnahme von AP4 an der gebauten Webanwendung in Chromium
-  (`tests/browser/app.test.ts`, sieben Tests): öffnen, bedienen, eigene Dateien laden, Änderung mit
-  Vorschau, Prüfungen im Worker mit Abbruch, 400 Pixel im dunklen Schema, Merken ohne Cookie, und dass
-  keine Anfrage an einen anderen Server geht.
-- Angesehen: 22 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
-  schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`.
+- Derselbe Lauf prüft die Abnahme von AP4 und der Fachsicht aus AP6 an der gebauten Webanwendung in
+  Chromium (`tests/browser/app.test.ts`, 13 Tests): öffnen, bedienen, eigene Dateien laden, Änderung mit
+  Vorschau in beiden Sichten, Prüfungen im Worker mit Abbruch, 400 Pixel im dunklen Schema, Merken ohne
+  Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
+  besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle neun
+  Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
+- Angesehen: 28 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+  schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
+  Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
   des Zufallsgenerators nach statt vor der Auswahl gesichert. Der Test „steps back any number of times“
   deckt das ab.
@@ -53,8 +56,7 @@ Entwicklung: TypeScript 7.0.2 (Apache-2.0), Vite 8.4.0 (MIT), Vitest 5.1.2 (MIT)
 Apache-2.0), Playwright 1.63.0 (Apache-2.0, nur für den Browser-Test), `@types/node` 22, `@types/react`
 und `@types/react-dom` 19.
 
-Größe der gebauten Webanwendung (`packages/web/dist`, 800 kB mit Schriften): ein Skript mit 598 kB (187 kB
-gepackt), der Worker für die Prüfungen mit 96 kB, das Stylesheet mit 17 kB. Einzeln gebaut messen React
+Größe der gebauten Webanwendung (`packages/web/dist`, 800 kB mit Schriften): ein Skript mit 619 kB (196 kB gepackt), der Worker für die Prüfungen mit 96 kB, das Stylesheet mit 17 kB. Einzeln gebaut messen React
 rund 300 kB (76 kB gepackt), TypeBox 208 kB (42 kB), xmldom 104 kB (32 kB) und dagre 61 kB (18 kB); der
 eigene Code ist der kleinste Teil. TypeBox ist damit nach React der größte Brocken. Kleiner ginge es mit
 vorab übersetzten Prüfungen; das lohnt erst, wenn die Ladezeit stört (H81).
@@ -290,10 +292,9 @@ Alle Punkte sind offen, bis Fabian sie bestätigt oder ändert.
 - **H69 Abnahme des Entwurfs (Fabian, 27.11.2026).** „Ja das passt so“: Der Entwurf in der Bildsprache
   „Halle“ ist abgenommen, damit auch H62 (eine Akzentfarbe, Halle als Grundlage), H64 (Felder in der
   Station) und H65 (Zusammenführung als Punkt mit Band).
-- **H70 AP4 ohne Fachsicht.** Angemeldet ist nur die Netzsicht. Der Grundzustand zeigt sie, wie UI-02 es
-  für ein Netz ohne Fachsicht vorsieht. Mit AP6 meldet sich die Fachsicht mit dem kleineren Rang an und
-  wird ohne Änderung am Arbeitsbereich zur ersten Sicht; die Netzsicht ist dann zuschaltbar. Der Knopf
-  dafür erscheint, sobald es eine zweite Sicht gibt (geprüft mit der zweiten Sicht des Tests).
+- **H70 Reihenfolge der Sichten.** AP4 hatte nur die Netzsicht angemeldet. Seit AP6 meldet sich die
+  Fachsicht mit dem kleineren Rang an und ist ohne Änderung am Arbeitsbereich die erste Sicht; die
+  Netzsicht ist zuschaltbar (UI-02). Hat ein Netz keine Fachsicht, zeigt der Grundzustand die Netzsicht.
 - **H71 Anordnung der Netzsicht.** Schichten von links nach rechts mit dagre, jeder Knoten auf der Höhe
   dessen, was ihm folgt, damit eine Folge gerade läuft. Beschriftungen stehen unter Stellen und über
   Transitionen, höchstens zwei Zeilen, mit einem Rand in der Farbe des Grunds, weil eine Kante dahinter
@@ -334,6 +335,42 @@ Alle Punkte sind offen, bis Fabian sie bestätigt oder ändert.
   OKLCH. Firefox und Safari sind nicht geprüft.
 - **H83 Beispiele im Menü.** B1 öffnet mit seinem Beispielszenario (drei Fälle, ein Zugang), die
   Sortierhalle mit ihrer Abbildung; die übrigen mit dem Standardszenario.
+
+**Fachsicht in der Oberfläche (AP6)**
+
+- **H84 Zeichnung.** `domainview.tsx` zeichnet, was `layout` und `view` berechnen, und setzt selbst
+  nichts. Vorlage war der Zeichner des Entwurfs. Das Bild eines Typs entsteht aus seinen geprüften Formen
+  (H51), nie aus dem Text der Sprachdatei. Die Dateien des Entwurfs unter `packages/web/design` bleiben als
+  Beleg der Abnahme; maßgeblich ist ab jetzt die Anwendung.
+- **H85 Animation (FA-92).** Ein Bündel erscheint zuerst in seiner Mitte: Die Station ist markiert, ihr
+  Feld belegt, der Träger entnommen. Was sich bewegt, läuft entlang der Linien in zwei Hälften, erst zur
+  Station, dann auf das Band dahinter. Eine Gruppe läuft zusammen (bis vier Objekte gezeichnet, darüber
+  eines mit Zahl). Ein Durchgang wird ohne Halt durchlaufen. Ein Zugang erscheint am Eintritt. Ein Träger
+  läuft auf seinem Weg zum Vorrat zurück. Liegen Start und Ende in verschiedenen Bündeln, ruht das Objekt
+  dazwischen in der Station.
+- **H86 Darstellungsmodi (FA-93, NF-03).** Tempo, reduzierte Bewegung nach der Einstellung des Systems,
+  und der Sprung: Mit mehr als 200 Marken im Netz wird ein Bündel nicht mehr animiert. Alle Modi führen
+  zum selben Bild (Test). Ein Band zeichnet höchstens fünf Objekte und sonst eine Zahl, die Zahl der
+  gezeichneten Teile wächst also nicht mit den Marken. Eine Bildrate ist nicht gemessen.
+- **H87 Auswahl (FA-96).** Ein Klick oder die Eingabetaste auf einem Bild wählt sein Netzelement: Band
+  und Austritt die Stelle, Station die Transition, Felder die Kapazität, Vorrat den Träger. Beide Sichten
+  markieren dieselbe Auswahl. Ein Durchgang, die entfernte Transition der Eingangsregel, Bahnen und
+  Rahmen haben kein wählbares Bild. Geschaltet wird nur in der Netzsicht (UI-05).
+- **H88 Vorschau in der Fachsicht (FA-105).** Sie zeigt die Fachsicht des geänderten Netzes, mit Zeichen
+  an dem, was neu oder geändert ist. Was entfällt, steht in diesem Bild nicht mehr; es ist in der
+  Netzsicht gestrichelt und im Reiter genannt. Hat das geänderte Netz keine Fachsicht, bleibt das Bild
+  des geltenden Netzes stehen, und die Befunde im Reiter sagen, warum.
+- **H89 Meldungen der Fachsicht (UI-10, FA-85).** Hat ein Netz keine Fachsicht, sagt die Leiste den
+  Grund, und der Grundzustand zeigt die Netzsicht. Verwirft das Einlesen einen Typ oder einen Eintrag,
+  nennt die Leiste den ersten Befund und die Zahl der weiteren; alle stehen im Reiter „Struktur“.
+- **H90 Protokoll (FA-94).** `animate` liefert es je Bündel, im Kern geprüft (H55). Die Oberfläche zeigt
+  es nicht an; UI-06 sieht dafür keinen Platz vor.
+- **H91 Farben im Bau (gefunden beim Ansehen).** Der Bau hatte die OKLCH-Werte für ältere Browser
+  umgeschrieben. Die daraus gemischten Farben (Grund, Bahn, Band) kamen rosa statt grauviolett heraus;
+  das betraf auch die Fotos des Berichts nach AP4. Jetzt bleiben die Werte, wie sie entworfen sind
+  (`cssTarget` in `vite.config.ts`), und der Grund hat denselben Farbwert wie im Entwurf.
+- **H92 Mehrere Dateien laden (gefunden beim Ansehen).** Von mehreren gewählten Dateien wurde nur die
+  erste geladen. Behoben; ein Test lädt Sprache und Abbildung zusammen.
 
 ## 5 Bericht nach AP1
 
@@ -502,3 +539,43 @@ und zeichnet, was `layout` und `view` schon berechnen (der Zeichner des Entwurfs
 die Animation aus `animate` mit den Darstellungsmodi (FA-93, NF-03), die Auswahl in beiden Richtungen
 (FA-96), die Meldung „keine Fachsicht möglich“ und die Vorschau eines Änderungssatzes in der Fachsicht
 (FA-105). Danach der Bericht nach AP6.
+
+## 8 Bericht nach AP6
+
+**Abnahme AP6**
+
+| Punkt                                                                                                                                                     | Ergebnis                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jedes Beispiel B1 bis B7 hat ohne weitere Eingabe eine Fachsicht                                                                                          | erfüllt: Vertragstest der Sicht über B1 bis B7, und im Browser öffnen alle neun Beispiele des Menüs in beiden Sichten und laufen ohne Fehler |
+| Eigenschaftstest über zufällige Netze: generische Abbildung besteht FA-85, Geometrie ist wiederholbar                                                     | erfüllt, 300 Netze (H57), auch mit der Geometrie der Halle                                                                                   |
+| Tests zu FA-95: Protokoll ohne Lücke, Objekte gleich Marken, kein Bild ändert sich ohne Bündel                                                            | erfüllt im Kern (`tests/domainview.test.ts`)                                                                                                 |
+| Netzsicht und Fachsicht zeigen denselben Lauf. Die Auswahl in einer Sicht markiert das Element in der anderen                                             | erfüllt, Test im Browser in beiden Richtungen (H87)                                                                                          |
+| Eine von Hand geschriebene Sprache und Abbildung für B1 lässt sich laden. Ein Eintrag mit falschem Idiom wird verworfen und generisch ersetzt, mit Befund | erfüllt, Test im Browser mit den Dateien unter `examples/` (H89)                                                                             |
+| Ein Ereignisstrom mit Start und Ende in verschiedenen Bündeln zeigt die Station dazwischen als besetzt                                                    | erfüllt im Kern und im Browser mit einem geladenen Ereignisstrom                                                                             |
+
+**Anforderungen im Einzelnen**
+
+- FA-80 bis FA-85, FA-90 bis FA-92, FA-94, FA-95: im Kern, seit dem Entwurf in der Bildsprache „Halle“.
+- FA-93: Tempo, reduzierte Bewegung, Sprung (H86). FA-96: Auswahl in beiden Richtungen (H87).
+- FA-105 in der Fachsicht: Vorschau des geänderten Netzes (H88).
+- UI-02 gilt jetzt im Wortlaut: Die Fachsicht ist sichtbar, die Netzsicht zuschaltbar.
+- NF-03: Sprung über 200 Marken; flüssig heißt hier, dass die Zahl der gezeichneten Teile begrenzt ist,
+  nicht eine gemessene Bildrate (H86).
+
+**Stand des Auftrags:** Alle Arbeitspakete AP0 bis AP6 sind gebaut und geprüft. 471 Tests unter Node,
+14 im Browser (Chromium).
+
+**Offene H-Punkte mit Entscheidungsbedarf**
+
+- Aus früheren Berichten: H5 (Ressourcenstellen brauchen Anfangsmarken), H13 (`maxSteps` bei
+  ausstehendem Zugang), H15 (PNML: ProM und pnml.org nicht geprüft), H24 (Schwere bei FA-51), H3
+  (TypeScript 7 und Biome), H61 (Emoji als Symbol, Mengenstelle), H73 (kein Bedienelement für Export und
+  Rückgängig), H75 (JSON-Felder im Reiter „Szenario“), H79 (kein Zoomen mit zwei Fingern), H82 (Firefox
+  und Safari ungeprüft).
+- Neu: H88 (was eine Änderung entfernt, zeigt nur die Netzsicht), H90 (das Protokoll hat keine Anzeige).
+- Nicht erstellt: `DESIGN.md` (H48 hatte sie nach dem Ausbau angekündigt). `PRODUCT.md` ist weiter nur
+  aus dem Auftrag abgeleitet.
+
+**Vorschlag für den nächsten Schritt:** Abnahme durch Fabian an der laufenden Anwendung (`npm run dev`).
+Danach, je nach Entscheidung: Firefox und Safari prüfen (H82), die offenen H-Punkte schließen, den Code
+des Entwurfs unter `packages/web/design` entfernen, sobald er nicht mehr gebraucht wird.

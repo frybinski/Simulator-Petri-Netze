@@ -76,6 +76,16 @@ const de = {
   again: 'Erneut prüfen',
   noFindings: 'keine Befunde',
   noDomainView: 'Dieses Netz hat keine Fachsicht:',
+  domainFinding: 'Sprache und Abbildung:',
+  more: (n: number) =>
+    n === 1
+      ? 'und ein weiterer Befund im Reiter „Struktur“'
+      : `und ${n} weitere Befunde im Reiter „Struktur“`,
+  objects: (n: number) => (n === 1 ? '1 Objekt' : `${n} Objekte`),
+  left: (n: number) => `${n} haben den Ablauf verlassen`,
+  working: (n: number) => (n === 0 ? 'frei' : `${n} in Arbeit`),
+  free: (free: number, total: number) => `${free} von ${total} frei`,
+  inStock: (there: number, total: number) => `${there} von ${total} im Vorrat`,
   id: 'Kennung',
   label: 'Beschriftung',
   kind: 'Knotenart',
@@ -192,6 +202,14 @@ const en: Texts = {
   again: 'Check again',
   noFindings: 'no findings',
   noDomainView: 'This net has no domain view:',
+  domainFinding: 'Language and mapping:',
+  more: (n) =>
+    n === 1 ? 'and one more finding in the tab “Structure”' : `and ${n} more findings in the tab “Structure”`,
+  objects: (n) => (n === 1 ? '1 object' : `${n} objects`),
+  left: (n) => `${n} have left`,
+  working: (n) => (n === 0 ? 'idle' : `${n} in work`),
+  free: (free, total) => `${free} of ${total} free`,
+  inStock: (there, total) => `${there} of ${total} in stock`,
   id: 'Id',
   label: 'Label',
   kind: 'Kind of node',

@@ -1,6 +1,6 @@
 # Architecture
 
-State: work packages AP0 to AP5 and the core of AP6. Decisions and deviations from the order are logged as H points in
+State: work packages AP0 to AP6. Decisions and deviations from the order are logged as H points in
 `HANDOVER.md`; this file describes the structure they led to.
 
 ## Packages
@@ -20,9 +20,7 @@ One repository, npm workspaces, TypeScript sources consumed directly (no build s
 | `domainview` | `domainView` (language, mapping, geometry for a net), `view` (state picture), `animate` (motions and record), `readLanguage`, `resolveMapping`, `checkPicture`, `layout` | engine, kernel-api, model, structure, @xmldom/xmldom |
 | `commands`   | `createApp` (state, `dispatch`, undo and redo), `commandDirectory`, `applyNetChange`, `previewChange`, selectors `markingOf`, `enabledOf`, `endOf`                       | engine, formats, kernel-api, model, scenario         |
 | `cli`        | `petri validate`, `analyze`, `run`, `batch`, `convert`                                                                                                                   | all of the above, Node                               |
-| `web`        | the application: registry `views` with the net view, workspace, run bar, tabs, checks in a worker, all texts in `texts.ts`; contract test                                | all core packages, react, @dagrejs/dagre, the DOM    |
-
-Still to come: the drawing of the domain view in `web` (AP6).
+| `web`        | the application: registry `views` with the domain view and the net view, workspace, run bar, tabs, checks in a worker, all texts in `texts.ts`; contract test            | all core packages, react, @dagrejs/dagre, the DOM    |
 
 **Core packages** are all packages except `cli` and `web`. They run in the browser and under Node and
 depend on neither. This is enforced, not just intended:
@@ -54,7 +52,7 @@ passes; `tests/blocks.test.ts` runs it for everything that is registered.
 | Format          | `formats` in `@petri/formats`    | `@petri/formats/contract`    | `wfn`, `pnml`, `json`                                |
 | Firing policy   | `policies` in `@petri/engine`    | `@petri/engine/contract`     | `priority`, `random`, `weighted`, `manual`           |
 | Check           | `checks` in `@petri/checks`      | `@petri/checks/contract`     | `wellformed`, `workflow`, `soundness`, `boundedness` |
-| View            | `views` in `@petri/web`          | `@petri/web/contract`        | `net`; the domain view follows with AP6              |
+| View            | `views` in `@petri/web`          | `@petri/web/contract`        | `domain`, `net`                                      |
 
 Provider and metric have no blocks in this stage.
 
@@ -186,14 +184,22 @@ the typeface and the worker are part of the build, and the page asks no other se
 - **Net view.** `layoutNet` arranges a net in layers from left to right with dagre; nodes and arcs go in
   in ascending order, so the same net gives the same arrangement. Arcs end at the shapes, and two arcs
   in opposite directions between the same nodes bow apart.
+- **Domain view.** `domainview.tsx` draws what `layout` and `view` of the package `domainview` compute and
+  places nothing itself. The picture of a type is drawn from its checked shapes, never from the text of
+  the language file. A click on a picture selects its element of the net; both views mark the selection
+  of the application (FA-96). For a proposed change it shows the picture of the changed net.
 - **Animation.** A bundle that has just been added is first shown in its middle (`stateWithin` of
-  `domainview`: firings started, nothing produced yet) with its tokens on their way, then in the state
-  after it. With reduced motion the middle is skipped. Play sets a mark in the state; the interface
-  gives the beat with `run.step`.
+  `domainview`: firings started, nothing produced yet), then in the state after it. In the middle, what
+  moves travels in two halves: to the transition or station, then on to what lies behind it (`animate`
+  gives the motions of the domain view). The modes of display (FA-93) only decide whether the middle is
+  shown: not with reduced motion, and not with more than 200 tokens in the net. Play sets a mark in the
+  state; the interface gives the beat with `run.step`.
 - **Checks (NF-02).** All registered checks run in a worker, anew for every net and for the preview of a
   proposed change. Ending the worker cancels them.
 - **Texts (R-6).** Every text of the interface is in `texts.ts`, in German and English. Reasons of
   rejected commands and files come from the core packages and are English.
+- **Colours.** The tokens are OKLCH, and some are mixed from others. The build keeps them as written
+  (`cssTarget` in `vite.config.ts`); rewritten for older browsers the mixed ones change their hue.
 - **Place for a later column (UI-07).** `.workspace` is a grid of the views and one more column that is
   empty in this stage. A later panel (for example a conversation) is a second child of it; the views are
   not touched.
