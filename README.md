@@ -33,6 +33,10 @@ asks no other server for anything.
 npm run build
 ```
 
+Every push to the default branch publishes that package with GitHub Pages
+(`.github/workflows/pages.yml`), once Pages is switched on in the settings of the repository with the
+source "GitHub Actions": <https://frybinski.github.io/Simulator-Petri-Netze/>
+
 ```bash
 node packages/cli/dist/petri.js validate examples/druckfertigung.wfn
 ```

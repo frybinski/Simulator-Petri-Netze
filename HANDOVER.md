@@ -372,6 +372,18 @@ Alle Punkte sind offen, bis Fabian sie bestätigt oder ändert.
 - **H92 Mehrere Dateien laden (gefunden beim Ansehen).** Von mehreren gewählten Dateien wurde nur die
   erste geladen. Behoben; ein Test lädt Sprache und Abbildung zusammen.
 
+**Veröffentlichung**
+
+- **H93 GitHub Pages (Wunsch Fabian, 28.11.2026).** E-7 sah die Bereitstellung später vor. Jetzt baut
+  `.github/workflows/pages.yml` bei jedem Push auf den Hauptzweig die Webanwendung und veröffentlicht
+  `packages/web/dist` unter <https://frybinski.github.io/Simulator-Petri-Netze/>. Einmal von Hand nötig:
+  in den Einstellungen des Repositorys unter „Pages“ als Quelle „GitHub Actions“ wählen; der Ablauf kann
+  das mit seinem eigenen Zugang nicht selbst. Die Seite ist öffentlich, wie das Repository. R-3 gilt
+  weiter: Netze und Ergebnisse bleiben im Browser; GitHub sieht als Anbieter nur den Abruf der Seite.
+  Der Ablauf baut und veröffentlicht, er führt die Tests nicht aus. Die Versionen der Actions sind am
+  28.11.2026 an ihren Veröffentlichungen geprüft (checkout 7, setup-node 7, configure-pages 6,
+  upload-pages-artifact 5, deploy-pages 5).
+
 ## 5 Bericht nach AP1
 
 **Abnahme AP0**
