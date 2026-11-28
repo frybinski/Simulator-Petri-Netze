@@ -94,14 +94,16 @@ export function App() {
     const timer = setTimeout(() => setShownAt((at) => ({ ...at, moving: false })), MOVE_MS / speed);
     return () => clearTimeout(timer);
   }, [shownAt, speed]);
+  // A run that has ended although objects are still on their way: what holds them is shown as stuck.
+  const dead = endOf(state)?.reason === 'dead';
   const shown = useMemo(
     () =>
       !stream
         ? { marking: {}, busy: {} }
         : moving
           ? stateWithin(stream, state.position)
-          : stateAfter(stream, state.position),
-    [stream, state.position, moving],
+          : { ...stateAfter(stream, state.position), stuck: dead },
+    [stream, state.position, moving, dead],
   );
 
   // Play (H37): the command sets the mark, the interface gives the beat.

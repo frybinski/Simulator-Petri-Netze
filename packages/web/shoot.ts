@@ -180,6 +180,18 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     },
   ],
   [
+    '15-zustaende',
+    1440,
+    900,
+    async (page) => {
+      // Many raw parts and two pallets: the entry is crowded, and clamping waits for a pallet.
+      await example(page, /B7/);
+      for (let i = 0; i < 7; i++) await page.getByRole('button', { name: 'Fall einlegen' }).click();
+      await page.getByLabel('Tempo').selectOption('8');
+      await steps(page, 9);
+    },
+  ],
+  [
     '14-keine-fachsicht',
     1440,
     900,

@@ -426,7 +426,7 @@ describe('geometry (FA-82)', () => {
   it('lays out the sorting hall: three named lanes, the middle one on the line, two fields in the scanner', () => {
     const { domain, findings } = domainView(
       loadExample('sortierung.json'),
-      undefined,
+      readLanguage(JSON.parse(readExample('sortierung.language.json'))).language,
       JSON.parse(readExample('sortierung.mapping.json')),
     );
     expect(findings).toEqual([]);
@@ -711,6 +711,7 @@ describe('symbols and emoji of a type (FA-83)', () => {
 describe('scenery of a mapping', () => {
   const file = (decor: unknown) => ({ ...JSON.parse(readExample('sortierung.mapping.json')), decor });
   const sorting = loadExample('sortierung.json');
+  const language = readLanguage(JSON.parse(readExample('sortierung.language.json'))).language;
 
   it('keeps scenery as its author placed it, and grows the hall around it', () => {
     const decor = [
@@ -719,7 +720,7 @@ describe('scenery of a mapping', () => {
       { kind: 'label', at: [60, 20], text: 'Halle 2' },
       { kind: 'scale', at: [700, 560], length: 100, text: '5 m' },
     ];
-    const { domain, findings } = domainView(sorting, undefined, file(decor));
+    const { domain, findings } = domainView(sorting, language, file(decor));
     expect(findings).toEqual([]);
     expect(domain?.decor).toEqual(decor);
     // The plan itself is the computed one, untouched by the scenery.
@@ -735,7 +736,7 @@ describe('scenery of a mapping', () => {
     const scanner = domainOf(sorting).layout.elements.t_scan;
     const { domain, findings } = domainView(
       sorting,
-      undefined,
+      language,
       file([
         { kind: 'furniture', box: [scanner.x + 10, scanner.y + 10, 40, 40] },
         { kind: 'zone', box: [scanner.x - 20, scanner.y - 20, 200, 120], name: 'Wareneingang' },
@@ -755,7 +756,7 @@ describe('scenery of a mapping', () => {
       ['mapping/decor', 'error'],
     ]);
     expect(findings[0].message.en).toMatch(/no\. 1 was dropped: it would stand on a picture/);
-    expect(() => domainView(sorting, undefined, file({ kind: 'zone' }))).toThrow(/decor must be an array/);
+    expect(() => domainView(sorting, language, file({ kind: 'zone' }))).toThrow(/decor must be an array/);
   });
 });
 

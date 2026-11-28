@@ -52,6 +52,14 @@
   --hover: color-mix(in oklch, var(--ink) 7%, transparent);
   --zone: color-mix(in oklch, var(--canvas), var(--ink) 5%);
 
+  /*
+   * States in the domain view (decided on 28 November: more than the one accent there). Working, waiting
+   * or crowded, stuck. Each also has a sign, so that none hangs on its colour alone.
+   */
+  --working: oklch(0.56 0.15 152);
+  --waiting: oklch(0.7 0.15 78);
+  --stuck: oklch(0.56 0.19 28);
+
   /* The domain view: ground, lane and belt are steps of the same neutral. */
   --ground: color-mix(in oklch, var(--canvas), var(--ink) 2.5%);
   --lane: color-mix(in oklch, var(--canvas), var(--ink) 6%);
@@ -74,6 +82,9 @@
   --mark-soft: oklch(0.34 0.07 352);
   --error: oklch(0.75 0.14 28);
   --warning: oklch(0.8 0.12 80);
+  --working: oklch(0.76 0.16 152);
+  --waiting: oklch(0.82 0.14 82);
+  --stuck: oklch(0.72 0.17 28);
 }
 
 /* Without an explicit choice the scheme follows the system. */
@@ -93,5 +104,8 @@
     --mark-soft: oklch(0.34 0.07 352);
     --error: oklch(0.75 0.14 28);
     --warning: oklch(0.8 0.12 80);
+    --working: oklch(0.76 0.16 152);
+    --waiting: oklch(0.82 0.14 82);
+    --stuck: oklch(0.72 0.17 28);
   }
 }

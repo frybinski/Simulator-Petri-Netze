@@ -6,12 +6,77 @@
     "hash": "f608e0fa77ad13920589b43491889e6f5370aafaeff279b33cfe71cfd9519046"
   },
   "language": {
-    "id": "standard",
-    "hash": "fe6d3468cf5c74d8ec2a95b40f2e05338c37a4202f8fad692d2b64a9cf9b468a"
+    "id": "sortierung",
+    "hash": "7cb684ebe5d811e4b58fb6dd1a94ae5b96f3dde7be605d138fe976e64f5247e8"
   },
   "entries": [
-    { "key": "f3", "type": "sequence", "name": "Zone A" },
-    { "key": "f4", "type": "sequence", "name": "Zone B" },
-    { "key": "f5", "type": "sequence", "name": "Express" }
+    {
+      "key": "f3",
+      "type": "sequence",
+      "name": "Zone A"
+    },
+    {
+      "key": "f4",
+      "type": "sequence",
+      "name": "Zone B"
+    },
+    {
+      "key": "f5",
+      "type": "sequence",
+      "name": "Express"
+    },
+    {
+      "key": "t_scan",
+      "type": "scanner",
+      "name": "Scanner"
+    },
+    {
+      "key": "p_verladen",
+      "type": "rampe",
+      "name": "Verladen"
+    }
+  ],
+  "decor": [
+    {
+      "kind": "furniture",
+      "box": [60, 78, 140, 28],
+      "name": "Regal 1"
+    },
+    {
+      "kind": "furniture",
+      "box": [216, 78, 140, 28],
+      "name": "Regal 2"
+    },
+    {
+      "kind": "furniture",
+      "box": [372, 78, 140, 28],
+      "name": "Regal 3"
+    },
+    {
+      "kind": "furniture",
+      "box": [60, 356, 140, 28],
+      "name": "Regal 4"
+    },
+    {
+      "kind": "furniture",
+      "box": [216, 356, 140, 28],
+      "name": "Regal 5"
+    },
+    {
+      "kind": "furniture",
+      "box": [372, 356, 140, 28],
+      "name": "Regal 6"
+    },
+    {
+      "kind": "zone",
+      "box": [40, 448, 740, 36],
+      "name": "Gehweg"
+    },
+    {
+      "kind": "scale",
+      "at": [806, 478],
+      "length": 96,
+      "text": "5 m"
+    }
   ]
 }

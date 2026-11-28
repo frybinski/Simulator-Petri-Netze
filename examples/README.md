@@ -18,4 +18,5 @@ The example nets of the acceptance (section 9 of the order). Licensed under
 hand: a printer, an order and a tray, each with a picture of its own.
 
 `sortierung.json` is not part of the acceptance: a sorting hall with a scanner of two places and a choice of
-three lanes, each with a buffer and a gate. `sortierung.mapping.json` names the lanes.
+three lanes, each with a buffer and a gate. `sortierung.language.json` brings a parcel as an emoji and two
+built-in symbols; `sortierung.mapping.json` names the lanes and adds scenery: shelves, a walkway, a scale.

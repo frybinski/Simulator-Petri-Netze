@@ -1,7 +1,10 @@
-import type { ReactElement } from 'react';
+import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { ViewBlock, ViewProps } from './views.ts';
+
+/** The content of a view as markup. It is content of an SVG, so it is rendered inside one. */
+const markup = (content: ReactNode) => renderToStaticMarkup(createElement('svg', null, content));
 
 /** Contract test of the extension point "view". Every view block passes it, for any state it is available for. */
 export function viewContract(block: ViewBlock, props: ViewProps): void {
@@ -19,13 +22,13 @@ export function viewContract(block: ViewBlock, props: ViewProps): void {
       const { width, height, content } = block.draw(props);
       expect(width).toBeGreaterThan(0);
       expect(height).toBeGreaterThan(0);
-      expect(renderToStaticMarkup(content as ReactElement)).toMatch(/\S/);
+      expect(markup(content)).toMatch(/<\w/);
     });
 
     it('draws the same picture for the same state and changes nothing by drawing', () => {
       const sent: string[] = [];
       const watched = { ...props, send: (name: string) => sent.push(name) };
-      const picture = () => renderToStaticMarkup(block.draw(watched).content as ReactElement);
+      const picture = () => markup(block.draw(watched).content);
       expect(picture()).toBe(picture());
       expect(sent).toEqual([]);
     });

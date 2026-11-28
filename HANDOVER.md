@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 28.11.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 bis AP6 ·
-Nächster Schritt: Abnahme durch Fabian. Bericht nach AP6: Abschnitt 8.
+Nächster Schritt: Abnahme des Ausbaus der Fachsicht (Abschnitt 9). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,19 +18,19 @@ Nächster Schritt: Abnahme durch Fabian. Bericht nach AP6: Abschnitt 8.
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 471 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 480 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
 - Derselbe Lauf prüft die Abnahme von AP4 und der Fachsicht aus AP6 an der gebauten Webanwendung in
-  Chromium (`tests/browser/app.test.ts`, 13 Tests): öffnen, bedienen, eigene Dateien laden, Änderung mit
+  Chromium (`tests/browser/app.test.ts`, 14 Tests): öffnen, bedienen, eigene Dateien laden, Änderung mit
   Vorschau in beiden Sichten, Prüfungen im Worker mit Abbruch, 400 Pixel im dunklen Schema, Merken ohne
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle neun
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 28 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 30 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -56,7 +56,7 @@ Entwicklung: TypeScript 7.0.2 (Apache-2.0), Vite 8.4.0 (MIT), Vitest 5.1.2 (MIT)
 Apache-2.0), Playwright 1.63.0 (Apache-2.0, nur für den Browser-Test), `@types/node` 22, `@types/react`
 und `@types/react-dom` 19.
 
-Größe der gebauten Webanwendung (`packages/web/dist`, 800 kB mit Schriften): ein Skript mit 619 kB (196 kB gepackt), der Worker für die Prüfungen mit 96 kB, das Stylesheet mit 17 kB. Einzeln gebaut messen React
+Größe der gebauten Webanwendung (`packages/web/dist`, 800 kB mit Schriften): ein Skript mit 627 kB (199 kB gepackt), der Worker für die Prüfungen mit 96 kB, das Stylesheet mit 17 kB. Einzeln gebaut messen React
 rund 300 kB (76 kB gepackt), TypeBox 208 kB (42 kB), xmldom 104 kB (32 kB) und dagre 61 kB (18 kB); der
 eigene Code ist der kleinste Teil. TypeBox ist damit nach React der größte Brocken. Kleiner ginge es mit
 vorab übersetzten Prüfungen; das lohnt erst, wenn die Ladezeit stört (H81).
@@ -385,6 +385,46 @@ Alle Punkte sind offen, bis Fabian sie bestätigt oder ändert.
   upload-pages-artifact 5, deploy-pages 5).
   Stand: Fabian hat Pages eingeschaltet, der zweite Lauf des Ablaufs ist grün, die Seite ist erreichbar.
 
+**Ausbau der Fachsicht (Entscheidung Fabian, 28.11.2026)**
+
+Fabian fand die Fachsicht nach AP6 noch zu schlicht und wollte sie näher an sein anderes Werkzeug bringen.
+Gewählt hat er alle vier vorgelegten Bausteine. R-9 gilt weiter: kein Code von dort; Vorlage waren sein
+Bildschirmfoto der Sortierhalle und die dortige Definition.
+
+- **H95 Reichere Bilder.** Die Halle hat eine Wand mit einem Tor am Eintritt und einem am Austritt. Ein
+  Band zeigt seine Rollen, ein Objekt ist ein kleiner Karton mit Klebeband, der Punkt an Verzweigung und
+  Zusammenführung ist eine Weiche. Der Austritt ist eine Rampe an der Wand; die Schwelle und die Pfeile am
+  Band entfallen. Alles bleibt berechnet. Die Standardbilder bleiben neutral: Ein Lkw oder ein Zahnrad
+  kommt nur über einen Typ der Sprache ins Bild. Das ändert die am 27.11. abgenommenen Bilder und steht in
+  Abschnitt 9 zur Abnahme.
+- **H96 Zustandsfarben (hebt UI-09 für die Fachsicht auf).** Neben der Markierfarbe gibt es dort drei
+  Zustandsfarben, jede mit einem Zeichen in einer runden Marke, damit kein Zustand allein an der Farbe
+  hängt. Grün: Eine Station arbeitet (eine Schaltung läuft). Gelb: Eine Station wartet, weil vor ihr
+  Objekte liegen, ihr aber etwas fehlt (eine Ressource oder die anderen Zuläufe eines Zusammenwartens);
+  oder ein Band hat einen Stau (ab sechs Objekten, der Grenze des Zählers). Rot: Der Lauf ist beendet,
+  und hier liegen noch Objekte oder hierauf warten sie. Die Zustände berechnet der Kern aus Netz und
+  Markierung (`Picture.state`), die Oberfläche färbt nur. Eine aktivierte Station hat keinen eigenen
+  Zustand: Was vor ihr wartet, zeigt das Band. In der Netzsicht bleibt es bei einer Akzentfarbe.
+- **H97 Symbole und Emoji (entscheidet H61 zum Teil, weicht von H50 nicht ab).** Ein Typ der Sprache darf
+  statt eines eigenen Bildes ein mitgebautes Symbol nennen (`parcel`, `document`, `person`, `vehicle`,
+  `gear`) oder genau ein Emoji, höchstens eines von dreien. Die Symbole sind eigene Zeichnungen und
+  durchlaufen dieselbe Prüfung wie ein Bild aus einer Datei. Ein Emoji zeichnet das Gerät: Es sieht je
+  System anders aus und folgt weder Farbschema noch Akzentfarbe. Die Mengenstelle aus H61 bleibt offen.
+- **H98 Szenerie und Maßstab (Abweichung von FA-82, FA-84 und Abschnitt 10).** Eine Abbildung darf
+  Szenerie tragen (`decor`): Zonen, Möbel, Beschriftungen und einen Maßstab, von ihrem Autor gesetzt, in
+  den Koordinaten des berechneten Plans. Der Plan des Ablaufs selbst bleibt berechnet; die Szenerie
+  ändert ihn nicht (Test), die Halle wächst nur um sie herum. Ein fehlerhaftes Stück wird mit Befund
+  verworfen, ebenso ein Möbel, das auf einem Bild des Ablaufs stünde; eine Zone darf darunter liegen.
+  Grenzen: Wände und Räume im Inneren gibt es nicht. Der Maßstab ist eine Angabe des Autors, die das
+  Werkzeug nicht prüft, denn die Längen der Bänder sind berechnet und nicht maßstäblich. Wer Szenerie von
+  Hand setzt, muss die Koordinaten des Plans kennen; eine Hilfe dafür gibt es nicht. Ändert sich das Netz,
+  kann die Szenerie nicht mehr passen; die Warnung zur Fassung des Netzes zeigt das an.
+- **H99 Beispiel und Entwurf.** Die Sortierhalle bringt jetzt eine Sprache mit (Paket als Emoji, Scanner
+  mit Zahnrad, Rampe mit Lkw) und Szenerie in der Abbildung (Regale, Gehweg, Maßstab). Die Schemata von
+  Sprache und Abbildung unter `docs/schemas` haben sich dadurch geändert, als bewusster Schritt. Der
+  Entwurf unter `docs/design` und sein Code unter `packages/web/design` zeigen den Stand vom 27.11. und
+  sind nicht nachgezogen.
+
 **Vorgemerkt für spätere Ausbaustufen**
 
 - **H94 Fortschrittsbalken (Entscheidung Fabian, 28.11.2026).** Gewünscht: In einer Transition und in
@@ -603,3 +643,23 @@ die Animation aus `animate` mit den Darstellungsmodi (FA-93, NF-03), die Auswahl
 **Vorschlag für den nächsten Schritt:** Abnahme durch Fabian an der laufenden Anwendung (`npm run dev`).
 Danach, je nach Entscheidung: Firefox und Safari prüfen (H82), die offenen H-Punkte schließen, den Code
 des Entwurfs unter `packages/web/design` entfernen, sobald er nicht mehr gebraucht wird.
+
+## 9 Ausbau der Fachsicht, zur Abnahme
+
+Nach dem Bericht zu AP6 gewünscht und am 28.11.2026 gebaut (H95 bis H99). Die Bilder der Idiome weichen
+damit vom abgenommenen Entwurf ab und brauchen Fabians Abnahme.
+
+| Datei unter `docs/screens`                  | Was zu sehen ist                                                                                              |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `1-grundzustand-*.png`                      | B1 in den neuen Standardbildern: Hallenwand mit zwei Toren, Bänder mit Rollen, Weichen, Kartons               |
+| `2-beide-sichten-*.png`, `12-sprache-*.png` | Eine Station arbeitet: grün mit Marke, das Objekt läuft entlang der Linie                                     |
+| `13-sortierung-*.png`                       | Sortierhalle mit Sprache und Szenerie: Pakete als Emoji, Zahnrad und Lkw als Symbole, Regale, Gehweg, Maßstab |
+| `15-zustaende-*.png`                        | B7: „Aufspannen“ wartet gelb auf eine Palette                                                                 |
+| `11-beispiele-ende-*.png`                   | B5 nach der Verklemmung: rot, was festsitzt und worauf es wartet                                              |
+
+**Was dem anderen Werkzeug weiterhin fehlt:** frei gesetzte Lage der Bilder des Ablaufs (bleibt
+berechnet), Wände und Räume im Inneren, Zähler mit Füllstand oder Piktogramm und die Mengenstelle (H61),
+Fortschrittsbalken (H94, mit Zeit und Dauer), ein Vorschlag der Abbildung durch ein LLM (E-6).
+
+**Zu entscheiden:** die neuen Bilder und Zustandsfarben; ob Szenerie so genügt oder eine Hilfe zum Setzen
+braucht; ob ein Stau schon ab sechs Objekten gelb sein soll.

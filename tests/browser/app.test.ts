@@ -252,7 +252,7 @@ describe('the application in the browser', () => {
       .getByRole('button', { name: /^Stelle Auftrag wartet auf Druck/ })
       .locator('.shape')
       .click();
-    await expect.poll(() => page.locator('.plan .waiting.selected').count()).toBe(1);
+    await expect.poll(() => page.locator('.plan .queue.selected').count()).toBe(1);
     expect(
       await page
         .getByRole('button', { name: /^Zusammenführung Auftrag wartet auf Druck/ })
@@ -314,7 +314,7 @@ describe('the application in the browser', () => {
     await button(page, 'Schritt vor').click();
     await expect.poll(() => lines(page, 'Fachsicht')).toContain('Station Prüfen: 1 in Arbeit');
     expect(await lines(page, 'Fachsicht')).toContain('Eintritt Antrag liegt vor: 0 Objekte');
-    await expect.poll(() => page.locator('.plan .station.active').count()).toBe(1);
+    await expect.poll(() => page.locator('.plan .station.working').count()).toBe(1);
     // The object rests in the station once the bundle has been shown.
     await expect.poll(() => page.locator('.plan .work:not(.arrive) .object').count()).toBe(1);
 
@@ -358,10 +358,37 @@ describe('the application in the browser', () => {
       .setInputFiles(file('viele.scenario.json', JSON.stringify(scenario)));
     await expect
       .poll(() => lines(crowded, 'Fachsicht'))
-      .toContain('Eintritt Auftrag eingegangen: 201 Objekte');
+      .toContain('Eintritt Auftrag eingegangen: 201 Objekte, Stau');
     expect(await flying(crowded)).toBe(false);
-    expect(await lines(crowded, 'Fachsicht')).toContain('Eintritt Auftrag eingegangen: 200 Objekte');
+    expect(await lines(crowded, 'Fachsicht')).toContain('Eintritt Auftrag eingegangen: 200 Objekte, Stau');
     await crowded.close();
+  }, 60_000);
+
+  it('shows states by colour and sign, a language with emoji and symbols, and the scenery of a mapping', async () => {
+    const page = await open();
+    // B5 gets stuck after one step: the belt that holds the object and the join that waits for ever.
+    await button(page, 'Beispiele').click();
+    await page.getByRole('button', { name: /B5/ }).click();
+    await button(page, 'Schritt vor').click();
+    await expect.poll(() => page.locator('.plan [role="button"].stuck').count()).toBe(2);
+    expect(await page.locator('.plan .badge.stuck').count()).toBe(2);
+    const stuck = (await lines(page, 'Fachsicht')).filter((line) => line.includes('steckt fest'));
+    expect(stuck).toHaveLength(2);
+    expect(stuck.join(' ')).toMatch(/Zusammenwarten Angebote zusammenführen: steckt fest/);
+
+    // The sorting hall: parcels as an emoji, a gear and a lorry as symbols, shelves, a walkway and a scale.
+    await button(page, 'Beispiele').click();
+    await page.getByRole('button', { name: 'Sortierhalle' }).click();
+    await expect.poll(() => page.locator('.plan .furniture').count()).toBe(6);
+    expect(await page.locator('.plan .zone').count()).toBe(1);
+    expect(await page.locator('.plan .scale').count()).toBe(1);
+    expect(await page.locator('.plan .type-picture').count()).toBe(2);
+    expect(await page.locator('.plan .emoji').allTextContents()).toEqual(['📦']);
+    // Six parcels and more on one belt: it shows the number, and that this is a jam.
+    for (let i = 0; i < 6; i++) await button(page, 'Fall einlegen').click();
+    await expect.poll(() => lines(page, 'Fachsicht')).toContain('Eintritt Eingangspuffer: 7 Objekte, Stau');
+    expect(await page.locator('.plan .queue.crowded .badge.crowded').count()).toBe(1);
+    await page.close();
   }, 60_000);
 
   it('shows the net view and says why, if a net has no domain view (UI-02, UI-10)', async () => {

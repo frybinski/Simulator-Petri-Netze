@@ -1,5 +1,6 @@
 import {
   animate,
+  type Decor,
   type Domain,
   domainView,
   type Language,
@@ -98,6 +99,14 @@ const label = (className: string, x: number, y: number, text: string, max: numbe
   );
 };
 
+/** The sign of a state, so that it does not hang on its colour alone: a small shape in a round badge. */
+const SIGNS: Record<NonNullable<Picture['state']>, string> = {
+  working: 'M-2 -3.2L3.2 0L-2 3.2Z',
+  waiting: 'M-2 -3V3M2 -3V3',
+  crowded: 'M0 -3.6V0.6M0 3.3v.2',
+  stuck: 'M-2.6 -2.6L2.6 2.6M2.6 -2.6L-2.6 2.6',
+};
+
 /** The domain a view draws: of the net that a proposed change would give, if that has one (FA-105). */
 function shownDomain({ state, preview }: ViewProps): { domain: Domain; changed: boolean; net: Net } {
   const current = state.net as Net;
@@ -117,25 +126,68 @@ function inWords(domain: Domain, p: Picture, { lang, t }: ViewProps): string {
     domain.language.types.find((type) => type.id === p.type)?.singular ??
     IDIOMS.find((idiom) => idiom.id === p.idiom)?.names[lang] ??
     p.idiom;
-  const shows =
-    p.count !== undefined
-      ? t.left(p.count)
-      : p.available !== undefined
-        ? (p.idiom === 'occupancy' ? t.free : t.inStock)(p.available, p.total ?? 0)
-        : p.busy !== undefined
-          ? t.working(p.busy)
-          : t.objects(p.objects ?? 0);
-  return `${kind} ${p.name}: ${shows}`;
+  if (p.count !== undefined) return `${kind} ${p.name}: ${t.left(p.count)}`;
+  if (p.available !== undefined)
+    return `${kind} ${p.name}: ${(p.idiom === 'occupancy' ? t.free : t.inStock)(p.available, p.total ?? 0)}`;
+  // A station says what it does; a belt says how many wait, and whether that is a jam.
+  if (p.busy !== undefined)
+    return `${kind} ${p.name}: ${p.state && p.state !== 'working' ? t.states[p.state] : t.working(p.busy)}`;
+  return `${kind} ${p.name}: ${t.objects(p.objects ?? 0)}${p.state ? `, ${t.states[p.state]}` : ''}`;
+}
+
+/** Scenery of the mapping: floor and furniture around the process. It is not part of the net and takes no clicks. */
+function scenery(item: Decor, key: number): ReactNode {
+  if (item.kind === 'label')
+    return (
+      <text key={key} className="decor-label" x={item.at[0]} y={item.at[1]}>
+        {item.text}
+      </text>
+    );
+  if (item.kind === 'scale') {
+    const [x, y] = item.at;
+    return (
+      <g key={key} className="decor">
+        <path className="scale" d={`M${x} ${y - 5}V${y}H${x + item.length}V${y - 5}`} />
+        <text className="caption" x={x + item.length / 2} y={y - 8}>
+          {item.text}
+        </text>
+      </g>
+    );
+  }
+  const [x, y, w, h] = item.box;
+  if (item.kind === 'zone')
+    return (
+      <g key={key} className="decor">
+        <rect className="zone" x={x} y={y} width={w} height={h} rx={6} />
+        {item.name && (
+          <text className="lane-name" x={x + 10} y={y + 16}>
+            {item.name}
+          </text>
+        )}
+      </g>
+    );
+  // Furniture: a block with compartments, as shelves look from above.
+  const parts = Math.max(1, Math.round(w / 38));
+  return (
+    <g key={key} className="decor">
+      {item.name && <title>{item.name}</title>}
+      <rect className="furniture" x={x} y={y} width={w} height={h} rx={3} />
+      <path
+        className="furniture-lines"
+        d={Array.from({ length: parts - 1 }, (_, i) => `M${x + ((i + 1) * w) / parts} ${y}v${h}`).join('')}
+      />
+    </g>
+  );
 }
 
 function draw(props: ViewProps) {
   const { state, shown, moving, preview, t, send } = props;
   const { domain, changed, net } = shownDomain(props);
-  const { layout } = domain;
+  const { layout, bounds } = domain;
   const pictures = view(domain, shown);
   const byKey = Object.fromEntries(pictures.map((p) => [p.key, p]));
   const selected = new Set(state.selection);
-  const shapesOf = (type: string | undefined) => domain.language.types.find((ty) => ty.id === type)?.shapes;
+  const typeOf = (id: string | undefined) => domain.language.types.find((type) => type.id === id);
   /** A fragment shows its name only if the mapping gives it one. */
   const named = (key: string) =>
     domain.entries[key]?.origin !== 'default' ? domain.entries[key]?.name : undefined;
@@ -148,14 +200,44 @@ function draw(props: ViewProps) {
           ? ' changed'
           : '';
 
-  const object = (x: number, y: number, shows: string | undefined, key?: string | number, className = '') => {
-    const shapes = shapesOf(shows);
-    return shapes ? (
-      <Shapes key={key} node={shapes} x={x} y={y} size={15} className={`object-picture ${className}`} />
-    ) : (
-      <rect key={key} className={`object ${className}`} x={x - 6} y={y - 6} width={12} height={12} rx={3} />
+  /** The picture of a type: its checked shapes, or its emoji as the device draws it. */
+  const sign = (type: string | undefined, x: number, y: number, size: number, className: string) => {
+    const found = typeOf(type);
+    if (found?.shapes) return <Shapes node={found.shapes} x={x} y={y} size={size} className={className} />;
+    return found?.emoji ? (
+      <text className="emoji" x={x} y={y} style={{ fontSize: size * 0.85 }}>
+        {found.emoji}
+      </text>
+    ) : null;
+  };
+  /** An object: as its type says, otherwise a small box. */
+  const object = (x: number, y: number, shows: string | undefined, key?: string | number, more = '') => {
+    const type = typeOf(shows);
+    if (type?.shapes)
+      return (
+        <Shapes key={key} node={type.shapes} x={x} y={y} size={15} className={`object-picture ${more}`} />
+      );
+    if (type?.emoji)
+      return (
+        <text key={key} className={`emoji ${more}`} x={x} y={y} style={{ fontSize: 13 }}>
+          {type.emoji}
+        </text>
+      );
+    return (
+      <g key={key} className={`object ${more}`}>
+        <rect x={x - 6} y={y - 6} width={12} height={12} rx={2.5} />
+        <path className="tape" d={`M${x - 6} ${y - 1.5}H${x + 6}`} />
+      </g>
     );
   };
+  const badge = (p: Picture, cx: number, cy: number) =>
+    p.state && (
+      <g className={`badge ${p.state}`}>
+        <title>{t.states[p.state]}</title>
+        <circle cx={cx} cy={cy} r={7} />
+        <path d={SIGNS[p.state]} transform={`translate(${cx} ${cy})`} />
+      </g>
+    );
 
   // The animation (FA-92): what moves in the bundle that is shown in its middle.
   const motions = moving ? animate(domain, moving).motions : [];
@@ -196,31 +278,25 @@ function draw(props: ViewProps) {
     );
   };
 
-  /** A belt: objects wait on it, queued from its end against the flow. */
+  /** A belt: a conveyor on which objects wait, queued from its end against the flow. */
   function belt(p: Picture) {
     const { x, y, w, h, line, anchor, flow } = p.box;
     const n = p.objects ?? 0;
     const first = anchor[0] - flow * 12;
     const fresh = appeared.get(p.key) ?? 0;
-    const start = flow === 1 ? x : x + w;
-    const sign = shapesOf(p.type);
     return picture(
       p,
-      'waiting',
+      // `queue`, not `waiting`: that word names a state of a station.
+      `queue${p.state ? ` ${p.state}` : ''}`,
       <>
         <rect className="belt" x={x} y={y} width={w} height={h} rx={4} />
         <path
-          className="belt-mark"
-          d="M-2 -4 L2 0 L-2 4"
-          transform={`translate(${start + flow * 8} ${line}) rotate(${flow === 1 ? 0 : 180})`}
+          className="belt-ticks"
+          d={Array.from(
+            { length: Math.floor(w / 8) - 1 },
+            (_, i) => `M${x + 8 * (i + 1)} ${y + 4}V${y + h - 4}`,
+          ).join('')}
         />
-        {/* An entry has a threshold on the outside: objects appear behind it. */}
-        {p.idiom === 'entry' && (
-          <>
-            <path className="threshold" d={`M${start - flow * 4} ${line - 18}V${line + 18}`} />
-            {chevron(start - flow * 14, line, flow === 1 ? 0 : 180)}
-          </>
-        )}
         {n >= OVERFLOW.belt ? (
           <>
             {object(first, line, p.shows, 'first', fresh > 0 ? 'new' : '')}
@@ -233,8 +309,9 @@ function draw(props: ViewProps) {
             object(first - flow * i * PITCH, line, p.shows, i, i >= n - fresh ? 'new' : ''),
           )
         )}
-        {sign && <Shapes node={sign} x={x + w / 2} y={y - 12} size={16} className="type-picture" />}
+        {sign(p.type, x + w / 2, y - 12, 16, 'type-picture')}
         {label('caption', x + w / 2, y + h + 15, p.name, 16)}
+        {badge(p, flow === 1 ? x + 12 : x + w - 12, y - 3)}
       </>,
     );
   }
@@ -246,7 +323,7 @@ function draw(props: ViewProps) {
       cellsAt[station] = [...(cellsAt[station] ?? []), { capacity, cells }];
   const used = (capacity: string) => (byKey[capacity]?.total ?? 0) - (byKey[capacity]?.available ?? 0);
 
-  /** A station: its name on top; its fields and what it works on are drawn over it. */
+  /** A station: its name on top; its fields and what it works on are drawn over it. Its colour is its state. */
   function station(p: Picture) {
     const { x, y, w, h, line, flow } = p.box;
     const own = cellsAt[p.key] ?? [];
@@ -261,17 +338,18 @@ function draw(props: ViewProps) {
             ? x + w
             : x
           : undefined;
-    const sign = shapesOf(p.type);
+    const typed = typeOf(p.type)?.shapes !== undefined || typeOf(p.type)?.emoji !== undefined;
     const names = own.map(({ capacity }) => byKey[capacity]?.name).join(' · ');
     return picture(
       p,
-      `station${(p.busy ?? 0) > 0 ? ' active' : ''}`,
+      `station${p.state ? ` ${p.state}` : ''}`,
       <>
         <rect className="box" x={x} y={y} width={w} height={h} rx={8} />
         {side !== undefined && <rect className="comb" x={side - 3} y={y} width={6} height={h} rx={2} />}
-        {sign && <Shapes node={sign} x={x + 16} y={line - 15} size={18} className="type-picture" />}
-        {label('label', x + w / 2 + (sign ? 10 : 0), line - 14.5, p.name, sign ? 10 : 12, true)}
+        {sign(p.type, x + 16, line - 15, 18, 'type-picture')}
+        {label('label', x + w / 2 + (typed ? 10 : 0), line - 14.5, p.name, typed ? 10 : 12, true)}
         {names && label('caption', x + w / 2, y + h + 13, names, 18)}
+        {badge(p, x + w - 3, y + 3)}
       </>,
     );
   }
@@ -325,21 +403,20 @@ function draw(props: ViewProps) {
     );
   }
 
-  /** An exit: where objects leave, with a threshold on the outside and the number that have left. */
+  /** An exit: a dock at the wall of the hall, with the number of objects that have left through it. */
   function exit(p: Picture) {
-    const { x, y, w, h, line, flow } = p.box;
-    const end = flow === 1 ? x + w : x;
+    const { x, y, w, h, line } = p.box;
+    const typed = typeOf(p.type)?.shapes !== undefined || typeOf(p.type)?.emoji !== undefined;
     return picture(
       p,
       'exit',
       <>
         <rect className="dock" x={x} y={y} width={w} height={h} rx={8} />
         {label('label', x + w / 2, line - 14.5, p.name, 13, true)}
-        <text className="counter" x={x + w / 2} y={line + 22}>
+        {sign(p.type, x + w / 2 - 16, line + 16, 20, 'type-picture')}
+        <text className="counter" x={x + w / 2 + (typed ? 14 : 0)} y={line + 22}>
           {p.count}
         </text>
-        <path className="threshold" d={`M${end + flow * 4} ${line - 18}V${line + 18}`} />
-        {chevron(end + flow * 14, line, flow === 1 ? 0 : 180)}
       </>,
     );
   }
@@ -435,13 +512,27 @@ function draw(props: ViewProps) {
     ];
   });
 
-  const { width, height } = layout;
+  // The hall: a wall around plan and scenery, with a door where objects come in and one where they leave.
+  // The wall stands in from the edge of the picture: the arrows of its doors point at it from outside.
+  const wall = { x: bounds.x + 22, y: bounds.y + 12, w: bounds.w - 44, h: bounds.h - 24 };
+  const door = (x: number, y: number, outside: 1 | -1, to: number) => (
+    <g className="door">
+      <path className="link" d={`M${x} ${y}H${to}`} />
+      <rect className="gap" x={x - 3} y={y - 14} width={6} height={28} />
+      <path className="jamb" d={`M${x - 6} ${y - 14}h12M${x - 6} ${y + 14}h12`} />
+      {chevron(x + outside * 13, y, 0)}
+    </g>
+  );
+  const entry = pictures.find((p) => p.idiom === 'entry')?.box;
+  const out = pictures.find((p) => p.idiom === 'exit')?.box;
+
   const content = (
-    <g className="plan">
-      <rect className="ground" x={12} y={12} width={width - 24} height={height - 24} rx={12} />
-      <text className="lane-name" x={28} y={36}>
+    <g className="plan" transform={`translate(${-bounds.x} ${-bounds.y})`}>
+      <rect className="ground" x={wall.x} y={wall.y} width={wall.w} height={wall.h} rx={8} />
+      <text className="lane-name" x={wall.x + 16} y={wall.y + 24}>
         {net.id}
       </text>
+      {domain.decor.map(scenery)}
       {layout.lanes.map((lane) => (
         <g key={lane.fragment}>
           <rect className="lane" x={lane.x} y={lane.y} width={lane.w} height={lane.h} rx={8} />
@@ -458,6 +549,8 @@ function draw(props: ViewProps) {
           </text>
         </g>
       ))}
+      {entry && door(wall.x, entry.line, -1, entry.x)}
+      {out && door(wall.x + wall.w, out.line, 1, out.x + out.w)}
       {layout.routes.map((route) => (
         <g key={route.points.join(' ')}>
           <path className={`link${route.back ? ' back' : ''}`} d={rounded(route.points, 10)} />
@@ -471,7 +564,10 @@ function draw(props: ViewProps) {
         </g>
       ))}
       {layout.forks.map(([x, y]) => (
-        <circle key={`${x} ${y}`} className="junction" cx={x} cy={y} r={4} />
+        <g key={`${x} ${y}`} className="switch">
+          <circle className="ring" cx={x} cy={y} r={6} />
+          <circle className="junction" cx={x} cy={y} r={2.25} />
+        </g>
       ))}
       {pictures.map((p) =>
         p.idiom === 'exit'
@@ -489,7 +585,7 @@ function draw(props: ViewProps) {
       {flights}
     </g>
   );
-  return { width, height, content };
+  return { width: bounds.w, height: bounds.h, content };
 }
 
 /** The pictures with what they show, one line each. */

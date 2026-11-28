@@ -427,13 +427,26 @@ body {
 }
 
 /*
- * The domain view: a hall seen from above. Objects wait on belts, stations work, a lane holds a branch
- * and the ground holds the net. All of it is neutral; the marker is on objects and on what is in use.
+ * The domain view: a hall seen from above. Objects wait on conveyor belts, stations work, a lane holds a
+ * branch, a wall with two doors holds the net. Floor and furniture are neutral; the marker is on objects
+ * and on the selection, and a station or belt shows its state by a colour and a sign.
  */
 .plan .ground {
   fill: var(--ground);
-  stroke: var(--line);
-  stroke-width: 1.5;
+  stroke: var(--stroke);
+  stroke-width: 3;
+}
+
+/* A door: a gap in the wall between two jambs, with the direction of the flow outside. */
+.plan .gap {
+  fill: var(--ground);
+}
+
+.plan .jamb {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-linecap: round;
+  stroke-width: 3;
 }
 
 .plan .lane {
@@ -453,6 +466,34 @@ body {
   stroke-width: 1.25;
 }
 
+/* Scenery of a mapping: floor zones, furniture, a text, a scale. It steps back behind the process. */
+.plan .zone {
+  fill: none;
+  stroke: var(--belt-edge);
+  stroke-dasharray: 5 4;
+}
+
+.plan .furniture {
+  fill: var(--lane);
+  stroke: var(--belt-edge);
+}
+
+.plan .furniture-lines,
+.plan .scale {
+  fill: none;
+  stroke: var(--belt-edge);
+}
+
+.plan .scale {
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+}
+
+.plan .decor-label {
+  fill: var(--ink-2);
+  font: 400 12px var(--font-ui);
+}
+
 .plan .link,
 .plan .chevron {
   fill: none;
@@ -468,17 +509,16 @@ body {
   stroke-dasharray: 1 5;
 }
 
+/* A belt: a conveyor with its rollers. */
 .plan .belt {
   fill: var(--belt);
   stroke: var(--belt-edge);
 }
 
-.plan .belt-mark {
+.plan .belt-ticks {
   fill: none;
   stroke: var(--belt-edge);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.5;
+  opacity: 0.55;
 }
 
 .plan .box {
@@ -497,16 +537,11 @@ body {
   fill: var(--stroke);
 }
 
-.plan .active .box {
-  stroke: var(--mark);
-  stroke-width: 2.5;
-}
-
-.plan .threshold {
-  fill: none;
+/* Where lines part or meet: a switch. */
+.plan .ring {
+  fill: var(--surface);
   stroke: var(--stroke);
-  stroke-linecap: round;
-  stroke-width: 3;
+  stroke-width: 1.5;
 }
 
 .plan .junction {
@@ -531,8 +566,16 @@ body {
   text-anchor: middle;
 }
 
+/* An object: a small box with its tape, in the marker. */
 .plan .object {
   fill: var(--mark);
+}
+
+.plan .object .tape {
+  fill: none;
+  stroke: var(--mark-ink);
+  stroke-width: 1.5;
+  opacity: 0.5;
 }
 
 /* The picture of a type is drawn in ink; the picture of an object carries the marker colour. */
@@ -544,14 +587,22 @@ body {
   color: var(--mark);
 }
 
+/* An emoji is drawn by the device, in its own colours. */
+.plan .emoji {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
 .plan .slot {
   fill: var(--zone);
   stroke: var(--belt-edge);
 }
 
 .plan .slot.used {
-  fill: var(--mark-soft);
-  stroke: var(--mark);
+  fill: color-mix(in oklch, var(--surface), var(--working) 18%);
+  stroke: var(--working);
+  stroke-width: 1.5;
 }
 
 .plan .store {
@@ -564,6 +615,67 @@ body {
   fill: none;
   stroke: var(--stroke);
   stroke-width: 1.5;
+}
+
+/*
+ * States: a station that works is green, one that waits and a belt that is crowded are amber, what is
+ * stuck is red. The badge repeats the state as a sign.
+ */
+.plan .working .box {
+  fill: color-mix(in oklch, var(--surface), var(--working) 7%);
+  stroke: var(--working);
+  stroke-width: 2.5;
+}
+
+.plan .waiting .box {
+  stroke: var(--waiting);
+  stroke-width: 2.5;
+}
+
+.plan .crowded .belt {
+  fill: color-mix(in oklch, var(--belt), var(--waiting) 45%);
+  stroke: var(--waiting);
+}
+
+.plan .stuck .box,
+.plan .stuck .belt {
+  stroke: var(--stuck);
+  stroke-width: 2.5;
+}
+
+.plan .stuck .belt {
+  fill: color-mix(in oklch, var(--belt), var(--stuck) 30%);
+}
+
+.plan .badge circle {
+  stroke: var(--ground);
+  stroke-width: 1.5;
+}
+
+.plan .badge path {
+  fill: none;
+  stroke: var(--surface);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.plan .badge.working circle {
+  fill: var(--working);
+}
+
+.plan .badge.working path {
+  fill: var(--surface);
+  stroke: none;
+}
+
+.plan .badge.waiting circle,
+.plan .badge.crowded circle {
+  fill: var(--waiting);
+}
+
+.plan .badge.stuck circle {
+  fill: var(--stuck);
 }
 
 /* On the sheet of the idioms: what is not meant steps back. */
@@ -590,11 +702,15 @@ body {
 }
 
 /* The selection is marked in both views (FA-96). */
-.plan .selected .box,
-.plan .selected .belt,
-.plan .selected .dock,
 .net .selected .shape {
   stroke: var(--mark);
+}
+
+.plan .selected .box,
+.plan .selected .belt,
+.plan .selected .dock {
+  stroke: var(--mark);
+  stroke-width: 2.5;
 }
 
 .net .arc {

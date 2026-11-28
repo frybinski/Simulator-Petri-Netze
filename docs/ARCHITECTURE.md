@@ -156,7 +156,15 @@ with another origin.
 - the language (`readLanguage`) and the mapping that applies (`resolveMapping`). Without them the standard
   language and the generic mapping apply, so every net of the input class has a domain view.
 
-`view(domain, state)` is the state picture: a pure function without state of its own. `stateAfter(stream,
+A mapping may also carry scenery (`decor`: zones, furniture, labels, a scale), placed by its author in the
+coordinates of the computed plan. `resolveDecor` drops faulty pieces and furniture on top of the process;
+`Domain.bounds` is the area of plan and scenery together. The plan itself never depends on the scenery.
+A type of a language shows a picture of its own, a built-in symbol (`SYMBOLS`) or one emoji.
+
+`view(domain, state)` is the state picture: a pure function without state of its own. Besides the numbers
+it gives each picture a `state` where there is one: a station is `working` or `waiting` (objects in front
+of it, but not everything in `Domain.needs`), a belt `crowded`, and after a run that ended with objects
+left over, what holds them is `stuck`. `stateAfter(stream,
 n)` rebuilds the state from the event stream. `animate(domain, bundle)` gives the motions of one bundle,
 one group per event, and the record of the handled events. Start and end of a firing may lie in different
 bundles; a station is then occupied in between.
@@ -185,7 +193,9 @@ the typeface and the worker are part of the build, and the page asks no other se
   in ascending order, so the same net gives the same arrangement. Arcs end at the shapes, and two arcs
   in opposite directions between the same nodes bow apart.
 - **Domain view.** `domainview.tsx` draws what `layout` and `view` of the package `domainview` compute and
-  places nothing itself. The picture of a type is drawn from its checked shapes, never from the text of
+  places nothing itself: a hall with a wall and two doors, conveyor belts, stations, lanes, the scenery of
+  the mapping underneath. A state shows as a colour and a sign; these three colours exist in the domain
+  view only. The picture of a type is drawn from its checked shapes, never from the text of
   the language file. A click on a picture selects its element of the net; both views mark the selection
   of the application (FA-96). For a proposed change it shows the picture of the changed net.
 - **Animation.** A bundle that has just been added is first shown in its middle (`stateWithin` of

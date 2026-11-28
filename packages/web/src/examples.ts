@@ -15,7 +15,7 @@ export const EXAMPLES: { net: string; with?: string[] }[] = [
   { net: 'doppelte-endmarke.wfn' },
   { net: 'ressourcen.pnml' },
   { net: 'zwanzig-zweige.wfn' },
-  { net: 'sortierung.json', with: ['sortierung.mapping.json'] },
+  { net: 'sortierung.json', with: ['sortierung.language.json', 'sortierung.mapping.json'] },
 ];
 
 export const exampleText = (file: string): string => files[`../../../examples/${file}`];

@@ -15,7 +15,7 @@ import {
   views,
 } from '@petri/web';
 import { viewContract } from '@petri/web/contract';
-import { createElement, type ReactElement } from 'react';
+import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import Type from 'typebox';
 import { describe, expect, it } from 'vitest';
@@ -101,7 +101,7 @@ describe('views (UI-03)', () => {
 
 describe('the domain view in the interface (AP6)', () => {
   const picture = (props: ViewProps) =>
-    renderToStaticMarkup(views.get('domain').draw(props).content as ReactElement);
+    renderToStaticMarkup(createElement('svg', null, views.get('domain').draw(props).content));
 
   it('lists its pictures with what they show as text (NF-05)', () => {
     const props = propsFor('ressourcen.pnml', 1);
@@ -143,13 +143,54 @@ describe('the domain view in the interface (AP6)', () => {
     const stream = streamOf(b2.app.getState());
     if (!stream) throw new Error('no run');
     const middle = picture({ ...b2.props(), shown: stateWithin(stream, 1), moving: stream.bundles[0] });
-    expect(middle).toMatch(/class="station active"/);
+    expect(middle).toMatch(/class="station working"/);
     expect(middle.match(/class="fly start"/g)).toHaveLength(1);
     expect(middle.match(/class="fly end"/g)).toHaveLength(1);
     // The object that passes through is not drawn a second time at rest in the station.
     expect(middle).not.toMatch(/class="work/);
     const after = picture(b2.props());
-    expect(after).not.toMatch(/fly|active/);
+    expect(after).not.toMatch(/fly|working/);
+  });
+
+  it('draws a hall with two doors, switches, and the state of a station as a colour with a sign', () => {
+    const b1 = picture(propsFor('druckfertigung.wfn', 0));
+    expect(b1.match(/class="door"/g)).toHaveLength(2);
+    expect(b1.match(/class="switch"/g)).toHaveLength(2);
+    expect(b1.match(/class="belt-ticks"/g)).toHaveLength(4);
+    expect(b1).not.toMatch(/badge/);
+    // B7 with two parts and one pallet out of two taken: nothing waits yet. With both out, clamping waits.
+    const b7 = appFor('ressourcen.pnml', 0);
+    const props = b7.props();
+    const waiting = { ...props, shown: { marking: { p_i: 2, r_m: 1 }, busy: {} } };
+    expect(picture(waiting)).toMatch(/class="station waiting".*class="badge waiting"/s);
+    expect(views.get('domain').describe(waiting)).toContain('Station Aufspannen: wartet');
+    expect(views.get('domain').describe({ ...waiting, lang: 'en', t: TEXTS.en })).toContain(
+      'Station Aufspannen: waiting',
+    );
+  });
+
+  it('draws the scenery of a mapping under the process, and an emoji as the object of a type', () => {
+    const app = createApp();
+    for (const file of ['sortierung.json', 'sortierung.language.json', 'sortierung.mapping.json'])
+      for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+    const stream = streamOf(app.getState());
+    if (!stream) throw new Error('no run');
+    const drawn = views.get('domain').draw({
+      state: app.getState(),
+      shown: stateAfter(stream, 0),
+      lang: 'de',
+      t: TEXTS.de,
+      send: () => undefined,
+    });
+    const markup = renderToStaticMarkup(createElement('svg', null, drawn.content));
+    expect(markup.match(/class="furniture"/g)).toHaveLength(6);
+    expect(markup).toMatch(/class="zone".*Gehweg/s);
+    expect(markup).toMatch(/class="scale".*5 m/s);
+    expect(markup).toMatch(/<text[^>]*class="emoji[^>]*>📦<\/text>/);
+    // The scenery lies before the first picture of the process in the drawing, so under it.
+    expect(markup.indexOf('class="furniture"')).toBeLessThan(markup.indexOf('class="belt"'));
+    // The hall has grown downwards for the walkway and the scale.
+    expect(drawn.height).toBeGreaterThan(463);
   });
 
   it('draws the picture of a type from its checked shapes, and marks what a proposed change adds', () => {

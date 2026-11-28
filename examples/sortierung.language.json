@@ -1,0 +1,10 @@
+{
+  "format": "language",
+  "version": 1,
+  "id": "sortierung",
+  "types": [
+    { "id": "paket", "singular": "Paket", "plural": "Pakete", "idiom": "object", "emoji": "📦" },
+    { "id": "scanner", "singular": "Scanner", "plural": "Scanner", "idiom": "station", "symbol": "gear" },
+    { "id": "rampe", "singular": "Rampe", "plural": "Rampen", "idiom": "exit", "symbol": "vehicle" }
+  ]
+}
