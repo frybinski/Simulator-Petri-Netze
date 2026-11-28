@@ -2,7 +2,8 @@ import { applyBundle, type Bundle, type Header, type StreamEvent } from '@petri/
 import { type Marking, nonEmpty, tokenCount } from '@petri/kernel-api';
 import type { Finding, Net } from '@petri/model';
 import { analyzeStructure, fragmentLinks, IDIOMS, type Idiom, type StructureReport } from '@petri/structure';
-import { type ElementBox, type Layout, layout } from './geometry.ts';
+import { type Decor, resolveDecor } from './decor.ts';
+import { type Box, type ElementBox, type Layout, layout } from './geometry.ts';
 import {
   type Language,
   type MappingEntry,
@@ -20,6 +21,11 @@ export interface Domain {
   entries: Record<string, MappingEntry>;
   /** Per transition its input places in the case flow, in ascending order. */
   inputs: Record<string, string[]>;
+  /** Per transition what it takes to fire: every input place, resources included, with the weight of its arc. */
+  needs: Record<string, Record<string, number>>;
+  /** The scenery of the mapping, and the area of plan and scenery together. */
+  decor: Decor[];
+  bounds: Box;
 }
 
 /**
@@ -38,9 +44,23 @@ export function domainView(
   const inputs: Record<string, string[]> = {};
   for (const [source, target] of fragmentLinks(report.fragments).sort())
     if (transitions.has(target)) inputs[target] = [...(inputs[target] ?? []), source];
+  const needs: Record<string, Record<string, number>> = {};
+  for (const arc of net.arcs)
+    if (transitions.has(arc.target)) needs[arc.target] = { ...needs[arc.target], [arc.source]: arc.weight };
+  const plan = layout(report);
+  const scenery = resolveDecor((mapping as { decor?: unknown } | undefined)?.decor, plan);
   return {
-    domain: { report, layout: layout(report), language, entries: resolved.entries, inputs },
-    findings: [...findings, ...resolved.findings],
+    domain: {
+      report,
+      layout: plan,
+      language,
+      entries: resolved.entries,
+      inputs,
+      needs,
+      decor: scenery.decor,
+      bounds: scenery.bounds,
+    },
+    findings: [...findings, ...resolved.findings, ...scenery.findings],
   };
 }
 
@@ -54,6 +74,8 @@ const look = (domain: Domain, place: string | undefined): string =>
 export interface ViewState {
   marking: Marking;
   busy: Record<string, number>;
+  /** The run has ended although objects are still on their way: what holds them is stuck. */
+  stuck?: boolean;
 }
 
 /** The state after the first `count` bundles, rebuilt from the event stream alone (FA-44). */
@@ -118,6 +140,13 @@ export interface Picture {
   /** Occupancy: free fields of `total`. Circulation: carriers in the stock of `total`. */
   available?: number;
   total?: number;
+  /**
+   * What the picture says beyond its numbers. A station is `working` while a firing is in work and
+   * `waiting` while objects wait in front of it but not everything it needs is there (a resource, or the
+   * other ways into a join). A belt is `crowded` from the number of objects on that it no longer shows
+   * one by one. `stuck`: the run has ended, and this is where objects remain or what they wait for.
+   */
+  state?: 'working' | 'waiting' | 'crowded' | 'stuck';
 }
 
 const PICTURED = new Set<string>(IDIOMS.filter((idiom) => idiom.picture).map((idiom) => idiom.id));
@@ -137,18 +166,36 @@ export function view(domain: Domain, state: ViewState): Picture[] {
     if (!entry || !box) return [];
     const tokens = tokenCount(state.marking[element.id]);
     const picture = { key: element.id, idiom: element.idiom, type: entry.type, name: entry.name, box };
-    if (element.type === 'transition')
+    if (element.type === 'transition') {
+      const busy = state.busy[element.id] ?? 0;
+      const has = ([place, weight]: [string, number]) => tokenCount(state.marking[place]) >= weight;
+      const needs = Object.entries(domain.needs[element.id] ?? {});
+      const fromFlow = needs.filter(([place]) => domain.inputs[element.id]?.includes(place));
+      const waits = fromFlow.some(has) && !needs.every(has);
       return [
         {
           ...picture,
-          busy: state.busy[element.id] ?? 0,
+          busy,
           shows: look(domain, domain.inputs[element.id]?.[0]),
+          ...(busy > 0 ? { state: 'working' } : waits ? { state: state.stuck ? 'stuck' : 'waiting' } : {}),
         },
       ];
+    }
     if (element.idiom === 'exit') return [{ ...picture, count: tokens, shows: look(domain, element.id) }];
     if (element.idiom === 'occupancy' || element.idiom === 'circulation')
       return [{ ...picture, available: tokens, total: element.initialTokens ?? 0 }];
-    return [{ ...picture, objects: tokens, shows: look(domain, element.id) }];
+    return [
+      {
+        ...picture,
+        objects: tokens,
+        shows: look(domain, element.id),
+        ...(state.stuck && tokens > 0
+          ? { state: 'stuck' }
+          : tokens >= OVERFLOW.belt
+            ? { state: 'crowded' }
+            : {}),
+      },
+    ];
   });
 }
 

@@ -206,6 +206,9 @@ The types of a use case over the idioms, version 1. Schema: `docs/schemas/langua
 - `picture` is optional: SVG that is shown inside that form. Allowed are `svg`, `g`, `path`, `rect`,
   `circle`, `ellipse`, `line`, `polyline` and `polygon` with geometric attributes, `fill` and `stroke` only
   as `none` or `currentColor`, at most 8192 characters, with a `viewBox`. Anything else drops the type.
+- Instead of a picture a type may name a built-in `symbol` (`parcel`, `document`, `person`, `vehicle`,
+  `gear`) or an `emoji`: exactly one, as a reader sees it. An emoji is drawn as the device draws it and
+  does not follow the colours of the tool. A type has at most one of `picture`, `symbol` and `emoji`.
 - `origin` (`user`, `llm` or `default`) is set by the tool: a type read without it is `user`. A file the
   tool wrote keeps what it states.
 - The id of a type must not be the name of an idiom: those name the standard types, which every language
@@ -216,7 +219,8 @@ A file of the wrong form is rejected. A faulty type is dropped with a finding.
 
 ## Mapping (`"format": "mapping"`)
 
-The assignment of a net to a language, version 1. Schema: `docs/schemas/mapping.schema.json`. No geometry.
+The assignment of a net to a language, version 1. Schema: `docs/schemas/mapping.schema.json`. The pictures
+of the process have no geometry in it: the tool computes where they stand. Only scenery is placed by hand.
 
 ```json
 {
@@ -244,3 +248,25 @@ An entry is dropped and replaced by the generic one (standard type, the label or
 finding, if its key is unknown or occurs twice, its type is unknown or has another idiom than its carrier,
 or its `shows` is at the wrong carrier or names no object type. A hash of the net or the language that does
 not fit is a warning. The hash of a language is the SHA-256 over the canonical JSON of its file.
+
+`decor` is optional scenery: what stands around the process and takes no part in it.
+
+```json
+"decor": [
+  { "kind": "zone", "box": [40, 440, 720, 36], "name": "Gehweg" },
+  { "kind": "furniture", "box": [60, 70, 150, 26], "name": "Regal 1" },
+  { "kind": "label", "at": [60, 30], "text": "Halle 2" },
+  { "kind": "scale", "at": [820, 470], "length": 100, "text": "5 m" }
+]
+```
+
+- A `zone` is a named area of the floor, `furniture` something that stands on it, a `label` a text, a
+  `scale` a bar of a length with what that length stands for. `name` is optional.
+- Coordinates are those of the computed plan, in its units: the origin is the upper left corner of the
+  plan, `box` is x, y, width and height. Scenery may lie outside of the plan; the hall grows around it.
+- Scenery holds no quantities, times or conditions and changes nothing a net does. The plan of the
+  process stays the computed one, whatever the scenery.
+- A piece of the wrong form is dropped with a finding, and so is furniture that would stand on a picture
+  of the process. A zone may lie under pictures. At most 200 pieces are drawn.
+- The plan follows the net: after a change to the net, scenery may no longer fit. The warning about the
+  hash of the net says when a mapping belongs to another version.

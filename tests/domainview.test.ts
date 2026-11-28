@@ -10,6 +10,7 @@ import {
   objectType,
   readLanguage,
   resolveMapping,
+  SYMBOLS,
   standardLanguage,
   stateAfter,
   stateWithin,
@@ -622,11 +623,15 @@ function checkRun(net: Net, stream: Pick<EventStream, 'header' | 'bundles'>) {
     for (const picture of after)
       if (flow.includes(picture.key))
         expect(picture.objects ?? picture.count).toBe(tokenCount(state.marking[picture.key]));
-    // No picture changes without the bundle: what differs is named by a motion of this bundle.
+    // No picture changes without the bundle: what differs is named by a motion of this bundle. A station
+    // also changes its state when a motion reaches or leaves a place it takes from.
     const touched = new Set(motions.flatMap((m) => [m.from, m.to]));
     for (const [i, picture] of after.entries())
       if (JSON.stringify(picture) !== JSON.stringify(before[i]))
-        expect(touched.has(picture.key), `${net.id}: ${picture.key}`).toBe(true);
+        expect(
+          [picture.key, ...Object.keys(domain.needs[picture.key] ?? {})].some((key) => touched.has(key)),
+          `${net.id}: ${picture.key}`,
+        ).toBe(true);
     // The animation is the difference of the two state pictures.
     for (const picture of after) {
       if (!flow.includes(picture.key)) continue;
@@ -640,6 +645,119 @@ function checkRun(net: Net, stream: Pick<EventStream, 'header' | 'bundles'>) {
     before = after;
   });
 }
+
+describe('what a picture says beyond its numbers', () => {
+  const at = (domain: ReturnType<typeof domainOf>, state: Parameters<typeof view>[1]) =>
+    Object.fromEntries(view(domain, state).map((p) => [p.key, p.state]));
+
+  it('shows a station as working, and as waiting while not everything it needs is there', () => {
+    const domain = domainOf(b7);
+    // A raw part waits and a pallet is there: the station could fire and is not waiting.
+    expect(at(domain, { marking: { p_i: 1, r_pal: 1, r_m: 1 }, busy: {} }).t_1).toBeUndefined();
+    // Both pallets are out: the part waits for one.
+    expect(at(domain, { marking: { p_i: 1, r_m: 1 }, busy: {} }).t_1).toBe('waiting');
+    expect(at(domain, { marking: { p_i: 1, r_m: 1 }, busy: { t_2: 1 } }).t_2).toBe('working');
+    // Nothing waits in front of it: it is idle, whatever is missing.
+    expect(at(domain, { marking: {}, busy: {} }).t_1).toBeUndefined();
+    // A join waits for its other way in.
+    const b4 = domainOf(loadExample('nebenlaeufigkeit.wfn'));
+    expect(at(b4, { marking: { p_4: 1 }, busy: {} }).t_j).toBe('waiting');
+    expect(at(b4, { marking: { p_4: 1, p_5: 1 }, busy: {} }).t_j).toBeUndefined();
+  });
+
+  it('shows a belt as crowded from the number of objects on that it no longer shows one by one', () => {
+    const domain = domainOf(b1);
+    expect(at(domain, { marking: { p_wartet: OVERFLOW.belt - 1 }, busy: {} }).p_wartet).toBeUndefined();
+    expect(at(domain, { marking: { p_wartet: OVERFLOW.belt }, busy: {} }).p_wartet).toBe('crowded');
+  });
+
+  it('shows where objects remain and what they wait for as stuck, once the run has ended without them', () => {
+    // B5 deadlocks: one offer is made, the join waits for the other for ever.
+    const b5 = domainOf(loadExample('verklemmung.wfn'));
+    const stuck = at(b5, { marking: { p_2: 1 }, busy: {}, stuck: true });
+    expect(stuck).toMatchObject({ p_2: 'stuck', t_j: 'stuck' });
+    expect(stuck.p_3).toBeUndefined();
+    expect(stuck.p_4).toBeUndefined();
+  });
+});
+
+describe('symbols and emoji of a type (FA-83)', () => {
+  const language = (type: object) =>
+    readLanguage({
+      format: 'language',
+      version: 1,
+      id: 'x',
+      types: [{ id: 'paket', singular: 'Paket', plural: 'Pakete', idiom: 'object', ...type }],
+    });
+
+  it('takes a built-in symbol by its id and draws it from checked shapes', () => {
+    expect(Object.keys(SYMBOLS)).toEqual(['parcel', 'document', 'person', 'vehicle', 'gear']);
+    const { language: read, findings } = language({ symbol: 'parcel' });
+    expect(findings).toEqual([]);
+    expect(read.types[0].shapes).toBe(SYMBOLS.parcel);
+    expect(language({ symbol: 'rocket' }).findings[0].message.en).toMatch(/there is no symbol 'rocket'/);
+  });
+
+  it('takes exactly one emoji, and at most one of picture, symbol and emoji', () => {
+    expect(language({ emoji: '📦' }).language.types[0]).toMatchObject({ emoji: '📦' });
+    // One emoji may be several code points: a flag, a family, a skin tone.
+    expect(language({ emoji: '👩‍🔧' }).findings).toEqual([]);
+    for (const emoji of ['📦📦', 'P', '📦 '])
+      expect(language({ emoji }).findings[0].message.en, emoji).toMatch(/is not exactly one emoji/);
+    expect(language({ emoji: '📦', symbol: 'parcel' }).findings[0].message.en).toMatch(/at most one/);
+  });
+});
+
+describe('scenery of a mapping', () => {
+  const file = (decor: unknown) => ({ ...JSON.parse(readExample('sortierung.mapping.json')), decor });
+  const sorting = loadExample('sortierung.json');
+
+  it('keeps scenery as its author placed it, and grows the hall around it', () => {
+    const decor = [
+      { kind: 'furniture', box: [40, -80, 300, 40], name: 'Regal 1' },
+      { kind: 'zone', box: [40, 520, 600, 40], name: 'Gehweg' },
+      { kind: 'label', at: [60, 20], text: 'Halle 2' },
+      { kind: 'scale', at: [700, 560], length: 100, text: '5 m' },
+    ];
+    const { domain, findings } = domainView(sorting, undefined, file(decor));
+    expect(findings).toEqual([]);
+    expect(domain?.decor).toEqual(decor);
+    // The plan itself is the computed one, untouched by the scenery.
+    expect(domain?.layout).toEqual(domainOf(sorting).layout);
+    const { bounds, layout: plan } = domain as NonNullable<typeof domain>;
+    expect(bounds.y).toBeLessThan(-80);
+    expect(bounds.y + bounds.h).toBeGreaterThan(560);
+    expect(bounds.x).toBe(0);
+    expect(bounds.w).toBe(plan.width);
+  });
+
+  it('drops a piece of the wrong form and furniture that would stand on the process, with a finding', () => {
+    const scanner = domainOf(sorting).layout.elements.t_scan;
+    const { domain, findings } = domainView(
+      sorting,
+      undefined,
+      file([
+        { kind: 'furniture', box: [scanner.x + 10, scanner.y + 10, 40, 40] },
+        { kind: 'zone', box: [scanner.x - 20, scanner.y - 20, 200, 120], name: 'Wareneingang' },
+        { kind: 'furniture', box: [0, 0, 0, 10] },
+        { kind: 'zone', box: [0, 0, 10, 10], duration: 5 },
+        { kind: 'tree', at: [0, 0] },
+      ]),
+    );
+    // A zone may lie under the process: it is floor.
+    expect(domain?.decor).toEqual([
+      { kind: 'zone', box: [scanner.x - 20, scanner.y - 20, 200, 120], name: 'Wareneingang' },
+    ]);
+    expect(findings.map((f) => [f.rule, f.severity])).toEqual([
+      ['mapping/decor', 'warning'],
+      ['mapping/decor', 'error'],
+      ['mapping/decor', 'error'],
+      ['mapping/decor', 'error'],
+    ]);
+    expect(findings[0].message.en).toMatch(/no\. 1 was dropped: it would stand on a picture/);
+    expect(() => domainView(sorting, undefined, file({ kind: 'zone' }))).toThrow(/decor must be an array/);
+  });
+});
 
 describe('properties of the view (FA-95)', () => {
   it.each(EXAMPLES)('%s: record without gap, objects equal tokens, no change without a bundle', (file) => {

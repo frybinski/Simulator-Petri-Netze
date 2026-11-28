@@ -2,7 +2,9 @@ import { assertValid, canonicalJson, type Finding, sha256, violation } from '@pe
 import { fragmentsOf, IDIOMS, type Idiom, type StructureReport } from '@petri/structure';
 import Type, { type Static } from 'typebox';
 import Value from 'typebox/value';
+import { DECOR_LIMIT, Decor } from './decor.ts';
 import { checkPicture, type PictureNode } from './picture.ts';
+import { isEmoji, SYMBOLS } from './symbols.ts';
 
 const closed = { additionalProperties: false };
 const Name = Type.String({ minLength: 1 });
@@ -16,7 +18,8 @@ export type Origin = Static<typeof Origin>;
 
 /**
  * A type of a use case over an idiom (FA-83). The form of the picture is that of the idiom; a type may add
- * a picture of its own. No quantities, times, weights, probabilities, conditions or elements of a net.
+ * a picture: one of its own, a built-in symbol or an emoji, at most one of the three. No quantities, times,
+ * weights, probabilities, conditions or elements of a net.
  */
 export const DomainType = Type.Object(
   {
@@ -27,6 +30,10 @@ export const DomainType = Type.Object(
     idiom: Name,
     /** A picture as SVG: shapes only, drawn in `currentColor`. Shown inside the form of the idiom. */
     picture: Type.Optional(Type.String({ minLength: 1, maxLength: 8192 })),
+    /** The id of a built-in symbol: `parcel`, `document`, `person`, `vehicle` or `gear`. */
+    symbol: Type.Optional(Name),
+    /** Exactly one emoji. It is drawn as the device draws it and does not follow the colours of the tool. */
+    emoji: Type.Optional(Type.String({ minLength: 1, maxLength: 32 })),
     origin: Type.Optional(Origin),
   },
   closed,
@@ -60,7 +67,10 @@ export type MappingEntry = Static<typeof MappingEntry> & { origin: Origin };
 
 const Reference = Type.Object({ id: Name, hash: Name }, closed);
 
-/** The mapping of a net to a language as a file (FA-84), version 1. No geometry. */
+/**
+ * The mapping of a net to a language as a file (FA-84), version 1. The pictures of the process have no
+ * geometry here: the tool computes it. Scenery (`decor`) is placed by its author.
+ */
 export const MappingFile = Type.Object(
   {
     format: Type.Literal('mapping'),
@@ -68,11 +78,12 @@ export const MappingFile = Type.Object(
     net: Reference,
     language: Reference,
     entries: Type.Array(MappingEntry),
+    decor: Type.Optional(Type.Array(Decor, { maxItems: DECOR_LIMIT })),
   },
   closed,
 );
 
-/** A language after the check: its valid types, with their pictures checked. */
+/** A language after the check: its valid types, with the shapes of their picture or symbol checked. */
 export interface Language {
   id: string;
   hash: string;
@@ -138,9 +149,26 @@ export function readLanguage(
       );
     else if (valid.some((other) => other.id === type.id))
       drop('Die Kennung ist schon vergeben.', 'its id is used already.');
+    else if ([type.picture, type.symbol, type.emoji].filter((given) => given !== undefined).length > 1)
+      drop(
+        'Ein Typ hat höchstens eines von eigenem Bild, Symbol und Emoji.',
+        'a type has at most one of a picture of its own, a symbol and an emoji.',
+      );
+    else if (type.symbol !== undefined && !Object.hasOwn(SYMBOLS, type.symbol))
+      drop(
+        `Das Symbol '${type.symbol}' gibt es nicht (${Object.keys(SYMBOLS).join(', ')}).`,
+        `there is no symbol '${type.symbol}' (${Object.keys(SYMBOLS).join(', ')}).`,
+      );
+    else if (type.emoji !== undefined && !isEmoji(type.emoji))
+      drop(`'${type.emoji}' ist nicht genau ein Emoji.`, `'${type.emoji}' is not exactly one emoji.`);
     else {
       try {
-        const shapes = type.picture === undefined ? undefined : checkPicture(type.picture);
+        const shapes =
+          type.symbol !== undefined
+            ? SYMBOLS[type.symbol]
+            : type.picture === undefined
+              ? undefined
+              : checkPicture(type.picture);
         valid.push({ ...type, origin: type.origin ?? origin, shapes });
       } catch (error) {
         drop(`${(error as Error).message}.`, `${(error as Error).message}.`);
@@ -180,9 +208,12 @@ export const genericMapping = (report: StructureReport): MappingEntry[] =>
 
 /** Checks the form of a mapping file without its entries; they are checked one by one against a net. */
 export function checkMappingFile(file: unknown): Static<typeof MappingFile> {
-  assertValid(MappingFile, { ...(file as object), entries: [] }, 'mapping');
+  // Entries and scenery are checked one by one later: a faulty one is dropped, the file is not.
+  assertValid(MappingFile, { ...(file as object), entries: [], decor: [] }, 'mapping');
   if (!Array.isArray((file as { entries?: unknown } | null)?.entries))
     throw new Error('mapping: /entries must be an array');
+  const decor = (file as { decor?: unknown }).decor;
+  if (decor !== undefined && !Array.isArray(decor)) throw new Error('mapping: /decor must be an array');
   return file as Static<typeof MappingFile>;
 }
 

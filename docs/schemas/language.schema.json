@@ -52,6 +52,15 @@
             "minLength": 1,
             "maxLength": 8192
           },
+          "symbol": {
+            "type": "string",
+            "minLength": 1
+          },
+          "emoji": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
           "origin": {
             "anyOf": [
               {
