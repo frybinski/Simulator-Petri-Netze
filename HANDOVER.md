@@ -383,6 +383,18 @@ Alle Punkte sind offen, bis Fabian sie bestätigt oder ändert.
   Der Ablauf baut und veröffentlicht, er führt die Tests nicht aus. Die Versionen der Actions sind am
   28.11.2026 an ihren Veröffentlichungen geprüft (checkout 7, setup-node 7, configure-pages 6,
   upload-pages-artifact 5, deploy-pages 5).
+  Stand: Fabian hat Pages eingeschaltet, der zweite Lauf des Ablaufs ist grün, die Seite ist erreichbar.
+
+**Vorgemerkt für spätere Ausbaustufen**
+
+- **H94 Fortschrittsbalken (Entscheidung Fabian, 28.11.2026).** Gewünscht: In einer Transition und in
+  ihrer Station füllt sich ein Balken, solange eine Schaltung läuft; laufen mehrere zugleich, stehen
+  mehrere Balken nebeneinander. Das kommt mit der Ausbaustufe für Zeit und Dauer und nicht als bloße
+  Darstellung der Animation, weil in dieser Ausbaustufe jede Schaltung gleich lang dauert (Abschnitt 10
+  des Auftrags nimmt Zeit und Dauer aus). Vorhanden: Start und Ende sind getrennte Ereignisse, jedes
+  Bündel hat seinen Zeitpunkt, und die Ansicht zählt je Transition die laufenden Schaltungen (`busy`).
+  Es fehlt: das geplante Ende einer Schaltung im Startereignis, der Beginn je laufender Schaltung im
+  Zustand der Ansicht (heute nur die Anzahl), und ein Abspielen nach Zeit statt nach Schritten.
 
 ## 5 Bericht nach AP1
 
