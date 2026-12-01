@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 01.12.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 bis AP6 ·
-Nächster Schritt: Übergang zu Stufe B (H124); dafür fehlen der Plan und die Definition der JSON-Netze. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Fabian korrigiert den Entwurf des Auftrags für Stufe B (`AUFTRAG_B_ENTWURF.md`, H125) und gibt ihn frei. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -727,6 +727,33 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   (7 Stellen) zählen Marken direkt und brauchen für Marken mit Daten eine Anpassung. In Stufe B an der
   Quelle zu prüfen: Bibliotheken für Jsonnet und JSONPath, die ohne Server im Browser und unter Node
   laufen (R-2, R-3) und deterministisch rechnen (R-4).
+
+- **H125 Entwurf des Auftrags für Stufe B.** Fabian hat die Dissertation von Fritsch (2025, DOI
+  10.5445/IR/1000178542) als Quelle für JSON-Netze gegeben. Gelesen: Kapitel 8 vollständig, dazu 9.2,
+  9.4, 9.5, 11.2.3 und 12.4. Daraus ist `AUFTRAG_B_ENTWURF.md` entstanden, nach dem Muster von Auftrag
+  A, auf Deutsch wie diese Übergabe. Er ist ein Entwurf: Gebaut wird erst nach Fabians Freigabe. Was
+  die Quelle für den Bau bedeutet:
+  1. Eine Markierung ist je Stelle ein Array, Marken sind dessen Kinder. Kanten tragen ein Filtertupel
+     und entfernen oder fügen Werte ein, auch Substrukturen einer Marke. Das ist mehr als „Marken mit
+     Daten“: Eine Schaltung kann eine Marke ändern, ohne dass eine Marke wandert. Ereignisstrom und
+     Fachsicht aus Stufe A setzen wandernde Marken voraus und brauchen dafür eine Regel (EB-7, FB-51).
+  2. Die Definition beschriftet eine Transition mit einem logischen Ausdruck. Ausführbar ist erst die
+     dreiteilige Form des Editors aus 9.4.4 (Vorspann, Ausdrücke für den Nachbereich, Wächter). Der
+     Entwurf nimmt diese Form (EB-1).
+  3. Die Quelle kennt keine Zeit. Verzögerungen an JSON-Netzen sind unsere Erweiterung aus H122. Für
+     verzögertes Einfügen in bestehende Marken gibt es keine Regel; der Entwurf verbietet es vorerst
+     (FB-45, EB-4).
+  4. Die Quelle legt das Dateiformat des Editors nicht fest. Der Entwurf sieht ein eigenes Format vor
+     (EB-5).
+  5. Das Beispiel der Quelle (Abbildungen 8.9 bis 8.11) ist als Abnahmetest vorgesehen. An sechs
+     Stellen stimmt die Quelle nicht mit sich überein oder lässt eine Deutung offen; sie stehen mit
+     Standard in Abschnitt 12 des Entwurfs. Zwei davon habe ich am Bild der Seite nachgeprüft (Def.
+     8.4.4 und Def. 8.5.2 (3)).
+
+  Weiter nicht vorgelegen hat der Plan `Plan_Simulator_modular_Fassung2_2026-11-27.md`; der Zuschnitt
+  der Stufe ist deshalb mein Vorschlag. Die Datei der Dissertation liegt nicht im Repository. Nicht
+  geprüft: ob es geeignete Bibliotheken für Jsonnet und JSONPath gibt; das ist das erste Arbeitspaket
+  des Entwurfs (BP0).
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
