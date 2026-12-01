@@ -177,7 +177,9 @@ function check(name: string, answer: Answer) {
     pictures,
     glossary: (answer.glossary ?? []).length,
     typed: Object.values(entries).filter((entry) => entry.origin === 'llm').length,
-    carriers: Object.keys(entries).length,
+    // The brief offers the elements, not the fragments: these are the keys an answer could name.
+    carriers: Object.keys(entries).filter((key) => report?.elements.some((element) => element.id === key))
+      .length,
     findings: [
       ...[...fromLanguage, ...fromMapping].map((f) => `${f.severity}: ${f.message.de}`),
       ...checkGlossary(answer.glossary),

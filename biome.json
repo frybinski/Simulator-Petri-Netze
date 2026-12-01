@@ -2,7 +2,14 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    "includes": ["**", "!tests/golden", "!docs/schemas", "!docs/design/probe/daten.js", "!package-lock.json"]
+    "includes": [
+      "**",
+      "!tests/golden",
+      "!docs/schemas",
+      "!docs/design/probe/daten.js",
+      "!docs/design/probe/antwort-*.json",
+      "!package-lock.json"
+    ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 110 },
   "javascript": { "formatter": { "quoteStyle": "single" } },

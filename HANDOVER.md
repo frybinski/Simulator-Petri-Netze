@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 01.12.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 bis AP6 ·
-Nächster Schritt: Fabians Urteil zum Entwurf „Bilder auf Standflächen“ (H106), dann Abnahme der Fachsicht (Abschnitt 9). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Fabians Urteil zum Entwurf „Bilder auf Standflächen“ (H106) und zur Probe (H107), dann Abnahme der Fachsicht (Abschnitt 9). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -485,6 +485,31 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   **Was der Entwurf nicht zeigt:** Zweige mit Bahnen, Felder einer Belegung, den Vorrat eines Umlaufs,
   die Bewegung, schmale Bildschirme, die Standardbilder ohne Sprache und eine Bibliothek über die
   sieben gezeichneten Dinge hinaus.
+- **H107 Probe: Sprache und Bilder aus Petri-Netz und Interview (Wunsch Fabian, 01.12.2026).** Frage:
+  Lässt sich, was der Entwurf zeigt, aus Netz und Interview erzeugen? An der Anwendung ist nichts
+  geändert, das Bildformat der Probe ist kein Format des Werkzeugs.
+  **Aufbau.** `docs/design/probe/auftrag.md` enthält das Netz B1, seine Idiome, ein kurzes Interview und
+  ein Bildformat aus Flächen: Quader, Fläche, Ellipse, Vieleck und Strich in benannten Tönen, höchstens
+  40 Teile innerhalb der Standfläche. Zwei frische Agenten mit zwei anderen Modellen als dem der Sitzung
+  bekamen nur diesen Auftrag, sahen ihr Ergebnis nicht und schrieben in einem Wurf. Ihre Antworten
+  liegen unverändert in `antwort-a.json` und `antwort-b.json`. `pruefen.ts` prüft sie mit den Prüfungen
+  des Werkzeugs (Sprache, Abbildung, H100) und mit zwei neuen: Jede Fundstelle eines Begriffs muss
+  wörtlich im Netz oder im Interview stehen (H102), und ein Bild darf nur bekannte Teile in erlaubten
+  Tönen innerhalb der Standfläche tragen. Das Blatt: `docs/design/12-probe-hell.png` und `-dunkel.png`.
+  **Ergebnis.** Beide Antworten ohne einen Befund. A: 17 Begriffe, 7 Typen, 10 von 10 Einträgen, 43 von
+  43 Teilen gezeichnet. B: 13 Begriffe, 6 Typen, 10 von 10 Einträge, 24 von 24 Teile. Die fünf Bilder
+  des Entwurfs lassen sich im selben Format vollständig ausdrücken (62 von 62 Teilen). Die Bilder der
+  Agenten sind erkennbar, aber schlichter als die des Entwurfs; das ist mein Urteil nach Ansehen. Die
+  Antworten unterscheiden sich fachlich: A führt Auftrag und Teil als zwei Objekte, B nur den Auftrag.
+  Derselbe Eingang gibt also nicht dieselbe Sprache; wiederholbar wird sie erst als gespeicherte Datei.
+  **Grenzen.** Zwei Läufe, ein Netz, ein Interview. Das Interview habe ich in Kenntnis des Entwurfs
+  geschrieben, und es beschreibt die Dinge konkret (Tür, Sichtfenster, Rolle, Messbrücke, Tonne). Ob
+  ein Bild erkennbar ist, hat außer mir niemand beurteilt. Kein Lauf mit einem Netz ohne sprechende
+  Beschriftungen und kein Lauf ohne Interview.
+  **Vorfall.** Der erste Anlauf mit dem Modell der Sitzung wurde zweimal von einer Sperre des Anbieters
+  abgebrochen (Angabe „reasoning_extraction“), bevor eine Antwort entstand; die Ursache ist nicht
+  bekannt. Für die Stufe mit LLM heißt das: Ein Aufruf kann ausbleiben, und der Rückfall auf die
+  Standardsprache muss vorgesehen sein.
 
 **Vorgemerkt für spätere Ausbaustufen**
 
