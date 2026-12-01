@@ -1,7 +1,7 @@
 # HANDOVER
 
-Stand: 01.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 ·
-Nächster Schritt: BP1 (JSON-Daten und Operationen). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Stand: 01.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0, BP1 ·
+Nächster Schritt: BP2 (Netzmodell, Format, Prüfung). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: BP1 (JSON-Daten und Operationen). Zu bestätigen: die eigene 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 517 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 545 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -799,6 +799,33 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   10 000 Belegungen (EB-6) dauert die Suche im schlechtesten Fall rund 10 Sekunden; das ist in BP3 zu
   messen. Der Vergleich im Browser lief als Probe außerhalb des Repositorys; ein bleibender Test im
   Browser kommt mit BP4. Der Dialekt von `jsonpath-plus` geht über den zugesagten Umfang hinaus (EB-8).
+
+- **H128 BP1: JSON-Daten und Operationen.** Das Paket `json-data` setzt FB-01 bis FB-06 um:
+  Pfadausdrücke mit `select`, `parent`, `key`, `env`, Konfliktfreiheit, Ordnung, `remove`, `insert`,
+  `deepRemove`, `deepInsert`, Filterausdrücke über `jsonpath-plus`, Schemas über
+  `@cfworker/json-schema`. Geprüft: 28 Tests aus den Beispielen der Quelle (Abbildungen 8.3 bis 8.8,
+  Auflistungen 8.2 und 8.7 bis 8.11, die Beispiele zu Def. 8.4.1 und 8.4.2, die Filterausdrücke der
+  Abbildung 8.10). Keine Operation ändert das Dokument, das sie bekommt. Dabei gefunden, im Auftrag als
+  Lesarten nachgetragen:
+  1. **L-7, wichtig.** Das durchgehende Beispiel der Quelle schaltet nach ihrer eigenen Definition
+     nicht: Die Pfadausdrücke `/0/items/0` (entfernen) und `/0/items` (einfügen) stehen nach Def. 8.4.1
+     in Konflikt, und Def. 8.5.2 (7) schließt die Aktivierung dann aus. Mein Standard: Verglichen wird
+     mit dem Pfadausdruck des eingefügten Werts (Pfadausdruck und Schlüssel zusammen), und gleiche
+     Pfadausdrücke sind kein Konflikt. Das ist eine Deutung von mir, damit das Beispiel der Quelle
+     gilt; sie wirkt erst im Kern (BP3). Bitte bestätigen oder mit Andreas Fritsch klären.
+  2. **L-8.** Der Text zu Def. 8.4.2 widerspricht Regel (3) der Definition. Es gilt die Definition.
+
+  Meine Annahmen, wo die Quelle nichts sagt: Ein Index ist eine Ziffernfolge ohne führende Null, und
+  `~1` und `~0` stehen für `/` und `~`; beides ist der Standard von JSON Pointer, auf den die Quelle
+  verweist, hier aus dem Gedächtnis und am Verhalten von `jsonpath-plus` geprüft. `remove` auf einen
+  einfachen Wert ist ein Fehler, weil Def. 8.4.3 nur Object und Array kennt. `deepRemove` und
+  `deepInsert` melden einen Fehler, wenn der Pfad im Dokument fehlt. `deepRemove` mit dem leeren
+  Pfadausdruck entfernt nach dem Wortlaut der Definition das letzte Element des Wurzel-Arrays.
+  Abweichung von FB-05: Die Pfadausdrücke eines Filterausdrucks kommen in der Reihenfolge der
+  Bibliothek, das ist die Reihenfolge im Dokument, bei einer Vereinigung wie `[1,0]` aber die der
+  Vereinigung. Sie ist fest, nur nicht immer die des Dokuments. Geprüft ist auch: Ein Filter kann keinen
+  Code der Seite ausführen und das Dokument nicht ändern. Offen für BP2: Ob ein Schema selbst gültig
+  ist, prüft die Bibliothek nicht; dafür braucht es das Metaschema.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
