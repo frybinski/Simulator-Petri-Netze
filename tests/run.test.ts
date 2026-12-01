@@ -317,6 +317,20 @@ describe('a run that counts time (delays in the net or in the scenario)', () => 
     expect(stream.end.reason).toBe('maxSteps');
   });
 
+  it('takes back an arrival with its step: looking ahead changes nothing', () => {
+    const arrivals = [{ atTime: 2, place: 'p_a', count: 1 }];
+    const scenario = timed(b2, { delays: { t_1: 3 }, arrivals });
+    const straight = runToEnd(createRun(b2, scenario));
+    expect(straight.bundles.some((b) => b.events[0].type === 'arrival')).toBe(true);
+    // Every step is taken, taken back and taken again.
+    const run = createRun(b2, scenario);
+    while (run.step()) {
+      run.back();
+      run.step();
+    }
+    expect(run.bundles).toEqual(straight.bundles);
+  });
+
   it('rejects a delay for a transition the net does not have', () => {
     expect(() => createRun(b2, timed(b2, { delays: { t_9: 1 } }))).toThrow(
       "unknown transition 't_9' in 'delays'",

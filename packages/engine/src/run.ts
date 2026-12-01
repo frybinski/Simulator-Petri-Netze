@@ -214,8 +214,10 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
         const due = (from: number) => {
           if (pending[0]?.until <= now) return finish(from);
           if (!arrival || arrival.atTime > now) return undefined;
+          // Counted after the bundle, so that a step back brings the arrival back with it.
+          const bundle = arrive(arrival.place, arrival.count, from);
           nextArrival++;
-          return arrive(arrival.place, arrival.count, from);
+          return bundle;
         };
         const rngState = rng.state;
         const transition =
