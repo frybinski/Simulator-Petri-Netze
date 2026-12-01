@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 01.12.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 bis AP6 ·
-Nächster Schritt: Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Übergang zu Stufe B (H124); dafür fehlen der Plan und die Definition der JSON-Netze. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -702,6 +702,31 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   nimmt), bewegen sie sich im Takt gleichzeitig und nicht in ihrer Reihenfolge. Die Prüfstation gehört
   zu zwei Stationen; die Fachsicht zeichnet ihr Feld an beiden. Ein Takt dauert mindestens 0,7
   Sekunden, auch wenn bis zum nächsten Zeitpunkt nur eine Zeiteinheit (0,5 Sekunden) vergeht.
+
+**Übergang zu Stufe B (Entscheidung Fabian, 01.12.2026)**
+
+- **H124 Stufe B beginnt, der Auftrag dazu fehlt noch.** Fabian will auf Stufe B übergehen, weil die
+  Simulation ohne JSON-Netze wenig trägt. Stufe A ist gebaut, aber nicht abgenommen. Festgelegt: Ich
+  entwerfe den Auftrag für Stufe B nach dem Muster von A und nehme Zeit und Dauer (H115 bis H123)
+  nachträglich darin auf. Die Definition der JSON-Netze soll aus dem Artikel kommen, den die README des
+  Editors zitiert. Noch nichts ist gebaut und kein Auftrag ist entworfen, weil zwei Grundlagen fehlen:
+  1. **Die Definition.** Gelesen ist nur die README von `kit-bis/json-nets`, kein Code (R-9). Sie sagt:
+     Stellen tragen JSON Schema, Transitionen Jsonnet, Kanten JSONPath. Was eine Marke ist, wie
+     geschaltet wird, wie die Datei aussieht und ob es Zeit gibt, steht dort nicht. Der Artikel
+     (Springer, DOI 10.1007/978-3-031-34241-7_3) war nicht lesbar: Die Seite beantwortet einfache Abrufe
+     mit einer Prüfseite gegen automatische Zugriffe, die ich nicht umgehe, und die PDF-Fassung leitet
+     auf einen nicht freigegebenen Rechner um.
+  2. **Der Plan.** Auftrag A nennt als Grundlage `Plan_Simulator_modular_Fassung2_2026-11-27.md`. Er
+     legt die Stufen fest und liegt mir nicht vor.
+
+  Ohne beides entwerfe ich nichts: Abschnitt 4 des Auftrags A verbietet, eigene Semantik abzuleiten.
+  Außerhalb des Repositorys geändert, mit Fabians Zustimmung: `link.springer.com` steht in der
+  Netzfreigabe der Umgebung „Simulator Petri Netze“. Die Freigabe hat nicht geholfen und kann wieder
+  entfallen. Bestandsaufnahme im Code: Die Ablaufsteuerung rechnet mit Marken nur über `tokenCount`,
+  `addTokens` und `removeTokens` im Paket `kernel-api`. Die Pakete `domainview` (5 Stellen) und `web`
+  (7 Stellen) zählen Marken direkt und brauchen für Marken mit Daten eine Anpassung. In Stufe B an der
+  Quelle zu prüfen: Bibliotheken für Jsonnet und JSONPath, die ohne Server im Browser und unter Node
+  laufen (R-2, R-3) und deterministisch rechnen (R-4).
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
