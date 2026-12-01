@@ -1153,6 +1153,54 @@ code {
   }
 }
 
+/*
+ * A firing that takes time: a bar that fills, one per firing, side by side. While the run plays, a bar
+ * fills on from the time shown towards the time of the next bundle; otherwise it stands.
+ */
+.canvas .bar-track {
+  fill: var(--surface);
+  stroke: var(--stroke);
+  stroke-width: 0.75;
+}
+
+.canvas .bar-fill {
+  fill: var(--working);
+  pointer-events: none;
+  transform: scaleX(var(--to));
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: fill var(--ms) linear;
+}
+
+.canvas .bar-fill.up {
+  transform: scaleY(var(--to));
+  transform-origin: center bottom;
+  animation-name: fill-up;
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(var(--from));
+  }
+}
+
+@keyframes fill-up {
+  from {
+    transform: scaleY(var(--from));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas .bar-fill {
+    transform: scaleX(var(--from));
+    animation: none;
+  }
+
+  .canvas .bar-fill.up {
+    transform: scaleY(var(--from));
+  }
+}
+
 /* What a station works on comes in with the first half of its bundle and leaves with the second. */
 .plan .work {
   pointer-events: none;

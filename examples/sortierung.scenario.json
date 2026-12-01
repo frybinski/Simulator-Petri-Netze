@@ -1,0 +1,43 @@
+{
+  "format": "scenario",
+  "version": 1,
+  "net": "sortierung.json",
+  "kernel": "pt",
+  "cases": 1,
+  "policy": {
+    "name": "random"
+  },
+  "seed": 1,
+  "end": {
+    "maxSteps": 1000
+  },
+  "arrivals": [
+    {
+      "atTime": 2,
+      "place": "p_ein",
+      "count": 2
+    },
+    {
+      "atTime": 5,
+      "place": "p_ein",
+      "count": 2
+    },
+    {
+      "atTime": 8,
+      "place": "p_ein",
+      "count": 2
+    },
+    {
+      "atTime": 12,
+      "place": "p_ein",
+      "count": 1
+    }
+  ],
+  "durations": {
+    "t_scan": 4,
+    "t_sort": 2,
+    "t_tor_a": 5,
+    "t_tor_b": 5,
+    "t_tor_x": 3
+  }
+}

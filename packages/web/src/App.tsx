@@ -1,4 +1,12 @@
-import { type AppState, endOf, markingOf, previewChange, streamOf } from '@petri/commands';
+import {
+  type AppState,
+  countsTime,
+  endOf,
+  markingOf,
+  nextTime,
+  previewChange,
+  streamOf,
+} from '@petri/commands';
 import { stateAfter, stateWithin } from '@petri/domainview';
 import { tokenCount } from '@petri/kernel-api';
 import type { Finding } from '@petri/model';
@@ -15,6 +23,8 @@ import { availableViews, type ViewBlock, type ViewProps } from './views.ts';
 /** One step of a run at speed 1, and the part of it in which the bundle is animated, in milliseconds. */
 const STEP_MS = 700;
 const MOVE_MS = 420;
+/** One unit of time of a run that counts time, on the screen at speed 1. */
+const UNIT_MS = 500;
 const SPEEDS = [0.5, 1, 2, 4, 8];
 /** With more objects than this in the net a bundle is not animated: the picture jumps (FA-93, NF-03). */
 const JUMP = 200;
@@ -106,13 +116,27 @@ export function App() {
     [stream, state.position, moving, dead],
   );
 
-  // Play (H37): the command sets the mark, the interface gives the beat.
+  // Play (H37): the command sets the mark, the interface gives the beat. A run that counts time waits as
+  // long as the time to the next bundle is, and the bars of its firings fill on meanwhile.
+  const time = shown.time ?? 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what comes next depends on the run and the position alone
+  const ahead = useMemo(
+    () => (state.playing ? nextTime(state) : undefined),
+    [state.playing, state.position, state.run, state.replay],
+  );
+  const wait = Math.max(STEP_MS, ((ahead ?? time) - time) * UNIT_MS) / speed;
   // biome-ignore lint/correctness/useExhaustiveDependencies: every new position sets the timer for the next step
   useEffect(() => {
     if (!state.playing) return;
-    const timer = setTimeout(() => send('run.step'), STEP_MS / speed);
+    const timer = setTimeout(() => send('run.step'), wait);
     return () => clearTimeout(timer);
-  }, [state.playing, state.position, speed, send]);
+  }, [state.playing, state.position, wait, send]);
+  const progress = {
+    from: time,
+    to: state.playing ? (ahead ?? time) : time,
+    ms: state.playing ? wait : 0,
+    step: state.position,
+  };
 
   // A proposed change to the net is shown before it is confirmed (FA-105): the latest one.
   const pending = state.changeSets.filter((c) => c.status === 'proposed' && c.target === 'net').at(-1);
@@ -127,7 +151,7 @@ export function App() {
     }
   }, [state.net, pending?.id]);
 
-  const props: ViewProps = { state, shown, moving, preview, lang: prefs.lang, t, send };
+  const props: ViewProps = { state, shown, moving, progress, preview, lang: prefs.lang, t, send };
 
   // What stands in the way of the domain view is said when net, language or mapping change (UI-10, FA-85).
   const { net, language, mapping, languageFindings } = state;
@@ -194,7 +218,7 @@ export function App() {
       <div className="workspace">
         <Views props={props} prefs={prefs} setPrefs={setPrefs} />
       </div>
-      <RunBar state={state} t={t} send={send} speed={speed} setSpeed={setSpeed} />
+      <RunBar state={state} t={t} send={send} speed={speed} setSpeed={setSpeed} time={time} />
       <Drawer {...props} fail={(detail) => setMessage({ kind: 'rejected', detail })} />
     </div>
   );
@@ -453,12 +477,14 @@ function RunBar({
   send,
   speed,
   setSpeed,
+  time,
 }: {
   state: AppState;
   t: Texts;
   send: ViewProps['send'];
   speed: number;
   setSpeed: (speed: number) => void;
+  time: number;
 }) {
   const end = endOf(state);
   const seed = state.scenario?.seed ?? 0;
@@ -510,6 +536,12 @@ function RunBar({
           {state.position < total && <span className="of"> / {total}</span>}
         </output>
       </div>
+      {countsTime(state) && (
+        <div className="field">
+          <span>{t.time}</span>
+          <output aria-label={t.time}>{time}</output>
+        </div>
+      )}
       <label className="field">
         <span>{t.tempo}</span>
         <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>

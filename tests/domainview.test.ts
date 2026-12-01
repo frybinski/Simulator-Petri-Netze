@@ -285,6 +285,31 @@ describe('language and mapping as files (FA-83 to FA-85)', () => {
   });
 });
 
+describe('the state of a run that counts time', () => {
+  it('lists the firings that take time with their beginning and planned end, and says the time shown', () => {
+    // Two cases, the first step takes 3: start, start, end, end, then the second step twice, at once.
+    const stream = run(loadExample('folge.wfn'), { cases: 2, durations: { t_1: 3 } });
+    expect(stream.bundles.map((b) => b.time)).toEqual([0, 0, 3, 3, 3, 3]);
+    expect(stateAfter(stream, 0)).toMatchObject({ busy: {}, running: {}, time: 0 });
+    const both = [
+      { from: 0, until: 3 },
+      { from: 0, until: 3 },
+    ];
+    expect(stateAfter(stream, 2)).toMatchObject({ busy: { t_1: 2 }, running: { t_1: both }, time: 0 });
+    // In the middle of the bundle that ends a firing it has not ended yet; after it one is left.
+    expect(stateWithin(stream, 3)).toMatchObject({ busy: { t_1: 2 }, running: { t_1: both }, time: 3 });
+    expect(stateAfter(stream, 3)).toMatchObject({ busy: { t_1: 1 }, running: { t_1: [both[0]] }, time: 3 });
+    expect(stateAfter(stream, 4)).toMatchObject({ busy: {}, running: {}, time: 3 });
+    // A firing that takes no time is in work only inside its bundle and is no firing with a bar.
+    expect(stateWithin(stream, 5)).toMatchObject({ busy: { t_2: 1 }, running: {} });
+  });
+
+  it('gives a run without durations no firings with a time: its bundles are steps', () => {
+    const stream = run(b1);
+    expect(stateAfter(stream, 3)).toMatchObject({ running: {}, time: 3 });
+  });
+});
+
 describe('pictures of faces (a station as what stands on its footprint)', () => {
   const crate = { kind: 'box', x: 37, y: 22, w: 50, d: 30, h: 28, tone: 'wood' };
   const language = (types: object[]) =>

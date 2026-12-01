@@ -2,6 +2,7 @@ import { enabledOf } from '@petri/commands';
 import { tokenCount } from '@petri/kernel-api';
 import type { Net } from '@petri/model';
 import Type from 'typebox';
+import { Bars } from './bars.tsx';
 import { lines, rounded } from './draw.ts';
 import { layoutNet, type Point, SHAPE } from './netlayout.ts';
 import { type ViewProps, views } from './views.ts';
@@ -43,7 +44,9 @@ function union(before: Net, after: Net): Net {
 }
 const unions = new WeakMap<Net, Net>();
 
-function draw({ state, shown, moving, preview, t, send }: ViewProps) {
+function draw({ state, shown, moving, progress, preview, t, send }: ViewProps) {
+  // Without a beat the bars stand at the time that is shown.
+  const still = { from: shown.time ?? 0, to: shown.time ?? 0, ms: 0, step: 0 };
   const current = state.net as Net;
   let net = current;
   if (preview) {
@@ -174,6 +177,15 @@ function draw({ state, shown, moving, preview, t, send }: ViewProps) {
             }}
           >
             <rect className="shape" x={x - w} y={y - h} width={2 * w} height={2 * h} rx={2} />
+            <Bars
+              firings={shown.running?.[transition.id]}
+              x={x - w + 2}
+              y={y - h + 2}
+              w={2 * w - 4}
+              h={2 * h - 4}
+              upright
+              progress={progress ?? still}
+            />
             {text.map((line, i) => (
               <text key={line} className="caption strong" x={x} y={y - h - 9 - (text.length - 1 - i) * 13}>
                 {line}

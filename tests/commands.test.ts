@@ -2,11 +2,13 @@ import '@petri/kernel-pt';
 import {
   applyNetChange,
   commandDirectory,
+  countsTime,
   createApp,
   domainOf,
   enabledOf,
   endOf,
   markingOf,
+  nextTime,
   previewChange,
 } from '@petri/commands';
 import { parseStream } from '@petri/engine';
@@ -373,5 +375,40 @@ describe('undo and redo over the sequence of commands (FA-102)', () => {
     expect(state().language?.id).toBe('druckfertigung');
     expect(state().mapping).toBeUndefined();
     expect(domainOf(state()).findings.map((f) => f.rule)).toEqual(['language/type']);
+  });
+});
+
+describe('a run that counts time, through the commands', () => {
+  it('looks ahead to the time of the next bundle and leaves the run as it was', () => {
+    const { run, state } = app();
+    expect(countsTime(state())).toBe(false);
+    run('scenario.set', { scenario: { ...state().scenario, durations: { t_eingang: 2, t_druck: 8 } } });
+    expect(countsTime(state())).toBe(true);
+    // The first bundle starts the acceptance at time 0; its end is due at 2.
+    expect(nextTime(state())).toBe(0);
+    expect(state().run?.bundles).toHaveLength(0);
+    run('run.step');
+    const marking = markingOf(state());
+    expect(nextTime(state())).toBe(2);
+    expect(nextTime(state())).toBe(2);
+    expect(state().run?.bundles).toHaveLength(1);
+    expect(markingOf(state())).toEqual(marking);
+    // The step that follows is the one that was seen.
+    expect(run('run.step')).toMatchObject({
+      seq: 2,
+      time: 2,
+      events: [{ type: 'end', transition: 't_eingang' }],
+    });
+    // A step back shows a bundle that is known: its time is read, not computed anew.
+    run('run.back');
+    expect(nextTime(state())).toBe(2);
+  });
+
+  it('says nothing ahead where the policy leaves the choice to the caller, and at the end', () => {
+    const { run, state } = app();
+    run('scenario.set', { scenario: { ...state().scenario, policy: { name: 'manual' }, durations: {} } });
+    expect(nextTime(state())).toBeUndefined();
+    run('scenario.set', { scenario: { ...state().scenario, policy: { name: 'random' }, cases: 0 } });
+    expect(nextTime(state())).toBeUndefined();
   });
 });

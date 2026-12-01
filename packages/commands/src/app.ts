@@ -112,6 +112,25 @@ export function endOf(state: AppState): End | undefined {
   return state.replay ? state.replay.end : state.run?.end();
 }
 
+/**
+ * The time of the bundle a step forward would show, or undefined if there is none or the policy leaves the
+ * choice to the caller. Looking ahead changes nothing: the run takes the step and takes it back.
+ */
+export function nextTime(state: AppState): number | undefined {
+  const stream = streamOf(state);
+  const known = stream?.bundles[state.position];
+  if (known || state.replay || !state.run) return known?.time;
+  const ahead = state.run.step();
+  if (ahead) state.run.back();
+  return ahead?.time;
+}
+
+/** Whether what is shown counts time: its scenario has durations, or a loaded stream names the end of a firing. */
+export const countsTime = (state: AppState): boolean =>
+  state.replay
+    ? state.replay.bundles.some((b) => b.events.some((e) => e.type === 'start' && e.until !== undefined))
+    : state.scenario?.durations !== undefined;
+
 /** The transitions that are enabled at the position shown. */
 export function enabledOf(state: AppState): string[] {
   const stream = streamOf(state);

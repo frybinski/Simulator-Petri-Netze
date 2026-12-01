@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 01.12.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 bis AP6 ·
-Nächster Schritt: Abnahme der Fachsicht im neuen Stil (H108 bis H113, Abschnitt 9). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H119). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,14 +18,14 @@ Nächster Schritt: Abnahme der Fachsicht im neuen Stil (H108 bis H113, Abschnitt
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 487 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 502 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
 - Derselbe Lauf prüft die Abnahme von AP4 und der Fachsicht aus AP6 an der gebauten Webanwendung in
-  Chromium (`tests/browser/app.test.ts`, 14 Tests): öffnen, bedienen, eigene Dateien laden, Änderung mit
+  Chromium (`tests/browser/app.test.ts`, 15 Tests): öffnen, bedienen, eigene Dateien laden, Änderung mit
   Vorschau in beiden Sichten, Prüfungen im Worker mit Abbruch, 400 Pixel im dunklen Schema, Merken ohne
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle neun
@@ -562,9 +562,57 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Weil die Bilder höher sind, ist der Plan von 604 auf 730 hoch gewachsen; die Szenerie ist erneut
   versetzt. Das ist die Folge aus H110, hier von Hand behoben.
 
+**Zeit und Dauer (Entscheidung Fabian, 01.12.2026; Abschnitt 10 des Auftrags nahm sie aus)**
+
+- **H115 Dauern im Szenario, Regeln des Laufs.** Ein Szenario darf `durations` tragen: ganze
+  Zeiteinheiten je Transition, eine nicht genannte Transition braucht keine. Mit dem Feld zählt der Lauf
+  Zeit. Ohne es bleibt alles wie zuvor: ein Bündel je Schritt, die Zeit eines Bündels ist seine Nummer;
+  die bisherigen erwarteten Läufe unter `tests/golden` sind unverändert. Meine Festlegungen, zu
+  bestätigen: Eine Schaltung nimmt beim Start und gibt beim Ende. Schaltungen überlappen, auch dieselbe
+  Transition mehrfach; eine Begrenzung kommt nur aus dem Netz, etwa aus einer Belegung. Zu jedem
+  Zeitpunkt kommt zuerst, was fällig ist: das Ende einer Schaltung vor einem Zugang, gleichzeitige Enden
+  in der Reihenfolge ihrer Starts. Dann startet die Schaltpolitik, was aktiviert ist, eine Schaltung je
+  Bündel. Kann jetzt nichts geschehen, springt die Zeit zum nächsten Ende oder Zugang. Eine begonnene
+  Schaltung endet auch, wenn die Höchstzahl der Schritte erreicht ist. Die Schnittstelle des Netzkerns
+  ist unverändert: Der Kern schaltet sofort, die Ablaufsteuerung nimmt das Erzeugte bis zum Ende wieder
+  heraus. Ein Schritt zurück nimmt auch die Zeit zurück.
+- **H116 Ereignisstrom und erwartete Ausgaben.** Ein Start, dessen Schaltung dauert, nennt die Zeit
+  seines Endes (`until`); sein Ende steht in einem späteren Bündel. Das Feld ist wahlweise, die Fassung
+  des Formats bleibt 1, alte Ströme bleiben gültig; ein Leser der alten Fassung mit geschlossenem Schema
+  weist einen Strom mit `until` aber ab. Neu erzeugt als bewusster Schritt: die Schemata von Szenario,
+  Ereignisstrom und Befehlsverzeichnis unter `docs/schemas`. Neu unter `tests/golden/streams`:
+  `druckfertigung.dauer.scenario.jsonl` und `sortierung.scenario.jsonl`; der Browser-Lauf rechnet beide
+  nach.
+- **H117 Balken und Abspielen nach Zeit (löst H94 ein).** Je laufender Schaltung mit Dauer ein Balken,
+  mehrere nebeneinander, höchstens vier: in der Fachsicht liegend an der Vorderkante der Standfläche, in
+  der Netzsicht stehend in der Transition. Der Füllstand ist der Anteil der vergangenen Zeit. Beim
+  Abspielen wartet die Oberfläche so lange, wie die Zeit bis zum nächsten Bündel ist: eine Zeiteinheit
+  dauert bei Tempo 1 eine halbe Sekunde, mindestens gilt der bisherige Takt. Währenddessen füllen sich
+  die Balken. Dafür sieht die Oberfläche einen Schritt voraus (`nextTime`: Schritt und zurück, ohne
+  Spur). Bei reduzierter Bewegung stehen die Balken auf dem Stand der gezeigten Zeit. Die Leiste zeigt
+  die Zeit, wenn der Lauf Zeit zählt. Der Reiter „Szenario“ hat ein Feld für Dauern. Beim Bau bemerkt
+  und behoben: Das Formular hätte Dauern beim Übernehmen sonst verworfen.
+- **H118 Beispiele.** B1 öffnet mit `druckfertigung.dauer.scenario.json`: Annahme 2, Druck 8, Entnahme
+  3, Prüfung 2, Fehldruck 1, zwei weitere Aufträge zur Zeit 6. Die Sortierhalle öffnet mit
+  `sortierung.scenario.json`, Pakete kommen über die Zeit. Das bisherige Szenario von B1 bleibt als Datei
+  und in den Tests. Zu sehen und zu entscheiden: Der Drucker druckt drei Aufträge zugleich, weil das
+  Netz B1 ihn nicht begrenzt. Das zeigt mehrere Balken nebeneinander, ist fachlich aber fraglich; eine
+  Belegung im Netz wie beim Scanner würde es begrenzen.
+- **H119 Nicht umgesetzt, offen.** Dauern sind fest, nicht aus einer Verteilung gezogen. Es gibt keine
+  Zeit je Marke und keine Kennzahlen wie Wartezeit oder Durchlaufzeit; `metrics` bleibt reserviert. Die
+  Zeiteinheit hat keinen Namen. Die Kommandozeile führt ein Szenario mit Dauern aus, zeigt aber nichts
+  Eigenes dazu.
+
+**Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
+
+- **H120** Der Weg zum LLM soll beides bieten, Cloud und lokal, der Nutzer wählt. Für den Weg über die
+  Cloud ändert sich damit R-3, denn Netz und Interview verlassen den Rechner; das braucht eine
+  Einwilligung je Aufruf. Das Interview wird als Text eingefügt. Ein Vorschlag wird als Ganzes
+  bestätigt oder verworfen. Dazu gehören H102 (Glossar mit Fundstelle) und der Rückfall aus H107.
+
 **Vorgemerkt für spätere Ausbaustufen**
 
-- **H94 Fortschrittsbalken (Entscheidung Fabian, 28.11.2026).** Gewünscht: In einer Transition und in
+- **H94 Fortschrittsbalken (Entscheidung Fabian, 28.11.2026). Erledigt mit H115 bis H117.** Gewünscht: In einer Transition und in
   ihrer Station füllt sich ein Balken, solange eine Schaltung läuft; laufen mehrere zugleich, stehen
   mehrere Balken nebeneinander. Das kommt mit der Ausbaustufe für Zeit und Dauer und nicht als bloße
   Darstellung der Animation, weil in dieser Ausbaustufe jede Schaltung gleich lang dauert (Abschnitt 10

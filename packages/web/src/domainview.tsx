@@ -15,6 +15,7 @@ import type { Net } from '@petri/model';
 import { IDIOMS } from '@petri/structure';
 import { createElement, type ReactNode } from 'react';
 import Type from 'typebox';
+import { Bars } from './bars.tsx';
 import { lines, rounded } from './draw.ts';
 import type { Point } from './netlayout.ts';
 import { type ViewProps, views } from './views.ts';
@@ -251,7 +252,7 @@ function scenery(item: Decor, key: number): ReactNode {
 }
 
 function draw(props: ViewProps) {
-  const { state, shown, moving, preview, t, send } = props;
+  const { state, shown, moving, progress, preview, t, send } = props;
   const { domain, changed, net } = shownDomain(props);
   const { layout, bounds } = domain;
   const pictures = view(domain, shown);
@@ -457,6 +458,14 @@ function draw(props: ViewProps) {
         <rect className="box" x={x + 3} y={y + 3} width={w - 6} height={h - 6} rx={11} />
         {side !== undefined && <rect className="comb" x={side} y={y + 12} width={6} height={h - 24} rx={3} />}
         {standing(p, MACHINE)}
+        <Bars
+          firings={shown.running?.[p.key]}
+          x={x + 14}
+          y={y + h - 13}
+          w={w - 28}
+          h={6}
+          progress={progress ?? { from: shown.time ?? 0, to: shown.time ?? 0, ms: 0, step: 0 }}
+        />
         {label('name', x + w / 2, nameAt(p), p.name, 19)}
         {names && label('caption', x + w / 2, nameAt(p) + lines(p.name, 19).length * 14 + 1, names, 20)}
         {badge(p, x + w - 9, y + 9)}

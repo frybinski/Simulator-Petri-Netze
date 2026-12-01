@@ -9,7 +9,11 @@ const files = import.meta.glob<string>('../../../examples/*.{wfn,pnml,json}', {
 export const EXAMPLES: { net: string; with?: string[] }[] = [
   {
     net: 'druckfertigung.wfn',
-    with: ['druckfertigung.scenario.json', 'druckfertigung.language.json', 'druckfertigung.mapping.json'],
+    with: [
+      'druckfertigung.dauer.scenario.json',
+      'druckfertigung.language.json',
+      'druckfertigung.mapping.json',
+    ],
   },
   { net: 'folge.wfn' },
   { net: 'verzweigung.wfn' },
@@ -18,7 +22,10 @@ export const EXAMPLES: { net: string; with?: string[] }[] = [
   { net: 'doppelte-endmarke.wfn' },
   { net: 'ressourcen.pnml' },
   { net: 'zwanzig-zweige.wfn' },
-  { net: 'sortierung.json', with: ['sortierung.language.json', 'sortierung.mapping.json'] },
+  {
+    net: 'sortierung.json',
+    with: ['sortierung.scenario.json', 'sortierung.language.json', 'sortierung.mapping.json'],
+  },
 ];
 
 export const exampleText = (file: string): string => files[`../../../examples/${file}`];

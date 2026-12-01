@@ -37,7 +37,7 @@ describe('the application in the browser', () => {
     if (await more.isVisible()) await more.click();
     return page;
   }
-  const step = (page: Page) => page.locator('.runbar output');
+  const step = (page: Page) => page.locator('.runbar output').first();
   const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
   /** The text alternative of a view: its elements, one line each. */
   const lines = (page: Page, view = 'Netzsicht') =>
@@ -241,9 +241,13 @@ describe('the application in the browser', () => {
       'Teil entnommen': 'Teil entnommen',
     };
     for (const [place, belt] of Object.entries(places)) expect(objects[belt], place).toBe(tokens[place]);
-    // Three cases are on their way or at the end.
+    // Three cases are waiting, in work or at the end: a firing that takes time holds its object meanwhile.
+    const inWork = objects['Auftrag annehmen'] || 0;
     expect(
-      Object.values(places).reduce((sum, belt) => sum + objects[belt], objects['Auftrag versandfertig']),
+      Object.values(places).reduce(
+        (sum, belt) => sum + objects[belt],
+        objects['Auftrag versandfertig'] + inWork,
+      ),
     ).toBe(3);
 
     await page
@@ -404,6 +408,30 @@ describe('the application in the browser', () => {
     for (let i = 0; i < 6; i++) await button(page, 'Fall einlegen').click();
     await expect.poll(() => lines(page, 'Fachsicht')).toContain('Eintritt Eingangspuffer: 7 Objekte, Stau');
     expect(await page.locator('.plan .queue.crowded .badge.crowded').count()).toBe(1);
+    await page.close();
+  }, 60_000);
+
+  it('counts time where the scenario has durations: a bar per firing, and the time in the run bar', async () => {
+    const page = await open();
+    const time = page.getByLabel('Zeit', { exact: true });
+    // B1 opens with durations: three acceptances start at time 0, each with a bar at its station.
+    for (let i = 0; i < 3; i++) await button(page, 'Schritt vor').click();
+    await expect.poll(() => page.locator('.plan .bar-fill').count()).toBe(3);
+    expect(await time.textContent()).toBe('0');
+    // The next bundle is the end of the first of them, at time 2.
+    await button(page, 'Schritt vor').click();
+    await expect.poll(() => time.textContent()).toBe('2');
+    await expect.poll(() => page.locator('.plan .bar-fill').count()).toBe(2);
+    // The net view, open beside it, shows the same firings as upright bars in the transition.
+    expect(await page.locator('.net .bar-fill.up').count()).toBe(2);
+    // While the run plays the time goes on.
+    await button(page, 'Lauf').click();
+    await expect.poll(async () => Number(await time.textContent()), { timeout: 20_000 }).toBeGreaterThan(2);
+    await button(page, 'Pause').click();
+    // A scenario without durations counts steps: no time is shown.
+    await button(page, 'Beispiele').click();
+    await page.getByRole('button', { name: /B2/ }).click();
+    await expect.poll(() => time.count()).toBe(0);
     await page.close();
   }, 60_000);
 

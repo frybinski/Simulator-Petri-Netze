@@ -3,6 +3,7 @@ import type { ViewState } from '@petri/domainview';
 import type { Bundle } from '@petri/engine';
 import { type Block, createRegistry, type Net } from '@petri/model';
 import type { ReactNode } from 'react';
+import type { Progress } from './bars.tsx';
 import type { Lang, Texts } from './texts.ts';
 
 /** What a view draws from. A view keeps no state of its own and changes the application only through `send`. */
@@ -12,6 +13,8 @@ export interface ViewProps {
   shown: ViewState;
   /** The bundle whose animation is running. */
   moving?: Bundle;
+  /** How the bars of firings that take time fill; without it they stand at the time shown. */
+  progress?: Progress;
   /** A proposed change to the net that is not confirmed yet (FA-105): the changed net and what differs. */
   preview?: { id: string; net: Net } & NetDiff;
   lang: Lang;

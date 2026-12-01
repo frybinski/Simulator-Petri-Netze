@@ -325,6 +325,7 @@ function ScenarioForm({ state, lang, t, send, fail }: TabProps) {
     seed: String(scenario?.seed ?? 0),
     maxSteps: String(scenario?.end.maxSteps ?? 0),
     arrivals: JSON.stringify(scenario?.arrivals ?? []),
+    durations: scenario?.durations ? JSON.stringify(scenario.durations) : '',
   });
   if (!scenario) return <p className="hint">{t.noNet}</p>;
   const field = (key: keyof typeof draft) => ({
@@ -347,6 +348,8 @@ function ScenarioForm({ state, lang, t, send, fail }: TabProps) {
         seed: Number(draft.seed),
         end: { maxSteps: Number(draft.maxSteps) },
         ...(JSON.parse(draft.arrivals || '[]').length > 0 ? { arrivals: JSON.parse(draft.arrivals) } : {}),
+        // With durations, even none, the run counts time; an empty field leaves it at steps.
+        ...(draft.durations.trim() ? { durations: JSON.parse(draft.durations) } : {}),
       };
       send('scenario.set', { scenario: next });
     } catch (error) {
@@ -405,6 +408,10 @@ function ScenarioForm({ state, lang, t, send, fail }: TabProps) {
       <label className="long">
         <span>{t.arrivals}</span>
         <input className="mono" {...field('arrivals')} />
+      </label>
+      <label className="long">
+        <span>{t.durations}</span>
+        <input className="mono" {...field('durations')} />
       </label>
       <div className="actions">
         <button type="submit" className="button outlined">

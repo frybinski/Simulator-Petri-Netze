@@ -14,7 +14,12 @@ export const EXAMPLES = [
 ];
 
 /** The example scenarios. */
-export const SCENARIOS = ['druckfertigung.scenario.json'];
+export const SCENARIOS = [
+  'druckfertigung.scenario.json',
+  // Runs that count time: firings take as long as the scenario says.
+  'druckfertigung.dauer.scenario.json',
+  'sortierung.scenario.json',
+];
 
 export const examplePath = (file: string) => fileURLToPath(new URL(`../examples/${file}`, import.meta.url));
 
@@ -31,4 +36,7 @@ export const loadExample = (file: string) => readNet(file, readExample(file));
 
 /** The text of all example files by file name. */
 export const exampleFiles = () =>
-  Object.fromEntries([...EXAMPLES, ...SCENARIOS].map((file) => [file, readExample(file)]));
+  Object.fromEntries(
+    // The sorting hall is no example of the acceptance, but a scenario runs on it.
+    [...EXAMPLES, 'sortierung.json', ...SCENARIOS].map((file) => [file, readExample(file)]),
+  );

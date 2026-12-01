@@ -221,6 +221,49 @@ describe('the domain view in the interface (AP6)', () => {
     expect(hall.markup.match(/class="slot"/g)).toHaveLength(2);
   });
 
+  it('draws one bar per firing that takes time, in both views, filled as far as the time shown says', () => {
+    const app = createApp();
+    for (const file of ['druckfertigung.wfn', 'druckfertigung.dauer.scenario.json'])
+      for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+    // Three acceptances start at time 0 and end at time 2; then printing begins, two orders at once.
+    for (let i = 0; i < 8; i++) app.dispatch({ name: 'run.step' });
+    const stream = streamOf(app.getState());
+    if (!stream) throw new Error('no run');
+    const shown = stateAfter(stream, app.getState().position);
+    expect(shown.time).toBe(2);
+    const props = (progress?: ViewProps['progress']): ViewProps => ({
+      state: app.getState(),
+      shown,
+      progress,
+      lang: 'de',
+      t: TEXTS.de,
+      send: () => undefined,
+    });
+    const firings = Object.values(shown.running ?? {}).flat();
+    expect(firings.length).toBeGreaterThan(0);
+    for (const view of ['domain', 'net']) {
+      const still = renderToStaticMarkup(createElement('svg', null, views.get(view).draw(props()).content));
+      expect(still.match(/class="bar-fill/g), view).toHaveLength(firings.length);
+      // Without a beat a bar stands: it fills from and to the same share, in no time.
+      expect(still, view).toMatch(/--from:(0|0\.\d+|1);--to:\1;--ms:0ms/);
+      // While the run plays it fills on towards the time of the next bundle.
+      const playing = renderToStaticMarkup(
+        createElement(
+          'svg',
+          null,
+          views.get(view).draw(props({ from: 2, to: 4, ms: 1000, step: 8 })).content,
+        ),
+      );
+      expect(playing, view).toMatch(/--ms:1000ms/);
+    }
+    expect(picture(props())).not.toMatch(/class="bar-fill up"/);
+    expect(renderToStaticMarkup(createElement('svg', null, views.get('net').draw(props()).content))).toMatch(
+      /class="bar-fill up"/,
+    );
+    // A run without durations has no bars.
+    expect(picture(propsFor('druckfertigung.wfn', 3))).not.toMatch(/bar-/);
+  });
+
   it('draws the scenery of a mapping under the process, and an emoji as the object of a type', () => {
     const app = createApp();
     for (const file of ['sortierung.json', 'sortierung.language.json', 'sortierung.mapping.json'])

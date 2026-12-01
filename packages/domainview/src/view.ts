@@ -76,12 +76,48 @@ const look = (domain: Domain, place: string | undefined): string =>
   objectType(domain.language)?.id ??
   'object';
 
+/** A firing that takes time: when it started and when it will end. */
+export interface Firing {
+  from: number;
+  until: number;
+}
+
 /** The state the view shows: the marking, and per transition the firings that have started and not ended. */
 export interface ViewState {
   marking: Marking;
   busy: Record<string, number>;
   /** The run has ended although objects are still on their way: what holds them is stuck. */
   stuck?: boolean;
+  /** Of the firings in `busy` those that take time, per transition in the order of their starts. */
+  running?: Record<string, Firing[]>;
+  /** The time of the last bundle shown; 0 before the first. */
+  time?: number;
+}
+
+/** Counts the events of one bundle into `busy` and `running`. In the middle of a bundle nothing has ended yet. */
+function tally(state: Required<Pick<ViewState, 'busy' | 'running'>>, bundle: Bundle, ends: boolean): void {
+  const { busy, running } = state;
+  for (const event of bundle.events) {
+    if (event.type === 'start') {
+      busy[event.transition] = (busy[event.transition] ?? 0) + 1;
+      if (event.until !== undefined)
+        running[event.transition] = [
+          ...(running[event.transition] ?? []),
+          { from: bundle.time, until: event.until },
+        ];
+    } else if (event.type === 'end' && ends) {
+      if (busy[event.transition] > 1) busy[event.transition] -= 1;
+      else delete busy[event.transition];
+      // The firing that ends is the one that planned to end now; a stream names no other link.
+      const firings = running[event.transition] ?? [];
+      const at = Math.max(
+        0,
+        firings.findIndex((firing) => firing.until === bundle.time),
+      );
+      if (firings.length > 1) running[event.transition] = firings.filter((_, i) => i !== at);
+      else delete running[event.transition];
+    }
+  }
 }
 
 /** The state after the first `count` bundles, rebuilt from the event stream alone (FA-44). */
@@ -90,16 +126,12 @@ export function stateAfter(
   count = stream.bundles.length,
 ): ViewState {
   const marking = { ...stream.header.initialMarking };
-  const busy: Record<string, number> = {};
+  const state = { busy: {}, running: {} };
   for (const bundle of stream.bundles.slice(0, count)) {
     applyBundle(marking, bundle);
-    for (const event of bundle.events) {
-      if (event.type === 'start') busy[event.transition] = (busy[event.transition] ?? 0) + 1;
-      else if (event.type === 'end' && busy[event.transition] > 1) busy[event.transition] -= 1;
-      else if (event.type === 'end') delete busy[event.transition];
-    }
+    tally(state, bundle, true);
   }
-  return { marking: nonEmpty(marking), busy };
+  return { marking: nonEmpty(marking), ...state, time: stream.bundles[count - 1]?.time ?? 0 };
 }
 
 /**
@@ -110,15 +142,16 @@ export function stateWithin(
   stream: { header: Header; bundles: readonly Bundle[] },
   count: number,
 ): ViewState {
-  const { marking, busy } = stateAfter(stream, count - 1);
-  for (const event of stream.bundles[count - 1]?.events ?? []) {
+  const { marking, busy, running = {} } = stateAfter(stream, count - 1);
+  const bundle = stream.bundles[count - 1];
+  for (const event of bundle?.events ?? []) {
     if (event.type === 'end') continue;
     const moved = event.type === 'start' ? event.consumed : event.produced;
     for (const [place, tokens] of Object.entries(moved))
       marking[place] = tokenCount(marking[place]) + (event.type === 'start' ? -1 : 1) * tokenCount(tokens);
-    if (event.type === 'start') busy[event.transition] = (busy[event.transition] ?? 0) + 1;
   }
-  return { marking: nonEmpty(marking), busy };
+  if (bundle) tally({ busy, running }, bundle, false);
+  return { marking: nonEmpty(marking), busy, running, time: bundle?.time ?? 0 };
 }
 
 /** From this number of objects on, a belt or a station shows one object and the number (FA-91). */
