@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 502 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 503 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -568,8 +568,8 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Zeiteinheiten je Transition, eine nicht genannte Transition braucht keine. Mit dem Feld zählt der Lauf
   Zeit. Ohne es bleibt alles wie zuvor: ein Bündel je Schritt, die Zeit eines Bündels ist seine Nummer;
   die bisherigen erwarteten Läufe unter `tests/golden` sind unverändert. Meine Festlegungen, zu
-  bestätigen: Eine Schaltung nimmt beim Start und gibt beim Ende. Schaltungen überlappen, auch dieselbe
-  Transition mehrfach; eine Begrenzung kommt nur aus dem Netz, etwa aus einer Belegung. Zu jedem
+  bestätigen: Eine Schaltung nimmt beim Start und gibt beim Ende. Wie viele Schaltungen eine Transition
+  zugleich bedient, regelt H121. Zu jedem
   Zeitpunkt kommt zuerst, was fällig ist: das Ende einer Schaltung vor einem Zugang, gleichzeitige Enden
   in der Reihenfolge ihrer Starts. Dann startet die Schaltpolitik, was aktiviert ist, eine Schaltung je
   Bündel. Kann jetzt nichts geschehen, springt die Zeit zum nächsten Ende oder Zugang. Eine begonnene
@@ -595,13 +595,24 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
 - **H118 Beispiele.** B1 öffnet mit `druckfertigung.dauer.scenario.json`: Annahme 2, Druck 8, Entnahme
   3, Prüfung 2, Fehldruck 1, zwei weitere Aufträge zur Zeit 6. Die Sortierhalle öffnet mit
   `sortierung.scenario.json`, Pakete kommen über die Zeit. Das bisherige Szenario von B1 bleibt als Datei
-  und in den Tests. Zu sehen und zu entscheiden: Der Drucker druckt drei Aufträge zugleich, weil das
-  Netz B1 ihn nicht begrenzt. Das zeigt mehrere Balken nebeneinander, ist fachlich aber fraglich; eine
-  Belegung im Netz wie beim Scanner würde es begrenzen.
+  und in den Tests.
 - **H119 Nicht umgesetzt, offen.** Dauern sind fest, nicht aus einer Verteilung gezogen. Es gibt keine
   Zeit je Marke und keine Kennzahlen wie Wartezeit oder Durchlaufzeit; `metrics` bleibt reserviert. Die
   Zeiteinheit hat keinen Namen. Die Kommandozeile führt ein Szenario mit Dauern aus, zeigt aber nichts
   Eigenes dazu.
+
+- **H121 Eine Transition bedient eine Schaltung zur Zeit (Entscheidung Fabian, 01.12.2026).** Zuerst
+  durfte eine Transition erneut starten, während sie schaltet. In B1 druckte der Drucker so bis zu fünf
+  Aufträge zugleich. Fabian: Die Transition schaltet nacheinander; mehrere Drucker wären mehrere
+  Transitionen. Umgesetzt: Solange eine Schaltung einer Transition dauert, ist die Transition nicht
+  aktiviert und lässt sich auch von Hand nicht schalten. Ausnahme, meine Festlegung, zu bestätigen:
+  Nimmt eine Transition aus einer Kapazitätsstelle des Netzes (Belegung), bedient sie so viele
+  Schaltungen zugleich, wie die Stelle Marken hat. Sonst wären die zwei Scanplätze der Sortierhalle
+  wirkungslos, und mehrere Balken nebeneinander kämen nie vor. Nachgerechnet: In B1 ist höchstens ein
+  Auftrag im Druck, der Lauf endet zur Zeit 103 statt 51. In der Sortierhalle scannt der Scanner zwei
+  Pakete zugleich, alle anderen Stationen eines. Die zwei erwarteten Läufe mit Zeit unter
+  `tests/golden/streams` sind dafür neu erzeugt, als bewusster Schritt; die Läufe ohne Dauern sind
+  unverändert.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

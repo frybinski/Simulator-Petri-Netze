@@ -88,7 +88,9 @@ starts and produces when it ends: the kernel fires at once, and the engine takes
 again until the end is due, so the kernel needs to know nothing of time. One call of `step()` still gives
 one bundle: what is due now comes first, the end of a firing before an arrival; then the policy starts
 one of the enabled transitions; if nothing can happen now, time passes to the next end or arrival. A
-`start` names the time of its end (`until`), and bundles may share a time. `stateAfter` lists the
+`start` names the time of its end (`until`), and bundles may share a time. A transition whose firing takes
+time serves one firing at a time and is not enabled meanwhile; a transition that takes from a capacity
+place (`analyzeRoles`) serves as many as the net lets it. `stateAfter` lists the
 firings in work with their beginning and planned end (`ViewState.running`) and the time shown.
 
 `step(transition)` fires a transition by hand instead, whatever the policy says. `arrive(place, count)`

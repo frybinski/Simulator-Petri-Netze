@@ -287,21 +287,25 @@ describe('language and mapping as files (FA-83 to FA-85)', () => {
 
 describe('the state of a run that counts time', () => {
   it('lists the firings that take time with their beginning and planned end, and says the time shown', () => {
-    // Two cases, the first step takes 3: start, start, end, end, then the second step twice, at once.
-    const stream = run(loadExample('folge.wfn'), { cases: 2, durations: { t_1: 3 } });
-    expect(stream.bundles.map((b) => b.time)).toEqual([0, 0, 3, 3, 3, 3]);
+    // The scanner has two places and takes 4: start, start, end, end, and the rest at once.
+    const stream = run(loadExample('sortierung.json'), { cases: 2, durations: { t_scan: 4 } });
+    expect(stream.bundles.slice(0, 5).map((b) => b.time)).toEqual([0, 0, 4, 4, 4]);
     expect(stateAfter(stream, 0)).toMatchObject({ busy: {}, running: {}, time: 0 });
     const both = [
-      { from: 0, until: 3 },
-      { from: 0, until: 3 },
+      { from: 0, until: 4 },
+      { from: 0, until: 4 },
     ];
-    expect(stateAfter(stream, 2)).toMatchObject({ busy: { t_1: 2 }, running: { t_1: both }, time: 0 });
+    expect(stateAfter(stream, 2)).toMatchObject({ busy: { t_scan: 2 }, running: { t_scan: both }, time: 0 });
     // In the middle of the bundle that ends a firing it has not ended yet; after it one is left.
-    expect(stateWithin(stream, 3)).toMatchObject({ busy: { t_1: 2 }, running: { t_1: both }, time: 3 });
-    expect(stateAfter(stream, 3)).toMatchObject({ busy: { t_1: 1 }, running: { t_1: [both[0]] }, time: 3 });
-    expect(stateAfter(stream, 4)).toMatchObject({ busy: {}, running: {}, time: 3 });
+    expect(stateWithin(stream, 3)).toMatchObject({ busy: { t_scan: 2 }, running: { t_scan: both }, time: 4 });
+    expect(stateAfter(stream, 3)).toMatchObject({
+      busy: { t_scan: 1 },
+      running: { t_scan: [both[0]] },
+      time: 4,
+    });
+    expect(stateAfter(stream, 4)).toMatchObject({ busy: {}, running: {}, time: 4 });
     // A firing that takes no time is in work only inside its bundle and is no firing with a bar.
-    expect(stateWithin(stream, 5)).toMatchObject({ busy: { t_2: 1 }, running: {} });
+    expect(stateWithin(stream, 5)).toMatchObject({ busy: { t_sort: 1 }, running: {} });
   });
 
   it('gives a run without durations no firings with a time: its bundles are steps', () => {

@@ -226,17 +226,37 @@ describe('a run that counts time (durations in the scenario)', () => {
     expect(nonEmpty(run.marking())).toEqual({ p_c: 1 });
   });
 
-  it('lets firings overlap: two cases are in the same transition at once and end in the order of their starts', () => {
+  it('serves one firing at a time: a transition whose firing takes time does not start again meanwhile', () => {
     const run = createRun(b2, timed(b2, { cases: 2, durations: { t_1: 3 } }));
+    expect(run.step()).toMatchObject({ time: 0, events: [{ type: 'start', transition: 't_1' }] });
+    // The second case waits in its place: the transition is not enabled and cannot be fired by hand.
+    expect(run.enabled()).toEqual([]);
+    expect(() => run.step('t_1')).toThrow("transition 't_1' is still firing");
     runToEnd(run);
     expect(lines(run)).toEqual([
       '0 start t_1',
-      '0 start t_1',
-      '3 end t_1',
       '3 end t_1',
       // Without a duration a firing starts and ends in one bundle, at the time it happens.
       '3 start t_2, end t_2',
-      '3 start t_2, end t_2',
+      '3 start t_1',
+      '6 end t_1',
+      '6 start t_2, end t_2',
+    ]);
+  });
+
+  it('lets a transition serve as many firings at once as its capacity place holds', () => {
+    // The scanner of the sorting hall has two places: two parcels are scanned at once, the third waits.
+    const hall = loadExample('sortierung.json');
+    const run = createRun(hall, timed(hall, { cases: 3, durations: { t_scan: 4 } }));
+    runToEnd(run);
+    const scans = lines(run).filter((line) => line.includes('t_scan'));
+    expect(scans).toEqual([
+      '0 start t_scan',
+      '0 start t_scan',
+      '4 end t_scan',
+      '4 end t_scan',
+      '4 start t_scan',
+      '8 end t_scan',
     ]);
   });
 
@@ -249,20 +269,21 @@ describe('a run that counts time (durations in the scenario)', () => {
     runToEnd(run);
     expect(lines(run)).toEqual([
       '0 start t_1',
+      // The arrival waits: the transition is still firing.
       '2 arrival p_a',
-      '2 start t_1',
       '3 end t_1',
       '3 arrival p_a',
       // Both are enabled now; the policy takes one after the other, here by its seed.
       '3 start t_2',
       '3 start t_1',
-      '5 end t_1',
-      '5 start t_2',
       '6 end t_1',
-      '6 start t_2',
+      '6 start t_1',
       '7 end t_2',
-      '9 end t_2',
-      '10 end t_2',
+      '7 start t_2',
+      '9 end t_1',
+      '11 end t_2',
+      '11 start t_2',
+      '15 end t_2',
     ]);
   });
 

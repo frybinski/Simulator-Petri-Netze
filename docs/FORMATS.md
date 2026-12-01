@@ -113,8 +113,10 @@ without a unique start place the net's own initial tokens instead of `cases`.
 
 Without `durations` every bundle is one step: its time is its number, and a firing starts and ends in it.
 With `durations`, even an empty object, the run counts time. A firing consumes when it starts and produces
-when it ends, after the duration of its transition; a transition that is not named takes none. Firings
-overlap: a transition that is enabled while it fires starts again. At every point in time what is due comes
+when it ends, after the duration of its transition; a transition that is not named takes none. A
+transition serves one firing at a time: while its firing takes time, it is not enabled. Only a transition
+that takes from a capacity place serves as many firings at once as that place has tokens. Firings of
+different transitions overlap. At every point in time what is due comes
 first, the end of a firing before an arrival, firings that end together in the order of their starts. Then
 the policy starts what is enabled, one firing per bundle. If nothing can happen now, time passes to the
 next end or arrival. `atTime` of an arrival is then a time, and a firing that has started always ends, even

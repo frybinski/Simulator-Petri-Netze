@@ -72,11 +72,16 @@ describe('the application in the browser', () => {
     await expect.poll(() => step(page).textContent()).toBe('1');
     expect(await lines(page)).toContain('Stelle Auftrag eingegangen: 4 Marken');
 
-    // An enabled transition fires on a click, and by the keyboard.
-    await page.getByRole('button', { name: /Auftrag annehmen schalten/ }).click();
+    // An enabled transition fires on a click. While its firing takes time, it does not fire again.
+    const accept = page.getByRole('button', { name: /Auftrag annehmen schalten/ });
+    await accept.click();
     await expect.poll(() => step(page).textContent()).toBe('2');
-    await page.getByRole('button', { name: /Auftrag annehmen schalten/ }).press('Enter');
+    await expect.poll(() => accept.count()).toBe(0);
+    // After its end it is enabled again, and fires by the keyboard.
+    await button(page, 'Schritt vor').click();
     await expect.poll(() => step(page).textContent()).toBe('3');
+    await accept.press('Enter');
+    await expect.poll(() => step(page).textContent()).toBe('4');
     expect(await lines(page)).toContain('Stelle Auftrag eingegangen: 2 Marken');
     await page.close();
   }, 60_000);
@@ -242,7 +247,10 @@ describe('the application in the browser', () => {
     };
     for (const [place, belt] of Object.entries(places)) expect(objects[belt], place).toBe(tokens[place]);
     // Three cases are waiting, in work or at the end: a firing that takes time holds its object meanwhile.
-    const inWork = objects['Auftrag annehmen'] || 0;
+    const inWork = ['Auftrag annehmen', 'Drucker', 'Teil entnehmen', 'Teil in Ordnung', 'Fehldruck'].reduce(
+      (sum, station) => sum + (objects[station] || 0),
+      0,
+    );
     expect(
       Object.values(places).reduce(
         (sum, belt) => sum + objects[belt],
@@ -414,13 +422,15 @@ describe('the application in the browser', () => {
   it('counts time where the scenario has durations: a bar per firing, and the time in the run bar', async () => {
     const page = await open();
     const time = page.getByLabel('Zeit', { exact: true });
-    // B1 opens with durations: three acceptances start at time 0, each with a bar at its station.
-    for (let i = 0; i < 3; i++) await button(page, 'Schritt vor').click();
-    await expect.poll(() => page.locator('.plan .bar-fill').count()).toBe(3);
+    // B1 opens with durations: the first order is accepted from time 0, with a bar at its station.
+    await button(page, 'Schritt vor').click();
+    await expect.poll(() => page.locator('.plan .bar-fill').count()).toBe(1);
     expect(await time.textContent()).toBe('0');
-    // The next bundle is the end of the first of them, at time 2.
+    // The next bundle is its end, at time 2. Then it is printed while the second order is accepted.
     await button(page, 'Schritt vor').click();
     await expect.poll(() => time.textContent()).toBe('2');
+    await expect.poll(() => page.locator('.plan .bar-fill').count()).toBe(0);
+    for (let i = 0; i < 2; i++) await button(page, 'Schritt vor').click();
     await expect.poll(() => page.locator('.plan .bar-fill').count()).toBe(2);
     // The net view, open beside it, shows the same firings as upright bars in the transition.
     expect(await page.locator('.net .bar-fill.up').count()).toBe(2);

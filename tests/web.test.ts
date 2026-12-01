@@ -225,8 +225,8 @@ describe('the domain view in the interface (AP6)', () => {
     const app = createApp();
     for (const file of ['druckfertigung.wfn', 'druckfertigung.dauer.scenario.json'])
       for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
-    // Three acceptances start at time 0 and end at time 2; then printing begins, two orders at once.
-    for (let i = 0; i < 8; i++) app.dispatch({ name: 'run.step' });
+    // The first order is accepted by time 2; then it is printed while the second is accepted.
+    for (let i = 0; i < 4; i++) app.dispatch({ name: 'run.step' });
     const stream = streamOf(app.getState());
     if (!stream) throw new Error('no run');
     const shown = stateAfter(stream, app.getState().position);
@@ -240,7 +240,7 @@ describe('the domain view in the interface (AP6)', () => {
       send: () => undefined,
     });
     const firings = Object.values(shown.running ?? {}).flat();
-    expect(firings.length).toBeGreaterThan(0);
+    expect(shown.running).toEqual({ t_eingang: [{ from: 2, until: 4 }], t_druck: [{ from: 2, until: 10 }] });
     for (const view of ['domain', 'net']) {
       const still = renderToStaticMarkup(createElement('svg', null, views.get(view).draw(props()).content));
       expect(still.match(/class="bar-fill/g), view).toHaveLength(firings.length);
@@ -251,7 +251,7 @@ describe('the domain view in the interface (AP6)', () => {
         createElement(
           'svg',
           null,
-          views.get(view).draw(props({ from: 2, to: 4, ms: 1000, step: 8 })).content,
+          views.get(view).draw(props({ from: 2, to: 4, ms: 1000, step: 4 })).content,
         ),
       );
       expect(playing, view).toMatch(/--ms:1000ms/);
