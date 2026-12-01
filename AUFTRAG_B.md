@@ -1,8 +1,8 @@
-# Auftrag (Entwurf): Petri-Netz-Simulator, Ausbaustufe B (JSON-Netze, Zeit und Dauer)
+# Auftrag: Petri-Netz-Simulator, Ausbaustufe B (JSON-Netze, Zeit und Dauer)
 
-**Stand:** 01.12.2026 · **Status:** Entwurf des Agenten, von Fabian zu korrigieren und freizugeben · **Zielgruppe:** ein Coding-Agent, der das Werkzeug weiterbaut.
+**Stand:** 01.12.2026 · **Status:** vom Agenten entworfen, von Fabian am 01.12.2026 ohne Änderung freigegeben. Es gelten die Standards aus den Abschnitten 11 und 12 · **Zielgruppe:** ein Coding-Agent, der das Werkzeug weiterbaut.
 
-Der Entwurf folgt dem Aufbau des Auftrags für Ausbaustufe A (`Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, im Folgenden „Auftrag A“). Verbindlich wird er erst mit der Freigabe. Bis dahin wird für Stufe B nichts gebaut.
+Der Auftrag folgt dem Aufbau des Auftrags für Ausbaustufe A (`Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, im Folgenden „Auftrag A“).
 
 **Grundlagen.**
 

@@ -1,0 +1,10 @@
+{
+  "name": "@petri/jsonnet",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./jsonnet.wasm": "./wasm/jsonnet.wasm"
+  }
+}

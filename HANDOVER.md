@@ -1,7 +1,7 @@
 # HANDOVER
 
-Stand: 01.12.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 bis AP6 ·
-Nächster Schritt: Fabian korrigiert den Entwurf des Auftrags für Stufe B (`AUFTRAG_B_ENTWURF.md`, H125) und gibt ihn frei. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Stand: 01.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 ·
+Nächster Schritt: BP1 (JSON-Daten und Operationen). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Fabian korrigiert den Entwurf des Auftrags für Stufe B (`AUF
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 508 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 517 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -730,7 +730,7 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
 
 - **H125 Entwurf des Auftrags für Stufe B.** Fabian hat die Dissertation von Fritsch (2025, DOI
   10.5445/IR/1000178542) als Quelle für JSON-Netze gegeben. Gelesen: Kapitel 8 vollständig, dazu 9.2,
-  9.4, 9.5, 11.2.3 und 12.4. Daraus ist `AUFTRAG_B_ENTWURF.md` entstanden, nach dem Muster von Auftrag
+  9.4, 9.5, 11.2.3 und 12.4. Daraus ist `AUFTRAG_B.md` entstanden, nach dem Muster von Auftrag
   A, auf Deutsch wie diese Übergabe. Er ist ein Entwurf: Gebaut wird erst nach Fabians Freigabe. Was
   die Quelle für den Bau bedeutet:
   1. Eine Markierung ist je Stelle ein Array, Marken sind dessen Kinder. Kanten tragen ein Filtertupel
@@ -754,6 +754,51 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   der Stufe ist deshalb mein Vorschlag. Die Datei der Dissertation liegt nicht im Repository. Nicht
   geprüft: ob es geeignete Bibliotheken für Jsonnet und JSONPath gibt; das ist das erste Arbeitspaket
   des Entwurfs (BP0).
+
+- **H126 Auftrag B freigegeben (Fabian, 01.12.2026).** Fabian hat den Entwurf ohne Änderung
+  freigegeben („mach dich an die Umsetzung“). Die Datei heißt jetzt `AUFTRAG_B.md`. Es gelten die
+  Standards aus den Abschnitten 11 und 12 des Auftrags; keine der Entscheidungen EB-1 bis EB-10 und
+  keine der Lesarten L-1 bis L-6 ist ausdrücklich bestätigt.
+- **H127 Bericht zu BP0: Wahl der Bibliotheken.** Geprüft an der Quelle: Angaben des npm-Registers
+  (Lizenz, letzte Änderung, Größe), die mitgelieferten Beschreibungen und Typen, und ein Probelauf mit
+  28 Beispielen der Dissertation (Auflistungen 8.3 bis 8.11, Abbildung 8.4, die Filterausdrücke und die
+  Beschriftung der Abbildung 8.10). Abnahme erfüllt: Alle 28 ergeben das erwartete Ergebnis, und das
+  Ergebnis in Chromium ist byteweise gleich dem unter Node.
+
+  | Sprache     | Wahl                                                               | Lizenz                        | Stand               | Zuwachs                                   |
+  | ----------- | ------------------------------------------------------------------ | ----------------------------- | ------------------- | ----------------------------------------- |
+  | JSONPath    | `jsonpath-plus` 11.3.0, mit `eval: 'safe'` und Ergebnis als Zeiger | MIT                           | geändert 03.11.2026 | zusammen mit JSON Schema 54 kB (16 kB gz) |
+  | JSON Schema | `@cfworker/json-schema` 4.1.7, Fassung 2020-12                     | MIT                           | geändert 28.11.2026 | siehe oben                                |
+  | Jsonnet     | `go-jsonnet` v0.22.0, eigene Ausgabe als WebAssembly               | Apache-2.0, Go-Laufzeit BSD-3 | aktuelle Marke      | 7,3 MB (1,9 MB gz), nur für JSON-Netze    |
+
+  Begründung und verworfene Kandidaten:
+  1. **JSONPath.** `jsonpath-plus` liefert JSON-Pointer-Pfadausdrücke direkt, in der Reihenfolge des
+     Dokuments, und wertet Filter mit einem eigenen Auswerter statt mit `eval` aus. Das zählt, weil
+     Netze aus fremden Dateien kommen. Verworfen: `jsonpath` (die Bibliothek, auf die die README des
+     Editors verweist) besteht die Beispiele auch, wertet Filter aber über `static-eval` aus. `json-p3`
+     lehnt `$.hobbies.0` ab, das die Dissertation als Beispiel nennt.
+  2. **JSON Schema.** `@cfworker/json-schema` deutet das Schema und erzeugt keinen Code. Verworfen:
+     `ajv` besteht die Beispiele ebenfalls, erzeugt aber je Schema Code mit `new Function` und braucht
+     für `format` ein zweites Paket.
+  3. **Jsonnet.** Kein Paket im Register passt. `tplfa-jsonnet` und die Ausgabe im Repository von
+     go-jsonnet (`cmd/wasm`) rechnen richtig, antworten aber nur über ein Promise; die Schnittstelle des
+     Netzkerns ist synchron, und sie asynchron zu machen hieße, Ablaufsteuerung, Befehle und Oberfläche
+     aus Stufe A umzubauen. `tsonnet` (0.0.2) scheitert an Feldnamen in Anführungszeichen und an `||`.
+     `@primafuture/jsonnet-runtime` nennt kein Repository und verlangt ein Object als Ergebnis.
+     `@arakoodev/jsonnet` nennt keine Lizenz. Deshalb eine eigene Ausgabe: das Paket `jsonnet` mit 22
+     Zeilen Go (`go/main.go`), die die offizielle Bibliothek ohne Promise aufrufen, einem Bauskript
+     (`build.sh`, gebaut mit go1.24.7) und der gebauten Datei `wasm/jsonnet.wasm` im Repository, damit
+     Bauen und Prüfen des Werkzeugs kein Go braucht. Zweimal gebaut ergibt dieselben Bytes. Gemessen:
+     Laden rund 70 ms, eine Auswertung rund 1 ms, unter Node wie in Chromium.
+
+  Zu bestätigen (Fabian): die eigene Ausgabe von Jsonnet mit einer 7,3 MB großen gebauten Datei im
+  Repository. Der Weg zurück ist klein, weil der Auswerter hinter einer Funktion liegt
+  (`loadJsonnet`). Folgen und offene Punkte: Die Seite lädt die Datei erst, wenn ein JSON-Netz geöffnet
+  wird (zu bauen in BP5). Die Go-Laufzeit liest für ihren eigenen Betrieb Uhr und Zufall des Rechners;
+  das Ergebnis einer Auswertung hängt davon nicht ab (R-4, ein Test rechnet zweimal). Bei der Grenze von
+  10 000 Belegungen (EB-6) dauert die Suche im schlechtesten Fall rund 10 Sekunden; das ist in BP3 zu
+  messen. Der Vergleich im Browser lief als Probe außerhalb des Repositorys; ein bleibender Test im
+  Browser kommt mit BP4. Der Dialekt von `jsonpath-plus` geht über den zugesagten Umfang hinaus (EB-8).
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

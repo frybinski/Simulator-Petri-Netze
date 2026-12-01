@@ -8,6 +8,7 @@
       "!docs/schemas",
       "!docs/design/probe/daten.js",
       "!docs/design/probe/antwort-*.json",
+      "!packages/jsonnet/wasm",
       "!package-lock.json"
     ]
   },
