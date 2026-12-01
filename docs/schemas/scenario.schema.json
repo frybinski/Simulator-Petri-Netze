@@ -94,6 +94,15 @@
         "additionalProperties": false
       }
     },
+    "durations": {
+      "type": "object",
+      "patternProperties": {
+        "^.*$": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
     "providers": {
       "type": "array",
       "items": {},

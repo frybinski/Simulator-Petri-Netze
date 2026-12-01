@@ -34,6 +34,12 @@ export const Scenario = Type.Object(
         ),
       ),
     ),
+    /**
+     * How long a firing takes, per transition, in units of time; a transition that is not named takes
+     * none. With this field the run counts time: firings overlap, and a bundle has the time at which it
+     * happens. Without it every bundle is one step, as before.
+     */
+    durations: Type.Optional(Type.Record(Type.String(), Type.Integer({ minimum: 0 }))),
     providers: reserved(),
     metrics: reserved(),
     variants: reserved(),

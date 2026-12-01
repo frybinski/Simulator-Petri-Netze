@@ -104,11 +104,21 @@ Everything that determines a run and is not in the net, version 1. Schema:
 | `seed`                             | whole number from 0 to 4294967295                                                        |
 | `end`                              | `{ "maxSteps": n }`: the run ends when n transitions have fired and one more could       |
 | `arrivals`                         | optional list of `{ "atTime", "place", "count" }`                                        |
+| `durations`                        | optional: whole units of time per transition; with this field the run counts time        |
 | `providers`, `metrics`, `variants` | reserved for later stages; optional, must be empty                                       |
 
 Exactly one of `cases` and `initialMarking` is given. `cases` needs a net with exactly one start place.
 Without a scenario the default applies: `cases` 1, policy `random`, seed 1, `maxSteps` 10000; for a net
 without a unique start place the net's own initial tokens instead of `cases`.
+
+Without `durations` every bundle is one step: its time is its number, and a firing starts and ends in it.
+With `durations`, even an empty object, the run counts time. A firing consumes when it starts and produces
+when it ends, after the duration of its transition; a transition that is not named takes none. Firings
+overlap: a transition that is enabled while it fires starts again. At every point in time what is due comes
+first, the end of a firing before an arrival, firings that end together in the order of their starts. Then
+the policy starts what is enabled, one firing per bundle. If nothing can happen now, time passes to the
+next end or arrival. `atTime` of an arrival is then a time, and a firing that has started always ends, even
+when `maxSteps` starts have been made.
 
 Options of the policies:
 
@@ -135,16 +145,18 @@ The serialization is fixed, so that equal runs are equal files:
 
 - UTF-8, one JSON object per line, `\n` after every line including the last, no other white space.
 - Fields in the order shown above. An event has `type`, then `transition` or `place`, then `consumed`
-  or `produced`. The optional `case` field is reserved for a later stage and is not written.
+  or `produced`. A `start` whose firing takes time then has `until`, the time at which it will end. The
+  optional `case` field is reserved for a later stage and is not written.
 - Whole numbers only.
 - Markings (`initialMarking`, `consumed`, `produced`) name only places with tokens. Their places are in
   ascending order of the UTF-16 code units of the id; ids that are canonical array indices (`"0"`,
   `"17"`) come first in numeric order, as ECMAScript orders object keys.
-- `seq` counts the bundles from 1. `time` is the time of the bundle; in this stage it equals `seq`.
+- `seq` counts the bundles from 1. `time` is the time of the bundle: without durations in the scenario it
+  equals `seq`, with them it is the time of the run, and several bundles may share it.
 - `reason` is `completed`, `dead` or `maxSteps`; `bundles` is the number of bundles.
 
 In this stage the tokens of a place are a whole number. Start and end of a firing are in the same
-bundle; readers must not rely on that. Every marking of the run follows from the header and the bundles
+bundle if it takes no time, otherwise its end is a bundle of its own at the time `until` names. Every marking of the run follows from the header and the bundles
 alone: start with `initialMarking`, subtract `consumed` at a `start`, add `produced` at an `end` or
 `arrival` (`markingAfter` in `@petri/engine`).
 

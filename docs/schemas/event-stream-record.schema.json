@@ -134,6 +134,10 @@
                       "^.*$": {}
                     }
                   },
+                  "until": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
                   "case": {
                     "type": "string"
                   }

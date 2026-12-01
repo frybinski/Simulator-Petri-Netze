@@ -11,7 +11,14 @@ const Case = Type.Optional(Type.String());
 export const StreamEvent = Type.Union([
   Type.Object({ type: Type.Literal('arrival'), place: Type.String(), produced: Tokens, case: Case }, closed),
   Type.Object(
-    { type: Type.Literal('start'), transition: Type.String(), consumed: Tokens, case: Case },
+    {
+      type: Type.Literal('start'),
+      transition: Type.String(),
+      consumed: Tokens,
+      /** The time at which the firing will end, if it takes time. Its end is then in a later bundle. */
+      until: Type.Optional(Type.Integer({ minimum: 0 })),
+      case: Case,
+    },
     closed,
   ),
   Type.Object({ type: Type.Literal('end'), transition: Type.String(), produced: Tokens, case: Case }, closed),
@@ -78,7 +85,13 @@ export function serializeStream({ header: h, bundles, end }: EventStream): strin
     e.type === 'arrival'
       ? { type: e.type, place: e.place, produced: tokens(e.produced), case: e.case }
       : e.type === 'start'
-        ? { type: e.type, transition: e.transition, consumed: tokens(e.consumed), case: e.case }
+        ? {
+            type: e.type,
+            transition: e.transition,
+            consumed: tokens(e.consumed),
+            until: e.until,
+            case: e.case,
+          }
         : { type: e.type, transition: e.transition, produced: tokens(e.produced), case: e.case };
   const records = [
     {

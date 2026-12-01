@@ -203,3 +203,131 @@ describe('a stored event stream (FA-40 to FA-45)', () => {
     expect(() => parseStream(`${change(lines).join('\n')}\n`)).toThrow(message);
   });
 });
+
+describe('a run that counts time (durations in the scenario)', () => {
+  const timed = (net = b2, changes = {}) => checkScenario({ ...scenarioOf(net), durations: {}, ...changes });
+  const lines = (run: ReturnType<typeof createRun>) =>
+    run.bundles.map(
+      (b) =>
+        `${b.time} ${b.events.map((e) => `${e.type} ${'transition' in e ? e.transition : e.place}`).join(', ')}`,
+    );
+
+  it('lets a firing consume at its start and produce at its end, and passes the time between them', () => {
+    const run = createRun(b2, timed(b2, { durations: { t_1: 3, t_2: 2 } }));
+    const stream = runToEnd(run);
+    expect(lines(run)).toEqual(['0 start t_1', '3 end t_1', '3 start t_2', '5 end t_2']);
+    expect(stream.bundles[0].events).toEqual([
+      { type: 'start', transition: 't_1', consumed: { p_a: 1 }, until: 3 },
+    ]);
+    expect(stream.end).toEqual({ record: 'end', reason: 'completed', bundles: 4 });
+    // Between start and end the token is in the transition: in no place.
+    expect(markingAfter(stream, 1)).toEqual({});
+    expect(markingAfter(stream)).toEqual({ p_c: 1 });
+    expect(nonEmpty(run.marking())).toEqual({ p_c: 1 });
+  });
+
+  it('lets firings overlap: two cases are in the same transition at once and end in the order of their starts', () => {
+    const run = createRun(b2, timed(b2, { cases: 2, durations: { t_1: 3 } }));
+    runToEnd(run);
+    expect(lines(run)).toEqual([
+      '0 start t_1',
+      '0 start t_1',
+      '3 end t_1',
+      '3 end t_1',
+      // Without a duration a firing starts and ends in one bundle, at the time it happens.
+      '3 start t_2, end t_2',
+      '3 start t_2, end t_2',
+    ]);
+  });
+
+  it('brings what is due first: the end of a firing, then an arrival, then a new start', () => {
+    const arrivals = [
+      { atTime: 2, place: 'p_a', count: 1 },
+      { atTime: 3, place: 'p_a', count: 1 },
+    ];
+    const run = createRun(b2, timed(b2, { durations: { t_1: 3, t_2: 4 }, arrivals }));
+    runToEnd(run);
+    expect(lines(run)).toEqual([
+      '0 start t_1',
+      '2 arrival p_a',
+      '2 start t_1',
+      '3 end t_1',
+      '3 arrival p_a',
+      // Both are enabled now; the policy takes one after the other, here by its seed.
+      '3 start t_2',
+      '3 start t_1',
+      '5 end t_1',
+      '5 start t_2',
+      '6 end t_1',
+      '6 start t_2',
+      '7 end t_2',
+      '9 end t_2',
+      '10 end t_2',
+    ]);
+  });
+
+  it('takes back the time with a step back, and repeats the same bundle', () => {
+    const run = createRun(b2, timed(b2, { durations: { t_1: 3 } }));
+    run.step();
+    const end = run.step();
+    expect(end).toMatchObject({ seq: 2, time: 3 });
+    expect(run.back()).toBe(end);
+    expect(nonEmpty(run.marking())).toEqual({});
+    expect(run.step()).toEqual(end);
+    // Back over the start: the token is in its place again, and nothing is on its way.
+    run.back();
+    run.back();
+    expect(nonEmpty(run.marking())).toEqual({ p_a: 1 });
+    expect(run.step()).toMatchObject({ seq: 1, time: 0 });
+  });
+
+  it('is deterministic, and its stream survives writing and reading with the planned ends', () => {
+    const scenario = checkScenario({
+      ...withArrival(),
+      durations: { t_eingang: 2, t_druck: 8, t_entnahme: 3, t_gut: 2, t_fehl: 1 },
+    });
+    const text = serializeStream(runToEnd(createRun(b1, scenario)));
+    expect(serializeStream(runToEnd(createRun(b1, scenario)))).toBe(text);
+    const stream = parseStream(text);
+    expect(serializeStream(stream)).toBe(text);
+    expect(text).toMatch(/"type":"start","transition":"t_druck","consumed":\{"p_wartet":1\},"until":\d+\}/);
+    // The times never go back, and every firing ends at the time its start has planned.
+    const times = stream.bundles.map((b) => b.time);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+    const planned = stream.bundles
+      .flatMap((b) =>
+        b.events.flatMap((e) =>
+          e.type === 'start' && e.until !== undefined ? [`${e.transition} ${e.until}`] : [],
+        ),
+      )
+      .sort();
+    const ended = stream.bundles
+      .flatMap((b) =>
+        b.events.length === 1 && b.events[0].type === 'end' ? [`${b.events[0].transition} ${b.time}`] : [],
+      )
+      .sort();
+    expect(ended).toEqual(planned);
+    expect(stream.end.reason).toBe('completed');
+  });
+
+  it('ends what has started even when the number of steps is used up', () => {
+    const run = createRun(b2, timed(b2, { cases: 2, durations: { t_1: 3 }, end: { maxSteps: 1 } }));
+    const stream = runToEnd(run);
+    expect(lines(run)).toEqual(['0 start t_1', '3 end t_1']);
+    expect(stream.end.reason).toBe('maxSteps');
+  });
+
+  it('rejects a duration for a transition the net does not have', () => {
+    expect(() => createRun(b2, timed(b2, { durations: { t_9: 1 } }))).toThrow(
+      "unknown transition 't_9' in 'durations'",
+    );
+    expect(() => checkScenario({ ...scenarioOf(b2), durations: { t_1: -1 } })).toThrow('scenario');
+    expect(() => checkScenario({ ...scenarioOf(b2), durations: { t_1: 1.5 } })).toThrow('scenario');
+  });
+
+  it('leaves a run without durations as it was: one step per bundle, start and end together', () => {
+    const run = createRun(b2, scenarioOf(b2));
+    runToEnd(run);
+    expect(lines(run)).toEqual(['1 start t_1, end t_1', '2 start t_2, end t_2']);
+  });
+});
