@@ -223,14 +223,23 @@ describe('the domain view in the interface (AP6)', () => {
 
   it('draws one bar per firing that takes time, in both views, filled as far as the time shown says', () => {
     const app = createApp();
-    for (const file of ['druckfertigung.wfn', 'druckfertigung.dauer.scenario.json'])
+    for (const file of ['druckerei.json', 'druckerei.scenario.json'])
       for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
-    // The first order is accepted by time 2; then it is printed while the second is accepted.
-    for (let i = 0; i < 4; i++) app.dispatch({ name: 'run.step' });
+    // Four orders are accepted at once; then the two printers start, and two orders wait.
+    for (let i = 0; i < 6; i++) app.dispatch({ name: 'run.step' });
     const stream = streamOf(app.getState());
     if (!stream) throw new Error('no run');
     const shown = stateAfter(stream, app.getState().position);
-    expect(shown.time).toBe(2);
+    expect(shown).toMatchObject({
+      time: 0,
+      marking: { p_wartet: 2 },
+      running: {
+        t_druck: [
+          { from: 0, until: 8 },
+          { from: 0, until: 8 },
+        ],
+      },
+    });
     const props = (progress?: ViewProps['progress']): ViewProps => ({
       state: app.getState(),
       shown,
@@ -240,7 +249,7 @@ describe('the domain view in the interface (AP6)', () => {
       send: () => undefined,
     });
     const firings = Object.values(shown.running ?? {}).flat();
-    expect(shown.running).toEqual({ t_eingang: [{ from: 2, until: 4 }], t_druck: [{ from: 2, until: 10 }] });
+    expect(firings.length).toBeGreaterThan(0);
     for (const view of ['domain', 'net']) {
       const still = renderToStaticMarkup(createElement('svg', null, views.get(view).draw(props()).content));
       expect(still.match(/class="bar-fill/g), view).toHaveLength(firings.length);
@@ -251,7 +260,7 @@ describe('the domain view in the interface (AP6)', () => {
         createElement(
           'svg',
           null,
-          views.get(view).draw(props({ from: 2, to: 4, ms: 1000, step: 4 })).content,
+          views.get(view).draw(props({ from: 0, to: 6, ms: 1000, step: 6 })).content,
         ),
       );
       expect(playing, view).toMatch(/--ms:1000ms/);

@@ -45,8 +45,7 @@ export interface Run {
    *
    * With durations in the scenario the run counts time. What is due comes first, the end of a firing
    * before an arrival; then the policy starts what is enabled; if nothing can happen now, time passes to
-   * the next end or arrival. A transition whose firing takes time serves one firing at a time and is not
-   * enabled meanwhile, unless a capacity place of the net says how many it serves.
+   * the next end or arrival.
    */
   step(choice?: string): Bundle | undefined;
   /** Puts tokens into a place from outside, as a bundle of its own (FA-23). */
@@ -115,13 +114,7 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
   let nextArrival = 0;
   let fired = 0;
 
-  // A transition is a station that serves one firing at a time: while its firing takes time, it does not
-  // start again. Unless the net itself says how many it serves, by a capacity place it takes from.
-  const served = new Set(
-    net.arcs.filter((arc) => roles.kinds[arc.source] === 'capacity').map((arc) => arc.target),
-  );
-  const serving = (t: string) => !served.has(t) && pending.some((firing) => firing.transition === t);
-  const enabled = () => kernel.transitions().filter((t) => kernel.isEnabled(t) && !serving(t));
+  const enabled = () => kernel.transitions().filter((t) => kernel.isEnabled(t));
   // `rngState` is the state before the policy drew, so that a step back repeats the same choice. `from`
   // is the time before the bundle, so that a step back also takes back the time that passed to reach it.
   const remember = (rngState = rng.state, from = now) =>
@@ -156,7 +149,6 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
     // A kernel with several bindings per transition needs a rule for the choice; this stage takes the first.
     const bindings = kernel.bindings(transition);
     if (bindings.length === 0) throw new Error(`transition '${transition}' is not enabled`);
-    if (serving(transition)) throw new Error(`transition '${transition}' is still firing`);
     remember(rngState);
     const { consumed, produced } = kernel.fire(transition, bindings[0]);
     fired++;

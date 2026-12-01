@@ -1,0 +1,126 @@
+{
+  "format": "net",
+  "version": 1,
+  "id": "druckerei",
+  "places": [
+    {
+      "id": "p_eingang",
+      "label": "Auftrag eingegangen",
+      "kind": "start",
+      "initialTokens": 0
+    },
+    {
+      "id": "p_entnommen",
+      "label": "Teil entnommen",
+      "kind": "place",
+      "initialTokens": 0
+    },
+    {
+      "id": "p_gedruckt",
+      "label": "Teil gedruckt",
+      "kind": "place",
+      "initialTokens": 0
+    },
+    {
+      "id": "p_gut",
+      "label": "Auftrag versandfertig",
+      "kind": "end",
+      "initialTokens": 0
+    },
+    {
+      "id": "p_wartet",
+      "label": "Auftrag wartet auf Druck",
+      "kind": "place",
+      "initialTokens": 0
+    },
+    {
+      "id": "r_drucker",
+      "label": "Drucker frei",
+      "initialTokens": 2
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t_druck",
+      "label": "Drucken"
+    },
+    {
+      "id": "t_eingang",
+      "label": "Auftrag annehmen"
+    },
+    {
+      "id": "t_entnahme",
+      "label": "Entnehmen"
+    },
+    {
+      "id": "t_fehl",
+      "label": "Fehldruck"
+    },
+    {
+      "id": "t_gut",
+      "label": "Teil in Ordnung"
+    }
+  ],
+  "arcs": [
+    {
+      "source": "p_eingang",
+      "target": "t_eingang",
+      "weight": 1
+    },
+    {
+      "source": "p_entnommen",
+      "target": "t_fehl",
+      "weight": 1
+    },
+    {
+      "source": "p_entnommen",
+      "target": "t_gut",
+      "weight": 1
+    },
+    {
+      "source": "p_gedruckt",
+      "target": "t_entnahme",
+      "weight": 1
+    },
+    {
+      "source": "p_wartet",
+      "target": "t_druck",
+      "weight": 1
+    },
+    {
+      "source": "r_drucker",
+      "target": "t_druck",
+      "weight": 1
+    },
+    {
+      "source": "t_druck",
+      "target": "p_gedruckt",
+      "weight": 1
+    },
+    {
+      "source": "t_druck",
+      "target": "r_drucker",
+      "weight": 1
+    },
+    {
+      "source": "t_eingang",
+      "target": "p_wartet",
+      "weight": 1
+    },
+    {
+      "source": "t_entnahme",
+      "target": "p_entnommen",
+      "weight": 1
+    },
+    {
+      "source": "t_fehl",
+      "target": "p_wartet",
+      "weight": 1
+    },
+    {
+      "source": "t_gut",
+      "target": "p_gut",
+      "weight": 1
+    }
+  ]
+}

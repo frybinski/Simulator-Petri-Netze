@@ -17,7 +17,7 @@ export const EXAMPLES = [
 export const SCENARIOS = [
   'druckfertigung.scenario.json',
   // Runs that count time: firings take as long as the scenario says.
-  'druckfertigung.dauer.scenario.json',
+  'druckerei.scenario.json',
   'sortierung.scenario.json',
 ];
 
@@ -37,6 +37,6 @@ export const loadExample = (file: string) => readNet(file, readExample(file));
 /** The text of all example files by file name. */
 export const exampleFiles = () =>
   Object.fromEntries(
-    // The sorting hall is no example of the acceptance, but a scenario runs on it.
-    [...EXAMPLES, 'sortierung.json', ...SCENARIOS].map((file) => [file, readExample(file)]),
+    // The print shop and the sorting hall are no examples of the acceptance, but scenarios run on them.
+    [...EXAMPLES, 'druckerei.json', 'sortierung.json', ...SCENARIOS].map((file) => [file, readExample(file)]),
   );

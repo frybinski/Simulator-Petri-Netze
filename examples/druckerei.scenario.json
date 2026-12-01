@@ -1,0 +1,24 @@
+{
+  "format": "scenario",
+  "version": 1,
+  "net": "druckerei.json",
+  "kernel": "pt",
+  "cases": 4,
+  "policy": {
+    "name": "random"
+  },
+  "seed": 1,
+  "end": {
+    "maxSteps": 1000
+  },
+  "arrivals": [
+    {
+      "atTime": 6,
+      "place": "p_eingang",
+      "count": 2
+    }
+  ],
+  "durations": {
+    "t_druck": 8
+  }
+}

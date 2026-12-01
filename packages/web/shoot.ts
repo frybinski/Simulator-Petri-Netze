@@ -31,7 +31,6 @@ export async function serve() {
   return { url: `http://127.0.0.1:${port}/`, close: () => server.close() };
 }
 
-const examples = join(import.meta.dirname, '../../examples');
 const probe = join(import.meta.dirname, '../../docs/design/probe');
 const forward = (page: Page) => page.getByRole('button', { name: /^(Schritt vor|Step forward)$/ });
 const example = async (page: Page, name: RegExp) => {
@@ -101,6 +100,8 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     900,
     async (page) => {
       await page.getByRole('button', { name: 'Netzsicht einblenden' }).click();
+      // A change is written in the wfn dialect, which knows no resource places: B1, not the print shop.
+      await example(page, /^B1 /);
       await page.getByRole('tab', { name: /Änderungen/ }).click();
       await page
         .getByLabel('Änderung am Netz')
@@ -153,11 +154,8 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     1440,
     900,
     async (page) => {
-      await page
-        .locator('input[type=file]')
-        .setInputFiles(
-          ['druckfertigung.language.json', 'druckfertigung.mapping.json'].map((f) => join(examples, f)),
-        );
+      // B1 with its language, in a run that counts steps.
+      await example(page, /^B1 /);
       await page
         .getByRole('button', { name: /Drucker/ })
         .first()
@@ -198,6 +196,8 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     1440,
     900,
     async (page) => {
+      // The proposals were made for B1: that net is chosen first.
+      await example(page, /^B1 /);
       await page
         .locator('input[type=file]')
         .setInputFiles(['language', 'mapping'].map((kind) => join(probe, `antwort-${answer}.${kind}.json`)));

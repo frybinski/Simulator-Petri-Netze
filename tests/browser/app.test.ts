@@ -27,12 +27,24 @@ describe('the application in the browser', () => {
     site?.close();
   });
 
-  async function open(options: Parameters<Browser['newPage']>[0] = {}): Promise<Page> {
+  /**
+   * A page with the application. It opens with the print shop, whose run counts time; most tests work on
+   * B1, whose run counts steps, and choose it from the examples. `example: false` keeps what the page opens.
+   */
+  async function open(
+    options: Parameters<Browser['newPage']>[0] = {},
+    example: RegExp | false = /^B1 /,
+  ): Promise<Page> {
     const page = await browser.newPage(options);
     page.on('request', (request) => requests.push(request.url()));
     await page.goto(site.url);
     // The page opens with the domain view (UI-02); the tests of the net view switch that on as well.
     await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
+    if (example) {
+      await page.getByRole('button', { name: 'Beispiele' }).click();
+      await page.getByRole('button', { name: example }).click();
+      await expect.poll(() => page.locator('.netname b').textContent()).not.toBe('druckerei');
+    }
     const more = page.getByRole('button', { name: 'Netzsicht einblenden' });
     if (await more.isVisible()) await more.click();
     return page;
@@ -72,16 +84,11 @@ describe('the application in the browser', () => {
     await expect.poll(() => step(page).textContent()).toBe('1');
     expect(await lines(page)).toContain('Stelle Auftrag eingegangen: 4 Marken');
 
-    // An enabled transition fires on a click. While its firing takes time, it does not fire again.
-    const accept = page.getByRole('button', { name: /Auftrag annehmen schalten/ });
-    await accept.click();
+    // An enabled transition fires on a click, and by the keyboard.
+    await page.getByRole('button', { name: /Auftrag annehmen schalten/ }).click();
     await expect.poll(() => step(page).textContent()).toBe('2');
-    await expect.poll(() => accept.count()).toBe(0);
-    // After its end it is enabled again, and fires by the keyboard.
-    await button(page, 'Schritt vor').click();
+    await page.getByRole('button', { name: /Auftrag annehmen schalten/ }).press('Enter');
     await expect.poll(() => step(page).textContent()).toBe('3');
-    await accept.press('Enter');
-    await expect.poll(() => step(page).textContent()).toBe('4');
     expect(await lines(page)).toContain('Stelle Auftrag eingegangen: 2 Marken');
     await page.close();
   }, 60_000);
@@ -247,10 +254,7 @@ describe('the application in the browser', () => {
     };
     for (const [place, belt] of Object.entries(places)) expect(objects[belt], place).toBe(tokens[place]);
     // Three cases are waiting, in work or at the end: a firing that takes time holds its object meanwhile.
-    const inWork = ['Auftrag annehmen', 'Drucker', 'Teil entnehmen', 'Teil in Ordnung', 'Fehldruck'].reduce(
-      (sum, station) => sum + (objects[station] || 0),
-      0,
-    );
+    const inWork = objects['Auftrag annehmen'] || 0;
     expect(
       Object.values(places).reduce(
         (sum, belt) => sum + objects[belt],
@@ -419,24 +423,26 @@ describe('the application in the browser', () => {
     await page.close();
   }, 60_000);
 
-  it('counts time where the scenario has durations: a bar per firing, and the time in the run bar', async () => {
-    const page = await open();
+  it('opens with the print shop: two printers print at once, each with a bar, and the time is shown', async () => {
+    const page = await open({}, false);
+    expect(await page.locator('.netname b').textContent()).toBe('druckerei');
     const time = page.getByLabel('Zeit', { exact: true });
-    // B1 opens with durations: the first order is accepted from time 0, with a bar at its station.
-    await button(page, 'Schritt vor').click();
-    await expect.poll(() => page.locator('.plan .bar-fill').count()).toBe(1);
-    expect(await time.textContent()).toBe('0');
-    // The next bundle is its end, at time 2. Then it is printed while the second order is accepted.
-    await button(page, 'Schritt vor').click();
-    await expect.poll(() => time.textContent()).toBe('2');
-    await expect.poll(() => page.locator('.plan .bar-fill').count()).toBe(0);
-    for (let i = 0; i < 2; i++) await button(page, 'Schritt vor').click();
+    // Four orders are accepted at once. Then both printers start: the place "Drucker frei" has two tokens.
+    for (let i = 0; i < 6; i++) await button(page, 'Schritt vor').click();
     await expect.poll(() => page.locator('.plan .bar-fill').count()).toBe(2);
+    expect(await time.textContent()).toBe('0');
+    expect(await lines(page)).toContain('Stelle Drucker frei: 0 Marken');
+    expect(await lines(page)).toContain('Stelle Auftrag wartet auf Druck: 2 Marken');
+    expect(await lines(page, 'Fachsicht')).toContain('Belegung Drucker: 0 von 2 frei');
     // The net view, open beside it, shows the same firings as upright bars in the transition.
     expect(await page.locator('.net .bar-fill.up').count()).toBe(2);
+    // No third print starts: the next bundle is the arrival at time 6, and the bars are still two.
+    await button(page, 'Schritt vor').click();
+    await expect.poll(() => time.textContent()).toBe('6');
+    expect(await page.locator('.plan .bar-fill').count()).toBe(2);
     // While the run plays the time goes on.
     await button(page, 'Lauf').click();
-    await expect.poll(async () => Number(await time.textContent()), { timeout: 20_000 }).toBeGreaterThan(2);
+    await expect.poll(async () => Number(await time.textContent()), { timeout: 20_000 }).toBeGreaterThan(6);
     await button(page, 'Pause').click();
     // A scenario without durations counts steps: no time is shown.
     await button(page, 'Beispiele').click();
@@ -469,7 +475,7 @@ describe('the application in the browser', () => {
     });
     await page.getByLabel('Tempo').selectOption('8');
     const titles = await page.locator('#examples button').allTextContents();
-    expect(titles).toHaveLength(9);
+    expect(titles).toHaveLength(10);
     for (const title of titles) {
       await button(page, 'Beispiele').click();
       await page.getByRole('button', { name: title, exact: true }).click();

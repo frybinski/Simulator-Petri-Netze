@@ -119,6 +119,7 @@ const de = {
   noChanges: 'Noch keine Änderung.',
   findingsAfter: 'Befunde auf dem geänderten Netz',
   exampleTitles: {
+    'druckerei.json': 'Druckerei mit zwei Druckern',
     'druckfertigung.wfn': 'B1 Druckfertigung mit Fehldruck',
     'folge.wfn': 'B2 Folge aus zwei Schritten',
     'verzweigung.wfn': 'B3 Verzweigung',
@@ -246,6 +247,7 @@ const en: Texts = {
   noChanges: 'No change yet.',
   findingsAfter: 'Findings on the changed net',
   exampleTitles: {
+    'druckerei.json': 'Print shop with two printers',
     'druckfertigung.wfn': 'B1 Print production with misprints',
     'folge.wfn': 'B2 Sequence of two steps',
     'verzweigung.wfn': 'B3 Choice',
