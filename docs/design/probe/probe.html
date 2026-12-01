@@ -1,0 +1,171 @@
+<!doctype html>
+<!--
+  The sheet of the probe: pictures an LLM proposed from the net and the interview in `auftrag.md`, drawn
+  unchanged next to the pictures of the draft in the same format. `daten.js` is written by
+  `node docs/design/probe/pruefen.ts`, which also checks the answers. `?dunkel` shows the dark scheme.
+-->
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Probe: Bilder aus Petri-Netz und Interview</title>
+    <link rel="stylesheet" href="../toene.css" />
+    <style>
+      @font-face {
+        font-family: "Atkinson Hyperlegible Next Variable";
+        src: url("../../../node_modules/@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2")
+          format("woff2");
+        font-weight: 200 800;
+      }
+
+      body {
+        margin: 0;
+        padding: 28px 40px 36px;
+        width: 1180px;
+        background: var(--canvas);
+        color: var(--ink);
+        font: 400 14px/1.45 var(--font-ui);
+      }
+
+      h1 {
+        margin: 0;
+        font: 650 20px/1.2 var(--font-ui);
+      }
+
+      header p {
+        margin: 6px 0 4px;
+        max-width: 86ch;
+        color: var(--ink-2);
+      }
+
+      section {
+        margin-top: 18px;
+        padding: 14px 16px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--floor);
+      }
+
+      h2 {
+        display: inline;
+        margin: 0 10px 0 0;
+        font: 650 14px/1.3 var(--font-ui);
+      }
+
+      .facts {
+        color: var(--ink-2);
+        font-size: 13px;
+      }
+
+      .row {
+        display: flex;
+        gap: 14px;
+        margin-top: 8px;
+      }
+
+      svg {
+        display: block;
+      }
+
+      .name {
+        fill: var(--ink);
+        font: 600 9px var(--font-ui);
+        text-anchor: middle;
+      }
+
+      .caption {
+        fill: var(--ink-2);
+        font: 400 7.5px var(--font-ui);
+        text-anchor: middle;
+      }
+
+      ul {
+        margin: 8px 0 0;
+        padding-left: 18px;
+        color: var(--ink-2);
+        font-size: 12.5px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Probe: Bilder aus Petri-Netz und Interview</h1>
+      <p>
+        Zwei frische Agenten bekamen denselben Auftrag: das Netz B1, seine Idiome, ein kurzes Interview und
+        das Bildformat. Sie kannten den Entwurf nicht, sahen ihr Ergebnis nicht und schrieben in einem Wurf.
+        Ihre Antworten sind hier unverändert gezeichnet. Die oberste Reihe zeigt die Bilder des Entwurfs im
+        selben Format. Der punktierte Ring ist der Ort, an dem das Objekt in Arbeit erscheint.
+      </p>
+    </header>
+    <main id="rows"></main>
+
+    <script src="daten.js"></script>
+    <script>
+      if (location.search.includes('dunkel')) document.documentElement.dataset.theme = 'dark';
+
+      const v = (name) => `var(--${name})`;
+      const el = (tag, attrs, inner = '') =>
+        `<${tag} ${Object.entries(attrs)
+          .filter(([, value]) => value !== undefined)
+          .map(([key, value]) => `${key}="${value}"`)
+          .join(' ')}>${inner}</${tag}>`;
+      const rect = (x, y, w, h, fill, more = {}) => el('rect', { x, y, width: w, height: h, fill, ...more });
+      const safe = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+      /** One part of a picture, as the format of the probe defines it. The data has been checked. */
+      function draw(part) {
+        const { kind, tone, opacity } = part;
+        if (kind === 'box') {
+          const { x, y, w, d, h, z = 0 } = part;
+          return (
+            (z === 0 ? rect(x + 3, y - d + 3, w, d, v('shadow'), { rx: 5 }) : '') +
+            rect(x, y - z - h - d, w, d + 3, v(`${tone}-1`), { rx: 3 }) +
+            rect(x, y - z - h, w, h, v(`${tone}-2`), { rx: 2 }) +
+            (tone === 'paper' ? '' : rect(x, y - z - 1.5, w, 1.5, v(`${tone}-3`), { opacity: 0.45 }))
+          );
+        }
+        if (kind === 'rect') return rect(part.x, part.y, part.w, part.h, v(tone), { rx: part.r, opacity });
+        if (kind === 'ellipse') return el('ellipse', { cx: part.cx, cy: part.cy, rx: part.rx, ry: part.ry, fill: v(tone), opacity });
+        const points = part.points.map((p) => p.join(',')).join(' ');
+        return kind === 'poly'
+          ? el('polygon', { points, fill: v(tone), opacity })
+          : el('polyline', { points, fill: 'none', stroke: v(tone), 'stroke-width': part.width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      }
+
+      /** A picture on its footprint, with the name of its type and the instances that use it. */
+      function cell(picture) {
+        const plate = rect(3, -35, 118, 70, v('plate'), { rx: 11, stroke: v('plate-edge'), 'stroke-width': 1.5 });
+        const seat = picture.seat
+          ? el('circle', { cx: picture.seat[0], cy: picture.seat[1], r: 6, fill: 'none', stroke: v('mark'), 'stroke-width': 1.4, 'stroke-dasharray': '1.5 2.5', 'stroke-linecap': 'round' })
+          : '';
+        const used = picture.used.join(', ');
+        return el(
+          'svg',
+          { viewBox: '-8 -96 140 166', width: 210, height: 249, role: 'img', 'aria-label': safe(picture.name) },
+          plate +
+            picture.parts.map(draw).join('') +
+            seat +
+            el('text', { class: 'name', x: 62, y: 51 }, safe(picture.name)) +
+            el('text', { class: 'caption', x: 62, y: 62 }, safe(used.length > 34 ? `${used.slice(0, 33)}…` : used)),
+        );
+      }
+
+      document.getElementById('rows').innerHTML = window.PROBE.map((result) => {
+        const parts = result.pictures.reduce((sum, p) => sum + p.parts.length, 0);
+        const given = result.pictures.reduce((sum, p) => sum + (p.count ?? 0), 0);
+        const facts = [
+          `${result.pictures.length} Bilder`,
+          `${parts} von ${given} Teilen gezeichnet`,
+          result.glossary ? `${result.glossary} Begriffe im Glossar` : '',
+          result.typed ? `${result.typed} von ${result.carriers} Einträgen benannt` : '',
+          result.findings.length === 0 ? 'keine Befunde' : `${result.findings.length} Befunde`,
+        ].filter(Boolean);
+        const shown = result.findings.slice(0, 6);
+        const more = result.findings.length - shown.length;
+        return `<section><h2>${safe(result.title)}</h2><span class="facts">${facts.join(' · ')}</span>
+          <div class="row">${result.pictures.map(cell).join('')}</div>
+          ${shown.length ? `<ul>${shown.map((f) => `<li>${safe(f)}</li>`).join('')}${more > 0 ? `<li>und ${more} weitere</li>` : ''}</ul>` : ''}
+        </section>`;
+      }).join('');
+    </script>
+  </body>
+</html>

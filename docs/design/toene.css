@@ -1,0 +1,87 @@
+/* The tones of the draft: the hall, and the named tones a picture may use. Light and dark. */
+:root {
+  color-scheme: light;
+  --font-ui: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+
+  /* As in the application. */
+  --surface: oklch(0.985 0.003 300);
+  --canvas: oklch(0.975 0.004 300);
+  --line: oklch(0.895 0.008 300);
+  --ink: oklch(0.24 0.015 300);
+  --ink-2: oklch(0.47 0.015 300);
+  --mark: oklch(0.5 0.2 352);
+  --mark-ink: oklch(1 0 0);
+  --working: oklch(0.56 0.15 152);
+  --waiting: oklch(0.7 0.15 78);
+  --stuck: oklch(0.56 0.19 28);
+
+  /* New: the hall. */
+  --floor: oklch(0.947 0.006 285);
+  --floor-line: oklch(0.925 0.007 285);
+  --lane: oklch(0.905 0.012 285);
+  --plate: oklch(0.99 0.003 285);
+  --plate-edge: oklch(0.74 0.014 285);
+  --wall-1: oklch(0.91 0.008 285);
+  --wall-2: oklch(0.85 0.012 285);
+  --wall-3: oklch(0.7 0.016 285);
+  --shadow: oklch(0.24 0.015 300 / 0.13);
+
+  /* New: the named tones of pictures. Each family has a light, a middle and a dark step. */
+  --steel-1: oklch(0.88 0.012 255);
+  --steel-2: oklch(0.74 0.02 255);
+  --steel-3: oklch(0.48 0.028 255);
+  --blue-1: oklch(0.82 0.065 250);
+  --blue-2: oklch(0.62 0.115 250);
+  --blue-3: oklch(0.46 0.105 250);
+  --wood-1: oklch(0.89 0.04 62);
+  --wood-2: oklch(0.79 0.055 60);
+  --wood-3: oklch(0.6 0.06 58);
+  --paper-1: oklch(0.99 0.004 90);
+  --paper-2: oklch(0.935 0.008 90);
+  --belt-1: oklch(0.845 0.008 285);
+  --belt-2: oklch(0.775 0.01 285);
+  --dark: oklch(0.33 0.02 270);
+  --mark-1: oklch(0.66 0.16 352);
+  --mark-3: oklch(0.4 0.17 352);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: oklch(0.215 0.008 300);
+  --canvas: oklch(0.19 0.008 300);
+  --line: oklch(0.33 0.012 300);
+  --ink: oklch(0.94 0.006 300);
+  --ink-2: oklch(0.74 0.012 300);
+  --mark: oklch(0.72 0.17 352);
+  --mark-ink: oklch(0.2 0.03 352);
+  --working: oklch(0.76 0.16 152);
+  --waiting: oklch(0.82 0.14 82);
+  --stuck: oklch(0.72 0.17 28);
+
+  --floor: oklch(0.245 0.01 285);
+  --floor-line: oklch(0.27 0.011 285);
+  --lane: oklch(0.31 0.014 285);
+  --plate: oklch(0.295 0.012 285);
+  --plate-edge: oklch(0.5 0.016 285);
+  --wall-1: oklch(0.4 0.012 285);
+  --wall-2: oklch(0.33 0.013 285);
+  --wall-3: oklch(0.25 0.012 285);
+  --shadow: oklch(0 0 0 / 0.38);
+
+  --steel-1: oklch(0.7 0.015 255);
+  --steel-2: oklch(0.56 0.022 255);
+  --steel-3: oklch(0.4 0.024 255);
+  --blue-1: oklch(0.76 0.075 250);
+  --blue-2: oklch(0.6 0.115 250);
+  --blue-3: oklch(0.45 0.1 250);
+  --wood-1: oklch(0.76 0.045 62);
+  --wood-2: oklch(0.64 0.055 60);
+  --wood-3: oklch(0.48 0.05 58);
+  --paper-1: oklch(0.92 0.008 90);
+  --paper-2: oklch(0.8 0.01 90);
+  --belt-1: oklch(0.46 0.012 285);
+  --belt-2: oklch(0.39 0.012 285);
+  --dark: oklch(0.17 0.012 270);
+  --mark-1: oklch(0.82 0.12 352);
+  --mark-3: oklch(0.58 0.17 352);
+}

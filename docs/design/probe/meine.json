@@ -1,0 +1,591 @@
+{
+  "types": [
+    {
+      "id": "annahme",
+      "singular": "Annahme",
+      "plural": "Annahmen",
+      "idiom": "station"
+    },
+    {
+      "id": "drucker",
+      "singular": "3D-Drucker",
+      "plural": "3D-Drucker",
+      "idiom": "station"
+    },
+    {
+      "id": "entnahme",
+      "singular": "Entnahme",
+      "plural": "Entnahmen",
+      "idiom": "station"
+    },
+    {
+      "id": "pruefplatz",
+      "singular": "Prüfplatz",
+      "plural": "Prüfplätze",
+      "idiom": "station"
+    },
+    {
+      "id": "ausschuss",
+      "singular": "Ausschuss",
+      "plural": "Ausschuss",
+      "idiom": "station"
+    }
+  ],
+  "entries": [
+    {
+      "key": "t_eingang",
+      "type": "annahme",
+      "name": "Auftragsannahme"
+    },
+    {
+      "key": "t_druck",
+      "type": "drucker",
+      "name": "Drucker"
+    },
+    {
+      "key": "t_entnahme",
+      "type": "entnahme",
+      "name": "Entnahme"
+    },
+    {
+      "key": "t_gut",
+      "type": "pruefplatz",
+      "name": "Teil in Ordnung"
+    },
+    {
+      "key": "t_fehl",
+      "type": "ausschuss",
+      "name": "Fehldruck"
+    }
+  ],
+  "pictures": {
+    "annahme": {
+      "seat": [41, -11],
+      "parts": [
+        {
+          "kind": "rect",
+          "x": 66,
+          "y": -56,
+          "w": 24,
+          "h": 36,
+          "r": 8,
+          "tone": "blue-2"
+        },
+        {
+          "kind": "ellipse",
+          "cx": 78,
+          "cy": -65,
+          "rx": 9,
+          "ry": 9,
+          "tone": "wood-1"
+        },
+        {
+          "kind": "poly",
+          "points": [
+            [69, -66],
+            [70.2, -70.5],
+            [73.5, -73.8],
+            [78, -75],
+            [82.5, -73.8],
+            [85.8, -70.5],
+            [87, -66],
+            [78, -68.5]
+          ],
+          "tone": "dark"
+        },
+        {
+          "kind": "box",
+          "x": 18,
+          "y": 27,
+          "w": 88,
+          "d": 30,
+          "h": 22,
+          "tone": "wood"
+        },
+        {
+          "kind": "rect",
+          "x": 26,
+          "y": -20,
+          "w": 30,
+          "h": 20,
+          "r": 2.5,
+          "tone": "steel-2"
+        },
+        {
+          "kind": "rect",
+          "x": 28.5,
+          "y": -19,
+          "w": 25,
+          "h": 15,
+          "r": 1.5,
+          "tone": "paper-1"
+        },
+        {
+          "kind": "rect",
+          "x": 32,
+          "y": -15.5,
+          "w": 16,
+          "h": 1.3,
+          "tone": "paper-2"
+        },
+        {
+          "kind": "rect",
+          "x": 32,
+          "y": -11.5,
+          "w": 16,
+          "h": 1.3,
+          "tone": "paper-2"
+        },
+        {
+          "kind": "rect",
+          "x": 32,
+          "y": -7.5,
+          "w": 16,
+          "h": 1.3,
+          "tone": "paper-2"
+        },
+        {
+          "kind": "rect",
+          "x": 82,
+          "y": -21,
+          "w": 14,
+          "h": 3.5,
+          "r": 1.5,
+          "tone": "steel-3"
+        },
+        {
+          "kind": "rect",
+          "x": 87,
+          "y": -28,
+          "w": 4,
+          "h": 8,
+          "tone": "steel-3"
+        },
+        {
+          "kind": "rect",
+          "x": 72,
+          "y": -46,
+          "w": 34,
+          "h": 21,
+          "r": 3,
+          "tone": "dark"
+        },
+        {
+          "kind": "rect",
+          "x": 72,
+          "y": -46,
+          "w": 34,
+          "h": 3,
+          "r": 1.5,
+          "tone": "steel-3"
+        }
+      ]
+    },
+    "drucker": {
+      "seat": [61.5, 1],
+      "parts": [
+        {
+          "kind": "box",
+          "x": 27,
+          "y": 27,
+          "w": 70,
+          "d": 38,
+          "h": 56,
+          "tone": "steel"
+        },
+        {
+          "kind": "ellipse",
+          "cx": 79,
+          "cy": -49,
+          "rx": 12,
+          "ry": 8,
+          "tone": "wood-3"
+        },
+        {
+          "kind": "ellipse",
+          "cx": 79,
+          "cy": -51,
+          "rx": 12,
+          "ry": 8,
+          "tone": "wood-2"
+        },
+        {
+          "kind": "ellipse",
+          "cx": 79,
+          "cy": -51,
+          "rx": 4.5,
+          "ry": 3,
+          "tone": "steel-3"
+        },
+        {
+          "kind": "rect",
+          "x": 36,
+          "y": -60,
+          "w": 22,
+          "h": 4,
+          "r": 2,
+          "tone": "blue-2"
+        },
+        {
+          "kind": "rect",
+          "x": 34,
+          "y": -23,
+          "w": 56,
+          "h": 34,
+          "r": 4,
+          "tone": "dark"
+        },
+        {
+          "kind": "rect",
+          "x": 39,
+          "y": 4,
+          "w": 46,
+          "h": 3,
+          "r": 1,
+          "tone": "steel-1"
+        },
+        {
+          "kind": "rect",
+          "x": 37,
+          "y": -17,
+          "w": 50,
+          "h": 3,
+          "r": 1,
+          "tone": "steel-2"
+        },
+        {
+          "kind": "rect",
+          "x": 55,
+          "y": -20,
+          "w": 13,
+          "h": 10,
+          "r": 2,
+          "tone": "blue-2"
+        },
+        {
+          "kind": "poly",
+          "points": [[58.5, -10], [64.5, -10], [61.5, -5]],
+          "tone": "steel-1"
+        },
+        {
+          "kind": "rect",
+          "x": 54,
+          "y": -2,
+          "w": 15,
+          "h": 6,
+          "r": 1,
+          "tone": "steel-2"
+        },
+        {
+          "kind": "poly",
+          "points": [[36, -21], [46, -21], [36, -9]],
+          "tone": "steel-1",
+          "opacity": 0.2
+        },
+        {
+          "kind": "rect",
+          "x": 34,
+          "y": 15,
+          "w": 22,
+          "h": 7,
+          "r": 2,
+          "tone": "blue-3"
+        },
+        {
+          "kind": "ellipse",
+          "cx": 83,
+          "cy": 18.5,
+          "rx": 3.5,
+          "ry": 3.5,
+          "tone": "steel-3"
+        },
+        {
+          "kind": "ellipse",
+          "cx": 72,
+          "cy": 18.5,
+          "rx": 3.5,
+          "ry": 3.5,
+          "tone": "steel-3"
+        }
+      ]
+    },
+    "entnahme": {
+      "seat": [86, -20],
+      "parts": [
+        {
+          "kind": "box",
+          "x": 66,
+          "y": 26,
+          "w": 40,
+          "d": 26,
+          "h": 14,
+          "tone": "wood"
+        },
+        {
+          "kind": "box",
+          "x": 14,
+          "y": 22,
+          "w": 38,
+          "d": 30,
+          "h": 10,
+          "tone": "steel"
+        },
+        {
+          "kind": "rect",
+          "x": 25,
+          "y": -30,
+          "w": 16,
+          "h": 30,
+          "r": 5,
+          "tone": "blue-3"
+        },
+        {
+          "kind": "line",
+          "points": [[33, -30], [60, -66], [86, -42]],
+          "width": 13,
+          "tone": "blue-3"
+        },
+        {
+          "kind": "line",
+          "points": [[33, -30], [60, -66], [86, -42]],
+          "width": 9,
+          "tone": "blue-2"
+        },
+        {
+          "kind": "ellipse",
+          "cx": 33,
+          "cy": -30,
+          "rx": 5,
+          "ry": 5,
+          "tone": "steel-3"
+        },
+        {
+          "kind": "ellipse",
+          "cx": 33,
+          "cy": -30,
+          "rx": 3.5,
+          "ry": 3.5,
+          "tone": "steel-1"
+        },
+        {
+          "kind": "ellipse",
+          "cx": 60,
+          "cy": -66,
+          "rx": 5,
+          "ry": 5,
+          "tone": "steel-3"
+        },
+        {
+          "kind": "ellipse",
+          "cx": 60,
+          "cy": -66,
+          "rx": 3.5,
+          "ry": 3.5,
+          "tone": "steel-1"
+        },
+        {
+          "kind": "ellipse",
+          "cx": 86,
+          "cy": -42,
+          "rx": 5,
+          "ry": 5,
+          "tone": "steel-3"
+        },
+        {
+          "kind": "ellipse",
+          "cx": 86,
+          "cy": -42,
+          "rx": 3.5,
+          "ry": 3.5,
+          "tone": "steel-1"
+        },
+        {
+          "kind": "rect",
+          "x": 77,
+          "y": -38,
+          "w": 18,
+          "h": 5,
+          "r": 2,
+          "tone": "steel-3"
+        },
+        {
+          "kind": "rect",
+          "x": 77,
+          "y": -34,
+          "w": 3.5,
+          "h": 13,
+          "r": 1.5,
+          "tone": "steel-3"
+        },
+        {
+          "kind": "rect",
+          "x": 91.5,
+          "y": -34,
+          "w": 3.5,
+          "h": 13,
+          "r": 1.5,
+          "tone": "steel-3"
+        }
+      ]
+    },
+    "pruefplatz": {
+      "seat": [56, -12],
+      "parts": [
+        {
+          "kind": "rect",
+          "x": 104,
+          "y": -46,
+          "w": 3.5,
+          "h": 44,
+          "tone": "steel-3"
+        },
+        {
+          "kind": "box",
+          "x": 16,
+          "y": 26,
+          "w": 80,
+          "d": 30,
+          "h": 20,
+          "tone": "steel"
+        },
+        {
+          "kind": "rect",
+          "x": 28,
+          "y": -54,
+          "w": 5,
+          "h": 44,
+          "r": 1,
+          "tone": "blue-3"
+        },
+        {
+          "kind": "rect",
+          "x": 79,
+          "y": -54,
+          "w": 5,
+          "h": 44,
+          "r": 1,
+          "tone": "blue-3"
+        },
+        {
+          "kind": "poly",
+          "points": [[46, -48], [66, -48], [78, -10], [34, -10]],
+          "tone": "blue-1",
+          "opacity": 0.4
+        },
+        {
+          "kind": "rect",
+          "x": 25,
+          "y": -59,
+          "w": 62,
+          "h": 10,
+          "r": 3.5,
+          "tone": "blue-2"
+        },
+        {
+          "kind": "rect",
+          "x": 49,
+          "y": -51,
+          "w": 14,
+          "h": 4,
+          "r": 1.5,
+          "tone": "steel-3"
+        },
+        {
+          "kind": "rect",
+          "x": 92,
+          "y": -67,
+          "w": 27,
+          "h": 24,
+          "r": 5,
+          "tone": "steel-3"
+        },
+        {
+          "kind": "rect",
+          "x": 93.5,
+          "y": -65.5,
+          "w": 24,
+          "h": 21,
+          "r": 4,
+          "tone": "paper-1"
+        },
+        {
+          "kind": "line",
+          "points": [[99.5, -55], [104, -50.5], [112, -60]],
+          "width": 2.4,
+          "tone": "dark"
+        }
+      ]
+    },
+    "ausschuss": {
+      "seat": [62, -30],
+      "parts": [
+        {
+          "kind": "rect",
+          "x": 32,
+          "y": -34,
+          "w": 60,
+          "h": 26,
+          "r": 5,
+          "tone": "dark"
+        },
+        {
+          "kind": "poly",
+          "points": [[42, -22], [52, -38], [61, -25]],
+          "tone": "steel-2"
+        },
+        {
+          "kind": "poly",
+          "points": [[59.7, -37.6], [74.2, -34], [71.3, -22.4], [56.8, -26]],
+          "tone": "steel-1"
+        },
+        {
+          "kind": "poly",
+          "points": [[71.9, -27.9], [83.3, -31.6], [86.1, -23.1], [74.7, -19.4]],
+          "tone": "steel-2"
+        },
+        {
+          "kind": "poly",
+          "points": [[32, -16], [92, -16], [86, 22], [82, 25], [42, 25], [38, 22]],
+          "tone": "steel-2"
+        },
+        {
+          "kind": "rect",
+          "x": 30,
+          "y": -20,
+          "w": 64,
+          "h": 7,
+          "r": 3,
+          "tone": "steel-1"
+        },
+        {
+          "kind": "ellipse",
+          "cx": 62,
+          "cy": 6,
+          "rx": 10.5,
+          "ry": 10.5,
+          "tone": "steel-3"
+        },
+        {
+          "kind": "ellipse",
+          "cx": 62,
+          "cy": 6,
+          "rx": 9,
+          "ry": 9,
+          "tone": "paper-1"
+        },
+        {
+          "kind": "line",
+          "points": [[58, 2], [66, 10]],
+          "width": 2.4,
+          "tone": "dark"
+        },
+        {
+          "kind": "line",
+          "points": [[66, 2], [58, 10]],
+          "width": 2.4,
+          "tone": "dark"
+        }
+      ]
+    }
+  }
+}
