@@ -278,6 +278,8 @@ describe('language and mapping as files (FA-83 to FA-85)', () => {
       }).findings.map((f) => f.message.en),
     ).toEqual([
       "The type 'scanner' of the language does not occur in the mapping.",
+      "The type 'sortierer' of the language does not occur in the mapping.",
+      "The type 'tor' of the language does not occur in the mapping.",
       "The type 'rampe' of the language does not occur in the mapping.",
     ]);
   });
@@ -866,24 +868,24 @@ describe('scenery of a mapping', () => {
   it('keeps scenery as its author placed it, and grows the hall around it', () => {
     const decor = [
       { kind: 'furniture', box: [40, -80, 300, 40], name: 'Regal 1' },
-      { kind: 'zone', box: [40, 520, 600, 40], name: 'Gehweg' },
+      { kind: 'zone', box: [40, 760, 600, 40], name: 'Gehweg' },
       { kind: 'label', at: [60, 20], text: 'Halle 2' },
-      { kind: 'scale', at: [700, 560], length: 100, text: '5 m' },
+      { kind: 'scale', at: [700, 800], length: 100, text: '5 m' },
     ];
     const { domain, findings } = domainView(sorting, language, file(decor));
     expect(findings).toEqual([]);
     expect(domain?.decor).toEqual(decor);
-    // The plan itself is the computed one, untouched by the scenery.
-    expect(domain?.layout).toEqual(domainOf(sorting).layout);
+    // The plan itself is the computed one of this language and mapping, untouched by the scenery.
+    expect(domain?.layout).toEqual(domainOf(sorting, language, file([])).layout);
     const { bounds, layout: plan } = domain as NonNullable<typeof domain>;
     expect(bounds.y).toBeLessThan(-80);
-    expect(bounds.y + bounds.h).toBeGreaterThan(560);
+    expect(bounds.y + bounds.h).toBeGreaterThan(800);
     expect(bounds.x).toBe(0);
     expect(bounds.w).toBe(plan.width);
   });
 
   it('drops a piece of the wrong form and furniture that would stand on the process, with a finding', () => {
-    const scanner = domainOf(sorting).layout.elements.t_scan;
+    const scanner = domainOf(sorting, language, file([])).layout.elements.t_scan;
     const { domain, findings } = domainView(
       sorting,
       language,

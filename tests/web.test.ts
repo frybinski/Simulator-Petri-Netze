@@ -211,12 +211,13 @@ describe('the domain view in the interface (AP6)', () => {
     // Only the tray over its belt still shows a picture in lines.
     expect(b1.markup.match(/class="type-picture"/g)).toHaveLength(1);
 
-    // The sorting hall has no faces: its scanner shows its symbol on the footprint, the others the machine
-    // of the idiom. The fields of the scanner lie in front of its footprint, its name under them.
+    // The sorting hall: faces on the footprints of scanner, sorter, three gates and the ramp. The fields of
+    // the scanner lie in front of its footprint, its name under them.
     const hall = drawnFor('sortierung.json');
-    expect(hall.markup.match(/class="faces"/g)).toHaveLength(4);
-    expect(hall.markup).toMatch(/class="type-picture"[^>]*width="40"/);
-    expect(names(hall.markup)).toContain('Scanner');
+    expect(hall.findings).toEqual([]);
+    expect(hall.markup.match(/class="faces"/g)).toHaveLength(6);
+    expect(hall.markup).not.toMatch(/class="type-picture"/);
+    expect(names(hall.markup)).toEqual(['Scanner', 'Sortierer', 'Tor 1', 'Tor 2', 'Tor Express', 'Verladen']);
     expect(hall.markup.match(/class="slot"/g)).toHaveLength(2);
   });
 

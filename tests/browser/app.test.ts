@@ -380,7 +380,7 @@ describe('the application in the browser', () => {
     await crowded.close();
   }, 60_000);
 
-  it('shows states by colour and sign, a language with emoji and symbols, and the scenery of a mapping', async () => {
+  it('shows states by colour and sign, a language with an emoji and faces, and the scenery of a mapping', async () => {
     const page = await open();
     // B5 gets stuck after one step: the belt that holds the object and the join that waits for ever.
     await button(page, 'Beispiele').click();
@@ -392,13 +392,13 @@ describe('the application in the browser', () => {
     expect(stuck).toHaveLength(2);
     expect(stuck.join(' ')).toMatch(/Zusammenwarten Angebote zusammenführen: steckt fest/);
 
-    // The sorting hall: parcels as an emoji, a gear and a lorry as symbols, shelves, a walkway and a scale.
+    // The sorting hall: parcels as an emoji, faces on its six footprints, shelves, a walkway and a scale.
     await button(page, 'Beispiele').click();
     await page.getByRole('button', { name: 'Sortierhalle' }).click();
     await expect.poll(() => page.locator('.plan .furniture').count()).toBe(6);
     expect(await page.locator('.plan .zone').count()).toBe(1);
     expect(await page.locator('.plan .scale').count()).toBe(1);
-    expect(await page.locator('.plan .type-picture').count()).toBe(2);
+    expect(await page.locator('.plan .faces').count()).toBe(6);
     expect(await page.locator('.plan .emoji').allTextContents()).toEqual(['📦']);
     // Six parcels and more on one belt: it shows the number, and that this is a jam.
     for (let i = 0; i < 6; i++) await button(page, 'Fall einlegen').click();

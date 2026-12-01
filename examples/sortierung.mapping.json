@@ -7,7 +7,7 @@
   },
   "language": {
     "id": "sortierung",
-    "hash": "7cb684ebe5d811e4b58fb6dd1a94ae5b96f3dde7be605d138fe976e64f5247e8"
+    "hash": "5f0a34ebb15e4b54b59047497f5341b1c0b20516a390c4989f936cdc44f10b7c"
   },
   "entries": [
     {
@@ -34,47 +34,67 @@
       "key": "p_verladen",
       "type": "rampe",
       "name": "Verladen"
+    },
+    {
+      "key": "t_sort",
+      "type": "sortierer",
+      "name": "Sortierer"
+    },
+    {
+      "key": "t_tor_a",
+      "type": "tor",
+      "name": "Tor 1"
+    },
+    {
+      "key": "t_tor_b",
+      "type": "tor",
+      "name": "Tor 2"
+    },
+    {
+      "key": "t_tor_x",
+      "type": "tor",
+      "name": "Tor Express"
     }
   ],
   "decor": [
     {
       "kind": "furniture",
-      "box": [60, 132, 140, 28],
+      "box": [60, 170, 140, 28],
       "name": "Regal 1"
     },
     {
       "kind": "furniture",
-      "box": [216, 132, 140, 28],
+      "box": [216, 170, 140, 28],
       "name": "Regal 2"
     },
     {
       "kind": "furniture",
-      "box": [372, 132, 140, 28],
+      "box": [372, 170, 140, 28],
       "name": "Regal 3"
     },
     {
       "kind": "furniture",
-      "box": [60, 468, 140, 28],
+      "box": [60, 570, 140, 28],
       "name": "Regal 4"
     },
     {
       "kind": "furniture",
-      "box": [216, 468, 140, 28],
+      "box": [216, 570, 140, 28],
       "name": "Regal 5"
     },
     {
       "kind": "furniture",
-      "box": [372, 468, 140, 28],
+      "box": [372, 570, 140, 28],
       "name": "Regal 6"
     },
     {
       "kind": "zone",
-      "box": [40, 520, 420, 34],
+      "box": [40, 640, 420, 34],
       "name": "Gehweg"
     },
     {
       "kind": "scale",
-      "at": [484, 548],
+      "at": [484, 668],
       "length": 96,
       "text": "5 m"
     }

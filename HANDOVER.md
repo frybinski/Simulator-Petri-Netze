@@ -552,6 +552,15 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Halle gibt. Ein Tisch statt eines Bandes als Bild eines Warteplatzes. Größenklassen: Es gibt eine
   Standfläche und dazu den Überstand. Eine mitgebaute Bibliothek von Bildern. Flächen für Objekte. Der
   Aufruf eines LLM. Ungeprüft bleiben Firefox und Safari (H82).
+- **H114 Sortierhalle mit Flächenbildern (Entscheidung Fabian, 01.12.2026).** Von den Beispielen hatte
+  nur B1 Flächenbilder. Fabian wählte: die Sortierhalle von Hand nachziehen, B2 bis B8 bleiben ohne
+  Sprache und zeigen, wie ein Netz ohne Sprache aussieht. Die Sprache der Sortierhalle hat jetzt vier
+  Flächenbilder, für dieses Beispiel gezeichnet (R-9): Scanner als Scanbogen über einem Rollentisch,
+  Sortierer mit Band, Weichenarm und Schaltschrank, Tor mit halb offenem Rolltor, Rampe als Heck eines
+  Lkw mit Paketen. „Tor“ ist ein Typ für drei Instanzen. „Sortierer“ und „Tor“ sind neue Typen, die
+  Abbildung nennt sie; zuvor standen dort Standardstationen. Das Paket bleibt ein Emoji (H101 offen).
+  Weil die Bilder höher sind, ist der Plan von 604 auf 730 hoch gewachsen; die Szenerie ist erneut
+  versetzt. Das ist die Folge aus H110, hier von Hand behoben.
 
 **Vorgemerkt für spätere Ausbaustufen**
 
