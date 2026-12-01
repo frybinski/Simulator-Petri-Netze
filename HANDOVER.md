@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 01.12.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 bis AP6 ·
-Nächster Schritt: Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H122). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 506 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 508 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -583,7 +583,7 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Ereignisstrom und Befehlsverzeichnis unter `docs/schemas`. Neu unter `tests/golden/streams`:
   `druckerei.scenario.jsonl` (seit H121) und `sortierung.scenario.jsonl`; der Browser-Lauf rechnet beide
   nach.
-- **H117 Balken und Abspielen nach Zeit (löst H94 ein).** Je laufender Schaltung mit Dauer ein Balken,
+- **H117 Balken und Abspielen nach Zeit (löst H94 ein; der Takt ist geändert mit H123).** Je laufender Schaltung mit Dauer ein Balken,
   mehrere nebeneinander, höchstens vier: in der Fachsicht liegend an der Vorderkante der Standfläche, in
   der Netzsicht stehend in der Transition. Der Füllstand ist der Anteil der vergangenen Zeit. Beim
   Abspielen wartet die Oberfläche so lange, wie die Zeit bis zum nächsten Bündel ist: eine Zeiteinheit
@@ -666,6 +666,42 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   der Quelle geprüft: Dass zeitbehaftete gefärbte Netze die Zeit als Zeitstempel an den Marken führen,
   steht hier aus dem Gedächtnis (Jensen und Kristensen 2009). Vor einer Verwendung im Text der
   Dissertation ist das nachzuschlagen. Wie JSON-Netze Zeit behandeln, habe ich nicht nachgesehen.
+- **H123 Ein Takt je Zeitpunkt, Dauern an allen Schritten der Druckerei (Entscheidung Fabian,
+  01.12.2026).** Anlass: Der Lauf wirkte wie eine Abfolge. Nachgerechnet an der Druckerei aus H122: Die
+  ersten sechs Bündel (vier Annahmen, zwei Druckstarts) lagen alle zur Zeit 0, das Abspielen gab aber
+  jedem Bündel 0,7 Sekunden. Der Lauf hatte 75 Bündel an nur 12 Zeitpunkten, weil nur das Drucken
+  dauerte. Die Reihenfolge innerhalb eines Zeitpunkts zieht die Schaltpolitik; bei Startwert 1 fiel sie
+  viermal auf die Annahme. Fabian hat beides gewählt, wie von mir empfohlen:
+  1. **Abspielen.** Ein Takt ist ein Zeitpunkt: Was zur selben Zeit geschieht, bewegt sich zusammen. Die
+     Oberfläche nimmt dazu beim Abspielen alle Schritte, deren Bündel dieselbe Zeit haben (`run.step` in
+     Folge, Vorausschau mit `nextTime`); ein neuer Befehl war nicht nötig. In einem Lauf ohne Zeit hat
+     jedes Bündel seine eigene Zeit, dort bleibt ein Takt ein Bündel. Der Knopf „Schritt vor“ nimmt
+     weiter ein Bündel. In einem Takt bewegt sich zuerst, was verfügbar wird (Ende einer früheren
+     Schaltung, Zugang), dann, was schaltet, dann, was eine Schaltung ohne Verzögerung erzeugt
+     (`slots`). Der Zustand in der Mitte (`stateWithin`) gilt jetzt für den ganzen Takt.
+  2. **Beispiel.** In `druckerei.json` haben alle Schritte eine Verzögerung und je eine Stelle mit einer
+     Marke je Bediener, nach dem Muster von „Drucker frei“: Annahme 2 (eine Marke), Drucken 8 (zwei),
+     Entnehmen 3 (eine), Prüfen 2 (eine, für beide Ausgänge der Prüfung). Der Lauf hat jetzt 79 Bündel an
+     32 Zeitpunkten und endet zur Zeit 55. Zur Zeit 2 endet die erste Annahme, die zweite beginnt und der
+     erste Druck startet. Neu erzeugt als bewusster Schritt: `druckerei.scenario.jsonl` unter
+     `tests/golden/streams` und der Hash in `druckerei.mapping.json`. Der Lauf der Sortierhalle ist
+     unverändert.
+
+  Dabei gefunden und behoben, ein Fehler aus H115: In einem Lauf mit Zeit ging ein Zugang verloren,
+  wenn sein Schritt zurückgenommen wurde. Die Vorausschau des Abspielens nimmt jeden Schritt und nimmt
+  ihn zurück, deshalb kamen in der Druckerei die zwei Aufträge zur Zeit 6 beim Abspielen nie an. Die
+  erwarteten Läufe waren davon nicht betroffen, weil sie ohne Schritt zurück rechnen. Ein Test nimmt
+  jetzt jeden Schritt, nimmt ihn zurück und nimmt ihn erneut und vergleicht mit dem geraden Lauf.
+
+  Geändertes Verhalten, zu bestätigen: In der Mitte eines Takts ist eine Station schon frei, wenn das
+  von ihr Erzeugte noch unterwegs ist. Zuvor galt sie bis zum Ende des Bündels als in Arbeit. Im Browser
+  angesehen: Schritt und Zeit springen beim Abspielen je Takt (1/0, 4/2, 7/4, 10/6, 12/8, 17/10), zur
+  Zeit 15 arbeiten beide Drucker und der Roboter zugleich. Angesehen hell, dunkel, breit und schmal.
+
+  Offen: Haben Schaltungen ohne Verzögerung zur selben Zeit eine Kette (eine erzeugt, was die nächste
+  nimmt), bewegen sie sich im Takt gleichzeitig und nicht in ihrer Reihenfolge. Die Prüfstation gehört
+  zu zwei Stationen; die Fachsicht zeichnet ihr Feld an beiden. Ein Takt dauert mindestens 0,7
+  Sekunden, auch wenn bis zum nächsten Zeitpunkt nur eine Zeiteinheit (0,5 Sekunden) vergeht.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

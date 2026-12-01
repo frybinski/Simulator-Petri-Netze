@@ -1,6 +1,8 @@
 import { enabledOf } from '@petri/commands';
+import { slots } from '@petri/domainview';
 import { tokenCount } from '@petri/kernel-api';
 import type { Net } from '@petri/model';
+import type { CSSProperties } from 'react';
 import Type from 'typebox';
 import { Bars } from './bars.tsx';
 import { lines, rounded } from './draw.ts';
@@ -56,6 +58,8 @@ function draw({ state, shown, moving, progress, preview, t, send }: ViewProps) {
   const { width, height, nodes, arcs } = layoutNet(net);
   const enabled = new Set(enabledOf(state));
   const firing = new Set(moving?.events.flatMap((e) => (e.type === 'start' ? [e.transition] : [])));
+  // When an event of the beat moves: its slot of the slots of the beat.
+  const beat = slots(moving?.events ?? []);
   const selected = new Set(state.selection);
   /** How a proposed change touches an element. The sign says it without colour. */
   const mark = (id: string) =>
@@ -195,7 +199,7 @@ function draw({ state, shown, moving, progress, preview, t, send }: ViewProps) {
           </g>
         );
       })}
-      {/* The tokens of the bundle that is animated: first to the transition, then on to the places behind it. */}
+      {/* The tokens of the beat that is animated: to the transition, then on to the places behind it. */}
       {moving?.events.flatMap((event, index) =>
         event.type === 'arrival'
           ? []
@@ -205,9 +209,10 @@ function draw({ state, shown, moving, progress, preview, t, send }: ViewProps) {
                 <circle
                   // biome-ignore lint/suspicious/noArrayIndexKey: the place of an event in its bundle is its identity
                   key={`${moving.seq} ${index} ${place}`}
-                  className={`token fly ${event.type}`}
+                  className="token fly"
                   r={3.2}
                   style={{
+                    ...({ '--slot': beat.of[index], '--slots': beat.count } as CSSProperties),
                     offsetPath: `path('${
                       event.type === 'start' ? path(place, event.transition) : path(event.transition, place)
                     }')`,

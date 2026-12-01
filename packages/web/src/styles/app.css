@@ -1126,21 +1126,20 @@ code {
 }
 
 /*
- * The animation of a bundle (FA-92): what moves goes along its way in two halves, first to the transition
- * or station, then on to what lies behind it. `--move` is the time of the whole bundle at the chosen speed.
+ * The animation of a beat (FA-92): what moves goes along its way in the slot of its event, `--slot` of
+ * `--slots`. A firing alone has two halves, first to the transition or station, then on to what lies
+ * behind it. In a beat of a run that counts time, what becomes available moves before what fires.
+ * `--move` is the time of the whole beat at the chosen speed.
  */
 .canvas .fly {
   visibility: hidden;
   offset-rotate: 0deg;
   pointer-events: none;
-  animation: fly calc(var(--move, 420ms) / 2) linear;
+  animation: fly calc(var(--move, 420ms) / var(--slots, 2)) linear;
+  animation-delay: calc(var(--move, 420ms) / var(--slots, 2) * var(--slot, 0));
 }
 
-.canvas .fly.end {
-  animation-delay: calc(var(--move, 420ms) / 2);
-}
-
-/* What flies is seen only during its own half. */
+/* What flies is seen only during its own slot. */
 @keyframes fly {
   from {
     visibility: visible;
@@ -1201,17 +1200,13 @@ code {
   }
 }
 
-/* What a station works on comes in with the first half of its bundle and leaves with the second. */
+/* What a station takes into work comes in when its flight has landed: at the end of its slot. */
 .plan .work {
   pointer-events: none;
 }
 
-.plan .work.arrive {
-  animation: come 0s linear calc(var(--move, 420ms) / 2) both;
-}
-
-.plan .work.leave {
-  animation: go 0s linear calc(var(--move, 420ms) / 2) forwards;
+.plan .work .arrive {
+  animation: come 0s linear calc(var(--move, 420ms) / var(--slots, 2) * (var(--slot, 0) + 1)) both;
 }
 
 @keyframes come {
@@ -1221,12 +1216,6 @@ code {
 
   to {
     visibility: visible;
-  }
-}
-
-@keyframes go {
-  to {
-    visibility: hidden;
   }
 }
 

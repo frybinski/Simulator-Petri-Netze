@@ -12,6 +12,7 @@ import {
   resolveMapping,
   SIZE,
   SYMBOLS,
+  slots,
   standardLanguage,
   stateAfter,
   stateWithin,
@@ -296,12 +297,29 @@ describe('the state of a run that counts time', () => {
       { from: 0, until: 3 },
     ];
     expect(stateAfter(stream, 2)).toMatchObject({ busy: { t_1: 2 }, running: { t_1: both }, time: 0 });
-    // In the middle of the bundle that ends a firing it has not ended yet; after it one is left.
-    expect(stateWithin(stream, 3)).toMatchObject({ busy: { t_1: 2 }, running: { t_1: both }, time: 3 });
+    // In the middle of the bundle that ends a firing, what it produced is on its way: one is left in work.
+    expect(stateWithin(stream, 3)).toMatchObject({ busy: { t_1: 1 }, running: { t_1: [both[0]] }, time: 3 });
     expect(stateAfter(stream, 3)).toMatchObject({ busy: { t_1: 1 }, running: { t_1: [both[0]] }, time: 3 });
     expect(stateAfter(stream, 4)).toMatchObject({ busy: {}, running: {}, time: 3 });
     // A firing that takes no time is in work only inside its bundle and is no firing with a bar.
     expect(stateWithin(stream, 5)).toMatchObject({ busy: { t_2: 1 }, running: {} });
+  });
+
+  it('shows a point in time as one beat: what becomes available moves first, then what fires', () => {
+    const stream = run(loadExample('folge.wfn'), { cases: 2, delays: { t_1: 3 } });
+    // The beat of time 3 is the bundles 3 to 6: both firings end, then the second step fires twice.
+    const within = stateWithin(stream, 6, 2);
+    // Both have left the first step. The second step took what was on its way: its place stays empty.
+    expect(within).toMatchObject({ marking: {}, busy: { t_2: 2 }, running: {}, time: 3 });
+    const events = stream.bundles.slice(2, 6).flatMap((bundle) => bundle.events);
+    expect(events.map((event) => event.type)).toEqual(['end', 'end', 'start', 'end', 'start', 'end']);
+    expect(slots(events)).toEqual({ of: [0, 0, 1, 2, 1, 2], count: 3 });
+    // One bundle alone keeps its two halves, whatever it holds.
+    expect(slots(stream.bundles[4].events)).toEqual({ of: [0, 1], count: 2 });
+    expect(slots(stream.bundles[0].events)).toEqual({ of: [0], count: 2 });
+    expect(slots(stream.bundles[2].events)).toEqual({ of: [0], count: 2 });
+    // The beat of time 0 is two firings with a delay: both are in work, nothing has come out.
+    expect(stateWithin(stream, 2, 0)).toMatchObject({ marking: {}, busy: { t_1: 2 }, time: 0 });
   });
 
   it('gives a run without delays no firings with a time: its bundles are steps', () => {

@@ -135,23 +135,50 @@ export function stateAfter(
 }
 
 /**
- * The state in the middle of bundle `count` (counted from 1), for its animation (FA-92): arrivals have come
- * and firings have started, but none has ended. Objects are then on their way or in work at a station.
+ * The state in the middle of a beat, for its animation (FA-92). A beat is the bundles after `from` up to
+ * `count` (counted from 1): by default the one bundle `count`, in a run that counts time all bundles of
+ * one point in time. Arrivals have come and firings have started, but nothing of them has come out. What
+ * became available in the beat has left its station and is on its way: objects are then on their way or
+ * in work at a station.
  */
 export function stateWithin(
   stream: { header: Header; bundles: readonly Bundle[] },
   count: number,
+  from = count - 1,
 ): ViewState {
-  const { marking, busy, running = {} } = stateAfter(stream, count - 1);
-  const bundle = stream.bundles[count - 1];
-  for (const event of bundle?.events ?? []) {
-    if (event.type === 'end') continue;
-    const moved = event.type === 'start' ? event.consumed : event.produced;
-    for (const [place, tokens] of Object.entries(moved))
-      marking[place] = tokenCount(marking[place]) + (event.type === 'start' ? -1 : 1) * tokenCount(tokens);
+  const { marking, busy, running = {} } = stateAfter(stream, from);
+  const bundles = stream.bundles.slice(from, count);
+  for (const bundle of bundles) {
+    for (const event of bundle.events) {
+      if (event.type === 'end') continue;
+      const moved = event.type === 'start' ? event.consumed : event.produced;
+      // What a firing takes may have become available in this beat: it is then not in its place yet.
+      for (const [place, tokens] of Object.entries(moved))
+        marking[place] = Math.max(
+          0,
+          tokenCount(marking[place]) + (event.type === 'start' ? -1 : 1) * tokenCount(tokens),
+        );
+    }
+    // A bundle that begins with an end makes tokens available: that firing is no longer in work.
+    tally({ busy, running }, bundle, bundle.events[0]?.type === 'end');
   }
-  if (bundle) tally({ busy, running }, bundle, false);
-  return { marking: nonEmpty(marking), busy, running, time: bundle?.time ?? 0 };
+  return { marking: nonEmpty(marking), busy, running, time: bundles.at(-1)?.time ?? 0 };
+}
+
+/**
+ * When the events of a beat move, one after the other (FA-92): first what becomes available (an arrival,
+ * the end of an earlier firing), then what fires, then what a firing without delay produces. Gives the
+ * slot of every event and the number of slots, at least two: a firing alone moves in the first half.
+ */
+export function slots(events: readonly StreamEvent[]): { of: number[]; count: number } {
+  const phases = events.map((event, index) => {
+    if (event.type === 'start') return 1;
+    const before = events[index - 1];
+    const own = event.type === 'end' && before?.type === 'start' && before.transition === event.transition;
+    return own ? 2 : 0;
+  });
+  const used = [...new Set(phases)].sort();
+  return { of: phases.map((phase) => used.indexOf(phase)), count: Math.max(2, used.length) };
 }
 
 /** From this number of objects on, a belt or a station shows one object and the number (FA-91). */

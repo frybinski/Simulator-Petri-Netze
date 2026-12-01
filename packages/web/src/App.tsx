@@ -8,6 +8,7 @@ import {
   streamOf,
 } from '@petri/commands';
 import { stateAfter, stateWithin } from '@petri/domainview';
+import type { Bundle } from '@petri/engine';
 import { tokenCount } from '@petri/kernel-api';
 import type { Finding } from '@petri/model';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -86,22 +87,34 @@ export function App() {
     }
   }, []);
 
-  // The animation (UI-12): a bundle that has just been added to the picture is shown in its middle first.
+  // The animation (UI-12): a beat that has just been added to the picture is shown in its middle first.
+  // A beat is one bundle, or the bundles of one point in time of a run that counts time: what happens
+  // at the same time moves together. `from` is the position before the beat while it moves.
   const stream = streamOf(state);
   const motion = useMedia('(prefers-reduced-motion: no-preference)');
-  const [shownAt, setShownAt] = useState({ stream, position: state.position, moving: false });
+  const [shownAt, setShownAt] = useState<{ stream: typeof stream; position: number; from?: number }>({
+    stream,
+    position: state.position,
+  });
   if (shownAt.stream !== stream || shownAt.position !== state.position) {
-    const next = motion && shownAt.stream === stream && state.position === shownAt.position + 1;
-    // The modes of display (FA-93) decide how a bundle is shown, never what it does: speed, reduced motion,
+    const added =
+      shownAt.stream === stream ? (stream?.bundles.slice(shownAt.position, state.position) ?? []) : [];
+    const beat = motion && added.length > 0 && added.every((bundle) => bundle.time === added[0].time);
+    // The modes of display (FA-93) decide how a beat is shown, never what it does: speed, reduced motion,
     // and the jump when the net is too crowded to follow single objects.
     const crowded = () =>
       Object.values(markingOf(state)).reduce<number>((sum, tokens) => sum + tokenCount(tokens), 0) > JUMP;
-    setShownAt({ stream, position: state.position, moving: next && !crowded() });
+    setShownAt({ stream, position: state.position, from: beat && !crowded() ? shownAt.position : undefined });
   }
-  const moving = shownAt.moving ? stream?.bundles[state.position - 1] : undefined;
+  const moving = useMemo(() => {
+    const bundles =
+      shownAt.from === undefined ? [] : (stream?.bundles.slice(shownAt.from, state.position) ?? []);
+    const last = bundles.at(-1);
+    return last && { ...last, events: bundles.flatMap((bundle) => bundle.events) };
+  }, [stream, shownAt.from, state.position]);
   useEffect(() => {
-    if (!shownAt.moving) return;
-    const timer = setTimeout(() => setShownAt((at) => ({ ...at, moving: false })), MOVE_MS / speed);
+    if (shownAt.from === undefined) return;
+    const timer = setTimeout(() => setShownAt((at) => ({ ...at, from: undefined })), MOVE_MS / speed);
     return () => clearTimeout(timer);
   }, [shownAt, speed]);
   // A run that has ended although objects are still on their way: what holds them is shown as stuck.
@@ -111,13 +124,14 @@ export function App() {
       !stream
         ? { marking: {}, busy: {} }
         : moving
-          ? stateWithin(stream, state.position)
+          ? stateWithin(stream, state.position, shownAt.from)
           : { ...stateAfter(stream, state.position), stuck: dead },
-    [stream, state.position, moving, dead],
+    [stream, state.position, moving, shownAt.from, dead],
   );
 
   // Play (H37): the command sets the mark, the interface gives the beat. A run that counts time waits as
-  // long as the time to the next bundle is, and the bars of its firings fill on meanwhile.
+  // long as the time to the next bundle is, and the bars of its firings fill on meanwhile. One beat is one
+  // point in time: the steps that follow at the same time are taken with it.
   const time = shown.time ?? 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: what comes next depends on the run and the position alone
   const ahead = useMemo(
@@ -128,7 +142,10 @@ export function App() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: every new position sets the timer for the next step
   useEffect(() => {
     if (!state.playing) return;
-    const timer = setTimeout(() => send('run.step'), wait);
+    const timer = setTimeout(() => {
+      const first = send('run.step') as Bundle | undefined;
+      while (first && nextTime(app.getState()) === first.time) send('run.step');
+    }, wait);
     return () => clearTimeout(timer);
   }, [state.playing, state.position, wait, send]);
   const progress = {

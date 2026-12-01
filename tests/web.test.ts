@@ -144,8 +144,10 @@ describe('the domain view in the interface (AP6)', () => {
     if (!stream) throw new Error('no run');
     const middle = picture({ ...b2.props(), shown: stateWithin(stream, 1), moving: stream.bundles[0] });
     expect(middle).toMatch(/class="station working"/);
-    expect(middle.match(/class="fly start"/g)).toHaveLength(1);
-    expect(middle.match(/class="fly end"/g)).toHaveLength(1);
+    // Two flights, one after the other: to the station in the first half, on from it in the second.
+    expect(middle.match(/class="fly"/g)).toHaveLength(2);
+    expect(middle).toMatch(/class="fly" style="--slot:0;--slots:2;/);
+    expect(middle).toMatch(/class="fly" style="--slot:1;--slots:2;/);
     // The object that passes through is not drawn a second time at rest in the station.
     expect(middle).not.toMatch(/class="work/);
     const after = picture(b2.props());
@@ -225,18 +227,19 @@ describe('the domain view in the interface (AP6)', () => {
     const app = createApp();
     for (const file of ['druckerei.json', 'druckerei.scenario.json'])
       for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
-    // Four orders are accepted at once; then the two printers start, and two orders wait.
-    for (let i = 0; i < 6; i++) app.dispatch({ name: 'run.step' });
+    // The desk accepts one order after the other; at time 4 both printers print and the third is accepted.
+    for (let i = 0; i < 7; i++) app.dispatch({ name: 'run.step' });
     const stream = streamOf(app.getState());
     if (!stream) throw new Error('no run');
     const shown = stateAfter(stream, app.getState().position);
     expect(shown).toMatchObject({
-      time: 0,
-      marking: { p_wartet: 2 },
+      time: 4,
+      marking: { p_eingang: 1 },
       running: {
+        t_eingang: [{ from: 4, until: 6 }],
         t_druck: [
-          { from: 0, until: 8 },
-          { from: 0, until: 8 },
+          { from: 2, until: 10 },
+          { from: 4, until: 12 },
         ],
       },
     });
@@ -260,7 +263,7 @@ describe('the domain view in the interface (AP6)', () => {
         createElement(
           'svg',
           null,
-          views.get(view).draw(props({ from: 0, to: 6, ms: 1000, step: 6 })).content,
+          views.get(view).draw(props({ from: 4, to: 6, ms: 1000, step: 7 })).content,
         ),
       );
       expect(playing, view).toMatch(/--ms:1000ms/);
@@ -271,6 +274,15 @@ describe('the domain view in the interface (AP6)', () => {
     );
     // A run without delays has no bars.
     expect(picture(propsFor('druckfertigung.wfn', 3))).not.toMatch(/bar-/);
+
+    // The beat of time 2, the bundles 2 to 4: the first order comes from the desk, then the desk takes the
+    // second and a printer the first. What happens at the same time moves in one beat.
+    const moving = { ...stream.bundles[3], events: stream.bundles.slice(1, 4).flatMap((b) => b.events) };
+    const beat = picture({ ...props(), shown: stateWithin(stream, 4, 1), moving });
+    expect(beat.match(/class="fly" style="--slot:0;--slots:2;/g)).toHaveLength(1);
+    expect(beat.match(/class="fly" style="--slot:1;--slots:2;/g)).toHaveLength(2);
+    // Both stations take their object into work when its flight has landed.
+    expect(beat.match(/class="arrive" style="--slot:1;--slots:2"/g)).toHaveLength(2);
   });
 
   it('draws the scenery of a mapping under the process, and an emoji as the object of a type', () => {

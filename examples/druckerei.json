@@ -34,9 +34,24 @@
       "initialTokens": 0
     },
     {
+      "id": "r_annahme",
+      "label": "Annahme frei",
+      "initialTokens": 1
+    },
+    {
       "id": "r_drucker",
       "label": "Drucker frei",
       "initialTokens": 2
+    },
+    {
+      "id": "r_pruefung",
+      "label": "Prüfstation frei",
+      "initialTokens": 1
+    },
+    {
+      "id": "r_roboter",
+      "label": "Roboter frei",
+      "initialTokens": 1
     }
   ],
   "transitions": [
@@ -47,19 +62,23 @@
     },
     {
       "id": "t_eingang",
-      "label": "Auftrag annehmen"
+      "label": "Auftrag annehmen",
+      "delay": 2
     },
     {
       "id": "t_entnahme",
-      "label": "Entnehmen"
+      "label": "Entnehmen",
+      "delay": 3
     },
     {
       "id": "t_fehl",
-      "label": "Fehldruck"
+      "label": "Fehldruck",
+      "delay": 2
     },
     {
       "id": "t_gut",
-      "label": "Teil in Ordnung"
+      "label": "Teil in Ordnung",
+      "delay": 2
     }
   ],
   "arcs": [
@@ -89,8 +108,28 @@
       "weight": 1
     },
     {
+      "source": "r_annahme",
+      "target": "t_eingang",
+      "weight": 1
+    },
+    {
       "source": "r_drucker",
       "target": "t_druck",
+      "weight": 1
+    },
+    {
+      "source": "r_pruefung",
+      "target": "t_fehl",
+      "weight": 1
+    },
+    {
+      "source": "r_pruefung",
+      "target": "t_gut",
+      "weight": 1
+    },
+    {
+      "source": "r_roboter",
+      "target": "t_entnahme",
       "weight": 1
     },
     {
@@ -109,8 +148,18 @@
       "weight": 1
     },
     {
+      "source": "t_eingang",
+      "target": "r_annahme",
+      "weight": 1
+    },
+    {
       "source": "t_entnahme",
       "target": "p_entnommen",
+      "weight": 1
+    },
+    {
+      "source": "t_entnahme",
+      "target": "r_roboter",
       "weight": 1
     },
     {
@@ -119,8 +168,18 @@
       "weight": 1
     },
     {
+      "source": "t_fehl",
+      "target": "r_pruefung",
+      "weight": 1
+    },
+    {
       "source": "t_gut",
       "target": "p_gut",
+      "weight": 1
+    },
+    {
+      "source": "t_gut",
+      "target": "r_pruefung",
       "weight": 1
     }
   ]

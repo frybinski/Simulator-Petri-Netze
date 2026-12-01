@@ -19,9 +19,11 @@ hand. They put a picture of faces on every footprint (an order desk, a 3D printe
 portal, a bin, cartons on a pallet) and give the objects two looks: an order until it is printed, a part
 after that. The page opens B1 with them.
 
-`druckerei.json` is B1 with one more place, "Drucker frei", that holds one token per printer: printing
-takes a token and gives it back, so two orders are printed at once and the others wait. In
-the net printing has a delay of 8 units of time; `druckerei.mapping.json` uses the language of
+`druckerei.json` is B1 with one more place per resource, each with one token per server: "Annahme frei"
+(1), "Drucker frei" (2), "Roboter frei" (1) and "Prüfstation frei" (1, for both results of the check). A
+firing takes a token and gives it back with its delay, so two orders are printed at once and the others
+wait. Every step has a delay in the net: accepting 2 units of time, printing 8, removing 3, the check 2.
+So several stations work at the same time. `druckerei.mapping.json` uses the language of
 B1. The page opens with this example. `sortierung.scenario.json` gives the sorting hall delays and
 parcels that arrive over time.
 

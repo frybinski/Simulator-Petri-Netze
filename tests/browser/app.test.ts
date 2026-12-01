@@ -348,11 +348,12 @@ describe('the application in the browser', () => {
     expect(await lines(page, 'Fachsicht')).toContain('Eintritt Antrag liegt vor: 0 Objekte');
     await expect.poll(() => page.locator('.plan .station.working').count()).toBe(1);
     // The object rests in the station once the bundle has been shown.
-    await expect.poll(() => page.locator('.plan .work:not(.arrive) .object').count()).toBe(1);
+    await expect.poll(() => page.locator('.plan .work > .object').count()).toBe(1);
 
+    // What the firing produced is on its way first: the station is free, then the object has come.
     await button(page, 'Schritt vor').click();
     await expect.poll(() => lines(page, 'Fachsicht')).toContain('Station Prüfen: frei');
-    expect(await lines(page, 'Fachsicht')).toContain('Warteplatz Antrag geprüft: 1 Objekt');
+    await expect.poll(() => lines(page, 'Fachsicht')).toContain('Warteplatz Antrag geprüft: 1 Objekt');
     await page.close();
   }, 60_000);
 
@@ -423,27 +424,31 @@ describe('the application in the browser', () => {
     await page.close();
   }, 60_000);
 
-  it('opens with the print shop: two printers print at once, each with a bar, and the time is shown', async () => {
+  it('opens with the print shop: stations work at the same time, each firing with a bar, and a beat is a point in time', async () => {
     const page = await open({}, false);
     expect(await page.locator('.netname b').textContent()).toBe('druckerei');
     const time = page.getByLabel('Zeit', { exact: true });
-    // Four orders are accepted at once. Then both printers start: the place "Drucker frei" has two tokens.
-    for (let i = 0; i < 6; i++) await button(page, 'Schritt vor').click();
-    await expect.poll(() => page.locator('.plan .bar-fill').count()).toBe(2);
-    expect(await time.textContent()).toBe('0');
+    // The desk accepts one order after the other. At time 4 both printers print and the third order is
+    // accepted: the place "Drucker frei" has two tokens, "Annahme frei" one.
+    for (let i = 0; i < 7; i++) await button(page, 'Schritt vor').click();
+    await expect.poll(() => page.locator('.plan .bar-fill').count()).toBe(3);
+    expect(await time.textContent()).toBe('4');
     expect(await lines(page)).toContain('Stelle Drucker frei: 0 Marken');
-    expect(await lines(page)).toContain('Stelle Auftrag wartet auf Druck: 2 Marken');
     expect(await lines(page, 'Fachsicht')).toContain('Belegung Drucker: 0 von 2 frei');
+    expect(await lines(page, 'Fachsicht')).toContain('Belegung Annahme: 0 von 1 frei');
     // The net view, open beside it, shows the same firings as upright bars in the transition.
-    expect(await page.locator('.net .bar-fill.up').count()).toBe(2);
-    // No third print starts: the next bundle is the arrival at time 6, and the bars are still two.
+    expect(await page.locator('.net .bar-fill.up').count()).toBe(3);
+    // A step is one bundle: the desk has finished at time 6, the two printers go on.
     await button(page, 'Schritt vor').click();
     await expect.poll(() => time.textContent()).toBe('6');
-    expect(await page.locator('.plan .bar-fill').count()).toBe(2);
-    // While the run plays the time goes on.
+    await expect.poll(() => page.locator('.plan .bar-fill').count()).toBe(2);
+    expect(await step(page).textContent()).toBe('8');
+    // While the run plays the time goes on, and a beat is a whole point in time: the run stands after
+    // the last bundle of one, never between two bundles of the same time.
     await button(page, 'Lauf').click();
     await expect.poll(async () => Number(await time.textContent()), { timeout: 20_000 }).toBeGreaterThan(6);
     await button(page, 'Pause').click();
+    expect([12, 17, 20, 23]).toContain(Number(await step(page).textContent()));
     // A net and a scenario without delays count steps: no time is shown.
     await button(page, 'Beispiele').click();
     await page.getByRole('button', { name: /B2/ }).click();

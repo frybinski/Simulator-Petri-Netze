@@ -3,7 +3,7 @@
   "version": 1,
   "net": {
     "id": "druckerei",
-    "hash": "2cbf32cf09657cea4f14e5b0f5faf6edf8897d1158290e89d34d08d4fcf4a7cd"
+    "hash": "0bcdc45776c3a50da65c05745773c31d3471d9e2cfceef015d591edfe1e9a3a7"
   },
   "language": {
     "id": "druckfertigung",
@@ -66,9 +66,24 @@
       "name": "Fehldruck"
     },
     {
+      "key": "r_annahme",
+      "type": "occupancy",
+      "name": "Annahme"
+    },
+    {
       "key": "r_drucker",
       "type": "occupancy",
       "name": "Drucker"
+    },
+    {
+      "key": "r_roboter",
+      "type": "occupancy",
+      "name": "Roboter"
+    },
+    {
+      "key": "r_pruefung",
+      "type": "occupancy",
+      "name": "Prüfstation"
     }
   ]
 }

@@ -256,12 +256,15 @@ the typeface and the worker are part of the build, and the page asks no other se
   view only. The picture of a type is drawn from its checked shapes, never from the text of
   the language file. A click on a picture selects its element of the net; both views mark the selection
   of the application (FA-96). For a proposed change it shows the picture of the changed net.
-- **Animation.** A bundle that has just been added is first shown in its middle (`stateWithin` of
-  `domainview`: firings started, nothing produced yet), then in the state after it. In the middle, what
-  moves travels in two halves: to the transition or station, then on to what lies behind it (`animate`
-  gives the motions of the domain view). The modes of display (FA-93) only decide whether the middle is
-  shown: not with reduced motion, and not with more than 200 tokens in the net. Play sets a mark in the
-  state; the interface gives the beat with `run.step`.
+- **Animation.** A beat that has just been added is first shown in its middle (`stateWithin` of
+  `domainview`: firings started, nothing produced yet), then in the state after it. A beat is one bundle,
+  or the bundles of one point in time of a run that counts time: what happens at the same time moves
+  together. In the middle, what moves travels in the slot of its event (`slots`): a firing alone in two
+  halves, to the transition or station, then on to what lies behind it. In a beat of several bundles,
+  what becomes available moves first, then what fires (`animate` gives the motions of the domain view).
+  The modes of display (FA-93) only decide whether the middle is shown: not with reduced motion, and not
+  with more than 200 tokens in the net. Play sets a mark in the state; the interface gives the beat with
+  `run.step`, and takes the steps that follow at the same time with it. The step button takes one bundle.
 - **Checks (NF-02).** All registered checks run in a worker, anew for every net and for the preview of a
   proposed change. Ending the worker cancels them.
 - **Texts (R-6).** Every text of the interface is in `texts.ts`, in German and English. Reasons of

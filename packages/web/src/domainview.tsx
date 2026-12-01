@@ -9,11 +9,12 @@ import {
   OVERFLOW,
   type Picture,
   type PictureNode,
+  slots,
   view,
 } from '@petri/domainview';
 import type { Net } from '@petri/model';
 import { IDIOMS } from '@petri/structure';
-import { createElement, type ReactNode } from 'react';
+import { type CSSProperties, createElement, type ReactNode } from 'react';
 import Type from 'typebox';
 import { Bars } from './bars.tsx';
 import { lines, rounded } from './draw.ts';
@@ -312,9 +313,17 @@ function draw(props: ViewProps) {
 
   // The animation (FA-92): what moves in the bundle that is shown in its middle.
   const motions = moving ? animate(domain, moving).motions : [];
-  const isStation = (key: string | undefined) => key !== undefined && byKey[key]?.busy !== undefined;
-  const arriving = new Set(motions.flatMap((m) => (m.kind === 'move' && isStation(m.to) ? [m.to] : [])));
-  const leaving = new Set(motions.flatMap((m) => (m.kind === 'move' && isStation(m.from) ? [m.from] : [])));
+  // When an event of the beat moves: its slot of the slots of the beat.
+  const beat = slots(moving?.events ?? []);
+  const timing = (slot: number) => ({ '--slot': slot, '--slots': beat.count }) as CSSProperties;
+  // The firings that start in the beat, per station: one whose end follows at once flies through, any
+  // other stays in work.
+  const started = (moving?.events ?? []).flatMap((e, index, events) => {
+    if (e.type !== 'start') return [];
+    const next = events[index + 1];
+    const stays = !(next?.type === 'end' && next.transition === e.transition);
+    return [{ key: e.transition, stays, slot: beat.of[index] }];
+  });
   const appeared = new Map(motions.flatMap((m) => (m.kind === 'appear' && m.to ? [[m.to, m.count]] : [])));
 
   /** A picture as a control: a click or key selects its element of the net (FA-96). */
@@ -495,20 +504,24 @@ function draw(props: ViewProps) {
     );
 
   /**
-   * What a station works on: in its used fields, without fields in its middle. In the bundle that is
-   * animated the objects come in during its first half and leave during its second.
+   * What a station works on: in its used fields, without fields in its middle. In the beat that is
+   * animated an object that goes on at once flies through and is not drawn at rest; one that stays in
+   * work comes in when its flight has landed.
    */
   function work(p: Picture) {
-    const busy = p.busy ?? 0;
-    if (busy === 0 || (arriving.has(p.key) && leaving.has(p.key))) return null;
-    const phase = arriving.has(p.key) ? 'arrive' : leaving.has(p.key) ? 'leave' : '';
+    const mine = started.filter((s) => s.key === p.key);
+    const fresh = mine.filter((s) => s.stays);
+    const busy = (p.busy ?? 0) - (mine.length - fresh.length);
+    if (busy <= 0) return null;
     const [ax, ay] = seat(p);
     const places = (cellsAt[p.key] ?? []).flatMap(({ capacity, cells }) => cells.slice(0, used(capacity)));
+    const at: Point[] =
+      places.length > 0
+        ? places.slice(0, busy).map(([cx, cy]) => [cx + 8, cy + 8])
+        : Array.from({ length: busy }, (_, i) => [ax + (i - (busy - 1) / 2) * PITCH, ay]);
     return (
-      <g key={p.key} className={`work ${phase}`}>
-        {places.length > 0 ? (
-          places.slice(0, busy).map(([cx, cy]) => object(cx + 8, cy + 8, p.shows, `${cx} ${cy}`))
-        ) : busy >= OVERFLOW.station ? (
+      <g key={p.key} className="work">
+        {places.length === 0 && busy >= OVERFLOW.station ? (
           <>
             {object(ax - 12, ay, p.shows)}
             <text className="counter" x={ax + 10} y={ay + 5.5}>
@@ -516,7 +529,15 @@ function draw(props: ViewProps) {
             </text>
           </>
         ) : (
-          Array.from({ length: busy }, (_, i) => object(ax + (i - (busy - 1) / 2) * PITCH, ay, p.shows, i))
+          at.map(([x, y], i) =>
+            i < at.length - fresh.length ? (
+              object(x, y, p.shows, `${x} ${y}`)
+            ) : (
+              <g key={`${x} ${y}`} className="arrive" style={timing(fresh[0].slot)}>
+                {object(x, y, p.shows)}
+              </g>
+            ),
+          )
         )}
       </g>
     );
@@ -595,9 +616,8 @@ function draw(props: ViewProps) {
   const way = (from: { at: Point; line: number }, to: { at: Point; line: number }) =>
     `M${from.at[0]} ${from.at[1]}V${from.line}H${(from.at[0] + to.at[0]) / 2}V${to.line}H${to.at[0]}V${to.at[1]}`;
   const flights = motions.flatMap((m) => {
-    // A group moves together (FA-92): first to the station, then on to the belts behind it.
-    const phase =
-      isStation(m.from) || (m.from !== undefined && byKey[m.from] === undefined) ? 'end' : 'start';
+    // A group moves together (FA-92), in the slot of its event: first to the station, then on behind it.
+    const when = timing(beat.of[m.event]);
     if (m.kind === 'return') {
       const element = domain.report.elements.find((e) => e.id === m.to);
       const back =
@@ -606,13 +626,13 @@ function draw(props: ViewProps) {
         ? [
             <rect
               key={`${m.event} ${m.to}`}
-              className="carrier fly end"
+              className="carrier fly"
               x={-6}
               y={-6}
               width={12}
               height={12}
               rx={3}
-              style={{ offsetPath: `path('${rounded(back, 8)}')` }}
+              style={{ ...when, offsetPath: `path('${rounded(back, 8)}')` }}
             />,
           ]
         : [];
@@ -622,8 +642,8 @@ function draw(props: ViewProps) {
     return [
       <g
         key={`${m.event} ${m.from} ${m.to}`}
-        className={`fly ${phase}`}
-        style={{ offsetPath: `path('${way(from, to)}')` }}
+        className="fly"
+        style={{ ...when, offsetPath: `path('${way(from, to)}')` }}
       >
         {m.count > 4 ? (
           <>
