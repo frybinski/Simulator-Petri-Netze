@@ -1,0 +1,562 @@
+<!doctype html>
+<!--
+  Draft, not part of the application: the domain view of B1 with coloured pictures on footprints.
+  Open it in a browser; `?dunkel` shows the dark scheme. Everything is drawn by the script below from
+  boxes in named tones, in the plan the tool computes today (stations and belts in a row, the return
+  path below). The pictures were drawn for this draft.
+-->
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Entwurf: Bilder auf Standflächen</title>
+    <style>
+      @font-face {
+        font-family: "Atkinson Hyperlegible Next Variable";
+        src: url("../../node_modules/@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2")
+          format("woff2");
+        font-weight: 200 800;
+      }
+
+      :root {
+        color-scheme: light;
+        --font-ui: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+
+        /* As in the application. */
+        --surface: oklch(0.985 0.003 300);
+        --canvas: oklch(0.975 0.004 300);
+        --line: oklch(0.895 0.008 300);
+        --ink: oklch(0.24 0.015 300);
+        --ink-2: oklch(0.47 0.015 300);
+        --mark: oklch(0.5 0.2 352);
+        --mark-ink: oklch(1 0 0);
+        --working: oklch(0.56 0.15 152);
+        --waiting: oklch(0.7 0.15 78);
+        --stuck: oklch(0.56 0.19 28);
+
+        /* New: the hall. */
+        --floor: oklch(0.947 0.006 285);
+        --floor-line: oklch(0.925 0.007 285);
+        --lane: oklch(0.905 0.012 285);
+        --plate: oklch(0.99 0.003 285);
+        --plate-edge: oklch(0.74 0.014 285);
+        --wall-1: oklch(0.91 0.008 285);
+        --wall-2: oklch(0.85 0.012 285);
+        --wall-3: oklch(0.7 0.016 285);
+        --shadow: oklch(0.24 0.015 300 / 0.13);
+
+        /* New: the named tones of pictures. Each family has a light, a middle and a dark step. */
+        --steel-1: oklch(0.88 0.012 255);
+        --steel-2: oklch(0.74 0.02 255);
+        --steel-3: oklch(0.48 0.028 255);
+        --blue-1: oklch(0.82 0.065 250);
+        --blue-2: oklch(0.62 0.115 250);
+        --blue-3: oklch(0.46 0.105 250);
+        --wood-1: oklch(0.89 0.04 62);
+        --wood-2: oklch(0.79 0.055 60);
+        --wood-3: oklch(0.6 0.06 58);
+        --paper-1: oklch(0.99 0.004 90);
+        --paper-2: oklch(0.935 0.008 90);
+        --belt-1: oklch(0.845 0.008 285);
+        --belt-2: oklch(0.775 0.01 285);
+        --dark: oklch(0.33 0.02 270);
+        --mark-1: oklch(0.66 0.16 352);
+        --mark-3: oklch(0.4 0.17 352);
+      }
+
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --surface: oklch(0.215 0.008 300);
+        --canvas: oklch(0.19 0.008 300);
+        --line: oklch(0.33 0.012 300);
+        --ink: oklch(0.94 0.006 300);
+        --ink-2: oklch(0.74 0.012 300);
+        --mark: oklch(0.72 0.17 352);
+        --mark-ink: oklch(0.2 0.03 352);
+        --working: oklch(0.76 0.16 152);
+        --waiting: oklch(0.82 0.14 82);
+        --stuck: oklch(0.72 0.17 28);
+
+        --floor: oklch(0.245 0.01 285);
+        --floor-line: oklch(0.27 0.011 285);
+        --lane: oklch(0.31 0.014 285);
+        --plate: oklch(0.295 0.012 285);
+        --plate-edge: oklch(0.5 0.016 285);
+        --wall-1: oklch(0.4 0.012 285);
+        --wall-2: oklch(0.33 0.013 285);
+        --wall-3: oklch(0.25 0.012 285);
+        --shadow: oklch(0 0 0 / 0.38);
+
+        --steel-1: oklch(0.7 0.015 255);
+        --steel-2: oklch(0.56 0.022 255);
+        --steel-3: oklch(0.4 0.024 255);
+        --blue-1: oklch(0.76 0.075 250);
+        --blue-2: oklch(0.6 0.115 250);
+        --blue-3: oklch(0.45 0.1 250);
+        --wood-1: oklch(0.76 0.045 62);
+        --wood-2: oklch(0.64 0.055 60);
+        --wood-3: oklch(0.48 0.05 58);
+        --paper-1: oklch(0.92 0.008 90);
+        --paper-2: oklch(0.8 0.01 90);
+        --belt-1: oklch(0.46 0.012 285);
+        --belt-2: oklch(0.39 0.012 285);
+        --dark: oklch(0.17 0.012 270);
+        --mark-1: oklch(0.82 0.12 352);
+        --mark-3: oklch(0.58 0.17 352);
+      }
+
+      body {
+        margin: 0;
+        padding: 28px 40px 36px;
+        width: 1440px;
+        background: var(--canvas);
+        color: var(--ink);
+        font: 400 14px/1.45 var(--font-ui);
+      }
+
+      h1 {
+        margin: 0;
+        font: 650 20px/1.2 var(--font-ui);
+      }
+
+      header p {
+        margin: 6px 0 18px;
+        max-width: 78ch;
+        color: var(--ink-2);
+      }
+
+      svg {
+        display: block;
+      }
+
+      svg text {
+        font-family: var(--font-ui);
+      }
+
+      .name {
+        fill: var(--ink);
+        font: 600 13px var(--font-ui);
+        text-anchor: middle;
+      }
+
+      .caption {
+        fill: var(--ink-2);
+        font: 400 12px var(--font-ui);
+        text-anchor: middle;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 430fr 300fr 300fr 250fr;
+        gap: 12px;
+        margin-top: 16px;
+      }
+
+      .card {
+        padding: 12px 14px 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+      }
+
+      .card h2 {
+        margin: 0 0 2px;
+        font: 650 13px/1.3 var(--font-ui);
+      }
+
+      .card p {
+        margin: 0 0 10px;
+        color: var(--ink-2);
+        font-size: 12.5px;
+      }
+
+      .today {
+        height: 118px;
+        overflow: hidden;
+        border-radius: 5px;
+        position: relative;
+      }
+
+      .today img {
+        position: absolute;
+        width: 534px;
+        left: -65px;
+        top: -116px;
+      }
+
+      .swatches {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 5px 10px;
+        align-items: center;
+        font-size: 12.5px;
+      }
+
+      .swatches span {
+        display: flex;
+        gap: 3px;
+      }
+
+      .swatches i {
+        width: 22px;
+        height: 16px;
+        border-radius: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Entwurf: Bilder auf Standflächen</h1>
+      <p>
+        B1 Druckfertigung. Lage und Reihenfolge sind wie heute berechnet. Neu sind Bilder mit Flächen in
+        benannten Tönen, eine Standfläche statt des Kastens und eine Größe je Typ. Die Entnahme arbeitet
+        gerade.
+      </p>
+    </header>
+
+    <svg id="scene" viewBox="0 0 1440 472" width="1440" height="472" role="img" aria-label="Halle der Druckfertigung"></svg>
+
+    <div class="row">
+      <section class="card">
+        <h2>Heute</h2>
+        <p>Dasselbe Netz, derselbe Plan: Kästen mit Strichbild.</p>
+        <div class="today"><img id="today" src="../screens/1-grundzustand-hell.png" alt="Die Fachsicht von B1, wie sie heute aussieht" /></div>
+      </section>
+      <section class="card">
+        <h2>Die Standfläche zeigt die Kategorie</h2>
+        <p>Ihre Form gehört dem Idiom, das Bild darauf dem Typ.</p>
+        <svg id="kinds" viewBox="0 0 272 112" width="272" height="112" role="img" aria-label="Standflächen von Station, Warteplatz und Austritt"></svg>
+      </section>
+      <section class="card">
+        <h2>Der Zustand sitzt an der Standfläche</h2>
+        <p>Farbe und Zeichen wie heute, die Bilder bleiben davon frei.</p>
+        <svg id="states" viewBox="0 0 272 112" width="272" height="112" role="img" aria-label="Eine Station frei, arbeitend, wartend und festsitzend"></svg>
+      </section>
+      <section class="card">
+        <h2>Benannte Töne</h2>
+        <p>Ein Bild darf nur diese Flächen tragen.</p>
+        <div class="swatches" id="tones"></div>
+      </section>
+    </div>
+
+    <script>
+      const dark = location.search.includes('dunkel');
+      if (dark) document.documentElement.dataset.theme = 'dark';
+      if (dark) document.getElementById('today').src = '../screens/1-grundzustand-dunkel.png';
+
+      const v = (name) => `var(--${name})`;
+      const el = (tag, attrs, inner = '') =>
+        `<${tag} ${Object.entries(attrs)
+          .map(([key, value]) => `${key}="${value}"`)
+          .join(' ')}>${inner}</${tag}>`;
+      const rect = (x, y, w, h, fill, more = {}) => el('rect', { x, y, width: w, height: h, fill, ...more });
+      const text = (cls, x, y, lines) =>
+        el(
+          'text',
+          { class: cls },
+          [lines]
+            .flat()
+            .map((line, i) => el('tspan', { x, y: y + i * 15 }, line))
+            .join(''),
+        );
+
+      /**
+       * A box on the floor, seen from the front and from above: its front edge lies at `y`, it is `w` wide,
+       * `d` deep and `h` high. `z` lifts it onto something. The top is the light step of the tone, the
+       * front the middle one.
+       */
+      const box = (x, y, w, d, h, tone, { r = 2, z = 0 } = {}) =>
+        (z === 0 ? rect(x + 3, y - d + 3, w, d, v('shadow'), { rx: r + 2 }) : '') +
+        rect(x, y - z - h - d, w, d + r, v(`${tone}-1`), { rx: r }) +
+        rect(x, y - z - h, w, h, v(`${tone}-2`), { rx: Math.min(r, 2) }) +
+        rect(x, y - z - 1.5, w, 1.5, v(`${tone}-3`), { opacity: 0.45 });
+
+      // Objects carry the marker colour, as today.
+      const sheet = (x, y) =>
+        rect(x - 6.5, y - 7, 13, 16, v('mark-3'), { rx: 1.8 }) +
+        rect(x - 6.5, y - 9, 13, 16, v('mark'), { rx: 1.8 }) +
+        [-5.5, -2.5, 0.5].map((dy, i) => rect(x - 4, y + dy, i === 2 ? 5 : 8, 1.4, v('mark-ink'), { opacity: 0.85 })).join('');
+      const part = (x, y) =>
+        rect(x - 6.5, y - 11, 13, 10, v('mark-1'), { rx: 2 }) + rect(x - 6.5, y - 3, 13, 9, v('mark'), { rx: 1.5 });
+
+      const BELT = { d: 26, h: 14 };
+      /** A conveyor from x0 to x1 on the line: frame, legs and a surface with rollers. Objects ride at line - h. */
+      function belt(x0, x1, line) {
+        const [len, top] = [x1 - x0, line - BELT.d / 2 - BELT.h];
+        let out = rect(x0 + 4, line - BELT.d / 2 + 5, len, BELT.d, v('shadow'), { rx: 4 });
+        for (let x = x0 + 10; x < x1 - 8; x += 34) out += rect(x, line + 3, 4, 10, v('steel-3'));
+        out += rect(x0, line - 2, len, 7, v('steel-2'), { rx: 2 });
+        out += rect(x0, top, len, BELT.d, v('belt-1'), { rx: 4 });
+        for (let x = x0 + 7; x < x1 - 4; x += 8) out += rect(x, top + 4, 1.3, BELT.d - 8, v('belt-2'));
+        return out + rect(x0, top, len, 3, v('steel-1'), { rx: 1.5 }) + rect(x0, top + BELT.d - 3, len, 3, v('steel-1'), { rx: 1.5 });
+      }
+
+      /** A table on which parts are put down: the picture of the type "Ablage" over a waiting area. */
+      function shelf(x0, x1, line) {
+        let out = box(x0 + 6, line + 13, x1 - x0 - 12, 26, 14, 'wood', { r: 3 });
+        for (let x = x0 + 34; x < x1 - 20; x += 30) out += rect(x, line - 26, 1.5, 24, v('wood-3'), { opacity: 0.5 });
+        return out;
+      }
+
+      /** A turntable where ways part or meet. */
+      const turntable = (x, line) =>
+        rect(x - 9, line - 2, 18, 15, v('steel-3'), { rx: 2 }) +
+        el('ellipse', { cx: x, cy: line - BELT.h, rx: 17, ry: 15, fill: v('steel-2') }) +
+        el('ellipse', { cx: x, cy: line - BELT.h - 1.5, rx: 17, ry: 15, fill: v('steel-1') }) +
+        el('circle', { cx: x, cy: line - BELT.h - 1.5, r: 3, fill: v('steel-3') });
+
+      const SIGNS = {
+        working: 'M-2.4 -3.6L3.8 0L-2.4 3.6Z',
+        waiting: 'M-2.2 -3.4V3.4M2.2 -3.4V3.4',
+        stuck: 'M-2.8 -2.8L2.8 2.8M2.8 -2.8L-2.8 2.8',
+      };
+      /** The footprint of a station: a plate on the floor. Its colour and its sign are the state. */
+      function plate(x, line, { w = 124, d = 76, state, stripes = false } = {}) {
+        const y = line - d / 2;
+        const fill = state ? `color-mix(in oklch, ${v(state)} 14%, ${v('plate')})` : v('plate');
+        let out = rect(x + 3, y + 3, w - 6, d - 6, fill, {
+          rx: 11,
+          stroke: state ? v(state) : v('plate-edge'),
+          'stroke-width': state ? 3 : 1.5,
+        });
+        if (stripes)
+          for (let i = 0; i < 5; i++)
+            out += el('path', {
+              d: `M${x + 22 + i * 20} ${y + d - 9}l14 -12`,
+              stroke: v('plate-edge'),
+              'stroke-width': 4,
+              'stroke-linecap': 'round',
+              opacity: 0.55,
+            });
+        return out;
+      }
+      const badge = (x, y, state) =>
+        el('circle', { cx: x, cy: y, r: 9, fill: v(state), stroke: v('floor'), 'stroke-width': 2 }) +
+        el('path', {
+          d: SIGNS[state],
+          transform: `translate(${x} ${y})`,
+          fill: state === 'working' ? v('surface') : 'none',
+          stroke: v('surface'),
+          'stroke-width': 1.8,
+          'stroke-linecap': 'round',
+        });
+
+      // The pictures of the types. `px` is the left edge of the footprint, `line` its middle.
+
+      /** Order desk: a clerk behind a desk with a screen and an in-tray. */
+      function desk(px, line) {
+        let out = rect(px + 66, line - 56, 24, 36, v('blue-2'), { rx: 8 });
+        out += el('circle', { cx: px + 78, cy: line - 65, r: 9, fill: v('wood-1') });
+        out += el('path', { d: `M${px + 69} ${line - 66}a9 9 0 0 1 18 0q-9 -5 -18 0z`, fill: v('dark') });
+        out += box(px + 18, line + 27, 88, 30, 22, 'wood', { r: 3 });
+        // In-tray with paper, on the desk.
+        out += rect(px + 26, line - 20, 30, 20, v('steel-2'), { rx: 2.5 });
+        out += rect(px + 28.5, line - 19, 25, 15, v('paper-1'), { rx: 1.5 });
+        out += [0, 4, 8].map((dy) => rect(px + 32, line - 15.5 + dy, 16, 1.3, v('paper-2'))).join('');
+        // The back of a screen, between us and the clerk.
+        out += rect(px + 82, line - 21, 14, 3.5, v('steel-3'), { rx: 1.5 });
+        out += rect(px + 87, line - 28, 4, 8, v('steel-3'));
+        out += rect(px + 72, line - 46, 34, 21, v('dark'), { rx: 3 });
+        out += rect(px + 72, line - 46, 34, 3, v('steel-3'), { rx: 1.5 });
+        return out;
+      }
+
+      /** 3D printer: a cabinet with a window; behind it the bed, the nozzle and what is printed. */
+      function printer(px, line) {
+        const x = px + 27;
+        let out = box(x, line + 27, 70, 38, 56, 'steel', { r: 4 });
+        // A spool of filament on top.
+        out += el('ellipse', { cx: x + 52, cy: line - 49, rx: 12, ry: 8, fill: v('wood-3') });
+        out += el('ellipse', { cx: x + 52, cy: line - 51, rx: 12, ry: 8, fill: v('wood-2') });
+        out += el('ellipse', { cx: x + 52, cy: line - 51, rx: 4.5, ry: 3, fill: v('steel-3') });
+        out += rect(x + 9, line - 60, 22, 4, v('blue-2'), { rx: 2 });
+        // The window.
+        out += rect(x + 7, line - 23, 56, 34, v('dark'), { rx: 4 });
+        out += rect(x + 12, line + 4, 46, 3, v('steel-1'), { rx: 1 });
+        out += rect(x + 10, line - 17, 50, 3, v('steel-2'), { rx: 1 });
+        out += rect(x + 28, line - 20, 13, 10, v('blue-2'), { rx: 2 });
+        out += el('path', { d: `M${x + 31.5} ${line - 10}h6l-3 5z`, fill: v('steel-1') });
+        // A part half printed: layers, not an object of the run.
+        out += rect(x + 27, line - 2, 15, 6, v('steel-2'), { rx: 1 });
+        out += el('path', { d: `M${x + 9} ${line - 21}l10 0l-10 12z`, fill: v('steel-1'), opacity: 0.14 });
+        // Controls.
+        out += rect(x + 7, line + 15, 22, 7, v('blue-3'), { rx: 2 });
+        out += el('circle', { cx: x + 56, cy: line + 18.5, r: 3.5, fill: v('steel-3') });
+        out += el('circle', { cx: x + 45, cy: line + 18.5, r: 3.5, fill: v('steel-3') });
+        return out;
+      }
+
+      /** Removal: a robot arm over a small table. `holds` is drawn in its gripper. */
+      function robot(px, line, holds = '') {
+        let out = box(px + 66, line + 26, 40, 26, 14, 'wood', { r: 3 });
+        out += box(px + 14, line + 22, 38, 30, 10, 'steel', { r: 4 });
+        out += rect(px + 25, line - 30, 16, 30, v('blue-3'), { rx: 5 });
+        const arm = `M${px + 33} ${line - 30}L${px + 60} ${line - 66}L${px + 86} ${line - 42}`;
+        out += el('path', { d: arm, fill: 'none', stroke: v('blue-3'), 'stroke-width': 13, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+        out += el('path', { d: arm, fill: 'none', stroke: v('blue-2'), 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+        for (const [x, y] of [[px + 33, line - 30], [px + 60, line - 66], [px + 86, line - 42]])
+          out += el('circle', { cx: x, cy: y, r: 4, fill: v('steel-1'), stroke: v('steel-3'), 'stroke-width': 1.5 });
+        out += rect(px + 77, line - 38, 18, 5, v('steel-3'), { rx: 2 });
+        out += holds;
+        out += rect(px + 77, line - 34, 3.5, 13, v('steel-3'), { rx: 1.5 }) + rect(px + 91.5, line - 34, 3.5, 13, v('steel-3'), { rx: 1.5 });
+        return out;
+      }
+
+      /** Inspection: a measuring portal over a table, and a sign that says passed. */
+      function gauge(px, line) {
+        let out = rect(px + 104, line - 46, 3.5, 44, v('steel-3'));
+        out += box(px + 16, line + 26, 80, 30, 20, 'steel', { r: 3 });
+        out += rect(px + 28, line - 54, 5, 44, v('blue-3'), { rx: 1 }) + rect(px + 79, line - 54, 5, 44, v('blue-3'), { rx: 1 });
+        out += el('path', { d: `M${px + 46} ${line - 48}h20l12 38h-44z`, fill: v('blue-1'), opacity: 0.4 });
+        out += rect(px + 25, line - 59, 62, 10, v('blue-2'), { rx: 3.5 });
+        out += rect(px + 49, line - 51, 14, 4, v('steel-3'), { rx: 1.5 });
+        out += rect(px + 93, line - 66, 25, 22, v('paper-1'), { rx: 4, stroke: v('steel-3'), 'stroke-width': 1.5 });
+        out += el('path', { d: `M${px + 99.5} ${line - 55}l4.5 4.5l8 -9.5`, fill: 'none', stroke: v('dark'), 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+        return out;
+      }
+
+      /** Misprint: a bin for what failed. Its content is scrap, not an object of the run. */
+      function bin(px, line) {
+        let out = rect(px + 38, line + 12, 56, 14, v('shadow'), { rx: 6 });
+        out += rect(px + 32, line - 34, 60, 26, v('dark'), { rx: 5 });
+        out += el('path', { d: `M${px + 42} ${line - 22}l10 -16l9 13z`, fill: v('steel-2') });
+        out += rect(px + 58, line - 36, 15, 12, v('steel-1'), { rx: 2, transform: `rotate(14 ${px + 65} ${line - 30})` });
+        out += rect(px + 73, line - 30, 12, 9, v('steel-2'), { rx: 1.5, transform: `rotate(-18 ${px + 79} ${line - 26})` });
+        out += el('path', { d: `M${px + 32} ${line - 16}h60l-6 38q-0.6 3 -4 3h-40q-3.4 0 -4 -3z`, fill: v('steel-2') });
+        out += rect(px + 30, line - 20, 64, 7, v('steel-1'), { rx: 3 });
+        out += el('circle', { cx: px + 62, cy: line + 6, r: 9.5, fill: v('paper-1'), stroke: v('steel-3'), 'stroke-width': 1.5 });
+        out += el('path', { d: `M${px + 58} ${line + 2}l8 8m0 -8l-8 8`, stroke: v('dark'), 'stroke-width': 2.4, 'stroke-linecap': 'round' });
+        return out;
+      }
+
+      /** Dispatch: cartons on a pallet, on the dock. */
+      function pallet(px, line) {
+        const carton = (x, y, w, d, h, z) =>
+          box(x, y, w, d, h, 'wood', { r: 2, z }) + rect(x + w / 2 - 2.5, y - z - h - d, 5, d + h - 1, v('paper-1'), { opacity: 0.75 });
+        return (
+          box(px + 28, line + 16, 84, 40, 5, 'steel', { r: 2 }) +
+          carton(px + 33, line + 11, 36, 30, 24, 5) +
+          carton(px + 73, line + 11, 34, 30, 16, 5) +
+          carton(px + 78, line + 6, 24, 20, 12, 21)
+        );
+      }
+
+      /** Dispatch: a lorry at the gate. The number on it is what has left. */
+      function lorry(x, line, count) {
+        let out = rect(x + 6, line + 8, 148, 12, v('shadow'), { rx: 6 });
+        out += rect(x, line - 70, 104, 20, v('paper-1'), { rx: 4 });
+        out += rect(x, line - 56, 104, 60, v('paper-2'), { rx: 3 });
+        out += rect(x, line - 2, 104, 6, v('steel-3'), { rx: 1 });
+        out += rect(x + 110, line - 50, 40, 16, v('blue-1'), { rx: 5 });
+        out += rect(x + 110, line - 38, 40, 42, v('blue-2'), { rx: 5 });
+        out += rect(x + 127, line - 31, 19, 15, v('dark'), { rx: 3 });
+        out += rect(x + 104, line - 4, 46, 8, v('steel-3'), { rx: 2 });
+        for (const cx of [x + 24, x + 80, x + 130])
+          out += el('circle', { cx, cy: line + 6, r: 10, fill: v('dark'), stroke: v('steel-3'), 'stroke-width': 1.5 }) + el('circle', { cx, cy: line + 6, r: 4, fill: v('steel-1') });
+        out += el('text', { x: x + 52, y: line - 18, 'text-anchor': 'middle', fill: v('dark'), style: 'font: 650 24px var(--font-ui)' }, count);
+        return out;
+      }
+
+      // The scene: B1 in the plan of today. Line of the sequence, line of the return path.
+      const [L, R] = [212, 362];
+      const [left, right] = [40, 1228];
+      let scene = '';
+
+      // Hall: floor, a back wall with windows, low walls at the sides and in front, two gates.
+      scene += rect(left + 6, 116, right - left, 348, v('shadow'), { rx: 6 });
+      scene += rect(left, 104, right - left + 12, 344, v('floor'));
+      for (let x = left + 72; x < right; x += 72) scene += rect(x, 104, 1, 344, v('floor-line'));
+      for (let y = 176; y < 440; y += 72) scene += rect(left, y, right - left, 1, v('floor-line'));
+      scene += rect(left, 44, right - left + 12, 14, v('wall-1'), { rx: 2 });
+      scene += rect(left, 56, right - left + 12, 50, v('wall-2'));
+      scene += rect(left, 103, right - left + 12, 3, v('wall-3'), { opacity: 0.5 });
+      for (let x = left + 250; x < right - 80; x += 150)
+        scene += rect(x, 66, 92, 26, v('blue-1'), { rx: 3, opacity: dark ? 0.35 : 0.6 }) + rect(x + 45, 66, 2, 26, v('wall-2'));
+      scene += rect(left + 26, 66, 150, 26, v('wall-1'), { rx: 4 });
+      scene += el('text', { x: left + 101, y: 84, 'text-anchor': 'middle', fill: v('ink-2'), style: 'font: 650 13px var(--font-ui); letter-spacing: 0.04em' }, 'DRUCKFERTIGUNG');
+      // Low walls at the sides; a gate is a gap between two pillars. The pillar in front is drawn last.
+      const pillars = [];
+      for (const x of [left, right]) {
+        scene += rect(x, 104, 12, 344, v('wall-1')) + rect(x, 448, 12, 8, v('wall-2'));
+        scene += rect(x, L - 36, 12, 76, v('floor'));
+        scene += box(x - 3, L - 36, 18, 12, 40, 'wall', { r: 2 });
+        pillars.push(box(x - 3, L + 52, 18, 12, 40, 'wall', { r: 2 }));
+      }
+      scene += rect(left, 448, right - left + 12, 5, v('wall-1')) + rect(left, 453, right - left + 12, 7, v('wall-2'));
+      for (const x of [left - 22, right + 26])
+        scene += el('path', { d: `M${x - 4} ${L - 7}l7 7l-7 7`, fill: 'none', stroke: v('ink-2'), 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+
+      // The return path: a lane painted on the floor, from the branch down, through the bin, up to the merge.
+      const [merge, branch] = [322, 942];
+      const lane = `M${branch} ${L + 6}V${R - 12}Q${branch} ${R} ${branch - 12} ${R}H${merge + 12}Q${merge} ${R} ${merge} ${R - 12}V${L + 6}`;
+      scene += el('path', { d: lane, fill: 'none', stroke: v('lane'), 'stroke-width': 18, 'stroke-linejoin': 'round' });
+      scene += el('path', { d: lane, fill: 'none', stroke: v('plate-edge'), 'stroke-width': 1.5, 'stroke-dasharray': '2 9', 'stroke-linecap': 'round' });
+      for (const [x, y, turn] of [[branch, L + 78, 90], [820, R, 180], [444, R, 180], [merge, L + 78, 270]])
+        scene += el('path', { d: 'M-4 -6l6 6l-6 6', transform: `translate(${x} ${y}) rotate(${turn})`, fill: 'none', stroke: v('ink-2'), 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+
+      // Footprints first: they lie on the floor, under everything that stands.
+      const stations = [180, 452, 688, 960];
+      scene += plate(stations[0], L) + plate(stations[1], L) + plate(stations[2], L, { state: 'working' }) + plate(stations[3], L);
+      scene += plate(570, R) + plate(1084, L, { w: 140, stripes: true });
+
+      // Belts, the tray table and the turntables.
+      scene += belt(64, 180, L) + belt(304, 452, L) + shelf(576, 688, L) + belt(812, 960, L);
+      scene += turntable(merge, L) + turntable(branch, L);
+
+      // Objects: two orders came in, two wait for the printer, one part lies on the tray.
+      scene += sheet(140, L - BELT.h) + sheet(160, L - BELT.h);
+      scene += sheet(410, L - BELT.h) + sheet(430, L - BELT.h);
+      scene += part(662, L - 12);
+
+      // What stands, from the back to the front.
+      scene += desk(stations[0], L) + printer(stations[1], L) + robot(stations[2], L, part(stations[2] + 86, L - 20)) + gauge(stations[3], L);
+      scene += badge(stations[2] + 116, L - 31, 'working');
+      scene += pallet(1084, L);
+      scene += lorry(right + 16, L, 1) + pillars.join('');
+      scene += bin(570, R);
+
+      // Names: under a footprint the name of the station, under a belt what waits there.
+      const names = ['Auftrag annehmen', 'Drucker', 'Teil entnehmen', 'Teil in Ordnung'];
+      scene += stations.map((x, i) => text('name', x + 62, L + 56, names[i])).join('');
+      scene += text('name', 632, R + 56, 'Fehldruck') + text('name', 1154, L + 56, 'Auftrag versandfertig');
+      scene += text('caption', 122, L + 32, ['Auftrag', 'eingegangen']) + text('caption', 392, L + 32, ['Auftrag wartet', 'auf Druck']);
+      scene += text('caption', 632, L + 32, 'Ablage am Drucker') + text('caption', 876, L + 32, 'Teil entnommen');
+      document.getElementById('scene').innerHTML = scene;
+
+      // What a footprint says about the kind of a picture.
+      const small = { w: 78, d: 50 };
+      let kinds = plate(4, 40, small) + box(26, 56, 34, 20, 20, 'steel', { r: 3 });
+      kinds += belt(100, 172, 44) + part(150, 44 - BELT.h);
+      kinds += plate(190, 40, { ...small, stripes: true });
+      kinds += text('caption', 43, 92, 'Station') + text('caption', 136, 92, 'Warteplatz') + text('caption', 229, 92, 'Austritt');
+      document.getElementById('kinds').innerHTML = kinds;
+
+      // The states of a station.
+      const shown = [undefined, 'working', 'waiting', 'stuck'];
+      const words = ['frei', 'arbeitet', 'wartet', 'steckt fest'];
+      document.getElementById('states').innerHTML = shown
+        .map((state, i) => {
+          const x = 2 + i * 68;
+          return (
+            plate(x, 40, { w: 64, d: 50, state }) +
+            box(x + 17, 54, 30, 18, 18, 'steel', { r: 3 }) +
+            (state ? badge(x + 56, 21, state) : '') +
+            text('caption', x + 32, 92, words[i])
+          );
+        })
+        .join('');
+
+      // The tones a picture may use, and the colours that stay reserved.
+      const tones = [
+        ['Stahl', ['steel-1', 'steel-2', 'steel-3']],
+        ['Blau', ['blue-1', 'blue-2', 'blue-3']],
+        ['Holz', ['wood-1', 'wood-2', 'wood-3']],
+        ['Papier, Dunkel', ['paper-1', 'paper-2', 'dark']],
+        ['Vergeben: Objekt', ['mark-1', 'mark', 'mark-3']],
+        ['Vergeben: Zustand', ['working', 'waiting', 'stuck']],
+      ];
+      document.getElementById('tones').innerHTML = tones
+        .map(([name, steps]) => `<b style="font-weight:400">${name}</b><span>${steps.map((step) => `<i style="background:${v(step)}"></i>`).join('')}</span>`)
+        .join('');
+    </script>
+  </body>
+</html>

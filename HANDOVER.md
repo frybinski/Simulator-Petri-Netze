@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 01.12.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 bis AP6 ·
-Nächster Schritt: Abnahme des Ausbaus der Fachsicht (Abschnitt 9). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Fabians Urteil zum Entwurf „Bilder auf Standflächen“ (H106), dann Abnahme der Fachsicht (Abschnitt 9). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -466,6 +466,25 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   im Netz. Das Werkzeug rät es nicht: Ohne Sprache gilt die generische Abbildung (FA-81). Bilder kommen
   heute nur aus einer Sprache, die jemand von Hand schreibt, später aus dem Vorschlag eines LLM (H102).
   Zu entscheiden: ob das genügt, bis die Stufe mit LLM kommt.
+
+**Entwurf: Bilder auf Standflächen (Wunsch Fabian, 01.12.2026, zur Abnahme)**
+
+- **H106 Entwurf, an der Anwendung ist nichts geändert.** Fabian fand die Fachsicht auch nach H103 zu
+  nah am Diagramm. Der Entwurf zeigt B1 in einem anderen Stil: `docs/design/10-bilder-hell.png` und
+  `-dunkel.png` (das Blatt), `11-bilder-halle-*.png` (die Halle allein), Quelle `docs/design/bilder.html`
+  (im Browser öffnen, `?dunkel` für das dunkle Schema). Was er vorschlägt: Ein Bild besteht aus Flächen
+  in benannten Tönen (Stahl, Blau, Holz, Papier, Dunkel, je bis zu drei Stufen) statt aus Linien in einer
+  Farbe. Eine Station steht auf einer Standfläche statt in einem Kasten; die Form der Standfläche gehört
+  dem Idiom, an ihr sitzen Zustandsfarbe und Zeichen. Bänder sind Förderbänder, ein Rückweg ist eine
+  Spur auf dem Boden, die Halle hat Rückwand, Tore und Pfeiler. Objekte tragen weiter die Markierfarbe.
+  Lage und Reihenfolge sind die von heute. Die Bilder sind für den Entwurf gezeichnet (R-9).
+  **Was eine Abnahme ändern würde:** die Geometrie (FA-82), weil eine Standfläche größer ist als der
+  Kasten und Bilder nach oben über sie hinausragen, also je Typ eine Größe braucht; das Format der
+  Bilder (FA-83, H50, H51), weil Flächen in benannten Tönen dazukommen; die Farbregel (UI-09, H96) und
+  den abgenommenen Entwurf der Halle (H62 bis H68).
+  **Was der Entwurf nicht zeigt:** Zweige mit Bahnen, Felder einer Belegung, den Vorrat eines Umlaufs,
+  die Bewegung, schmale Bildschirme, die Standardbilder ohne Sprache und eine Bibliothek über die
+  sieben gezeichneten Dinge hinaus.
 
 **Vorgemerkt für spätere Ausbaustufen**
 
