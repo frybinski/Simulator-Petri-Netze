@@ -22,12 +22,12 @@ import type { Net } from '@petri/model';
 import { defaultScenario } from '@petri/scenario';
 import { analyzeStructure, fragmentLinks } from '@petri/structure';
 import { describe, expect, it } from 'vitest';
-import { EXAMPLES, loadExample, readExample } from './examples.ts';
+import { EXAMPLES, loadExample, readExample, readFixture } from './examples.ts';
 
 const b1 = loadExample('druckfertigung.wfn');
 const b7 = loadExample('ressourcen.pnml');
-const languageFile = () => JSON.parse(readExample('druckfertigung.language.json'));
-const mappingFile = () => JSON.parse(readExample('druckfertigung.mapping.json'));
+const languageFile = () => JSON.parse(readFixture('druckfertigung.language.json'));
+const mappingFile = () => JSON.parse(readFixture('druckfertigung.mapping.json'));
 function domainOf(net: Net, ...rest: [language?: Parameters<typeof domainView>[1], mapping?: unknown]) {
   const { domain, findings } = domainView(net, ...rest);
   if (!domain) throw new Error(findings.map((f) => f.message.en).join(' '));

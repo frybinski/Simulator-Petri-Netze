@@ -1,0 +1,35 @@
+{
+  "format": "language",
+  "version": 1,
+  "id": "druckfertigung",
+  "types": [
+    {
+      "id": "drucker",
+      "singular": "Drucker",
+      "plural": "Drucker",
+      "idiom": "station",
+      "picture": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 9V4h10v5\"/><rect x=\"4\" y=\"9\" width=\"16\" height=\"8\" rx=\"1.5\"/><path d=\"M7 14h10v6H7z\"/></svg>"
+    },
+    {
+      "id": "auftrag",
+      "singular": "Auftrag",
+      "plural": "Aufträge",
+      "idiom": "object",
+      "picture": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 3h7l4 4v14H7z\"/><path d=\"M14 3v4h4\"/><path d=\"M10 12h5M10 16h5\"/></svg>"
+    },
+    {
+      "id": "teil",
+      "singular": "Teil",
+      "plural": "Teile",
+      "idiom": "object",
+      "picture": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l8 4.5v9L12 21l-8-4.5v-9z\"/><path d=\"M4 7.5l8 4.5 8-4.5M12 12v9\"/></svg>"
+    },
+    {
+      "id": "ablage",
+      "singular": "Ablage",
+      "plural": "Ablagen",
+      "idiom": "waiting-area",
+      "picture": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h16M4 14h16M4 20h16\"/><path d=\"M6 4v16M18 4v16\"/></svg>"
+    }
+  ]
+}

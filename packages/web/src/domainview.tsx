@@ -323,6 +323,19 @@ function draw(props: ViewProps) {
       cellsAt[station] = [...(cellsAt[station] ?? []), { capacity, cells }];
   const used = (capacity: string) => (byKey[capacity]?.total ?? 0) - (byKey[capacity]?.available ?? 0);
 
+  const pictured = (type: string) => typeOf(type)?.shapes !== undefined || typeOf(type)?.emoji !== undefined;
+  /**
+   * A station whose type has a picture is that picture: large, with its name under the box. Only where
+   * nothing else stands under or in the box: no fields of an occupancy, no stock of a circulation.
+   */
+  const big = (p: Picture) =>
+    p.busy !== undefined &&
+    pictured(p.type) &&
+    cellsAt[p.key] === undefined &&
+    !Object.values(layout.stocks).some((stock) => stock.x === p.box.x + 4 && stock.y > p.box.y);
+  /** Where a station holds what it works on: under its large picture, otherwise in its lower half. */
+  const seat = (p: Picture): Point => [p.box.anchor[0], p.box.anchor[1] + (big(p) ? 8 : 0)];
+
   /** A station: its name on top; its fields and what it works on are drawn over it. Its colour is its state. */
   function station(p: Picture) {
     const { x, y, w, h, line, flow } = p.box;
@@ -338,7 +351,7 @@ function draw(props: ViewProps) {
             ? x + w
             : x
           : undefined;
-    const typed = typeOf(p.type)?.shapes !== undefined || typeOf(p.type)?.emoji !== undefined;
+    const typed = pictured(p.type);
     const names = own.map(({ capacity }) => byKey[capacity]?.name).join(' · ');
     return picture(
       p,
@@ -346,8 +359,20 @@ function draw(props: ViewProps) {
       <>
         <rect className="box" x={x} y={y} width={w} height={h} rx={8} />
         {side !== undefined && <rect className="comb" x={side - 3} y={y} width={6} height={h} rx={2} />}
-        {sign(p.type, x + 16, line - 15, 18, 'type-picture')}
-        {label('label', x + w / 2 + (typed ? 10 : 0), line - 14.5, p.name, typed ? 10 : 12, true)}
+        {big(p) ? (
+          <>
+            {sign(p.type, x + w / 2, line - 7, 38, 'type-picture')}
+            {/* One line: under a station there is room for no more (the plan knows no names). */}
+            <text className="name" x={x + w / 2} y={y + h + 13}>
+              {p.name.length > 16 ? `${p.name.slice(0, 15)}…` : p.name}
+            </text>
+          </>
+        ) : (
+          <>
+            {sign(p.type, x + 21, line - 12, 28, 'type-picture')}
+            {label('label', x + w / 2 + (typed ? 17 : 0), line - 14.5, p.name, typed ? 9 : 12, true)}
+          </>
+        )}
         {names && label('caption', x + w / 2, y + h + 13, names, 18)}
         {badge(p, x + w - 3, y + 3)}
       </>,
@@ -383,7 +408,7 @@ function draw(props: ViewProps) {
     const busy = p.busy ?? 0;
     if (busy === 0 || (arriving.has(p.key) && leaving.has(p.key))) return null;
     const phase = arriving.has(p.key) ? 'arrive' : leaving.has(p.key) ? 'leave' : '';
-    const [ax, ay] = p.box.anchor;
+    const [ax, ay] = seat(p);
     const places = (cellsAt[p.key] ?? []).flatMap(({ capacity, cells }) => cells.slice(0, used(capacity)));
     return (
       <g key={p.key} className={`work ${phase}`}>
@@ -406,15 +431,15 @@ function draw(props: ViewProps) {
   /** An exit: a dock at the wall of the hall, with the number of objects that have left through it. */
   function exit(p: Picture) {
     const { x, y, w, h, line } = p.box;
-    const typed = typeOf(p.type)?.shapes !== undefined || typeOf(p.type)?.emoji !== undefined;
+    const typed = pictured(p.type);
     return picture(
       p,
       'exit',
       <>
         <rect className="dock" x={x} y={y} width={w} height={h} rx={8} />
         {label('label', x + w / 2, line - 14.5, p.name, 13, true)}
-        {sign(p.type, x + w / 2 - 16, line + 16, 20, 'type-picture')}
-        <text className="counter" x={x + w / 2 + (typed ? 14 : 0)} y={line + 22}>
+        {sign(p.type, x + w / 2 - 18, line + 15, 28, 'type-picture')}
+        <text className="counter" x={x + w / 2 + (typed ? 16 : 0)} y={line + 22}>
           {p.count}
         </text>
       </>,
@@ -460,7 +485,7 @@ function draw(props: ViewProps) {
     const box = key === undefined ? undefined : layout.elements[key];
     if (!box) return undefined;
     const p = key === undefined ? undefined : byKey[key];
-    if (p?.objects === undefined) return { at: box.anchor, line: box.line };
+    if (p?.objects === undefined) return { at: p ? seat(p) : box.anchor, line: box.line };
     const place = reaching && p.objects < OVERFLOW.belt - 1 ? p.objects : 0;
     return { at: [box.anchor[0] - box.flow * (12 + place * PITCH), box.line], line: box.line };
   };

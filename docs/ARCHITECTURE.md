@@ -161,6 +161,12 @@ coordinates of the computed plan. `resolveDecor` drops faulty pieces and furnitu
 `Domain.bounds` is the area of plan and scenery together. The plan itself never depends on the scenery.
 A type of a language shows a picture of its own, a built-in symbol (`SYMBOLS`) or one emoji.
 
+The web application draws a station whose type has a picture as that picture: large, with what the station
+works on under it and the name under the box, in one line. Where fields of an occupancy or the stock of a
+circulation stand in or under the box, the picture is smaller and the name stays inside. A station of a
+standard type is a box with its name, as before: without a language the tool does not know what a
+station is.
+
 `view(domain, state)` is the state picture: a pure function without state of its own. Besides the numbers
 it gives each picture a `state` where there is one: a station is `working` or `waiting` (objects in front
 of it, but not everything in `Domain.needs`), a belt `crowded`, and after a run that ended with objects
@@ -181,17 +187,17 @@ idioms and the schema of a language give structure and behaviour, a language add
 a mapping names the instances. The rules for that follow the requirements (P) and the guidelines for a
 graphical notation (G) that Frank gives for domain-specific modelling languages [1].
 
-| Frank 2013                              | In the tool                                                                       | Kept by                       |
-| --------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------- |
-| P2 invariant semantics                  | An idiom means the same in every use case; a type only names and depicts          | construction                  |
-| P4 types and instances apart            | A language holds types, a mapping named instances, tokens appear as objects       | construction                  |
-| P5 clear mapping to the target          | Every entry points at an element or a fragment of the structure report            | check `mapping/entry`         |
-| G1, G2 categories with a generic symbol | The form of a picture is that of the idiom, a type adds a picture inside it       | construction                  |
-| G3, G6 no symbol for two concepts       | Two types do not share a picture                                                  | warning `language/picture`    |
-| G7 no concept with two symbols          | Two types do not share a name                                                     | warning `language/name`       |
-| G5 shape, colour and text               | Form for idiom, picture for type, text for instance, colour for state             | construction, except an emoji |
-| G8 composition                          | Form, picture, sign of the state and name are put together                        | construction                  |
-| Relevance of a concept (p. 146)         | A type that no entry uses is said                                                 | note `mapping/unused-type`    |
+| Frank 2013                              | In the tool                                                                 | Kept by                       |
+| --------------------------------------- | --------------------------------------------------------------------------- | ----------------------------- |
+| P2 invariant semantics                  | An idiom means the same in every use case; a type only names and depicts    | construction                  |
+| P4 types and instances apart            | A language holds types, a mapping named instances, tokens appear as objects | construction                  |
+| P5 clear mapping to the target          | Every entry points at an element or a fragment of the structure report      | check `mapping/entry`         |
+| G1, G2 categories with a generic symbol | The form of a picture is that of the idiom, a type adds a picture inside it | construction                  |
+| G3, G6 no symbol for two concepts       | Two types do not share a picture                                            | warning `language/picture`    |
+| G7 no concept with two symbols          | Two types do not share a name                                               | warning `language/name`       |
+| G5 shape, colour and text               | Form for idiom, picture for type, text for instance, colour for state       | construction, except an emoji |
+| G8 composition                          | Form, picture, sign of the state and name are put together                  | construction                  |
+| Relevance of a concept (p. 146)         | A type that no entry uses is said                                           | note `mapping/unused-type`    |
 
 P1, terms and symbols the users know, is not checked: the tool cannot know them. [1] is about languages for
 drawing diagrams by hand. It says nothing about motion and the colours of states, and nothing about a

@@ -7,7 +7,10 @@ const files = import.meta.glob<string>('../../../examples/*.{wfn,pnml,json}', {
 
 /** The examples of the menu: a net and the files that are loaded with it. The first one opens with the page. */
 export const EXAMPLES: { net: string; with?: string[] }[] = [
-  { net: 'druckfertigung.wfn', with: ['druckfertigung.scenario.json'] },
+  {
+    net: 'druckfertigung.wfn',
+    with: ['druckfertigung.scenario.json', 'druckfertigung.language.json', 'druckfertigung.mapping.json'],
+  },
   { net: 'folge.wfn' },
   { net: 'verzweigung.wfn' },
   { net: 'nebenlaeufigkeit.wfn' },

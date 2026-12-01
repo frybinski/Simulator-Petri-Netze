@@ -20,6 +20,13 @@ export const examplePath = (file: string) => fileURLToPath(new URL(`../examples/
 
 export const readExample = (file: string) => readFileSync(examplePath(file), 'utf8');
 
+/**
+ * A language and a mapping for B1 that name only a part of it: the printer, the shelf and two objects.
+ * The tests work on these; the files under `examples` are the showcase and name everything.
+ */
+export const readFixture = (file: string) =>
+  readFileSync(fileURLToPath(new URL(`./fixtures/${file}`, import.meta.url)), 'utf8');
+
 export const loadExample = (file: string) => readNet(file, readExample(file));
 
 /** The text of all example files by file name. */

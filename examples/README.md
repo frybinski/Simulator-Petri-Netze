@@ -15,7 +15,9 @@ The example nets of the acceptance (section 9 of the order). Licensed under
 | B8  | `zwanzig-zweige.wfn`    | Split into 20 concurrent branches with two stations each: soundness is not decided within the limits       |
 
 `druckfertigung.language.json` and `druckfertigung.mapping.json` are a language and a mapping for B1, written by
-hand: a printer, an order and a tray, each with a picture of its own.
+hand. They give every station a picture (an in-tray, a printer, a part lifted out, a tick, a cross), the
+exit a lorry, and the objects two looks: an order until it is printed, a part after that. The page opens
+B1 with them.
 
 `sortierung.json` is not part of the acceptance: a sorting hall with a scanner of two places and a choice of
 three lanes, each with a buffer and a gate. `sortierung.language.json` brings a parcel as an emoji and two

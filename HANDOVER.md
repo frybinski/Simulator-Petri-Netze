@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 28.11.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 bis AP6 ·
+Stand: 01.12.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 bis AP6 ·
 Nächster Schritt: Abnahme des Ausbaus der Fachsicht (Abschnitt 9). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme des Ausbaus der Fachsicht (Abschnitt 9). Berichte: Ab
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 482 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 483 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -444,6 +444,29 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   den Zustand (H96). Ein Emoji bringt eigene Farben mit (H97) und kann einer Zustandsfarbe gleichen.
   Nichts geändert. Zu entscheiden: Emoji behalten oder für Typen nur einfarbige Bilder zulassen.
 
+**Stationen als Bilder (Rückmeldung Fabian, 01.12.2026: „immer noch etwas nah am Petri-Netz“)**
+
+- **H103 Eine Station mit Bild ist dieses Bild (Abweichung vom abgenommenen Entwurf, H62 bis H68).**
+  Bisher war jede Station ein Kasten mit Namen, das Bild ihres Typs ein kleines Zeichen in der Ecke.
+  Jetzt: Hat der Typ ein Bild, steht es groß im Kasten (38 statt 18 Pixel), darunter im Kasten das,
+  woran die Station arbeitet, und der Name unter dem Kasten. Der Name hat dort eine Zeile; ab 17 Zeichen
+  wird er gekürzt, weil die Geometrie unter einer Station keinen Platz für mehr vorsieht. Sie bleibt
+  unverändert und kennt weiterhin keine Namen. Ausnahme: Stehen Felder einer Belegung im Kasten oder der
+  Vorrat eines Umlaufs darunter, ist das Bild kleiner (28 Pixel) und der Name bleibt im Kasten. Das Bild
+  am Austritt ist ebenfalls größer. Stationen eines Standardtyps sehen aus wie zuvor.
+- **H104 B1 öffnet mit Sprache und Abbildung.** Die Seite zeigte B1 bisher in den Standardbildern, also
+  ohne ein einziges Bild eines Typs. Jetzt lädt das Beispiel `druckfertigung.language.json` und
+  `druckfertigung.mapping.json` mit. Die Sprache hat fünf Typen mehr: Annahme, Entnahme, Freigabe und
+  Fehler mit je einer eigenen Zeichnung, Versand mit dem Symbol Lkw. Jede Station von B1 hat damit ein
+  Bild. Die Zeichnungen sind für dieses Beispiel neu gezeichnet (R-9). Die Tests arbeiten nicht mehr auf
+  den Dateien des Beispiels, sondern auf einer Vorlage unter `tests/fixtures`, die nur Drucker, Ablage
+  und zwei Objekte benennt; so darf sich das Vorzeigebeispiel ändern, ohne dass die Tests ihren Sinn
+  verlieren. Die Standardbilder zeigen weiterhin B2 bis B8.
+- **H105 Offen: Ein Netz ohne Sprache bleibt nah am Netz.** Dass „Drucken“ ein Drucker ist, steht nicht
+  im Netz. Das Werkzeug rät es nicht: Ohne Sprache gilt die generische Abbildung (FA-81). Bilder kommen
+  heute nur aus einer Sprache, die jemand von Hand schreibt, später aus dem Vorschlag eines LLM (H102).
+  Zu entscheiden: ob das genügt, bis die Stufe mit LLM kommt.
+
 **Vorgemerkt für spätere Ausbaustufen**
 
 - **H94 Fortschrittsbalken (Entscheidung Fabian, 28.11.2026).** Gewünscht: In einer Transition und in
@@ -678,10 +701,10 @@ damit vom abgenommenen Entwurf ab und brauchen Fabians Abnahme.
 
 | Datei unter `docs/screens`                  | Was zu sehen ist                                                                                              |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `1-grundzustand-*.png`                      | B1 in den neuen Standardbildern: Hallenwand mit zwei Toren, Bänder mit Rollen, Weichen, Kartons               |
+| `1-grundzustand-*.png`                      | B1 mit seiner Sprache (H103, H104): jede Station als Bild mit Namen darunter, Hallenwand mit zwei Toren       |
 | `2-beide-sichten-*.png`, `12-sprache-*.png` | Eine Station arbeitet: grün mit Marke, das Objekt läuft entlang der Linie                                     |
 | `13-sortierung-*.png`                       | Sortierhalle mit Sprache und Szenerie: Pakete als Emoji, Zahnrad und Lkw als Symbole, Regale, Gehweg, Maßstab |
-| `15-zustaende-*.png`                        | B7: „Aufspannen“ wartet gelb auf eine Palette                                                                 |
+| `15-zustaende-*.png`                        | B7 in den Standardbildern: „Aufspannen“ wartet gelb auf eine Palette                                          |
 | `11-beispiele-ende-*.png`                   | B5 nach der Verklemmung: rot, was festsitzt und worauf es wartet                                              |
 
 **Was dem anderen Werkzeug weiterhin fehlt:** frei gesetzte Lage der Bilder des Ablaufs (bleibt

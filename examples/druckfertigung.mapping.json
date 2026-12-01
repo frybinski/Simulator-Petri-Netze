@@ -7,7 +7,7 @@
   },
   "language": {
     "id": "druckfertigung",
-    "hash": "5dc5b9ec510ab785bab74d0624695781582c28cf4bd007e0be56ef34310b0881"
+    "hash": "5315a3bdc91b8454ab1c924258630e59f4117ea737fa5e8a17f69ca2c5407dcc"
   },
   "entries": [
     {
@@ -35,7 +35,7 @@
     },
     {
       "key": "t_entnahme",
-      "type": "station",
+      "type": "entnahme",
       "name": "Teil entnehmen"
     },
     {
@@ -46,9 +46,24 @@
     },
     {
       "key": "p_gut",
-      "type": "exit",
+      "type": "versand",
       "name": "Auftrag versandfertig",
       "shows": "teil"
+    },
+    {
+      "key": "t_eingang",
+      "type": "annahme",
+      "name": "Auftrag annehmen"
+    },
+    {
+      "key": "t_gut",
+      "type": "freigabe",
+      "name": "Teil in Ordnung"
+    },
+    {
+      "key": "t_fehl",
+      "type": "fehler",
+      "name": "Fehldruck"
     }
   ]
 }

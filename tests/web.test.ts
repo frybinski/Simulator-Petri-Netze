@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { commandDirectory, createApp, previewChange, streamOf } from '@petri/commands';
+import { commandDirectory, createApp, domainOf, previewChange, streamOf } from '@petri/commands';
 import { stateAfter, stateWithin } from '@petri/domainview';
 import {
   availableViews,
@@ -19,7 +19,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import Type from 'typebox';
 import { describe, expect, it } from 'vitest';
-import { EXAMPLES, loadExample, readExample } from './examples.ts';
+import { EXAMPLES, loadExample, readExample, readFixture } from './examples.ts';
 
 const sources = join(import.meta.dirname, '../packages/web/src');
 const files = readdirSync(sources).filter((file) => /\.tsx?$/.test(file));
@@ -169,6 +169,39 @@ describe('the domain view in the interface (AP6)', () => {
     );
   });
 
+  it('opens B1 with its language: every station is a picture, and one with fields keeps its name inside', () => {
+    const drawnFor = (name: string) => {
+      const app = createApp();
+      for (const file of [name, `${name.split('.')[0]}.language.json`, `${name.split('.')[0]}.mapping.json`])
+        for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+      const stream = streamOf(app.getState());
+      if (!stream) throw new Error('no run');
+      const props = {
+        state: app.getState(),
+        shown: stateAfter(stream, 0),
+        lang: 'de' as const,
+        t: TEXTS.de,
+        send: () => undefined,
+      };
+      return { markup: picture(props), findings: domainOf(app.getState()).findings };
+    };
+    const b1 = drawnFor('druckfertigung.wfn');
+    expect(b1.findings).toEqual([]);
+    expect([...b1.markup.matchAll(/<text class="name"[^>]*>([^<]*)</g)].map((m) => m[1]).sort()).toEqual([
+      'Auftrag annehmen',
+      'Drucker',
+      'Fehldruck',
+      'Teil entnehmen',
+      'Teil in Ordnung',
+    ]);
+    expect(b1.markup.match(/class="type-picture"[^>]*width="38"/g)).toHaveLength(5);
+    // The scanner of the sorting hall has fields: its picture is smaller, and its name stays in the box.
+    const hall = drawnFor('sortierung.json');
+    expect(hall.markup).not.toMatch(/class="name"/);
+    expect(hall.markup).toMatch(/class="type-picture"[^>]*width="28"/);
+    expect(hall.markup).toMatch(/class="label"><tspan[^>]*>Scanner</);
+  });
+
   it('draws the scenery of a mapping under the process, and an emoji as the object of a type', () => {
     const app = createApp();
     for (const file of ['sortierung.json', 'sortierung.language.json', 'sortierung.mapping.json'])
@@ -197,7 +230,8 @@ describe('the domain view in the interface (AP6)', () => {
     const app = createApp();
     const send = (name: string, args?: unknown) => app.dispatch({ name, args });
     for (const file of ['druckfertigung.wfn', 'druckfertigung.language.json', 'druckfertigung.mapping.json'])
-      for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+      for (const command of commandsFor(file, (file.endsWith('.wfn') ? readExample : readFixture)(file)))
+        app.dispatch(command);
     const stream = streamOf(app.getState());
     if (!stream) throw new Error('no run');
     const props = (): ViewProps => ({
@@ -209,6 +243,10 @@ describe('the domain view in the interface (AP6)', () => {
     });
     const typed = picture(props());
     expect(typed.match(/class="type-picture"/g)).toHaveLength(2);
+    // The printer is its picture: large, with its name under the box and no longer in it.
+    expect(typed).toMatch(/<svg[^>]*class="type-picture"[^>]*width="38"/);
+    expect(typed).toMatch(/<text class="name"[^>]*>Drucker<\/text>/);
+    expect(typed).not.toMatch(/class="label"><tspan[^>]*>Drucker</);
     expect(typed).toMatch(/<svg[^>]*class="object-picture "[^>]*><path d="M7 3h7l4 4v14H7z"/);
     expect(typed).toMatch(/aria-label="Drucker Drucker: frei"/);
 

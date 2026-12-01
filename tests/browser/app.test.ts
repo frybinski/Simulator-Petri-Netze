@@ -6,7 +6,7 @@ import { type Browser, chromium, type Page } from 'playwright';
 import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { serve } from '../../packages/web/shoot.ts';
-import { loadExample, readExample } from '../examples.ts';
+import { loadExample, readExample, readFixture } from '../examples.ts';
 
 /**
  * Acceptance of AP4 and of the domain view of AP6: the built application in a real browser. It is served
@@ -233,13 +233,21 @@ describe('the application in the browser', () => {
         }),
       );
     const [tokens, objects] = [await counts('Netzsicht'), await counts('Fachsicht')];
-    const places = ['Auftrag eingegangen', 'Auftrag wartet auf Druck', 'Teil gedruckt', 'Teil entnommen'];
-    for (const place of places) expect(objects[place], place).toBe(tokens[place]);
+    // The language of the example names the place after the printer as its tray.
+    const places = {
+      'Auftrag eingegangen': 'Auftrag eingegangen',
+      'Auftrag wartet auf Druck': 'Auftrag wartet auf Druck',
+      'Teil gedruckt': 'Ablage am Drucker',
+      'Teil entnommen': 'Teil entnommen',
+    };
+    for (const [place, belt] of Object.entries(places)) expect(objects[belt], place).toBe(tokens[place]);
     // Three cases are on their way or at the end.
-    expect(places.reduce((sum, place) => sum + objects[place], objects['Auftrag versandfertig'])).toBe(3);
+    expect(
+      Object.values(places).reduce((sum, belt) => sum + objects[belt], objects['Auftrag versandfertig']),
+    ).toBe(3);
 
     await page
-      .getByRole('button', { name: /^Warteplatz Teil gedruckt/ })
+      .getByRole('button', { name: /^Ablage Ablage am Drucker/ })
       .locator('.belt')
       .click();
     await expect.poll(() => page.locator('.net .place.selected').count()).toBe(1);
@@ -263,20 +271,27 @@ describe('the application in the browser', () => {
 
   it('loads a language and a mapping for B1 and replaces an entry with the wrong idiom, with a finding', async () => {
     const page = await open();
+    // The page opens B1 with the language of the example: every station is a picture with its name below.
+    expect(await lines(page, 'Fachsicht')).toContain('Annahme Auftrag annehmen: frei');
+    expect(await page.locator('.plan .station .name').allTextContents()).toContain('Drucker');
+    expect(await page.locator('.plan .type-picture').count()).toBe(7);
+
+    // A language and a mapping of one's own take its place: they name the printer and its tray only.
     const input = page.locator('input[type=file]');
     await input.setInputFiles(
       ['druckfertigung.language.json', 'druckfertigung.mapping.json'].map((name) =>
-        file(name, readExample(name)),
+        file(name, readFixture(name)),
       ),
     );
-    await expect.poll(() => lines(page, 'Fachsicht')).toContain('Drucker Drucker: frei');
+    await expect.poll(() => lines(page, 'Fachsicht')).toContain('Station Auftrag annehmen: frei');
+    expect(await lines(page, 'Fachsicht')).toContain('Drucker Drucker: frei');
     expect(await lines(page, 'Fachsicht')).toContain('Ablage Ablage am Drucker: 0 Objekte');
     // The pictures of the types are drawn: the printer in its station, the tray over its belt, the orders.
     expect(await page.locator('.plan .type-picture').count()).toBe(2);
     expect(await page.locator('.plan .object-picture').count()).toBe(3);
 
     // The printer is a station; an entry that makes it a tray is dropped and replaced by the generic one.
-    const mapping = JSON.parse(readExample('druckfertigung.mapping.json'));
+    const mapping = JSON.parse(readFixture('druckfertigung.mapping.json'));
     mapping.entries = mapping.entries.map((entry: { key: string }) =>
       entry.key === 't_druck' ? { key: 't_druck', type: 'ablage', name: 'Falsch' } : entry,
     );

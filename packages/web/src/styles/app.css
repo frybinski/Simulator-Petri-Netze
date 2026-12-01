@@ -560,6 +560,13 @@ body {
   text-anchor: middle;
 }
 
+/* The name of a station that is drawn as its picture: under the box, as strong as a name inside one. */
+.plan .name {
+  fill: var(--ink);
+  font: 550 12px var(--font-ui);
+  text-anchor: middle;
+}
+
 .plan .counter {
   fill: var(--ink);
   font: 650 16px var(--font-ui);

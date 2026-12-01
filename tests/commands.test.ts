@@ -12,7 +12,7 @@ import {
 import { parseStream } from '@petri/engine';
 import { formats } from '@petri/formats';
 import { describe, expect, it } from 'vitest';
-import { loadExample, readExample } from './examples.ts';
+import { loadExample, readExample, readFixture } from './examples.ts';
 
 const b1 = loadExample('druckfertigung.wfn');
 
@@ -343,8 +343,8 @@ describe('undo and redo over the sequence of commands (FA-102)', () => {
 
   it('forgets what was undone once a new command follows, and keeps language and mapping in the sequence', () => {
     const { run, state } = app();
-    run('language.load', { text: readExample('druckfertigung.language.json') });
-    run('mapping.load', { text: readExample('druckfertigung.mapping.json') });
+    run('language.load', { text: readFixture('druckfertigung.language.json') });
+    run('mapping.load', { text: readFixture('druckfertigung.mapping.json') });
     expect(domainOf(state())).toMatchObject({
       findings: [],
       domain: { entries: { t_druck: { type: 'drucker' } } },
@@ -365,10 +365,10 @@ describe('undo and redo over the sequence of commands (FA-102)', () => {
 
   it('keeps the language when another net is loaded, and reports a dropped type', () => {
     const { run, state } = app();
-    const file = JSON.parse(readExample('druckfertigung.language.json'));
+    const file = JSON.parse(readFixture('druckfertigung.language.json'));
     file.types.push({ id: 'takt', singular: 'Takt', plural: 'Takte', idiom: 'group', origin: 'user' });
     run('language.load', { text: JSON.stringify(file) });
-    run('mapping.load', { text: readExample('druckfertigung.mapping.json') });
+    run('mapping.load', { text: readFixture('druckfertigung.mapping.json') });
     run('net.load', { name: 'folge', format: 'wfn', text: readExample('folge.wfn') });
     expect(state().language?.id).toBe('druckfertigung');
     expect(state().mapping).toBeUndefined();
