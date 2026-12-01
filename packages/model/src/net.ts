@@ -21,8 +21,15 @@ export const Place = Type.Object(
 );
 export type Place = Static<typeof Place>;
 
-/** A transition without a label is silent. */
-export const Transition = Type.Object({ id: Id, label: Label }, closed);
+/**
+ * A transition without a label is silent. `delay` is the time until what a firing produces is available.
+ * Firing takes no time: the time is at the tokens, as in nets with data at tokens. A net with a delay
+ * counts time (see the engine).
+ */
+export const Transition = Type.Object(
+  { id: Id, label: Label, delay: Type.Optional(Type.Integer({ minimum: 0 })) },
+  closed,
+);
 export type Transition = Static<typeof Transition>;
 
 export const Arc = Type.Object({ source: Id, target: Id, weight: Type.Integer({ minimum: 1 }) }, closed);

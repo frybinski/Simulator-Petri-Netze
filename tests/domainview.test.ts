@@ -288,7 +288,7 @@ describe('language and mapping as files (FA-83 to FA-85)', () => {
 describe('the state of a run that counts time', () => {
   it('lists the firings that take time with their beginning and planned end, and says the time shown', () => {
     // Two cases, the first step takes 3: start, start, end, end, then the second step twice, at once.
-    const stream = run(loadExample('folge.wfn'), { cases: 2, durations: { t_1: 3 } });
+    const stream = run(loadExample('folge.wfn'), { cases: 2, delays: { t_1: 3 } });
     expect(stream.bundles.map((b) => b.time)).toEqual([0, 0, 3, 3, 3, 3]);
     expect(stateAfter(stream, 0)).toMatchObject({ busy: {}, running: {}, time: 0 });
     const both = [
@@ -304,7 +304,7 @@ describe('the state of a run that counts time', () => {
     expect(stateWithin(stream, 5)).toMatchObject({ busy: { t_2: 1 }, running: {} });
   });
 
-  it('gives a run without durations no firings with a time: its bundles are steps', () => {
+  it('gives a run without delays no firings with a time: its bundles are steps', () => {
     const stream = run(b1);
     expect(stateAfter(stream, 3)).toMatchObject({ running: {}, time: 3 });
   });

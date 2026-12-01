@@ -325,9 +325,13 @@ function ScenarioForm({ state, lang, t, send, fail }: TabProps) {
     seed: String(scenario?.seed ?? 0),
     maxSteps: String(scenario?.end.maxSteps ?? 0),
     arrivals: JSON.stringify(scenario?.arrivals ?? []),
-    durations: scenario?.durations ? JSON.stringify(scenario.durations) : '',
+    delays: scenario?.delays ? JSON.stringify(scenario.delays) : '',
   });
   if (!scenario) return <p className="hint">{t.noNet}</p>;
+  // What holds while the field is empty: the delays the net gives.
+  const fromNet = JSON.stringify(
+    Object.fromEntries((state.net?.transitions ?? []).flatMap((n) => (n.delay ? [[n.id, n.delay]] : []))),
+  );
   const field = (key: keyof typeof draft) => ({
     value: draft[key],
     onChange: (event: { target: { value: string } }) => setDraft({ ...draft, [key]: event.target.value }),
@@ -348,8 +352,8 @@ function ScenarioForm({ state, lang, t, send, fail }: TabProps) {
         seed: Number(draft.seed),
         end: { maxSteps: Number(draft.maxSteps) },
         ...(JSON.parse(draft.arrivals || '[]').length > 0 ? { arrivals: JSON.parse(draft.arrivals) } : {}),
-        // With durations, even none, the run counts time; an empty field leaves it at steps.
-        ...(draft.durations.trim() ? { durations: JSON.parse(draft.durations) } : {}),
+        // With delays, even none, the run counts time; an empty field leaves the delays to the net.
+        ...(draft.delays.trim() ? { delays: JSON.parse(draft.delays) } : {}),
       };
       send('scenario.set', { scenario: next });
     } catch (error) {
@@ -410,8 +414,8 @@ function ScenarioForm({ state, lang, t, send, fail }: TabProps) {
         <input className="mono" {...field('arrivals')} />
       </label>
       <label className="long">
-        <span>{t.durations}</span>
-        <input className="mono" {...field('durations')} />
+        <span>{t.delays}</span>
+        <input className="mono" {...field('delays')} placeholder={fromNet} />
       </label>
       <div className="actions">
         <button type="submit" className="button outlined">

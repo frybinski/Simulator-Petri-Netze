@@ -32,7 +32,7 @@ function write(net: Net): string {
     version: 1,
     id,
     places: places.map((p) => ({ id: p.id, label: p.label, kind: p.kind, initialTokens: p.initialTokens })),
-    transitions: transitions.map((t) => ({ id: t.id, label: t.label })),
+    transitions: transitions.map((t) => ({ id: t.id, label: t.label, delay: t.delay })),
     arcs: arcs.map((a) => ({ source: a.source, target: a.target, weight: a.weight })),
   };
   return `${JSON.stringify(file, null, 2)}\n`;

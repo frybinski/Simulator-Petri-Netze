@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 01.12.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 bis AP6 ·
-Nächster Schritt: Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H121). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H122). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 502 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 506 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -564,7 +564,7 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
 
 **Zeit und Dauer (Entscheidung Fabian, 01.12.2026; Abschnitt 10 des Auftrags nahm sie aus)**
 
-- **H115 Dauern im Szenario, Regeln des Laufs.** Ein Szenario darf `durations` tragen: ganze
+- **H115 Dauern im Szenario, Regeln des Laufs (Ort und Name der Dauer geändert mit H122).** Ein Szenario darf `durations` tragen: ganze
   Zeiteinheiten je Transition, eine nicht genannte Transition braucht keine. Mit dem Feld zählt der Lauf
   Zeit. Ohne es bleibt alles wie zuvor: ein Bündel je Schritt, die Zeit eines Bündels ist seine Nummer;
   die bisherigen erwarteten Läufe unter `tests/golden` sind unverändert. Meine Festlegungen, zu
@@ -596,7 +596,7 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   öffnet mit `sortierung.scenario.json`, Pakete kommen über die Zeit. B1 steht im Menü wie vor dieser
   Stufe: mit seiner Sprache und dem Szenario ohne Dauern.
 - **H119 Nicht umgesetzt, offen.** Dauern sind fest, nicht aus einer Verteilung gezogen. Es gibt keine
-  Zeit je Marke und keine Kennzahlen wie Wartezeit oder Durchlaufzeit; `metrics` bleibt reserviert. Die
+  Zeit je Marke (seit H122 hängt die Zeit an den Marken) und keine Kennzahlen wie Wartezeit oder Durchlaufzeit; `metrics` bleibt reserviert. Die
   Zeiteinheit hat keinen Namen. Die Kommandozeile führt ein Szenario mit Dauern aus, zeigt aber nichts
   Eigenes dazu.
 
@@ -617,6 +617,55 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Sortierhalle steht wieder wie in H116. Folge für das Startbeispiel: Der Reiter „Änderungen“ schreibt
   im wfn-Dialekt, der keine Ressourcenstellen kennt, und lehnt Änderungen an der Druckerei deshalb ab,
   wie schon an der Sortierhalle.
+- **H122 Die Zeit hängt an den Marken, das Schalten ist atomar (Entscheidung Fabian, 01.12.2026:
+  Ausrichtung auf höhere Petri-Netze).** Festlegung: Eine Transition schaltet ohne Zeitverbrauch. Eine
+  Dauer ist die Verzögerung, nach der das von einer Schaltung Erzeugte verfügbar ist. Der Zustand eines
+  Laufs ist damit immer eine Markierung aus verfügbaren und wartenden Marken; in einer Transition liegt
+  nichts. Das gilt unverändert, wenn Marken Daten tragen und eine Transition für viele steht. Eine Regel
+  wie „eine Schaltung zur Zeit je Transition“ (in H121 zurückgenommen) hätte dort keine Bedeutung.
+  Umgebaut:
+  1. Die Dauer steht im Netz: `delay` an der Transition, ganze Zeiteinheiten ab 0. Nur das JSON-Format
+     trägt sie. Die Schreiber für den wfn-Dialekt und für PNML lehnen ein Netz mit Verzögerung ab und
+     sagen warum; der Dialekt wird nicht erweitert.
+  2. Der Netzkern nennt die Verzögerung je Schaltung (`Firing.delay`), nicht mehr die Ablaufsteuerung
+     aus einer Tabelle. Das ist die Nahtstelle für höhere Netze: Ein Kern mit Daten an Marken kann die
+     Verzögerung aus der Bindung berechnen. Der Kern für einfache Netze gibt die Verzögerung der
+     Transition zurück.
+  3. Im Szenario heißt das Feld `delays` statt `durations` und ersetzt je Transition die Verzögerung des
+     Netzes, für die Frage „was wäre, wenn“. Umbenannt ohne neue Fassung des Formats, weil das Feld erst
+     seit H115 besteht und nicht abgenommen war. Ein Lauf zählt Zeit, wenn das Netz eine Verzögerung
+     trägt oder das Szenario `delays` hat.
+  4. Beispiele: In `druckerei.json` trägt „Drucken“ die Verzögerung 8, das Szenario nennt keine mehr. Die
+     Sortierhalle bleibt ein Netz ohne Verzögerung, ihr Szenario setzt sie. Beide Wege sind so belegt.
+  5. Im Reiter „Szenario“ zeigt das leere Feld als Platzhalter, was das Netz gibt.
+
+  Das beobachtbare Verhalten ist gleich geblieben. Nachgerechnet: Die erwarteten Läufe der Druckerei und
+  der Sortierhalle unterscheiden sich nur in der Kopfzeile (Hash von Netz und Szenario), kein Bündel hat
+  sich geändert. Neu erzeugt als bewusster Schritt: die Schemata von Netz, Szenario und
+  Befehlsverzeichnis unter `docs/schemas`, die Kopfzeilen der beiden Läufe unter `tests/golden/streams`
+  und der Hash des Netzes in `druckerei.mapping.json`. Im Browser angesehen: Die Druckerei zählt Zeit
+  ohne ein Wort des Szenarios (Zeit 8 nach zehn Schritten, zwei Balken), mit `{"t_druck": 3}` im Feld
+  gilt 3, mit leerem Feld wieder 8.
+
+  Meine Annahmen, zu bestätigen:
+  1. Eine Verzögerung je Schaltung, an der Transition, nicht je ausgehender Kante. Grund: Der
+     Ereignisstrom verbindet ein Ende mit einem Start. Verzögerungen je Kante bräuchten mehrere Enden je
+     Start.
+  2. Der Ereignisstrom bleibt in seiner Form. `start` ist die Schaltung mit dem Entnommenen und `until`,
+     `end` ist der Zeitpunkt, an dem das Erzeugte verfügbar wird. Die Sichten zeichnen wartende Marken
+     weiter als Arbeit an der Station (Balken, „in Arbeit“). Die Ablaufsteuerung hält die wartenden
+     Marken selbst; der Kern kennt nur, was verfügbar ist.
+  3. Im Werkzeug ändert man eine Dauer über das Szenario. Die Verzögerung im Netz selbst ändert man in
+     der Datei. Die Netzsicht schreibt sie nicht an die Transition.
+  4. Die Prüfungen rechnen weiter ohne Zeit. Ob ihre Aussagen für Läufe mit Zeit gelten, ist nicht
+     nachgewiesen.
+  5. Ob ein Lauf Zeit zählt, liest die Ablaufsteuerung aus dem Netz (im Code als `shortcut:` vermerkt).
+     Ein Kern, der Verzögerungen berechnet, die das Netz nicht nennt, muss dafür gefragt werden.
+
+  Nicht gebaut: ein Kern für höhere Netze, Verzögerungen aus Daten oder aus einer Verteilung. Nicht an
+  der Quelle geprüft: Dass zeitbehaftete gefärbte Netze die Zeit als Zeitstempel an den Marken führen,
+  steht hier aus dem Gedächtnis (Jensen und Kristensen 2009). Vor einer Verwendung im Text der
+  Dissertation ist das nachzuschlagen. Wie JSON-Netze Zeit behandeln, habe ich nicht nachgesehen.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

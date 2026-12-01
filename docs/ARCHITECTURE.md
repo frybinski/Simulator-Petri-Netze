@@ -83,17 +83,25 @@ a `Run`. One call of `step()` produces one bundle:
 2. Otherwise the policy chooses one of the enabled transitions. It fires; the bundle holds a `start`
    event with the consumed tokens and an `end` event with the produced tokens.
 
-With `durations` in the scenario the run counts time instead of steps. A firing then consumes when it
-starts and produces when it ends: the kernel fires at once, and the engine takes what was produced out
-again until the end is due, so the kernel needs to know nothing of time. One call of `step()` still gives
-one bundle: what is due now comes first, the end of a firing before an arrival; then the policy starts
-one of the enabled transitions; if nothing can happen now, time passes to the next end or arrival. A
-`start` names the time of its end (`until`), and bundles may share a time. `stateAfter` lists the
-firings in work with their beginning and planned end (`ViewState.running`) and the time shown.
+A run counts time instead of steps if the net has a delay or the scenario sets one (`isTimed`). The
+definition follows timed nets with data at tokens: firing is atomic and takes no time, the time is at the
+tokens. A delay is the time until what a firing produces is available. The state of a run is therefore
+always a marking, of tokens that are available and tokens that wait, and nothing is "in" a transition.
+This holds unchanged for a kernel with data at tokens, where one transition stands for many: the delay of
+a firing is named by the kernel (`Firing.delay`), which can compute it from the binding. The kernel for
+place/transition nets returns the `delay` of the transition; the delays of a scenario reach it as a net
+with those delays in place. The kernel still knows nothing of the time of the run: it fires at once, and
+the engine takes what was produced out again and keeps it until it is due. One call of `step()` still
+gives one bundle: what is due now comes first, tokens that become available before an arrival; then the
+policy fires one of the enabled transitions; if nothing can happen now, time passes to the next of the
+two. A `start` names the time from which its tokens are available (`until`), the `end` is that moment,
+and bundles may share a time. `stateAfter` lists the
+firings whose tokens wait, with the time of the firing and the time from which they are available
+(`ViewState.running`), and the time shown. The views draw them as work in progress at the transition.
 
 `step(transition)` fires a transition by hand instead, whatever the policy says. `arrive(place, count)`
 puts tokens in from outside as a bundle of its own. `back()` restores the state before the last bundle
-(kernel snapshot, generator state, pending arrivals, the time and the firings in work), any number of
+(kernel snapshot, generator state, pending arrivals, the time and the tokens that wait), any number of
 times.
 
 `end()` is derived from the current state: `maxSteps` if a transition is enabled and the number of
@@ -107,14 +115,14 @@ and the bundles alone.
 
 Provided and typed, not built.
 
-| Later                            | Seam                                                                                                                                                                                                                                                                                                                                                                                                                |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kernel for JSON nets             | `Tokens` and `Binding` are `unknown` outside the kernel. Only `tokenCount`, `addTokens`, `removeTokens` in `kernel-api` know the representation in markings and events; a new representation is added there. `Kernel.bindings` may return several bindings; the engine takes the first and marks the place where a rule for the choice belongs (`fire` in `run.ts`). `Kernel.setMarking` sets a place from outside. |
-| Time and duration                | Built for fixed durations per transition (see "A run"). Still seams: `Clock.timeOf(seq)` gives the time of a bundle of a run without durations, `Kernel.wakeTimes()` exists and is unused. Not built: durations drawn from a distribution, times per token, figures such as waiting and throughput times (`metrics`).                                                                                               |
-| Providers                        | `providers` in the scenario (must be empty). `RunOptions.afterFiring(kernel, events)` is called after a firing and before the clock is asked for the time of its bundle.                                                                                                                                                                                                                                            |
-| Metrics, variants, experiments   | `metrics` and `variants` in the scenario (must be empty). Optional `case` field in every event.                                                                                                                                                                                                                                                                                                                     |
-| Language and mapping from an LLM | `origin` per type and per entry (`user`, `llm`, `default`). The tool stamps it by the way a file came in (`readLanguage(file, origin)`, `resolveMapping(report, language, file, origin)`), so a proposal cannot name itself.                                                                                                                                                                                        |
-| Copilot                          | Commands as data with a schema each and a directory (`commandDirectory`). Change sets with origin and status (`ChangeSet`), shown as a preview before they are confirmed. A place in the layout of the application (`.workspace`, UI-07). No code for an LLM.                                                                                                                                                       |
+| Later                            | Seam                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kernel for JSON nets             | `Tokens` and `Binding` are `unknown` outside the kernel. Only `tokenCount`, `addTokens`, `removeTokens` in `kernel-api` know the representation in markings and events; a new representation is added there. `Kernel.bindings` may return several bindings; the engine takes the first and marks the place where a rule for the choice belongs (`fire` in `run.ts`). `Kernel.setMarking` sets a place from outside.                                                                         |
+| Time and duration                | Built for one fixed delay per transition, in the net or replaced by the scenario (see "A run"). The seam for higher nets is `Firing.delay`: a kernel names the delay of each firing. Still seams: `Clock.timeOf(seq)` gives the time of a bundle of a run that does not count time, `Kernel.wakeTimes()` exists and is unused. Not built: a kernel with data at tokens, a delay per output arc, delays drawn from a distribution, figures such as waiting and throughput times (`metrics`). |
+| Providers                        | `providers` in the scenario (must be empty). `RunOptions.afterFiring(kernel, events)` is called after a firing and before the clock is asked for the time of its bundle.                                                                                                                                                                                                                                                                                                                    |
+| Metrics, variants, experiments   | `metrics` and `variants` in the scenario (must be empty). Optional `case` field in every event.                                                                                                                                                                                                                                                                                                                                                                                             |
+| Language and mapping from an LLM | `origin` per type and per entry (`user`, `llm`, `default`). The tool stamps it by the way a file came in (`readLanguage(file, origin)`, `resolveMapping(report, language, file, origin)`), so a proposal cannot name itself.                                                                                                                                                                                                                                                                |
+| Copilot                          | Commands as data with a schema each and a directory (`commandDirectory`). Change sets with origin and status (`ChangeSet`), shown as a preview before they are confirmed. A place in the layout of the application (`.workspace`, UI-07). No code for an LLM.                                                                                                                                                                                                                               |
 
 ## Structure analysis
 

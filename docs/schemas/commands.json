@@ -136,7 +136,7 @@
                 "additionalProperties": false
               }
             },
-            "durations": {
+            "delays": {
               "type": "object",
               "patternProperties": {
                 "^.*$": {

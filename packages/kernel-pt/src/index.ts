@@ -22,6 +22,7 @@ export function createPtKernel(net: Net): Kernel {
   for (const arcs of [...Object.values(pre), ...Object.values(post)])
     arcs.sort(([a], [b]) => (a < b ? -1 : 1));
 
+  const delays = new Map(net.transitions.map((t) => [t.id, t.delay]));
   const initial = new Map(net.places.map((p) => [p.id, p.initialTokens]));
   let marking: Record<string, number> = Object.fromEntries(places.map((p) => [p, initial.get(p) ?? 0]));
 
@@ -46,7 +47,12 @@ export function createPtKernel(net: Net): Kernel {
       if (!isEnabled(t)) throw new Error(`transition '${t}' is not enabled`);
       for (const [p, weight] of pre[t]) marking[p] -= weight;
       for (const [p, weight] of post[t]) marking[p] += weight;
-      return { consumed: Object.fromEntries(pre[t]), produced: Object.fromEntries(post[t]) };
+      const delay = delays.get(t);
+      return {
+        consumed: Object.fromEntries(pre[t]),
+        produced: Object.fromEntries(post[t]),
+        ...(delay ? { delay } : {}),
+      };
     },
     wakeTimes: () => [],
     snapshot: () => ({ ...marking }),

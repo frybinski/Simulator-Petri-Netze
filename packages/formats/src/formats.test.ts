@@ -185,6 +185,8 @@ describe('PNML (FA-03)', () => {
       arcs: [],
     };
     expect(() => pnml.write(net)).toThrow('control character');
+    const timed = { id: 'n', places: [], transitions: [{ id: 't', delay: 2 }], arcs: [] };
+    expect(() => pnml.write(timed)).toThrow("transition 't' has a delay");
   });
 });
 
@@ -214,6 +216,13 @@ describe('JSON net (FA-04)', () => {
     );
     expect(rejection(() => json.read('{', 'x')).message).toMatch(/JSON/);
   });
+
+  it('carries the delay of a transition', () => {
+    const net = { id: 'n', places: [], transitions: [{ id: 't', delay: 2 }, { id: 'u' }], arcs: [] };
+    expect(json.read(json.write(net), 'x')).toEqual(net);
+    const half = { ...file, transitions: [{ id: 't', delay: 0.5 }] };
+    expect(rejection(() => json.read(JSON.stringify(half), 'x')).message).toContain('/transitions/0/delay');
+  });
 });
 
 describe('what the wfn dialect cannot carry (FA-64)', () => {
@@ -235,6 +244,11 @@ describe('what the wfn dialect cannot carry (FA-64)', () => {
     ['a foreign id', renamed, "transition id 'n7'"],
     ['a quote in a label', { ...net, transitions: [{ id: 't_1', label: 'say "hi"' }] }, 'contains a quote'],
     ['a transition without input', { ...net, arcs: net.arcs.slice(1) }, 'no input place or no output place'],
+    [
+      'a delay',
+      { ...net, transitions: [{ id: 't_1', label: 'T', delay: 2 }] },
+      "transition 't_1' has a delay",
+    ],
   ])('refuses %s', (_what, changed, message) => {
     const error = rejection(() => wfn.write(changed));
     expect(error.message).toContain('the wfn dialect cannot carry this net: ');

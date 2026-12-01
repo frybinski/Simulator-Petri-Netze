@@ -19,6 +19,11 @@ export type Binding = unknown;
 export interface Firing {
   consumed: Marking;
   produced: Marking;
+  /**
+   * The time until `produced` is available; absent or 0: at once. The kernel names it and not the engine,
+   * so that a kernel with data at tokens can compute it from the binding.
+   */
+  delay?: number;
 }
 
 /** The interface of a net kernel (FA-10). Ids are listed in ascending order. */

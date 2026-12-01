@@ -158,6 +158,8 @@ function write(input: Net): string {
     (n) => unsafe[0].test(n.id) || unsafe[1].test(n.label ?? ''),
   );
   if (bad) throw new FormatError(`PNML cannot carry this net: '${bad.id}' contains a control character`);
+  const timed = net.transitions.find((t) => t.delay !== undefined);
+  if (timed) throw new FormatError(`PNML cannot carry this net: transition '${timed.id}' has a delay`);
 
   const name = (label: string) => `<name><text>${xml(label)}</text></name>`;
   const place = (p: Place) =>

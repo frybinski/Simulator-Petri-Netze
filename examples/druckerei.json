@@ -42,7 +42,8 @@
   "transitions": [
     {
       "id": "t_druck",
-      "label": "Drucken"
+      "label": "Drucken",
+      "delay": 8
     },
     {
       "id": "t_eingang",

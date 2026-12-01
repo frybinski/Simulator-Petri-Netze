@@ -1,4 +1,4 @@
-{"record":"header","format":"event-stream","version":1,"net":{"id":"druckerei","hash":"b88aef04f82a7ed047602cf63c919827d8227bcce22d18264840b1a589301e34"},"scenarioHash":"bde1c6898e8ed1d74d14b1c2253ca26c8573df577aa0049f391c710278a0569d","kernel":"pt","seed":1,"initialMarking":{"p_eingang":4,"r_drucker":2}}
+{"record":"header","format":"event-stream","version":1,"net":{"id":"druckerei","hash":"2cbf32cf09657cea4f14e5b0f5faf6edf8897d1158290e89d34d08d4fcf4a7cd"},"scenarioHash":"6549a58a23fed124eeb9b885be096844e881ee38ff4bd039abcfc9b73566efa1","kernel":"pt","seed":1,"initialMarking":{"p_eingang":4,"r_drucker":2}}
 {"record":"bundle","seq":1,"time":0,"events":[{"type":"start","transition":"t_eingang","consumed":{"p_eingang":1}},{"type":"end","transition":"t_eingang","produced":{"p_wartet":1}}]}
 {"record":"bundle","seq":2,"time":0,"events":[{"type":"start","transition":"t_eingang","consumed":{"p_eingang":1}},{"type":"end","transition":"t_eingang","produced":{"p_wartet":1}}]}
 {"record":"bundle","seq":3,"time":0,"events":[{"type":"start","transition":"t_eingang","consumed":{"p_eingang":1}},{"type":"end","transition":"t_eingang","produced":{"p_wartet":1}}]}

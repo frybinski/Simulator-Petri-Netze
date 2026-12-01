@@ -33,7 +33,7 @@
       "count": 1
     }
   ],
-  "durations": {
+  "delays": {
     "t_scan": 4,
     "t_sort": 2,
     "t_tor_a": 5,

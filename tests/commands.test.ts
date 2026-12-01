@@ -382,7 +382,7 @@ describe('a run that counts time, through the commands', () => {
   it('looks ahead to the time of the next bundle and leaves the run as it was', () => {
     const { run, state } = app();
     expect(countsTime(state())).toBe(false);
-    run('scenario.set', { scenario: { ...state().scenario, durations: { t_eingang: 2, t_druck: 8 } } });
+    run('scenario.set', { scenario: { ...state().scenario, delays: { t_eingang: 2, t_druck: 8 } } });
     expect(countsTime(state())).toBe(true);
     // The first bundle starts the acceptance at time 0; its end is due at 2.
     expect(nextTime(state())).toBe(0);
@@ -404,9 +404,19 @@ describe('a run that counts time, through the commands', () => {
     expect(nextTime(state())).toBe(2);
   });
 
+  it('counts time on a net with a delay, without a word of the scenario', () => {
+    const instance = createApp();
+    instance.dispatch({
+      name: 'net.load',
+      args: { name: 'druckerei', format: 'json', text: readExample('druckerei.json') },
+    });
+    expect(instance.getState().scenario?.delays).toBeUndefined();
+    expect(countsTime(instance.getState())).toBe(true);
+  });
+
   it('says nothing ahead where the policy leaves the choice to the caller, and at the end', () => {
     const { run, state } = app();
-    run('scenario.set', { scenario: { ...state().scenario, policy: { name: 'manual' }, durations: {} } });
+    run('scenario.set', { scenario: { ...state().scenario, policy: { name: 'manual' }, delays: {} } });
     expect(nextTime(state())).toBeUndefined();
     run('scenario.set', { scenario: { ...state().scenario, policy: { name: 'random' }, cases: 0 } });
     expect(nextTime(state())).toBeUndefined();

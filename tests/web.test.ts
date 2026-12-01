@@ -269,7 +269,7 @@ describe('the domain view in the interface (AP6)', () => {
     expect(renderToStaticMarkup(createElement('svg', null, views.get('net').draw(props()).content))).toMatch(
       /class="bar-fill up"/,
     );
-    // A run without durations has no bars.
+    // A run without delays has no bars.
     expect(picture(propsFor('druckfertigung.wfn', 3))).not.toMatch(/bar-/);
   });
 

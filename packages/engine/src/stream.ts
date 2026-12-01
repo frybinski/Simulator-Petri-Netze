@@ -15,7 +15,7 @@ export const StreamEvent = Type.Union([
       type: Type.Literal('start'),
       transition: Type.String(),
       consumed: Tokens,
-      /** The time at which the firing will end, if it takes time. Its end is then in a later bundle. */
+      /** The time at which what the firing produces is available, if that is later. Its `end` is then in a later bundle. */
       until: Type.Optional(Type.Integer({ minimum: 0 })),
       case: Case,
     },

@@ -1,6 +1,6 @@
 import '@petri/kernel-pt';
 import { createRun, markingAfter, parseStream, runToEnd, serializeStream } from '@petri/engine';
-import { nonEmpty } from '@petri/kernel-api';
+import { kernels, nonEmpty } from '@petri/kernel-api';
 import { analyzeRoles } from '@petri/model';
 import { checkScenario, defaultScenario } from '@petri/scenario';
 import { describe, expect, it } from 'vitest';
@@ -204,30 +204,30 @@ describe('a stored event stream (FA-40 to FA-45)', () => {
   });
 });
 
-describe('a run that counts time (durations in the scenario)', () => {
-  const timed = (net = b2, changes = {}) => checkScenario({ ...scenarioOf(net), durations: {}, ...changes });
+describe('a run that counts time (delays in the net or in the scenario)', () => {
+  const timed = (net = b2, changes = {}) => checkScenario({ ...scenarioOf(net), delays: {}, ...changes });
   const lines = (run: ReturnType<typeof createRun>) =>
     run.bundles.map(
       (b) =>
         `${b.time} ${b.events.map((e) => `${e.type} ${'transition' in e ? e.transition : e.place}`).join(', ')}`,
     );
 
-  it('lets a firing consume at its start and produce at its end, and passes the time between them', () => {
-    const run = createRun(b2, timed(b2, { durations: { t_1: 3, t_2: 2 } }));
+  it('makes what a firing produces available after its delay, and passes the time until then', () => {
+    const run = createRun(b2, timed(b2, { delays: { t_1: 3, t_2: 2 } }));
     const stream = runToEnd(run);
     expect(lines(run)).toEqual(['0 start t_1', '3 end t_1', '3 start t_2', '5 end t_2']);
     expect(stream.bundles[0].events).toEqual([
       { type: 'start', transition: 't_1', consumed: { p_a: 1 }, until: 3 },
     ]);
     expect(stream.end).toEqual({ record: 'end', reason: 'completed', bundles: 4 });
-    // Between start and end the token is in the transition: in no place.
+    // Until then the token is not available: it is in no place.
     expect(markingAfter(stream, 1)).toEqual({});
     expect(markingAfter(stream)).toEqual({ p_c: 1 });
     expect(nonEmpty(run.marking())).toEqual({ p_c: 1 });
   });
 
   it('lets firings overlap: two cases are in the same transition at once and end in the order of their starts', () => {
-    const run = createRun(b2, timed(b2, { cases: 2, durations: { t_1: 3 } }));
+    const run = createRun(b2, timed(b2, { cases: 2, delays: { t_1: 3 } }));
     runToEnd(run);
     expect(lines(run)).toEqual([
       '0 start t_1',
@@ -245,7 +245,7 @@ describe('a run that counts time (durations in the scenario)', () => {
       { atTime: 2, place: 'p_a', count: 1 },
       { atTime: 3, place: 'p_a', count: 1 },
     ];
-    const run = createRun(b2, timed(b2, { durations: { t_1: 3, t_2: 4 }, arrivals }));
+    const run = createRun(b2, timed(b2, { delays: { t_1: 3, t_2: 4 }, arrivals }));
     runToEnd(run);
     expect(lines(run)).toEqual([
       '0 start t_1',
@@ -267,7 +267,7 @@ describe('a run that counts time (durations in the scenario)', () => {
   });
 
   it('takes back the time with a step back, and repeats the same bundle', () => {
-    const run = createRun(b2, timed(b2, { durations: { t_1: 3 } }));
+    const run = createRun(b2, timed(b2, { delays: { t_1: 3 } }));
     run.step();
     const end = run.step();
     expect(end).toMatchObject({ seq: 2, time: 3 });
@@ -284,7 +284,7 @@ describe('a run that counts time (durations in the scenario)', () => {
   it('is deterministic, and its stream survives writing and reading with the planned ends', () => {
     const scenario = checkScenario({
       ...withArrival(),
-      durations: { t_eingang: 2, t_druck: 8, t_entnahme: 3, t_gut: 2, t_fehl: 1 },
+      delays: { t_eingang: 2, t_druck: 8, t_entnahme: 3, t_gut: 2, t_fehl: 1 },
     });
     const text = serializeStream(runToEnd(createRun(b1, scenario)));
     expect(serializeStream(runToEnd(createRun(b1, scenario)))).toBe(text);
@@ -311,21 +311,38 @@ describe('a run that counts time (durations in the scenario)', () => {
   });
 
   it('ends what has started even when the number of steps is used up', () => {
-    const run = createRun(b2, timed(b2, { cases: 2, durations: { t_1: 3 }, end: { maxSteps: 1 } }));
+    const run = createRun(b2, timed(b2, { cases: 2, delays: { t_1: 3 }, end: { maxSteps: 1 } }));
     const stream = runToEnd(run);
     expect(lines(run)).toEqual(['0 start t_1', '3 end t_1']);
     expect(stream.end.reason).toBe('maxSteps');
   });
 
-  it('rejects a duration for a transition the net does not have', () => {
-    expect(() => createRun(b2, timed(b2, { durations: { t_9: 1 } }))).toThrow(
-      "unknown transition 't_9' in 'durations'",
+  it('rejects a delay for a transition the net does not have', () => {
+    expect(() => createRun(b2, timed(b2, { delays: { t_9: 1 } }))).toThrow(
+      "unknown transition 't_9' in 'delays'",
     );
-    expect(() => checkScenario({ ...scenarioOf(b2), durations: { t_1: -1 } })).toThrow('scenario');
-    expect(() => checkScenario({ ...scenarioOf(b2), durations: { t_1: 1.5 } })).toThrow('scenario');
+    expect(() => checkScenario({ ...scenarioOf(b2), delays: { t_1: -1 } })).toThrow('scenario');
+    expect(() => checkScenario({ ...scenarioOf(b2), delays: { t_1: 1.5 } })).toThrow('scenario');
   });
 
-  it('leaves a run without durations as it was: one step per bundle, start and end together', () => {
+  it('takes the delay from the net through the kernel, and lets the scenario replace it', () => {
+    const net = { ...b2, transitions: b2.transitions.map((t) => ({ ...t, delay: 3 })) };
+    const kernel = kernels.get('pt').create(net);
+    kernel.setMarking('p_a', 1);
+    expect(kernel.fire('t_1', null)).toEqual({ consumed: { p_a: 1 }, produced: { p_b: 1 }, delay: 3 });
+    // The net alone makes the run count time.
+    const own = createRun(net, scenarioOf(net));
+    runToEnd(own);
+    expect(lines(own)).toEqual(['0 start t_1', '3 end t_1', '3 start t_2', '6 end t_2']);
+    const replaced = createRun(net, scenarioOf(net, { delays: { t_2: 0 } }));
+    runToEnd(replaced);
+    expect(lines(replaced)).toEqual(['0 start t_1', '3 end t_1', '3 start t_2, end t_2']);
+    // The header names the net as it stands in its file; the scenario carries what it replaces.
+    expect(replaced.header.net.hash).toBe(own.header.net.hash);
+    expect(replaced.header.scenarioHash).not.toBe(own.header.scenarioHash);
+  });
+
+  it('leaves a run without delays as it was: one step per bundle, start and end together', () => {
     const run = createRun(b2, scenarioOf(b2));
     runToEnd(run);
     expect(lines(run)).toEqual(['1 start t_1, end t_1', '2 start t_2, end t_2']);

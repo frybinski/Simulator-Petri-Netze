@@ -27,7 +27,7 @@ t_x "Text" : p_a, p_b -> p_c, p_d
 - Both lists of a transition are not empty, name declared places and name no place twice.
 - The keyword is the explicit kind of the place (`start`, `place`, `end`) in the model.
 
-The dialect is not extended. A net with arc weights, initial tokens, resource places, other ids, a `"`
+The dialect is not extended. A net with arc weights, initial tokens, resource places, delays, other ids, a `"`
 or a line break in a label, a transition without input or output, or not exactly one start place
 cannot be written as wfn; `convert` then refuses and says why.
 
@@ -64,12 +64,13 @@ or too small, and XML that is not well-formed (warnings of the parser count as e
 Written: the form pm4py writes and reads. One page, net type `pnmlcoremodel`, no namespace, an
 `inscription` only for weights above 1, an `initialMarking` only above 0, the ProM convention for silent
 transitions (with the id as name and as `localNodeID`), the kind of a place only if it is explicit.
-Control characters in ids or labels cannot be written.
+Control characters in ids or labels cannot be written, and neither can a net with a delay: `convert` then
+refuses and says why.
 
 ## JSON net (`.json`, `"format": "net"`)
 
 The tool's own format, version 1. Schema: `docs/schemas/net.schema.json`. All fields shown are required
-except `label` and `kind`; other fields reject the file. Errors name the JSON pointer instead of a line.
+except `label`, `kind` and `delay`; other fields reject the file. Errors name the JSON pointer instead of a line.
 
 ```json
 {
@@ -80,7 +81,7 @@ except `label` and `kind`; other fields reject the file. Errors name the JSON po
     { "id": "p_a", "label": "Waiting", "kind": "start", "initialTokens": 0 },
     { "id": "r_m", "initialTokens": 1 }
   ],
-  "transitions": [{ "id": "t_1", "label": "Work" }, { "id": "t_2" }],
+  "transitions": [{ "id": "t_1", "label": "Work", "delay": 3 }, { "id": "t_2" }],
   "arcs": [{ "source": "p_a", "target": "t_1", "weight": 1 }]
 }
 ```
@@ -88,6 +89,12 @@ except `label` and `kind`; other fields reject the file. Errors name the JSON po
 The model is the same content without `format` and `version`, with places, transitions and arcs in
 ascending order. The version of a net is the SHA-256 over the canonical JSON (object keys sorted) of
 `{ places, transitions, arcs }`; the id is a name and not part of it.
+
+`delay` of a transition is a whole number of units of time, at least 0. It is the time until what a firing
+of the transition produces is available. Firing itself takes no time: the time is at the tokens, as in
+timed nets with data at tokens, where a firing gives its tokens the time from which they can be used. A
+net with a delay at one of its transitions counts time (see "Scenario"). Of the three formats only this
+one carries a delay.
 
 ## Scenario (`"format": "scenario"`)
 
@@ -104,23 +111,26 @@ Everything that determines a run and is not in the net, version 1. Schema:
 | `seed`                             | whole number from 0 to 4294967295                                                        |
 | `end`                              | `{ "maxSteps": n }`: the run ends when n transitions have fired and one more could       |
 | `arrivals`                         | optional list of `{ "atTime", "place", "count" }`                                        |
-| `durations`                        | optional: whole units of time per transition; with this field the run counts time        |
+| `delays`                           | optional: whole units of time per transition that replace the delays of the net          |
 | `providers`, `metrics`, `variants` | reserved for later stages; optional, must be empty                                       |
 
 Exactly one of `cases` and `initialMarking` is given. `cases` needs a net with exactly one start place.
 Without a scenario the default applies: `cases` 1, policy `random`, seed 1, `maxSteps` 10000; for a net
 without a unique start place the net's own initial tokens instead of `cases`.
 
-Without `durations` every bundle is one step: its time is its number, and a firing starts and ends in it.
-With `durations`, even an empty object, the run counts time. A firing consumes when it starts and produces
-when it ends, after the duration of its transition; a transition that is not named takes none. Firings
-overlap: a transition that is enabled while it fires starts again. How many firings it serves at once is
-decided by the net alone: by a place with one token per server, taken at the start and given back at the
-end, by the same transition or by a later one. At every point in time what is due comes
-first, the end of a firing before an arrival, firings that end together in the order of their starts. Then
-the policy starts what is enabled, one firing per bundle. If nothing can happen now, time passes to the
-next end or arrival. `atTime` of an arrival is then a time, and a firing that has started always ends, even
-when `maxSteps` starts have been made.
+A run counts time if a transition of the net has a `delay` or the scenario has `delays`, even an empty
+object. Otherwise every bundle is one step: its time is its number, and a firing starts and ends in it.
+
+In a run that counts time a transition fires at once: it takes its tokens, and what it produces is
+available after its delay. The delay is the one of the net unless `delays` names the transition; a
+transition without a delay produces at once. Tokens that are not yet available are in no place. So a
+transition that is enabled again fires again while tokens of its earlier firings still wait. How many
+firings wait at once is decided by the net alone: by a place with one token per server, taken by the
+firing and produced again with its delay, by the same transition or by a later one. At every point in
+time what is due comes first: tokens that become available, in the order of their firings, before an
+arrival. Then the policy fires what is enabled, one firing per bundle. If nothing can happen now, time
+passes to the next tokens or arrival. `atTime` of an arrival is then a time, and tokens that wait always
+become available, even when `maxSteps` firings have been made.
 
 Options of the policies:
 
@@ -147,18 +157,19 @@ The serialization is fixed, so that equal runs are equal files:
 
 - UTF-8, one JSON object per line, `\n` after every line including the last, no other white space.
 - Fields in the order shown above. An event has `type`, then `transition` or `place`, then `consumed`
-  or `produced`. A `start` whose firing takes time then has `until`, the time at which it will end. The
+  or `produced`. A `start` whose firing has a delay then has `until`, the time from which what it produces is available. The
   optional `case` field is reserved for a later stage and is not written.
 - Whole numbers only.
 - Markings (`initialMarking`, `consumed`, `produced`) name only places with tokens. Their places are in
   ascending order of the UTF-16 code units of the id; ids that are canonical array indices (`"0"`,
   `"17"`) come first in numeric order, as ECMAScript orders object keys.
-- `seq` counts the bundles from 1. `time` is the time of the bundle: without durations in the scenario it
-  equals `seq`, with them it is the time of the run, and several bundles may share it.
+- `seq` counts the bundles from 1. `time` is the time of the bundle: in a run that does not count time it
+  equals `seq`, otherwise it is the time of the run, and several bundles may share it.
 - `reason` is `completed`, `dead` or `maxSteps`; `bundles` is the number of bundles.
 
 In this stage the tokens of a place are a whole number. Start and end of a firing are in the same
-bundle if it takes no time, otherwise its end is a bundle of its own at the time `until` names. Every marking of the run follows from the header and the bundles
+bundle if it has no delay. Otherwise the `start` is the firing, and the `end` is a bundle of its own at the
+time `until` names: the moment at which what was produced becomes available. Every marking of the run follows from the header and the bundles
 alone: start with `initialMarking`, subtract `consumed` at a `start`, add `produced` at an `end` or
 `arrival` (`markingAfter` in `@petri/engine`).
 

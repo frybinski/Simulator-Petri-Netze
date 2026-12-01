@@ -18,8 +18,15 @@ export interface Clock {
   timeOf(seq: number): number;
 }
 
-/** Without durations in the scenario the time of a bundle is its sequence number. */
+/** In a run that does not count time, the time of a bundle is its sequence number. */
 export const stepClock: Clock = { timeOf: (seq) => seq };
+
+/**
+ * A run counts time if a transition of its net has a delay or its scenario sets delays.
+ * shortcut: read from the net, ask the kernel instead once one computes delays the net does not name.
+ */
+export const isTimed = (net: Net, scenario: Scenario): boolean =>
+  scenario.delays !== undefined || net.transitions.some((t) => t.delay !== undefined);
 
 export interface RunOptions {
   clock?: Clock;
@@ -43,9 +50,8 @@ export interface Run {
    * the caller fires that transition by hand instead. Returns undefined if the run has ended or the
    * policy leaves the choice to the caller.
    *
-   * With durations in the scenario the run counts time. What is due comes first, the end of a firing
-   * before an arrival; then the policy starts what is enabled; if nothing can happen now, time passes to
-   * the next end or arrival.
+   * In a run that counts time, what is due comes first: tokens that become available, before an arrival.
+   * Then the policy fires what is enabled; if nothing can happen now, time passes to the next of the two.
    */
   step(choice?: string): Bundle | undefined;
   /** Puts tokens into a place from outside, as a bundle of its own (FA-23). */
@@ -56,7 +62,16 @@ export interface Run {
 
 export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}): Run {
   const clock = options.clock ?? stepClock;
-  const kernel = kernels.get(scenario.kernel).create(net);
+  // The delays of the scenario replace those of the net: the kernel gets the net it runs.
+  const delays = scenario.delays ?? {};
+  const lost = Object.keys(delays).find((t) => !net.transitions.some((transition) => transition.id === t));
+  if (lost !== undefined) throw new Error(`scenario: unknown transition '${lost}' in 'delays'`);
+  const kernel = kernels.get(scenario.kernel).create({
+    ...net,
+    transitions: net.transitions.map((t) =>
+      Object.hasOwn(delays, t.id) ? { ...t, delay: delays[t.id] } : t,
+    ),
+  });
   const roles = analyzeRoles(net);
   const places = kernel.places();
 
@@ -83,12 +98,11 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
   const stray = arrivals.find((a) => !places.includes(a.place));
   if (stray) throw new Error(`scenario: unknown place '${stray.place}' in 'arrivals'`);
 
-  // With durations the run counts time: a firing consumes when it starts and produces when it ends.
-  const durations = scenario.durations;
-  const lost = Object.keys(durations ?? {}).find((t) => !kernel.transitions().includes(t));
-  if (lost !== undefined) throw new Error(`scenario: unknown transition '${lost}' in 'durations'`);
+  // The time is at the tokens: a transition fires at once, and what it produces is available after the
+  // delay the kernel names. The engine keeps those tokens until then; the kernel holds what is available.
+  const timed = isTimed(net, scenario);
   let now = 0;
-  /** The firings that have started and not ended, in the order of their ends, then of their starts. */
+  /** The tokens that are not yet available, in the order of their times, then of their firings. */
   let pending: { until: number; transition: string; produced: Marking }[] = [];
 
   const header: Header = {
@@ -121,7 +135,7 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
     history.push({ kernel: kernel.snapshot(), rng: rngState, nextArrival, fired, now: from, pending });
   const emit = (events: StreamEvent[]) => {
     const seq = bundles.length + 1;
-    const bundle: Bundle = { record: 'bundle', seq, time: durations ? now : clock.timeOf(seq), events };
+    const bundle: Bundle = { record: 'bundle', seq, time: timed ? now : clock.timeOf(seq), events };
     bundles.push(bundle);
     return bundle;
   };
@@ -135,7 +149,7 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
     return emit([{ type: 'arrival', place, produced: { [place]: count } }]);
   }
 
-  /** The end of the firing that is due first: what it produces comes into the net. */
+  /** The tokens that are due first become available: they come into the net. */
   function finish(from: number): Bundle {
     remember(undefined, from);
     const [{ transition, produced }, ...rest] = pending;
@@ -150,15 +164,14 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
     const bindings = kernel.bindings(transition);
     if (bindings.length === 0) throw new Error(`transition '${transition}' is not enabled`);
     remember(rngState);
-    const { consumed, produced } = kernel.fire(transition, bindings[0]);
+    const { consumed, produced, delay = 0 } = kernel.fire(transition, bindings[0]);
     fired++;
-    const duration = durations?.[transition] ?? 0;
-    if (duration > 0) {
-      // The kernel fires at once. What the firing produces is taken out again until its end is due.
+    if (timed && delay > 0) {
+      // The kernel fires at once. What the firing produces is taken out again until it is available.
       for (const [place, tokens] of Object.entries(produced))
         kernel.setMarking(place, removeTokens(kernel.marking()[place], tokens));
-      const until = now + duration;
-      // A stable sort: firings that end at the same time end in the order of their starts.
+      const until = now + delay;
+      // A stable sort: tokens that are available at the same time come in the order of their firings.
       pending = [...pending, { until, transition, produced }].sort((a, b) => a.until - b.until);
       return emit([{ type: 'start', transition, consumed, until }]);
     }
@@ -171,7 +184,7 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
   }
 
   function endReason(): EndReason | undefined {
-    // A firing that has started also ends, whatever else holds.
+    // Tokens that wait become available, whatever else holds.
     if (pending.length > 0) return undefined;
     if (enabled().length > 0) return fired >= scenario.end.maxSteps ? 'maxSteps' : undefined;
     if (nextArrival < arrivals.length) return undefined;
@@ -197,7 +210,7 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
       if (endReason()) return undefined;
       const candidates = enabled();
       const arrival = arrivals[nextArrival];
-      if (durations) {
+      if (timed) {
         const due = (from: number) => {
           if (pending[0]?.until <= now) return finish(from);
           if (!arrival || arrival.atTime > now) return undefined;
@@ -213,7 +226,7 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
               : undefined;
         if (transition !== undefined) return fire(transition, rngState);
         const from = now;
-        // Nothing starts now: time passes to the next end or arrival, if there is one.
+        // Nothing fires now: time passes to the next tokens or arrival, if there is one.
         now = Math.max(now, Math.min(pending[0]?.until ?? Infinity, arrival?.atTime ?? Infinity));
         if (now === Infinity) now = from;
         return due(from);

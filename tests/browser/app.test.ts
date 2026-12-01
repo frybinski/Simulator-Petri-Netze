@@ -444,7 +444,7 @@ describe('the application in the browser', () => {
     await button(page, 'Lauf').click();
     await expect.poll(async () => Number(await time.textContent()), { timeout: 20_000 }).toBeGreaterThan(6);
     await button(page, 'Pause').click();
-    // A scenario without durations counts steps: no time is shown.
+    // A net and a scenario without delays count steps: no time is shown.
     await button(page, 'Beispiele').click();
     await page.getByRole('button', { name: /B2/ }).click();
     await expect.poll(() => time.count()).toBe(0);

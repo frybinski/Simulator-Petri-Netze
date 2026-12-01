@@ -5,6 +5,7 @@ import {
   type End,
   type EventStream,
   type Header,
+  isTimed,
   markingAfter,
   parseStream,
   type Run,
@@ -125,11 +126,11 @@ export function nextTime(state: AppState): number | undefined {
   return ahead?.time;
 }
 
-/** Whether what is shown counts time: its scenario has durations, or a loaded stream names the end of a firing. */
+/** Whether what is shown counts time: its net or scenario has delays, or a loaded stream names the end of a firing. */
 export const countsTime = (state: AppState): boolean =>
   state.replay
     ? state.replay.bundles.some((b) => b.events.some((e) => e.type === 'start' && e.until !== undefined))
-    : state.scenario?.durations !== undefined;
+    : state.net !== undefined && state.scenario !== undefined && isTimed(state.net, state.scenario);
 
 /** The transitions that are enabled at the position shown. */
 export function enabledOf(state: AppState): string[] {

@@ -90,6 +90,7 @@ function obstacle(net: Net): string | undefined {
   const marked = net.places.find((p) => p.initialTokens > 0);
   const resource = net.places.find((p) => kinds[p.id] === 'capacity' || kinds[p.id] === 'carrier');
   const weighted = net.arcs.find((a) => a.weight > 1);
+  const timed = net.transitions.find((t) => t.delay !== undefined);
   const open = net.transitions.find(
     (t) => !net.arcs.some((a) => a.target === t.id) || !net.arcs.some((a) => a.source === t.id),
   );
@@ -100,6 +101,7 @@ function obstacle(net: Net): string | undefined {
   if (marked) return `place '${marked.id}' has initial tokens`;
   if (weighted)
     return `the arc from '${weighted.source}' to '${weighted.target}' has weight ${weighted.weight}`;
+  if (timed) return `transition '${timed.id}' has a delay`;
   if (open) return `transition '${open.id}' has no input place or no output place`;
   if (starts.length !== 1) return `the net has ${starts.length} start places, the dialect needs exactly one`;
   return undefined;

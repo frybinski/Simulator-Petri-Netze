@@ -21,8 +21,8 @@ after that. The page opens B1 with them.
 
 `druckerei.json` is B1 with one more place, "Drucker frei", that holds one token per printer: printing
 takes a token and gives it back, so two orders are printed at once and the others wait. In
-`druckerei.scenario.json` printing takes 8 units of time; `druckerei.mapping.json` uses the language of
-B1. The page opens with this example. `sortierung.scenario.json` gives the sorting hall durations and
+the net printing has a delay of 8 units of time; `druckerei.mapping.json` uses the language of
+B1. The page opens with this example. `sortierung.scenario.json` gives the sorting hall delays and
 parcels that arrive over time.
 
 `sortierung.json` is not part of the acceptance: a sorting hall with a scanner of two places and a choice of

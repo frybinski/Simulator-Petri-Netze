@@ -1,4 +1,4 @@
-{"record":"header","format":"event-stream","version":1,"net":{"id":"sortierung","hash":"f608e0fa77ad13920589b43491889e6f5370aafaeff279b33cfe71cfd9519046"},"scenarioHash":"607d829f965ef0634ed1e856aa7f627beea3e30085b22e26945b5dde5a66e031","kernel":"pt","seed":1,"initialMarking":{"p_ein":1,"r_scanner":2}}
+{"record":"header","format":"event-stream","version":1,"net":{"id":"sortierung","hash":"f608e0fa77ad13920589b43491889e6f5370aafaeff279b33cfe71cfd9519046"},"scenarioHash":"44f9d897730e210a6707533d95df02280510acd48b0ad5de82b3255740145868","kernel":"pt","seed":1,"initialMarking":{"p_ein":1,"r_scanner":2}}
 {"record":"bundle","seq":1,"time":0,"events":[{"type":"start","transition":"t_scan","consumed":{"p_ein":1,"r_scanner":1},"until":4}]}
 {"record":"bundle","seq":2,"time":2,"events":[{"type":"arrival","place":"p_ein","produced":{"p_ein":2}}]}
 {"record":"bundle","seq":3,"time":2,"events":[{"type":"start","transition":"t_scan","consumed":{"p_ein":1,"r_scanner":1},"until":6}]}
