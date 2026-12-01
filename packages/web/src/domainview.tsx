@@ -3,7 +3,9 @@ import {
   type Decor,
   type Domain,
   domainView,
+  type FacePart,
   type Language,
+  LIFT,
   OVERFLOW,
   type Picture,
   type PictureNode,
@@ -62,6 +64,70 @@ const Shapes = ({
     { ...attributes(node), className, x: x - size / 2, y: y - size / 2, width: size, height: size },
     ...node.children.map(shape),
   );
+
+const tone = (name: string) => ({ fill: `var(--${name})` });
+/** One part of a picture of faces, in the frame of its footprint. The parts have been checked. */
+function face(part: FacePart, key: number): ReactNode {
+  switch (part.kind) {
+    case 'box': {
+      const { x, y, w, d, h, z = 0, tone: family } = part;
+      return (
+        <g key={key}>
+          {z === 0 && <rect className="shadow" x={x + 3} y={y - d + 3} width={w} height={d} rx={5} />}
+          <rect x={x} y={y - z - h - d} width={w} height={d + 3} rx={3} style={tone(`${family}-1`)} />
+          <rect x={x} y={y - z - h} width={w} height={h} rx={2} style={tone(`${family}-2`)} />
+          {family !== 'paper' && (
+            <rect x={x} y={y - z - 1.5} width={w} height={1.5} opacity={0.45} style={tone(`${family}-3`)} />
+          )}
+        </g>
+      );
+    }
+    case 'rect':
+      return (
+        <rect
+          key={key}
+          x={part.x}
+          y={part.y}
+          width={part.w}
+          height={part.h}
+          rx={part.r}
+          opacity={part.opacity}
+          style={tone(part.tone)}
+        />
+      );
+    case 'ellipse':
+      return (
+        <ellipse
+          key={key}
+          cx={part.cx}
+          cy={part.cy}
+          rx={part.rx}
+          ry={part.ry}
+          opacity={part.opacity}
+          style={tone(part.tone)}
+        />
+      );
+    case 'poly':
+      return (
+        <polygon key={key} points={part.points.join(' ')} opacity={part.opacity} style={tone(part.tone)} />
+      );
+    default:
+      return (
+        <polyline
+          key={key}
+          className="stroke"
+          points={part.points.join(' ')}
+          style={{ stroke: `var(--${part.tone})`, strokeWidth: part.width }}
+        />
+      );
+  }
+}
+/** What stands on the footprint of a station without a picture of its own: a machine like any other. */
+const MACHINE: FacePart[] = [
+  { kind: 'box', x: 32, y: 14, w: 60, d: 26, h: 22, tone: 'steel' },
+  { kind: 'rect', x: 40, y: -3, w: 20, h: 7, r: 2, tone: 'steel-3' },
+  { kind: 'ellipse', cx: 80, cy: 0.5, rx: 3.5, ry: 3.5, tone: 'steel-3' },
+];
 
 const chevron = (x: number, y: number, angle: number, key?: string) => (
   <path
@@ -166,16 +232,20 @@ function scenery(item: Decor, key: number): ReactNode {
         )}
       </g>
     );
-  // Furniture: a block with compartments, as shelves look from above.
+  // Furniture: a block with compartments on top, as high as shelves.
   const parts = Math.max(1, Math.round(w / 38));
   return (
     <g key={key} className="decor">
       {item.name && <title>{item.name}</title>}
-      <rect className="furniture" x={x} y={y} width={w} height={h} rx={3} />
+      <rect className="shadow" x={x + 3} y={y + 3} width={w} height={h} rx={4} />
+      <rect className="furniture" x={x} y={y - 12} width={w} height={h} rx={3} />
       <path
         className="furniture-lines"
-        d={Array.from({ length: parts - 1 }, (_, i) => `M${x + ((i + 1) * w) / parts} ${y}v${h}`).join('')}
+        d={Array.from({ length: parts - 1 }, (_, i) => `M${x + ((i + 1) * w) / parts} ${y - 12}v${h}`).join(
+          '',
+        )}
       />
+      <rect className="furniture-front" x={x} y={y + h - 14} width={w} height={14} rx={2} />
     </g>
   );
 }
@@ -210,7 +280,7 @@ function draw(props: ViewProps) {
       </text>
     ) : null;
   };
-  /** An object: as its type says, otherwise a small box. */
+  /** An object: as its type says, otherwise a small box with a top and a front. */
   const object = (x: number, y: number, shows: string | undefined, key?: string | number, more = '') => {
     const type = typeOf(shows);
     if (type?.shapes)
@@ -225,8 +295,8 @@ function draw(props: ViewProps) {
       );
     return (
       <g key={key} className={`object ${more}`}>
-        <rect x={x - 6} y={y - 6} width={12} height={12} rx={2.5} />
-        <path className="tape" d={`M${x - 6} ${y - 1.5}H${x + 6}`} />
+        <rect className="top" x={x - 6.5} y={y - 11} width={13} height={10} rx={2} />
+        <rect x={x - 6.5} y={y - 3} width={13} height={9} rx={1.5} />
       </g>
     );
   };
@@ -234,7 +304,7 @@ function draw(props: ViewProps) {
     p.state && (
       <g className={`badge ${p.state}`}>
         <title>{t.states[p.state]}</title>
-        <circle cx={cx} cy={cy} r={7} />
+        <circle cx={cx} cy={cy} r={8.5} />
         <path d={SIGNS[p.state]} transform={`translate(${cx} ${cy})`} />
       </g>
     );
@@ -278,9 +348,13 @@ function draw(props: ViewProps) {
     );
   };
 
-  /** A belt: a conveyor on which objects wait, queued from its end against the flow. */
+  /**
+   * A belt: a conveyor on which objects wait, queued from its end against the flow. Its surface lies
+   * above the floor; its box in the plan is where it stands.
+   */
   function belt(p: Picture) {
     const { x, y, w, h, line, anchor, flow } = p.box;
+    const [top, level] = [y - LIFT, line - LIFT];
     const n = p.objects ?? 0;
     const first = anchor[0] - flow * 12;
     const fresh = appeared.get(p.key) ?? 0;
@@ -289,29 +363,42 @@ function draw(props: ViewProps) {
       // `queue`, not `waiting`: that word names a state of a station.
       `queue${p.state ? ` ${p.state}` : ''}`,
       <>
-        <rect className="belt" x={x} y={y} width={w} height={h} rx={4} />
+        <rect className="shadow" x={x + 4} y={y + 5} width={w} height={h} rx={4} />
+        <path
+          className="legs"
+          d={Array.from(
+            { length: Math.ceil((w - 18) / 34) },
+            (_, i) => `M${x + 12 + i * 34} ${line + 4}v9`,
+          ).join('')}
+        />
+        <rect className="rail" x={x} y={line - 2} width={w} height={7} rx={2} />
+        <rect className="belt" x={x} y={top} width={w} height={h} rx={4} />
         <path
           className="belt-ticks"
           d={Array.from(
             { length: Math.floor(w / 8) - 1 },
-            (_, i) => `M${x + 8 * (i + 1)} ${y + 4}V${y + h - 4}`,
+            (_, i) => `M${x + 8 * (i + 1)} ${top + 4}V${top + h - 4}`,
           ).join('')}
+        />
+        <path
+          className="belt-rim"
+          d={`M${x + 2} ${top + 1.5}H${x + w - 2}M${x + 2} ${top + h - 1.5}H${x + w - 2}`}
         />
         {n >= OVERFLOW.belt ? (
           <>
-            {object(first, line, p.shows, 'first', fresh > 0 ? 'new' : '')}
-            <text className="counter" x={anchor[0] - flow * 36} y={line + 5.5}>
+            {object(first, level, p.shows, 'first', fresh > 0 ? 'new' : '')}
+            <text className="counter" x={anchor[0] - flow * 36} y={level + 5.5}>
               {n}
             </text>
           </>
         ) : (
           Array.from({ length: n }, (_, i) =>
-            object(first - flow * i * PITCH, line, p.shows, i, i >= n - fresh ? 'new' : ''),
+            object(first - flow * i * PITCH, level, p.shows, i, i >= n - fresh ? 'new' : ''),
           )
         )}
-        {sign(p.type, x + w / 2, y - 12, 16, 'type-picture')}
-        {label('caption', x + w / 2, y + h + 15, p.name, 16)}
-        {badge(p, flow === 1 ? x + 12 : x + w - 12, y - 3)}
+        {sign(p.type, x + w / 2, top - 12, 16, 'type-picture')}
+        {label('caption', x + w / 2, y + h + 16, p.name, 16)}
+        {badge(p, flow === 1 ? x + 12 : x + w - 12, top - 3)}
       </>,
     );
   }
@@ -324,57 +411,55 @@ function draw(props: ViewProps) {
   const used = (capacity: string) => (byKey[capacity]?.total ?? 0) - (byKey[capacity]?.available ?? 0);
 
   const pictured = (type: string) => typeOf(type)?.shapes !== undefined || typeOf(type)?.emoji !== undefined;
-  /**
-   * A station whose type has a picture is that picture: large, with its name under the box. Only where
-   * nothing else stands under or in the box: no fields of an occupancy, no stock of a circulation.
-   */
-  const big = (p: Picture) =>
-    p.busy !== undefined &&
-    pictured(p.type) &&
-    cellsAt[p.key] === undefined &&
-    !Object.values(layout.stocks).some((stock) => stock.x === p.box.x + 4 && stock.y > p.box.y);
-  /** Where a station holds what it works on: under its large picture, otherwise in its lower half. */
-  const seat = (p: Picture): Point => [p.box.anchor[0], p.box.anchor[1] + (big(p) ? 8 : 0)];
+  /** Where a station holds what it works on: where its picture says, otherwise in front of what stands on it. */
+  const seat = (p: Picture): Point => {
+    const given = typeOf(p.type)?.faces?.seat;
+    return given ? [p.box.x + given[0], p.box.line + given[1]] : p.box.anchor;
+  };
+  /** Where the name of a station stands: under its footprint, and under the fields in front of it. */
+  const nameAt = (p: Picture) =>
+    Math.max(
+      p.box.y + p.box.h,
+      ...(cellsAt[p.key] ?? []).flatMap(({ cells }) => cells.map(([, cy]) => cy + 18)),
+    ) + 15;
+  /** What stands on a footprint: the faces of the type, its picture in lines, or the machine of the idiom. */
+  const standing = (p: Picture, machine: FacePart[]) => {
+    const faces = typeOf(p.type)?.faces;
+    const { x, w, line } = p.box;
+    return faces || !pictured(p.type) ? (
+      <g className="faces" transform={`translate(${x} ${line})`}>
+        {(faces?.parts ?? machine).map(face)}
+      </g>
+    ) : (
+      sign(p.type, x + w / 2, line - 6, 40, 'type-picture')
+    );
+  };
 
-  /** A station: its name on top; its fields and what it works on are drawn over it. Its colour is its state. */
+  /** A station: what stands on its footprint, and its name under it. The footprint carries its state. */
   function station(p: Picture) {
-    const { x, y, w, h, line, flow } = p.box;
-    const own = cellsAt[p.key] ?? [];
+    const { x, y, w, h, flow } = p.box;
     // A join waits for all its ways in, a split serves all its ways out: a bar on that side.
     const side =
       p.idiom === 'join'
         ? flow === 1
-          ? x
-          : x + w
+          ? x + 1
+          : x + w - 7
         : p.idiom === 'split'
           ? flow === 1
-            ? x + w
-            : x
+            ? x + w - 7
+            : x + 1
           : undefined;
-    const typed = pictured(p.type);
-    const names = own.map(({ capacity }) => byKey[capacity]?.name).join(' · ');
+    const names = (cellsAt[p.key] ?? []).map(({ capacity }) => byKey[capacity]?.name).join(' · ');
     return picture(
       p,
       `station${p.state ? ` ${p.state}` : ''}`,
       <>
-        <rect className="box" x={x} y={y} width={w} height={h} rx={8} />
-        {side !== undefined && <rect className="comb" x={side - 3} y={y} width={6} height={h} rx={2} />}
-        {big(p) ? (
-          <>
-            {sign(p.type, x + w / 2, line - 7, 38, 'type-picture')}
-            {/* One line: under a station there is room for no more (the plan knows no names). */}
-            <text className="name" x={x + w / 2} y={y + h + 13}>
-              {p.name.length > 16 ? `${p.name.slice(0, 15)}…` : p.name}
-            </text>
-          </>
-        ) : (
-          <>
-            {sign(p.type, x + 21, line - 12, 28, 'type-picture')}
-            {label('label', x + w / 2 + (typed ? 17 : 0), line - 14.5, p.name, typed ? 9 : 12, true)}
-          </>
-        )}
-        {names && label('caption', x + w / 2, y + h + 13, names, 18)}
-        {badge(p, x + w - 3, y + 3)}
+        <rect className="box" x={x + 3} y={y + 3} width={w - 6} height={h - 6} rx={11} />
+        {side !== undefined && <rect className="comb" x={side} y={y + 12} width={6} height={h - 24} rx={3} />}
+        {standing(p, MACHINE)}
+        {label('name', x + w / 2, nameAt(p), p.name, 19)}
+        {names && label('caption', x + w / 2, nameAt(p) + lines(p.name, 19).length * 14 + 1, names, 20)}
+        {badge(p, x + w - 9, y + 9)}
       </>,
     );
   }
@@ -430,18 +515,24 @@ function draw(props: ViewProps) {
 
   /** An exit: a dock at the wall of the hall, with the number of objects that have left through it. */
   function exit(p: Picture) {
-    const { x, y, w, h, line } = p.box;
-    const typed = pictured(p.type);
+    const { x, y, w, h } = p.box;
     return picture(
       p,
       'exit',
       <>
-        <rect className="dock" x={x} y={y} width={w} height={h} rx={8} />
-        {label('label', x + w / 2, line - 14.5, p.name, 13, true)}
-        {sign(p.type, x + w / 2 - 18, line + 15, 28, 'type-picture')}
-        <text className="counter" x={x + w / 2 + (typed ? 16 : 0)} y={line + 22}>
-          {p.count}
-        </text>
+        <rect className="dock" x={x + 3} y={y + 3} width={w - 6} height={h - 6} rx={11} />
+        <path
+          className="dock-stripes"
+          d={Array.from({ length: 5 }, (_, i) => `M${x + 22 + i * 20} ${y + h - 9}l14 -12`).join('')}
+        />
+        {standing(p, [])}
+        <g className="count">
+          <rect x={x + w - 42} y={y - 15} width={40} height={24} rx={12} />
+          <text className="counter" x={x + w - 22} y={y + 2.5}>
+            {p.count}
+          </text>
+        </g>
+        {label('name', x + w / 2, y + h + 15, p.name, 19)}
       </>,
     );
   }
@@ -485,9 +576,11 @@ function draw(props: ViewProps) {
     const box = key === undefined ? undefined : layout.elements[key];
     if (!box) return undefined;
     const p = key === undefined ? undefined : byKey[key];
-    if (p?.objects === undefined) return { at: p ? seat(p) : box.anchor, line: box.line };
+    // Objects travel at the height of the belts.
+    const level = box.line - LIFT;
+    if (p?.objects === undefined) return { at: p ? seat(p) : box.anchor, line: level };
     const place = reaching && p.objects < OVERFLOW.belt - 1 ? p.objects : 0;
-    return { at: [box.anchor[0] - box.flow * (12 + place * PITCH), box.line], line: box.line };
+    return { at: [box.anchor[0] - box.flow * (12 + place * PITCH), level], line: level };
   };
   /** A way between two pictures along the lines of the plan: onto the line, level, across, level, and in. */
   const way = (from: { at: Point; line: number }, to: { at: Point; line: number }) =>
@@ -537,26 +630,81 @@ function draw(props: ViewProps) {
     ];
   });
 
-  // The hall: a wall around plan and scenery, with a door where objects come in and one where they leave.
-  // The wall stands in from the edge of the picture: the arrows of its doors point at it from outside.
-  const wall = { x: bounds.x + 22, y: bounds.y + 12, w: bounds.w - 44, h: bounds.h - 24 };
-  const door = (x: number, y: number, outside: 1 | -1, to: number) => (
-    <g className="door">
-      <path className="link" d={`M${x} ${y}H${to}`} />
-      <rect className="gap" x={x - 3} y={y - 14} width={6} height={28} />
-      <path className="jamb" d={`M${x - 6} ${y - 14}h12M${x - 6} ${y + 14}h12`} />
-      {chevron(x + outside * 13, y, 0)}
-    </g>
-  );
+  // The hall: a floor under plan and scenery, a back wall, low walls at the sides and in front. A gate is a
+  // gap between two pillars, where objects come in and where they leave. The walls stand in from the edge of
+  // the picture: the arrows of the gates point at them from outside.
+  const wall = { x: bounds.x + 22, y: bounds.y + 8, w: bounds.w - 44, h: bounds.h - 20 };
+  const [floor, right, bottom] = [wall.y + 56, wall.x + wall.w, wall.y + wall.h];
+  const board = Math.min(net.id.length * 8.5 + 30, wall.w / 3);
   const entry = pictures.find((p) => p.idiom === 'entry')?.box;
   const out = pictures.find((p) => p.idiom === 'exit')?.box;
+  const gates = [
+    ...(entry ? [{ x: wall.x, line: entry.line, to: entry.x, outside: -1 }] : []),
+    ...(out ? [{ x: right - 12, line: out.line, to: out.x + out.w, outside: 1 }] : []),
+  ];
+  const pillar = (x: number, y: number, key: string) => (
+    <g key={key} className="pillar">
+      <rect className="shadow" x={x} y={y - 9} width={18} height={12} rx={4} />
+      <rect className="wall-top" x={x - 3} y={y - 52} width={18} height={15} rx={2} />
+      <rect className="wall-face" x={x - 3} y={y - 40} width={18} height={40} rx={2} />
+    </g>
+  );
+  /** A turntable where ways part or meet, at the height of the belts. */
+  const turntable = ([x, y]: Point) => (
+    <g key={`${x} ${y}`} className="switch">
+      <rect className="turn-foot" x={x - 8} y={y - 2} width={16} height={14} rx={2} />
+      <ellipse className="turn-side" cx={x} cy={y - LIFT + 1.5} rx={13} ry={11} />
+      <ellipse className="turn-top" cx={x} cy={y - LIFT} rx={13} ry={11} />
+      <circle className="junction" cx={x} cy={y - LIFT} r={2.5} />
+    </g>
+  );
 
   const content = (
     <g className="plan" transform={`translate(${-bounds.x} ${-bounds.y})`}>
-      <rect className="ground" x={wall.x} y={wall.y} width={wall.w} height={wall.h} rx={8} />
-      <text className="lane-name" x={wall.x + 16} y={wall.y + 24}>
+      <rect className="shadow" x={wall.x + 6} y={floor + 10} width={wall.w} height={bottom - floor} rx={6} />
+      <rect className="floor" x={wall.x} y={floor} width={wall.w} height={bottom - floor - 12} />
+      <path
+        className="floor-lines"
+        d={[
+          ...Array.from(
+            { length: Math.max(0, Math.ceil(wall.w / 72) - 1) },
+            (_, i) => `M${wall.x + 72 * (i + 1)} ${floor}V${bottom - 12}`,
+          ),
+          ...Array.from(
+            { length: Math.max(0, Math.ceil((bottom - 12 - floor) / 72) - 1) },
+            (_, i) => `M${wall.x} ${floor + 72 * (i + 1)}H${right}`,
+          ),
+        ].join('')}
+      />
+      <rect className="wall-top" x={wall.x} y={wall.y} width={wall.w} height={14} rx={2} />
+      <rect className="wall-face" x={wall.x} y={wall.y + 12} width={wall.w} height={44} />
+      <rect className="wall-foot" x={wall.x} y={floor - 3} width={wall.w} height={3} />
+      {Array.from({ length: Math.max(0, Math.floor((wall.w - board - 150) / 150)) }, (_, i) => {
+        const x = wall.x + board + 80 + i * 150;
+        return (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the windows of a wall are alike; their place is their identity
+          <g key={i}>
+            <rect className="window" x={x} y={wall.y + 22} width={92} height={24} rx={3} />
+            <rect className="wall-face" x={x + 45} y={wall.y + 22} width={2} height={24} />
+          </g>
+        );
+      })}
+      <rect className="wall-top" x={wall.x + 24} y={wall.y + 22} width={board} height={24} rx={4} />
+      <text className="hall-name" x={wall.x + 24 + board / 2} y={wall.y + 38.5}>
         {net.id}
       </text>
+      <rect className="wall-top" x={wall.x} y={floor} width={12} height={bottom - floor - 12} />
+      <rect className="wall-top" x={right - 12} y={floor} width={12} height={bottom - floor - 12} />
+      <rect className="wall-top" x={wall.x} y={bottom - 12} width={wall.w} height={5} />
+      <rect className="wall-face" x={wall.x} y={bottom - 7} width={wall.w} height={7} />
+      {gates.map(({ x, line, to, outside }) => (
+        <g key={x} className="door">
+          <rect className="floor" x={x} y={line - 36} width={12} height={76} />
+          <path className="track" d={`M${x + 6} ${line}H${to}`} />
+          {pillar(x, line - 36, 'back')}
+          {chevron(outside === 1 ? x + 26 : x - 14, line, 0)}
+        </g>
+      ))}
       {domain.decor.map(scenery)}
       {layout.lanes.map((lane) => (
         <g key={lane.fragment}>
@@ -574,40 +722,38 @@ function draw(props: ViewProps) {
           </text>
         </g>
       ))}
-      {entry && door(wall.x, entry.line, -1, entry.x)}
-      {out && door(wall.x + wall.w, out.line, 1, out.x + out.w)}
       {layout.routes.map((route) => (
         <g key={route.points.join(' ')}>
-          <path className={`link${route.back ? ' back' : ''}`} d={rounded(route.points, 10)} />
+          <path className="track" d={rounded(route.points, 10)} />
+          {route.back && <path className="link back" d={rounded(route.points, 10)} />}
           {route.back && tip(route.points)}
         </g>
       ))}
       {layout.paths.map((path) => (
         <g key={`${path.source} ${path.target}`}>
-          <path className="link" d={rounded(path.points, 6)} />
+          <path className="track" d={rounded(path.points, 6)} />
           {head(path.points)}
         </g>
       ))}
-      {layout.forks.map(([x, y]) => (
-        <g key={`${x} ${y}`} className="switch">
-          <circle className="ring" cx={x} cy={y} r={6} />
-          <circle className="junction" cx={x} cy={y} r={2.25} />
-        </g>
-      ))}
-      {pictures.map((p) =>
-        p.idiom === 'exit'
-          ? exit(p)
-          : p.idiom === 'circulation'
-            ? stock(p)
-            : p.idiom === 'occupancy'
-              ? null
-              : p.busy !== undefined
-                ? station(p)
-                : belt(p),
-      )}
+      {layout.forks.map(turntable)}
+      {/* What stands further back is drawn first: a picture may rise over what lies behind it. */}
+      {[...pictures]
+        .sort((a, b) => a.box.line - b.box.line)
+        .map((p) =>
+          p.idiom === 'exit'
+            ? exit(p)
+            : p.idiom === 'circulation'
+              ? stock(p)
+              : p.idiom === 'occupancy'
+                ? null
+                : p.busy !== undefined
+                  ? station(p)
+                  : belt(p),
+        )}
       {pictures.filter((p) => p.idiom === 'occupancy').flatMap(fields)}
       {pictures.map(work)}
       {flights}
+      {gates.map(({ x, line }) => pillar(x, line + 52, `front ${x}`))}
     </g>
   );
   return { width: bounds.w, height: bounds.h, content };

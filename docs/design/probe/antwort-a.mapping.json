@@ -1,0 +1,79 @@
+{
+  "format": "mapping",
+  "version": 1,
+  "net": {
+    "id": "druckfertigung",
+    "hash": "e9ddf5268ba15716c9232eea1a4eb73464a861afbe85f1244fefbcce1ecc8040"
+  },
+  "language": {
+    "id": "antwort-a",
+    "hash": "4b23728ef82d744b7c6e3f873ef9b50837c81840a725c427327a6b8614b89391"
+  },
+  "entries": [
+    {
+      "key": "p_eingang",
+      "type": "entry",
+      "name": "Mail und Bestellformular",
+      "shows": "auftrag",
+      "origin": "llm"
+    },
+    {
+      "key": "p_wartet",
+      "type": "merge",
+      "name": "Warteschlange",
+      "shows": "auftrag",
+      "origin": "llm"
+    },
+    {
+      "key": "p_gedruckt",
+      "type": "waiting-area",
+      "name": "Bauplatte im Drucker",
+      "shows": "teil",
+      "origin": "llm"
+    },
+    {
+      "key": "p_entnommen",
+      "type": "branch",
+      "name": "Tisch neben dem Roboterarm",
+      "shows": "teil",
+      "origin": "llm"
+    },
+    {
+      "key": "p_gut",
+      "type": "exit",
+      "name": "Versand",
+      "shows": "auftrag",
+      "origin": "llm"
+    },
+    {
+      "key": "t_eingang",
+      "type": "auftragsannahme",
+      "name": "Auftragsannahme",
+      "origin": "llm"
+    },
+    {
+      "key": "t_druck",
+      "type": "drucker",
+      "name": "3D-Drucker",
+      "origin": "llm"
+    },
+    {
+      "key": "t_entnahme",
+      "type": "roboterarm",
+      "name": "Entnahme",
+      "origin": "llm"
+    },
+    {
+      "key": "t_gut",
+      "type": "pruefplatz",
+      "name": "Prüfung",
+      "origin": "llm"
+    },
+    {
+      "key": "t_fehl",
+      "type": "ausschusstonne",
+      "name": "Fehldruck",
+      "origin": "llm"
+    }
+  ]
+}

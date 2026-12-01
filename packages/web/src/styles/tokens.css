@@ -50,7 +50,6 @@
   --warning: oklch(0.5 0.1 75);
 
   --hover: color-mix(in oklch, var(--ink) 7%, transparent);
-  --zone: color-mix(in oklch, var(--canvas), var(--ink) 5%);
 
   /*
    * States in the domain view (decided on 28 November: more than the one accent there). Working, waiting
@@ -60,11 +59,43 @@
   --waiting: oklch(0.7 0.15 78);
   --stuck: oklch(0.56 0.19 28);
 
-  /* The domain view: ground, lane and belt are steps of the same neutral. */
-  --ground: color-mix(in oklch, var(--canvas), var(--ink) 2.5%);
-  --lane: color-mix(in oklch, var(--canvas), var(--ink) 6%);
-  --belt: color-mix(in oklch, var(--canvas), var(--ink) 14%);
-  --belt-edge: color-mix(in oklch, var(--canvas), var(--ink) 30%);
+  /*
+   * The hall of the domain view (decided on 1 December): a floor, footprints on it, walls around it. A
+   * value is given for the light and for the dark scheme at once; which one applies follows `color-scheme`.
+   */
+  --floor: light-dark(oklch(0.947 0.006 285), oklch(0.245 0.01 285));
+  --floor-line: light-dark(oklch(0.925 0.007 285), oklch(0.27 0.011 285));
+  --track: light-dark(oklch(0.905 0.012 285), oklch(0.31 0.014 285));
+  --lane: light-dark(oklch(0.928 0.008 285), oklch(0.275 0.012 285));
+  --plate: light-dark(oklch(0.99 0.003 285), oklch(0.295 0.012 285));
+  --plate-edge: light-dark(oklch(0.74 0.014 285), oklch(0.5 0.016 285));
+  --wall-1: light-dark(oklch(0.91 0.008 285), oklch(0.4 0.012 285));
+  --wall-2: light-dark(oklch(0.85 0.012 285), oklch(0.33 0.013 285));
+  --wall-3: light-dark(oklch(0.7 0.016 285), oklch(0.25 0.012 285));
+  --shadow: light-dark(oklch(0.24 0.015 300 / 0.13), oklch(0 0 0 / 0.38));
+  --belt: light-dark(oklch(0.845 0.008 285), oklch(0.46 0.012 285));
+  --belt-edge: light-dark(oklch(0.775 0.01 285), oklch(0.39 0.012 285));
+
+  /*
+   * The named tones of pictures made of faces: four families, each from light to dark, and one dark. A
+   * picture may use these and no others; the marker and the colours of the states are not among them.
+   */
+  --steel-1: light-dark(oklch(0.88 0.012 255), oklch(0.7 0.015 255));
+  --steel-2: light-dark(oklch(0.74 0.02 255), oklch(0.56 0.022 255));
+  --steel-3: light-dark(oklch(0.48 0.028 255), oklch(0.4 0.024 255));
+  --blue-1: light-dark(oklch(0.82 0.065 250), oklch(0.76 0.075 250));
+  --blue-2: light-dark(oklch(0.62 0.115 250), oklch(0.6 0.115 250));
+  --blue-3: light-dark(oklch(0.46 0.105 250), oklch(0.45 0.1 250));
+  --wood-1: light-dark(oklch(0.89 0.04 62), oklch(0.76 0.045 62));
+  --wood-2: light-dark(oklch(0.79 0.055 60), oklch(0.64 0.055 60));
+  --wood-3: light-dark(oklch(0.6 0.06 58), oklch(0.48 0.05 58));
+  --paper-1: light-dark(oklch(0.99 0.004 90), oklch(0.92 0.008 90));
+  --paper-2: light-dark(oklch(0.935 0.008 90), oklch(0.8 0.01 90));
+  --dark: light-dark(oklch(0.33 0.02 270), oklch(0.17 0.012 270));
+
+  /* The marker in two more steps: the top and the edge of an object that has a height. */
+  --mark-1: light-dark(oklch(0.66 0.16 352), oklch(0.82 0.12 352));
+  --mark-3: light-dark(oklch(0.4 0.17 352), oklch(0.58 0.17 352));
 }
 
 :root[data-theme="dark"] {

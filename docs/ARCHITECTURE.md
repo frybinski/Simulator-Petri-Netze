@@ -150,22 +150,30 @@ with another origin.
 - the structure report (`analyzeStructure`);
 - the geometry (`layout`): a sequence runs from left to right as belts (places, on which objects queue)
   and stations, the branches of a conflict or split lie in corridors one above the other, each in a lane,
-  a return path in a corridor below with its flow from right to left, the fields of an occupancy inside
-  its stations, the stock of a circulation at the station that takes a carrier, a rest in a frame. It is
-  a function of the structure report alone;
+  a return path in a corridor below with its flow from right to left, the fields of an occupancy in
+  front of its stations, the stock of a circulation at the station that takes a carrier, a rest in a
+  frame. A station and an exit stand on a footprint; a belt lies above the floor (`LIFT`). The plan is a
+  function of the structure report and of one more thing a language decides: how far the picture of a
+  station or an exit rises above its footprint. That much room the plan keeps over it;
 - the language (`readLanguage`) and the mapping that applies (`resolveMapping`). Without them the standard
   language and the generic mapping apply, so every net of the input class has a domain view.
 
 A mapping may also carry scenery (`decor`: zones, furniture, labels, a scale), placed by its author in the
 coordinates of the computed plan. `resolveDecor` drops faulty pieces and furniture on top of the process;
 `Domain.bounds` is the area of plan and scenery together. The plan itself never depends on the scenery.
-A type of a language shows a picture of its own, a built-in symbol (`SYMBOLS`) or one emoji.
+A type of a language shows a picture of its own, a built-in symbol (`SYMBOLS`), one emoji, or faces.
 
-The web application draws a station whose type has a picture as that picture: large, with what the station
-works on under it and the name under the box, in one line. Where fields of an occupancy or the stock of a
-circulation stand in or under the box, the picture is smaller and the name stays inside. A station of a
-standard type is a box with its name, as before: without a language the tool does not know what a
-station is.
+Faces (`faces.ts`) are the picture of what stands on a footprint: a list of at most 40 simple parts (box,
+rect, ellipse, poly, line) in twelve named tones, in the frame of the footprint, seen from the front and a
+little from above. A person or an LLM can write them, and `checkFaces` checks all of them: a part of the
+wrong form or outside the frame is dropped with a finding, the rest is drawn. `seat` says where the object
+in work is shown. The tones are named in `tokens.css`; marker and state colours are not among them.
+
+The web application draws a hall: a floor, a back wall, low walls with a gate where objects come in and
+one where they leave. A belt is a conveyor on legs, a way between pictures a track painted on the floor,
+a point where ways part or meet a turntable. On the footprint of a station stand the faces of its type, or
+its picture in lines, or without a language a machine like any other. Under the footprint lie the fields
+of its capacities and then its name, in up to two lines. The footprint carries the state.
 
 `view(domain, state)` is the state picture: a pure function without state of its own. Besides the numbers
 it gives each picture a `state` where there is one: a station is `working` or `waiting` (objects in front
@@ -187,17 +195,17 @@ idioms and the schema of a language give structure and behaviour, a language add
 a mapping names the instances. The rules for that follow the requirements (P) and the guidelines for a
 graphical notation (G) that Frank gives for domain-specific modelling languages [1].
 
-| Frank 2013                              | In the tool                                                                 | Kept by                       |
-| --------------------------------------- | --------------------------------------------------------------------------- | ----------------------------- |
-| P2 invariant semantics                  | An idiom means the same in every use case; a type only names and depicts    | construction                  |
-| P4 types and instances apart            | A language holds types, a mapping named instances, tokens appear as objects | construction                  |
-| P5 clear mapping to the target          | Every entry points at an element or a fragment of the structure report      | check `mapping/entry`         |
-| G1, G2 categories with a generic symbol | The form of a picture is that of the idiom, a type adds a picture inside it | construction                  |
-| G3, G6 no symbol for two concepts       | Two types do not share a picture                                            | warning `language/picture`    |
-| G7 no concept with two symbols          | Two types do not share a name                                               | warning `language/name`       |
-| G5 shape, colour and text               | Form for idiom, picture for type, text for instance, colour for state       | construction, except an emoji |
-| G8 composition                          | Form, picture, sign of the state and name are put together                  | construction                  |
-| Relevance of a concept (p. 146)         | A type that no entry uses is said                                           | note `mapping/unused-type`    |
+| Frank 2013                              | In the tool                                                                  | Kept by                       |
+| --------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------- |
+| P2 invariant semantics                  | An idiom means the same in every use case; a type only names and depicts     | construction                  |
+| P4 types and instances apart            | A language holds types, a mapping named instances, tokens appear as objects  | construction                  |
+| P5 clear mapping to the target          | Every entry points at an element or a fragment of the structure report       | check `mapping/entry`         |
+| G1, G2 categories with a generic symbol | Footprint, belt and dock belong to the idiom, a type adds what stands on it  | construction                  |
+| G3, G6 no symbol for two concepts       | Two types do not share a picture                                             | warning `language/picture`    |
+| G7 no concept with two symbols          | Two types do not share a name                                                | warning `language/name`       |
+| G5 shape, colour and text               | Form for idiom, picture for type, text for instance, state colours for state | construction, except an emoji |
+| G8 composition                          | Form, picture, sign of the state and name are put together                   | construction                  |
+| Relevance of a concept (p. 146)         | A type that no entry uses is said                                            | note `mapping/unused-type`    |
 
 P1, terms and symbols the users know, is not checked: the tool cannot know them. [1] is about languages for
 drawing diagrams by hand. It says nothing about motion and the colours of states, and nothing about a

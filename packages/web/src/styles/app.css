@@ -427,26 +427,48 @@ body {
 }
 
 /*
- * The domain view: a hall seen from above. Objects wait on conveyor belts, stations work, a lane holds a
- * branch, a wall with two doors holds the net. Floor and furniture are neutral; the marker is on objects
- * and on the selection, and a station or belt shows its state by a colour and a sign.
+ * The domain view: a hall seen from the front and a little from above. Stations stand on footprints,
+ * objects wait on conveyor belts, a lane holds a branch, walls with two gates hold the net. What stands is
+ * drawn in the named tones; the marker is on objects and on the selection, and a footprint or a belt shows
+ * its state by a colour and a sign.
  */
-.plan .ground {
-  fill: var(--ground);
-  stroke: var(--stroke);
-  stroke-width: 3;
+.plan .floor {
+  fill: var(--floor);
 }
 
-/* A door: a gap in the wall between two jambs, with the direction of the flow outside. */
-.plan .gap {
-  fill: var(--ground);
-}
-
-.plan .jamb {
+.plan .floor-lines {
   fill: none;
-  stroke: var(--stroke);
-  stroke-linecap: round;
-  stroke-width: 3;
+  stroke: var(--floor-line);
+}
+
+.plan .shadow {
+  fill: var(--shadow);
+}
+
+.plan .wall-top {
+  fill: var(--wall-1);
+}
+
+.plan .wall-face {
+  fill: var(--wall-2);
+}
+
+.plan .wall-foot {
+  fill: var(--wall-3);
+  opacity: 0.5;
+}
+
+.plan .window {
+  fill: var(--blue-1);
+  opacity: 0.5;
+}
+
+.plan .hall-name {
+  fill: var(--ink-2);
+  font: 650 12px var(--font-ui);
+  letter-spacing: 0.05em;
+  text-anchor: middle;
+  text-transform: uppercase;
 }
 
 .plan .lane {
@@ -461,7 +483,7 @@ body {
 
 .plan .frame {
   fill: none;
-  stroke: var(--stroke);
+  stroke: var(--plate-edge);
   stroke-dasharray: 4 3;
   stroke-width: 1.25;
 }
@@ -469,22 +491,25 @@ body {
 /* Scenery of a mapping: floor zones, furniture, a text, a scale. It steps back behind the process. */
 .plan .zone {
   fill: none;
-  stroke: var(--belt-edge);
+  stroke: var(--plate-edge);
   stroke-dasharray: 5 4;
 }
 
 .plan .furniture {
-  fill: var(--lane);
-  stroke: var(--belt-edge);
+  fill: var(--wall-1);
 }
 
-.plan .furniture-lines,
+.plan .furniture-front {
+  fill: var(--wall-2);
+}
+
+.plan .furniture-lines {
+  fill: none;
+  stroke: var(--wall-2);
+}
+
 .plan .scale {
   fill: none;
-  stroke: var(--belt-edge);
-}
-
-.plan .scale {
   stroke: var(--stroke);
   stroke-width: 1.5;
 }
@@ -492,6 +517,15 @@ body {
 .plan .decor-label {
   fill: var(--ink-2);
   font: 400 12px var(--font-ui);
+}
+
+/* A way between pictures: a track painted on the floor. */
+.plan .track {
+  fill: none;
+  stroke: var(--track);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 16;
 }
 
 .plan .link,
@@ -506,10 +540,21 @@ body {
 /* A return path and the way of a carrier run against the flow: dotted. */
 .plan .link.back,
 .plan .link.way {
-  stroke-dasharray: 1 5;
+  stroke: var(--plate-edge);
+  stroke-dasharray: 1 6;
 }
 
-/* A belt: a conveyor with its rollers. */
+/* A belt: a conveyor on legs, with its rollers. Its surface carries the selection and the state. */
+.plan .legs {
+  fill: none;
+  stroke: var(--steel-3);
+  stroke-width: 4;
+}
+
+.plan .rail {
+  fill: var(--steel-2);
+}
+
 .plan .belt {
   fill: var(--belt);
   stroke: var(--belt-edge);
@@ -518,34 +563,57 @@ body {
 .plan .belt-ticks {
   fill: none;
   stroke: var(--belt-edge);
+}
+
+.plan .belt-rim {
+  fill: none;
+  stroke: var(--steel-1);
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+/* The footprint of a station and the dock of an exit: a plate on the floor. */
+.plan .box,
+.plan .dock {
+  fill: var(--plate);
+  stroke: var(--plate-edge);
+  stroke-width: 1.5;
+}
+
+.plan .dock-stripes {
+  fill: none;
+  stroke: var(--plate-edge);
+  stroke-linecap: round;
+  stroke-width: 4;
   opacity: 0.55;
 }
 
-.plan .box {
-  fill: var(--surface);
-  stroke: var(--stroke);
-  stroke-width: 1.5;
-}
-
-.plan .dock {
-  fill: var(--lane);
-  stroke: var(--stroke);
-  stroke-width: 1.5;
-}
-
 .plan .comb {
-  fill: var(--stroke);
+  fill: var(--steel-3);
 }
 
-/* Where lines part or meet: a switch. */
-.plan .ring {
-  fill: var(--surface);
-  stroke: var(--stroke);
-  stroke-width: 1.5;
+/* What stands on a footprint is one picture: a click on any of it selects the station. */
+.plan .faces .stroke {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Where ways part or meet: a turntable. */
+.plan .turn-foot {
+  fill: var(--steel-3);
+}
+
+.plan .turn-side {
+  fill: var(--steel-2);
+}
+
+.plan .turn-top {
+  fill: var(--steel-1);
 }
 
 .plan .junction {
-  fill: var(--stroke);
+  fill: var(--steel-3);
 }
 
 .plan .label {
@@ -560,10 +628,10 @@ body {
   text-anchor: middle;
 }
 
-/* The name of a station that is drawn as its picture: under the box, as strong as a name inside one. */
+/* The name of a station or an exit, under its footprint. */
 .plan .name {
   fill: var(--ink);
-  font: 550 12px var(--font-ui);
+  font: 600 13px var(--font-ui);
   text-anchor: middle;
 }
 
@@ -573,19 +641,23 @@ body {
   text-anchor: middle;
 }
 
-/* An object: a small box with its tape, in the marker. */
+/* What has left through an exit: a number on a plate at its corner. */
+.plan .count rect {
+  fill: var(--surface);
+  stroke: var(--plate-edge);
+  stroke-width: 1.5;
+}
+
+/* An object: a small box in the marker, lighter on top. */
 .plan .object {
   fill: var(--mark);
 }
 
-.plan .object .tape {
-  fill: none;
-  stroke: var(--mark-ink);
-  stroke-width: 1.5;
-  opacity: 0.5;
+.plan .object .top {
+  fill: var(--mark-1);
 }
 
-/* The picture of a type is drawn in ink; the picture of an object carries the marker colour. */
+/* The picture of a type in lines is drawn in ink; the picture of an object carries the marker colour. */
 .plan .type-picture {
   color: var(--ink-2);
 }
@@ -601,42 +673,44 @@ body {
   dominant-baseline: central;
 }
 
+/* A field of an occupancy: a place marked on the floor in front of the station. */
 .plan .slot {
-  fill: var(--zone);
-  stroke: var(--belt-edge);
+  fill: var(--plate);
+  stroke: var(--plate-edge);
 }
 
 .plan .slot.used {
-  fill: color-mix(in oklch, var(--surface), var(--working) 18%);
+  fill: color-mix(in oklch, var(--plate), var(--working) 18%);
   stroke: var(--working);
   stroke-width: 1.5;
 }
 
 .plan .store {
-  fill: var(--surface);
-  stroke: var(--stroke);
-  stroke-width: 1.25;
+  fill: var(--plate);
+  stroke: var(--plate-edge);
+  stroke-width: 1.5;
 }
 
 .plan .carrier {
-  fill: none;
-  stroke: var(--stroke);
+  fill: var(--wood-1);
+  stroke: var(--wood-3);
   stroke-width: 1.5;
 }
 
 /*
  * States: a station that works is green, one that waits and a belt that is crowded are amber, what is
- * stuck is red. The badge repeats the state as a sign.
+ * stuck is red. The state is on the footprint, never on what stands on it. The badge repeats it as a sign.
  */
 .plan .working .box {
-  fill: color-mix(in oklch, var(--surface), var(--working) 7%);
+  fill: color-mix(in oklch, var(--plate), var(--working) 14%);
   stroke: var(--working);
-  stroke-width: 2.5;
+  stroke-width: 3;
 }
 
 .plan .waiting .box {
+  fill: color-mix(in oklch, var(--plate), var(--waiting) 14%);
   stroke: var(--waiting);
-  stroke-width: 2.5;
+  stroke-width: 3;
 }
 
 .plan .crowded .belt {
@@ -647,7 +721,11 @@ body {
 .plan .stuck .box,
 .plan .stuck .belt {
   stroke: var(--stuck);
-  stroke-width: 2.5;
+  stroke-width: 3;
+}
+
+.plan .stuck .box {
+  fill: color-mix(in oklch, var(--plate), var(--stuck) 12%);
 }
 
 .plan .stuck .belt {
@@ -655,8 +733,8 @@ body {
 }
 
 .plan .badge circle {
-  stroke: var(--ground);
-  stroke-width: 1.5;
+  stroke: var(--floor);
+  stroke-width: 2;
 }
 
 .plan .badge path {
@@ -664,7 +742,7 @@ body {
   stroke: var(--surface);
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.7;
+  stroke-width: 1.8;
 }
 
 .plan .badge.working circle {

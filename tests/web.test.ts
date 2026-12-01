@@ -169,7 +169,7 @@ describe('the domain view in the interface (AP6)', () => {
     );
   });
 
-  it('opens B1 with its language: every station is a picture, and one with fields keeps its name inside', () => {
+  it('opens B1 with its language: on every footprint stands a picture of faces, its name under it', () => {
     const drawnFor = (name: string) => {
       const app = createApp();
       for (const file of [name, `${name.split('.')[0]}.language.json`, `${name.split('.')[0]}.mapping.json`])
@@ -185,21 +185,39 @@ describe('the domain view in the interface (AP6)', () => {
       };
       return { markup: picture(props), findings: domainOf(app.getState()).findings };
     };
+    const names = (markup: string) =>
+      [...markup.matchAll(/<text class="name">(.*?)<\/text>/g)]
+        .map((m) => m[1].replace(/<[^>]*>/g, ' ').trim())
+        .sort();
     const b1 = drawnFor('druckfertigung.wfn');
     expect(b1.findings).toEqual([]);
-    expect([...b1.markup.matchAll(/<text class="name"[^>]*>([^<]*)</g)].map((m) => m[1]).sort()).toEqual([
+    // Five stations and the exit; a long name takes two lines.
+    expect(names(b1.markup)).toEqual([
+      'Auftrag  versandfertig',
       'Auftrag annehmen',
       'Drucker',
       'Fehldruck',
       'Teil entnehmen',
       'Teil in Ordnung',
     ]);
-    expect(b1.markup.match(/class="type-picture"[^>]*width="38"/g)).toHaveLength(5);
-    // The scanner of the sorting hall has fields: its picture is smaller, and its name stays in the box.
+    expect(b1.markup.match(/class="faces"/g)).toHaveLength(6);
+    // The faces carry named tones and nothing else: no colour of a state, no marker.
+    const tones = new Set(
+      [...b1.markup.matchAll(/class="faces".*?<\/g><text/gs)].flatMap((m) =>
+        [...m[0].matchAll(/var\(--([a-z]+)-?\d?\)/g)].map((t) => t[1]),
+      ),
+    );
+    expect([...tones].sort()).toEqual(['blue', 'dark', 'paper', 'steel', 'wood']);
+    // Only the tray over its belt still shows a picture in lines.
+    expect(b1.markup.match(/class="type-picture"/g)).toHaveLength(1);
+
+    // The sorting hall has no faces: its scanner shows its symbol on the footprint, the others the machine
+    // of the idiom. The fields of the scanner lie in front of its footprint, its name under them.
     const hall = drawnFor('sortierung.json');
-    expect(hall.markup).not.toMatch(/class="name"/);
-    expect(hall.markup).toMatch(/class="type-picture"[^>]*width="28"/);
-    expect(hall.markup).toMatch(/class="label"><tspan[^>]*>Scanner</);
+    expect(hall.markup.match(/class="faces"/g)).toHaveLength(4);
+    expect(hall.markup).toMatch(/class="type-picture"[^>]*width="40"/);
+    expect(names(hall.markup)).toContain('Scanner');
+    expect(hall.markup.match(/class="slot"/g)).toHaveLength(2);
   });
 
   it('draws the scenery of a mapping under the process, and an emoji as the object of a type', () => {
@@ -243,9 +261,9 @@ describe('the domain view in the interface (AP6)', () => {
     });
     const typed = picture(props());
     expect(typed.match(/class="type-picture"/g)).toHaveLength(2);
-    // The printer is its picture: large, with its name under the box and no longer in it.
-    expect(typed).toMatch(/<svg[^>]*class="type-picture"[^>]*width="38"/);
-    expect(typed).toMatch(/<text class="name"[^>]*>Drucker<\/text>/);
+    // The printer is its picture in lines: large on its footprint, with its name under it.
+    expect(typed).toMatch(/<svg[^>]*class="type-picture"[^>]*width="40"/);
+    expect(typed).toMatch(/<text class="name"><tspan[^>]*>Drucker<\/tspan><\/text>/);
     expect(typed).not.toMatch(/class="label"><tspan[^>]*>Drucker</);
     expect(typed).toMatch(/<svg[^>]*class="object-picture "[^>]*><path d="M7 3h7l4 4v14H7z"/);
     expect(typed).toMatch(/aria-label="Drucker Drucker: frei"/);

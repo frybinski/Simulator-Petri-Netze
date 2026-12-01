@@ -10,6 +10,7 @@ import {
   objectType,
   readLanguage,
   resolveMapping,
+  SIZE,
   SYMBOLS,
   standardLanguage,
   stateAfter,
@@ -282,6 +283,100 @@ describe('language and mapping as files (FA-83 to FA-85)', () => {
   });
 });
 
+describe('pictures of faces (a station as what stands on its footprint)', () => {
+  const crate = { kind: 'box', x: 37, y: 22, w: 50, d: 30, h: 28, tone: 'wood' };
+  const language = (types: object[]) =>
+    readLanguage({ format: 'language', version: 1, id: 'flaechen', types });
+  const type = (more: object) => ({
+    id: 'kiste',
+    singular: 'Kiste',
+    plural: 'Kisten',
+    idiom: 'station',
+    ...more,
+  });
+
+  it('keeps the parts it knows and drops the others one by one, with a finding each', () => {
+    const { language: read, findings } = language([
+      type({
+        faces: {
+          seat: [62, -8],
+          parts: [
+            crate,
+            { kind: 'rect', x: 52, y: 2, w: 20, h: 12, r: 2, tone: 'paper-1' },
+            {
+              kind: 'line',
+              points: [
+                [20, 0],
+                [40, -60],
+              ],
+              width: 6,
+              tone: 'blue-2',
+            },
+            { kind: 'rect', x: 52, y: 2, w: 20, h: 12, tone: 'magenta' },
+            { kind: 'image', href: 'https://example.org/x.png' },
+            { kind: 'ellipse', cx: 120, cy: 0, rx: 30, ry: 10, tone: 'steel-2' },
+            { kind: 'box', x: 10, y: 0, w: 20, d: 10, h: 120, tone: 'steel' },
+            { kind: 'rect', x: 10, y: 0, w: 20, h: 10, tone: 'steel-1', onclick: 'alert(1)' },
+          ],
+        },
+      }),
+    ]);
+    expect(read.types[0].faces?.parts.map((part) => part.kind)).toEqual(['box', 'rect', 'line']);
+    expect(read.types[0].faces?.seat).toEqual([62, -8]);
+    // How far up the picture reaches: the top of the crate, and the round end of the stroke.
+    expect(read.types[0].faces?.top).toBe(-63);
+    expect(findings.map((f) => `${f.severity} ${f.rule}`)).toEqual(Array(5).fill('warning language/faces'));
+    expect(findings.map((f) => f.message.en).join(' ')).toMatch(
+      /part 4 dropped.*part 6 \(ellipse\) dropped: it lies outside/,
+    );
+  });
+
+  it('drops a type whose faces have the wrong form or stand where there is no footprint', () => {
+    const { language: read, findings } = language([
+      type({ id: 'a', faces: { parts: 'none' } }),
+      type({ id: 'b', idiom: 'waiting-area', faces: { parts: [crate] } }),
+      type({ id: 'c', symbol: 'gear', faces: { parts: [crate] } }),
+      type({ id: 'd', faces: { parts: Array(41).fill(crate) } }),
+    ]);
+    expect(read.types.map((t) => [t.id, t.faces?.parts.length])).toEqual([['d', 40]]);
+    expect(findings.map((f) => f.message.en)).toEqual([
+      expect.stringContaining("The type 'a' was dropped"),
+      "The type 'b' was dropped: a picture of faces stands on a footprint; the idiom 'waiting-area' has none.",
+      "The type 'c' was dropped: a type has at most one of a picture of its own, a symbol, an emoji and faces.",
+      "Picture of the type 'd': of 41 parts, 40 are drawn.",
+    ]);
+  });
+
+  it('gives a station room for what rises above its footprint, and no more', () => {
+    const flat = language([type({ faces: { parts: [crate] } })]).language;
+    const tall = language([type({ faces: { parts: [{ ...crate, h: 60 }] } })]).language;
+    const entries = [{ key: 't_druck', type: 'kiste', name: 'Kiste' }];
+    const plan = (read: typeof flat) => {
+      const mapping = {
+        format: 'mapping',
+        version: 1,
+        net: { id: b1.id, hash: domainOf(b1).report.net.hash },
+        language: { id: read.id, hash: read.hash },
+        entries,
+      };
+      return domainOf(b1, read, mapping).layout;
+    };
+    // The crate ends 36 above the line: inside the footprint, so the plan is that of the standard language.
+    expect(plan(flat)).toEqual(domainOf(b1).layout);
+    // 32 higher, it rises 30 above the back edge of the footprint: the line lies that much lower.
+    expect(plan(tall).elements.t_druck.line).toBe(plan(flat).elements.t_druck.line + 30);
+    expect(plan(tall).height).toBe(plan(flat).height + 30);
+  });
+
+  it('warns if two types share the same faces', () => {
+    const { findings } = language([
+      type({ id: 'a', singular: 'A', faces: { parts: [crate] } }),
+      type({ id: 'b', singular: 'B', faces: { parts: [{ ...crate }] } }),
+    ]);
+    expect(findings.map((f) => f.rule)).toEqual(['language/picture']);
+  });
+});
+
 describe('the look of objects by stage, and who made an entry', () => {
   const typed = () => {
     const { language } = readLanguage(languageFile());
@@ -466,14 +561,15 @@ describe('geometry (FA-82)', () => {
 
   it('puts the fields of an occupancy at its station and the stock of a circulation where carriers are taken', () => {
     const { elements, fields, stocks } = layout(domainOf(b7).report);
-    // One field per initial token, inside the station, centred under its name.
+    // One field per initial token, in front of the footprint of the station, centred.
+    const [w, d] = SIZE.station;
     expect(fields.r_m).toEqual([
-      { station: 't_2', cells: [[elements.t_2.x + 52 - 8, elements.t_2.line + 6]] },
+      { station: 't_2', cells: [[elements.t_2.x + w / 2 - 8, elements.t_2.line + d / 2 + 6]] },
     ]);
     expect(stocks.r_pal.x).toBe(elements.t_1.x + 4);
     expect(stocks.r_pal.ways).toHaveLength(1);
     // The way back starts under the station that returns the carrier and ends at the stock.
-    expect(stocks.r_pal.ways[0][0]).toEqual([elements.t_3.x + 52, elements.t_3.y + elements.t_3.h]);
+    expect(stocks.r_pal.ways[0][0]).toEqual([elements.t_3.x + w / 2, elements.t_3.y + elements.t_3.h]);
     expect(stocks.r_pal.ways[0].at(-1)).toEqual([stocks.r_pal.x, stocks.r_pal.y]);
   });
 

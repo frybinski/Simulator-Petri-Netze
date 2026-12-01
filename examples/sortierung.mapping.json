@@ -39,42 +39,42 @@
   "decor": [
     {
       "kind": "furniture",
-      "box": [60, 78, 140, 28],
+      "box": [60, 132, 140, 28],
       "name": "Regal 1"
     },
     {
       "kind": "furniture",
-      "box": [216, 78, 140, 28],
+      "box": [216, 132, 140, 28],
       "name": "Regal 2"
     },
     {
       "kind": "furniture",
-      "box": [372, 78, 140, 28],
+      "box": [372, 132, 140, 28],
       "name": "Regal 3"
     },
     {
       "kind": "furniture",
-      "box": [60, 356, 140, 28],
+      "box": [60, 468, 140, 28],
       "name": "Regal 4"
     },
     {
       "kind": "furniture",
-      "box": [216, 356, 140, 28],
+      "box": [216, 468, 140, 28],
       "name": "Regal 5"
     },
     {
       "kind": "furniture",
-      "box": [372, 356, 140, 28],
+      "box": [372, 468, 140, 28],
       "name": "Regal 6"
     },
     {
       "kind": "zone",
-      "box": [40, 448, 740, 36],
+      "box": [40, 520, 420, 34],
       "name": "Gehweg"
     },
     {
       "kind": "scale",
-      "at": [806, 478],
+      "at": [484, 548],
       "length": 96,
       "text": "5 m"
     }

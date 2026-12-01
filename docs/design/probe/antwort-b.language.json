@@ -1,0 +1,332 @@
+{
+  "format": "language",
+  "version": 1,
+  "id": "antwort-b",
+  "types": [
+    {
+      "id": "auftrag",
+      "singular": "Auftrag",
+      "plural": "Aufträge",
+      "idiom": "object",
+      "origin": "llm"
+    },
+    {
+      "id": "auftragsannahme",
+      "singular": "Auftragsannahme",
+      "plural": "Auftragsannahmen",
+      "idiom": "station",
+      "faces": {
+        "seat": [
+          96,
+          -28
+        ],
+        "parts": [
+          {
+            "kind": "box",
+            "x": 14,
+            "y": 30,
+            "w": 96,
+            "d": 40,
+            "h": 30,
+            "tone": "wood"
+          },
+          {
+            "kind": "box",
+            "x": 44,
+            "y": -12,
+            "w": 36,
+            "d": 4,
+            "h": 28,
+            "z": 30,
+            "tone": "steel"
+          },
+          {
+            "kind": "rect",
+            "x": 48,
+            "y": -68,
+            "w": 28,
+            "h": 22,
+            "r": 2,
+            "tone": "blue-1"
+          },
+          {
+            "kind": "box",
+            "x": 46,
+            "y": 0,
+            "w": 32,
+            "d": 8,
+            "h": 2,
+            "z": 30,
+            "tone": "paper"
+          },
+          {
+            "kind": "box",
+            "x": 88,
+            "y": -8,
+            "w": 14,
+            "d": 12,
+            "h": 4,
+            "z": 30,
+            "tone": "paper"
+          }
+        ]
+      },
+      "origin": "llm"
+    },
+    {
+      "id": "drucker",
+      "singular": "3D-Drucker",
+      "plural": "3D-Drucker",
+      "idiom": "station",
+      "faces": {
+        "seat": [
+          62,
+          2
+        ],
+        "parts": [
+          {
+            "kind": "box",
+            "x": 32,
+            "y": 30,
+            "w": 60,
+            "d": 40,
+            "h": 50,
+            "tone": "steel"
+          },
+          {
+            "kind": "rect",
+            "x": 40,
+            "y": -14,
+            "w": 44,
+            "h": 30,
+            "r": 3,
+            "tone": "blue-1",
+            "opacity": 0.6
+          },
+          {
+            "kind": "line",
+            "points": [
+              [
+                88,
+                -4
+              ],
+              [
+                88,
+                10
+              ]
+            ],
+            "width": 3,
+            "tone": "steel-3"
+          },
+          {
+            "kind": "ellipse",
+            "cx": 62,
+            "cy": -52,
+            "rx": 14,
+            "ry": 7,
+            "tone": "blue-3"
+          },
+          {
+            "kind": "ellipse",
+            "cx": 62,
+            "cy": -58,
+            "rx": 14,
+            "ry": 7,
+            "tone": "blue-2"
+          },
+          {
+            "kind": "ellipse",
+            "cx": 62,
+            "cy": -58,
+            "rx": 5,
+            "ry": 3,
+            "tone": "dark"
+          }
+        ]
+      },
+      "origin": "llm"
+    },
+    {
+      "id": "roboterarm",
+      "singular": "Roboterarm",
+      "plural": "Roboterarme",
+      "idiom": "station",
+      "faces": {
+        "seat": [
+          102,
+          0
+        ],
+        "parts": [
+          {
+            "kind": "box",
+            "x": 84,
+            "y": 28,
+            "w": 36,
+            "d": 28,
+            "h": 14,
+            "tone": "wood"
+          },
+          {
+            "kind": "box",
+            "x": 40,
+            "y": 34,
+            "w": 30,
+            "d": 24,
+            "h": 10,
+            "tone": "steel"
+          },
+          {
+            "kind": "line",
+            "points": [
+              [
+                55,
+                14
+              ],
+              [
+                55,
+                -20
+              ],
+              [
+                82,
+                -44
+              ],
+              [
+                98,
+                -30
+              ]
+            ],
+            "width": 6,
+            "tone": "steel-2"
+          },
+          {
+            "kind": "ellipse",
+            "cx": 55,
+            "cy": -20,
+            "rx": 5,
+            "ry": 5,
+            "tone": "dark"
+          },
+          {
+            "kind": "ellipse",
+            "cx": 82,
+            "cy": -44,
+            "rx": 4,
+            "ry": 4,
+            "tone": "dark"
+          }
+        ]
+      },
+      "origin": "llm"
+    },
+    {
+      "id": "pruefplatz",
+      "singular": "Prüfplatz",
+      "plural": "Prüfplätze",
+      "idiom": "station",
+      "faces": {
+        "seat": [
+          62,
+          -14
+        ],
+        "parts": [
+          {
+            "kind": "box",
+            "x": 20,
+            "y": 32,
+            "w": 84,
+            "d": 40,
+            "h": 24,
+            "tone": "wood"
+          },
+          {
+            "kind": "box",
+            "x": 26,
+            "y": 14,
+            "w": 8,
+            "d": 8,
+            "h": 40,
+            "z": 24,
+            "tone": "steel"
+          },
+          {
+            "kind": "box",
+            "x": 90,
+            "y": 14,
+            "w": 8,
+            "d": 8,
+            "h": 40,
+            "z": 24,
+            "tone": "steel"
+          },
+          {
+            "kind": "box",
+            "x": 26,
+            "y": 14,
+            "w": 72,
+            "d": 8,
+            "h": 8,
+            "z": 64,
+            "tone": "steel"
+          },
+          {
+            "kind": "line",
+            "points": [
+              [
+                62,
+                -50
+              ],
+              [
+                62,
+                -36
+              ]
+            ],
+            "width": 3,
+            "tone": "dark"
+          }
+        ]
+      },
+      "origin": "llm"
+    },
+    {
+      "id": "ausschuss",
+      "singular": "Ausschusstonne",
+      "plural": "Ausschusstonnen",
+      "idiom": "station",
+      "faces": {
+        "seat": [
+          62,
+          -17
+        ],
+        "parts": [
+          {
+            "kind": "box",
+            "x": 44,
+            "y": 34,
+            "w": 36,
+            "d": 30,
+            "h": 36,
+            "tone": "steel"
+          },
+          {
+            "kind": "ellipse",
+            "cx": 62,
+            "cy": -17,
+            "rx": 14,
+            "ry": 8,
+            "tone": "dark"
+          },
+          {
+            "kind": "rect",
+            "x": 54,
+            "y": 8,
+            "w": 16,
+            "h": 12,
+            "r": 2,
+            "tone": "paper-1"
+          }
+        ]
+      },
+      "origin": "llm"
+    }
+  ]
+}

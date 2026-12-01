@@ -3,7 +3,7 @@ import { type Marking, nonEmpty, tokenCount } from '@petri/kernel-api';
 import type { Finding, Net } from '@petri/model';
 import { analyzeStructure, fragmentLinks, IDIOMS, type Idiom, type StructureReport } from '@petri/structure';
 import { type Decor, resolveDecor } from './decor.ts';
-import { type Box, type ElementBox, type Layout, layout } from './geometry.ts';
+import { type Box, type ElementBox, type Layout, layout, SIZE } from './geometry.ts';
 import {
   type Language,
   type MappingEntry,
@@ -47,7 +47,13 @@ export function domainView(
   const needs: Record<string, Record<string, number>> = {};
   for (const arc of net.arcs)
     if (transitions.has(arc.target)) needs[arc.target] = { ...needs[arc.target], [arc.source]: arc.weight };
-  const plan = layout(report);
+  // A picture of faces may rise above its footprint: the plan keeps that much room over it.
+  const rise: Record<string, number> = {};
+  for (const entry of Object.values(resolved.entries)) {
+    const faces = language.types.find((type) => type.id === entry.type)?.faces;
+    if (faces) rise[entry.key] = Math.max(0, -faces.top - SIZE.station[1] / 2);
+  }
+  const plan = layout(report, rise);
   const scenery = resolveDecor((mapping as { decor?: unknown } | undefined)?.decor, plan);
   return {
     domain: {

@@ -1,0 +1,79 @@
+{
+  "format": "mapping",
+  "version": 1,
+  "net": {
+    "id": "druckfertigung",
+    "hash": "e9ddf5268ba15716c9232eea1a4eb73464a861afbe85f1244fefbcce1ecc8040"
+  },
+  "language": {
+    "id": "antwort-b",
+    "hash": "99db42ebd3fdc39bad49baa1e974d2fd390346db3c2c38465628d604f9b38d6b"
+  },
+  "entries": [
+    {
+      "key": "p_eingang",
+      "type": "entry",
+      "name": "Auftrag eingegangen",
+      "shows": "auftrag",
+      "origin": "llm"
+    },
+    {
+      "key": "p_wartet",
+      "type": "merge",
+      "name": "Warteschlange für die Drucker",
+      "shows": "auftrag",
+      "origin": "llm"
+    },
+    {
+      "key": "p_gedruckt",
+      "type": "waiting-area",
+      "name": "Teil im Drucker",
+      "shows": "auftrag",
+      "origin": "llm"
+    },
+    {
+      "key": "p_entnommen",
+      "type": "branch",
+      "name": "Teil auf dem Tisch",
+      "shows": "auftrag",
+      "origin": "llm"
+    },
+    {
+      "key": "p_gut",
+      "type": "exit",
+      "name": "Versand",
+      "shows": "auftrag",
+      "origin": "llm"
+    },
+    {
+      "key": "t_eingang",
+      "type": "auftragsannahme",
+      "name": "Auftragsannahme",
+      "origin": "llm"
+    },
+    {
+      "key": "t_druck",
+      "type": "drucker",
+      "name": "3D-Drucker",
+      "origin": "llm"
+    },
+    {
+      "key": "t_entnahme",
+      "type": "roboterarm",
+      "name": "Entnahme per Roboterarm",
+      "origin": "llm"
+    },
+    {
+      "key": "t_gut",
+      "type": "pruefplatz",
+      "name": "Prüfplatz",
+      "origin": "llm"
+    },
+    {
+      "key": "t_fehl",
+      "type": "ausschuss",
+      "name": "Ausschusstonne",
+      "origin": "llm"
+    }
+  ]
+}

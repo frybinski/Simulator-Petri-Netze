@@ -271,10 +271,11 @@ describe('the application in the browser', () => {
 
   it('loads a language and a mapping for B1 and replaces an entry with the wrong idiom, with a finding', async () => {
     const page = await open();
-    // The page opens B1 with the language of the example: every station is a picture with its name below.
+    // The page opens B1 with the language of the example: on every footprint stands a picture of faces,
+    // five stations and the exit, each with its name below.
     expect(await lines(page, 'Fachsicht')).toContain('Annahme Auftrag annehmen: frei');
     expect(await page.locator('.plan .station .name').allTextContents()).toContain('Drucker');
-    expect(await page.locator('.plan .type-picture').count()).toBe(7);
+    expect(await page.locator('.plan .faces').count()).toBe(6);
 
     // A language and a mapping of one's own take its place: they name the printer and its tray only.
     const input = page.locator('input[type=file]');

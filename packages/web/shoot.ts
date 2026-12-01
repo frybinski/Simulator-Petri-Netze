@@ -32,6 +32,7 @@ export async function serve() {
 }
 
 const examples = join(import.meta.dirname, '../../examples');
+const probe = join(import.meta.dirname, '../../docs/design/probe');
 const forward = (page: Page) => page.getByRole('button', { name: /^(Schritt vor|Step forward)$/ });
 const example = async (page: Page, name: RegExp) => {
   await page.getByRole('button', { name: 'Beispiele' }).click();
@@ -191,6 +192,22 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await steps(page, 9);
     },
   ],
+  // What an LLM proposed from the net and an interview, in one go (docs/design/probe): loaded as it is.
+  ...(['a', 'b'] as const).map((answer): (typeof shots)[number] => [
+    `16-llm-${answer}`,
+    1440,
+    900,
+    async (page) => {
+      await page
+        .locator('input[type=file]')
+        .setInputFiles(['language', 'mapping'].map((kind) => join(probe, `antwort-${answer}.${kind}.json`)));
+      await page
+        .getByRole('button', { name: /Roboterarm/ })
+        .first()
+        .waitFor();
+      await steps(page, 9);
+    },
+  ]),
   [
     '14-keine-fachsicht',
     1440,

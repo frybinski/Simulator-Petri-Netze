@@ -61,6 +61,460 @@
             "minLength": 1,
             "maxLength": 32
           },
+          "faces": {
+            "type": "object",
+            "required": [
+              "parts"
+            ],
+            "properties": {
+              "seat": {
+                "type": "array",
+                "additionalItems": false,
+                "items": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "minItems": 2
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "x",
+                        "y",
+                        "w",
+                        "d",
+                        "h",
+                        "tone"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "box"
+                        },
+                        "x": {
+                          "type": "number"
+                        },
+                        "y": {
+                          "type": "number"
+                        },
+                        "w": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "d": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "h": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "z": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "tone": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "steel"
+                            },
+                            {
+                              "type": "string",
+                              "const": "blue"
+                            },
+                            {
+                              "type": "string",
+                              "const": "wood"
+                            },
+                            {
+                              "type": "string",
+                              "const": "paper"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "x",
+                        "y",
+                        "w",
+                        "h",
+                        "tone"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "rect"
+                        },
+                        "x": {
+                          "type": "number"
+                        },
+                        "y": {
+                          "type": "number"
+                        },
+                        "w": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "h": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "r": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "tone": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "steel-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "steel-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "steel-3"
+                            },
+                            {
+                              "type": "string",
+                              "const": "blue-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "blue-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "blue-3"
+                            },
+                            {
+                              "type": "string",
+                              "const": "wood-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "wood-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "wood-3"
+                            },
+                            {
+                              "type": "string",
+                              "const": "paper-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "paper-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "dark"
+                            }
+                          ]
+                        },
+                        "opacity": {
+                          "type": "number",
+                          "minimum": 0.2,
+                          "maximum": 1
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "cx",
+                        "cy",
+                        "rx",
+                        "ry",
+                        "tone"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "ellipse"
+                        },
+                        "cx": {
+                          "type": "number"
+                        },
+                        "cy": {
+                          "type": "number"
+                        },
+                        "rx": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "ry": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "tone": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "steel-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "steel-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "steel-3"
+                            },
+                            {
+                              "type": "string",
+                              "const": "blue-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "blue-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "blue-3"
+                            },
+                            {
+                              "type": "string",
+                              "const": "wood-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "wood-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "wood-3"
+                            },
+                            {
+                              "type": "string",
+                              "const": "paper-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "paper-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "dark"
+                            }
+                          ]
+                        },
+                        "opacity": {
+                          "type": "number",
+                          "minimum": 0.2,
+                          "maximum": 1
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "points",
+                        "tone"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "poly"
+                        },
+                        "points": {
+                          "type": "array",
+                          "items": {
+                            "type": "array",
+                            "additionalItems": false,
+                            "items": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ],
+                            "minItems": 2
+                          },
+                          "minItems": 3,
+                          "maxItems": 8
+                        },
+                        "tone": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "steel-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "steel-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "steel-3"
+                            },
+                            {
+                              "type": "string",
+                              "const": "blue-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "blue-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "blue-3"
+                            },
+                            {
+                              "type": "string",
+                              "const": "wood-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "wood-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "wood-3"
+                            },
+                            {
+                              "type": "string",
+                              "const": "paper-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "paper-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "dark"
+                            }
+                          ]
+                        },
+                        "opacity": {
+                          "type": "number",
+                          "minimum": 0.2,
+                          "maximum": 1
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "points",
+                        "width",
+                        "tone"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "line"
+                        },
+                        "points": {
+                          "type": "array",
+                          "items": {
+                            "type": "array",
+                            "additionalItems": false,
+                            "items": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ],
+                            "minItems": 2
+                          },
+                          "minItems": 2,
+                          "maxItems": 6
+                        },
+                        "width": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 20
+                        },
+                        "tone": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "steel-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "steel-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "steel-3"
+                            },
+                            {
+                              "type": "string",
+                              "const": "blue-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "blue-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "blue-3"
+                            },
+                            {
+                              "type": "string",
+                              "const": "wood-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "wood-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "wood-3"
+                            },
+                            {
+                              "type": "string",
+                              "const": "paper-1"
+                            },
+                            {
+                              "type": "string",
+                              "const": "paper-2"
+                            },
+                            {
+                              "type": "string",
+                              "const": "dark"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "maxItems": 40
+              }
+            },
+            "additionalProperties": false
+          },
           "origin": {
             "anyOf": [
               {

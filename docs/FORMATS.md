@@ -208,7 +208,9 @@ The types of a use case over the idioms, version 1. Schema: `docs/schemas/langua
   as `none` or `currentColor`, at most 8192 characters, with a `viewBox`. Anything else drops the type.
 - Instead of a picture a type may name a built-in `symbol` (`parcel`, `document`, `person`, `vehicle`,
   `gear`) or an `emoji`: exactly one, as a reader sees it. An emoji is drawn as the device draws it and
-  does not follow the colours of the tool. A type has at most one of `picture`, `symbol` and `emoji`.
+  does not follow the colours of the tool.
+- A type over `station`, `join`, `split` or `exit` may bring `faces` instead: what stands on its footprint,
+  see below. A type has at most one of `picture`, `symbol`, `emoji` and `faces`.
 - `origin` (`user`, `llm` or `default`) is set by the tool: a type read without it is `user`. A file the
   tool wrote keeps what it states.
 - The id of a type must not be the name of an idiom: those name the standard types, which every language
@@ -216,6 +218,41 @@ The types of a use case over the idioms, version 1. Schema: `docs/schemas/langua
 - A language holds no quantities, times, weights, probabilities, conditions or elements of a net.
 
 A file of the wrong form is rejected. A faulty type is dropped with a finding.
+
+### Faces
+
+```json
+"faces": {
+  "seat": [62, -8],
+  "parts": [
+    { "kind": "box", "x": 37, "y": 22, "w": 50, "d": 30, "h": 28, "tone": "wood" },
+    { "kind": "rect", "x": 52, "y": 2, "w": 20, "h": 12, "r": 2, "tone": "paper-1" }
+  ]
+}
+```
+
+A picture of faces stands on a footprint and is seen from the front and a little from above. The footprint
+is 124 wide and 76 deep. `x` runs from 0 to 124. `y` grows downwards with 0 in the middle of the footprint;
+its back edge lies at -38, its front edge at 38. What stands rises towards -90, and the plan keeps room for
+what rises above the footprint. The parts are drawn in their order, later ones over earlier ones, at most
+40 of them.
+
+| Part      | Fields                              | Meaning                                                                                |
+| --------- | ----------------------------------- | -------------------------------------------------------------------------------------- |
+| `box`     | `x, y, w, d, h, tone`, optional `z` | A cuboid: `y` is its front bottom edge, `z` lifts it. Its top is seen above its front. |
+| `rect`    | `x, y, w, h, tone`, optional `r`    | A flat face; `x, y` is its upper left corner, `r` rounds its corners.                  |
+| `ellipse` | `cx, cy, rx, ry, tone`              | An ellipse around its middle.                                                          |
+| `poly`    | `points, tone`                      | A filled polygon of 3 to 8 points `[x, y]`.                                            |
+| `line`    | `points, width, tone`               | A stroke with round ends through 2 to 6 points, at most 20 wide.                       |
+
+`rect`, `ellipse` and `poly` may carry an `opacity` from 0.2 to 1. A `box` names a family of tones (`steel`,
+`blue`, `wood`, `paper`): its top gets the light step, its front the middle one. Every other part names a
+step: `steel-1` to `steel-3`, `blue-1` to `blue-3`, `wood-1` to `wood-3` (1 light, 3 dark), `paper-1`,
+`paper-2` or `dark`. There are no other colours: the marker and the colours of the states stay reserved.
+`seat` is optional: the point where the object is shown that the station works on.
+
+A part of the wrong form or outside the frame is dropped with a warning (`language/faces`); the rest of the
+picture is drawn. Faces on a type over another idiom drop the type.
 
 Two types that share a picture (the same symbol, the same emoji or the same drawing) or a name
 (`singular`, without regard to case) stay, each pair with a warning: a reader tells types apart by

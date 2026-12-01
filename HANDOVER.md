@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 01.12.2026 · Auftrag: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md` · Fertig: AP0 bis AP6 ·
-Nächster Schritt: Fabians Urteil zum Entwurf „Bilder auf Standflächen“ (H106) und zur Probe (H107), dann Abnahme der Fachsicht (Abschnitt 9). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme der Fachsicht im neuen Stil (H108 bis H113, Abschnitt 9). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Fabians Urteil zum Entwurf „Bilder auf Standflächen“ (H1
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 483 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 487 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -511,6 +511,48 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   bekannt. Für die Stufe mit LLM heißt das: Ein Aufruf kann ausbleiben, und der Rückfall auf die
   Standardsprache muss vorgesehen sein.
 
+**Der Entwurf in der Anwendung (Wunsch Fabian, 01.12.2026: „im Tool einmal so umsetzen“)**
+
+- **H108 Lesart des Wunsches.** Umgesetzt ist der Stil des Entwurfs (H106) samt einem Bildformat, das ein
+  LLM füllen kann (H107). Nicht umgesetzt ist der Aufruf eines LLM. Die beiden Antworten der Probe sind
+  als Dateien ladbar (H112).
+- **H109 Bildformat „Flächen“ (Abweichung von FA-83, ergänzt H50 und H51).** Ein Typ über `station`,
+  `join`, `split` oder `exit` darf `faces` tragen: höchstens 40 Teile (Quader, Fläche, Ellipse, Vieleck,
+  Strich) in zwölf benannten Tönen im Rahmen der Standfläche, dazu wahlweise der Platz des Objekts in
+  Arbeit. Geprüft wird Teil für Teil: Ein Teil falscher Form oder außerhalb des Rahmens wird mit der
+  Warnung `language/faces` verworfen, der Rest gezeichnet. Flächen an einem Typ über einem anderen Idiom
+  verwerfen den Typ. Zwei Typen mit denselben Flächen geben die Warnung aus H100. Das Schema der Sprache
+  unter `docs/schemas` ist neu erzeugt, als bewusster Schritt. Beschrieben in `docs/FORMATS.md`.
+- **H110 Geometrie (Abweichung von FA-82).** Station und Austritt stehen auf einer Standfläche von 124
+  mal 76; zuvor waren es Kästen von 104 mal 64 und 96 mal 64. Ein Band ist 26 tief und liegt 14 über dem
+  Boden. Der Plan hängt nicht mehr allein vom Strukturbericht ab: Ragt das Bild eines Typs über seine
+  Standfläche hinaus, hält der Plan darüber so viel Platz frei. Die Felder einer Belegung liegen vor der
+  Standfläche statt im Kasten. Unter einer Standfläche ist Platz für den Namen in zwei Zeilen zu je 19
+  Zeichen; das hebt die Kürzung auf eine Zeile aus H103 auf. Über allem ist Platz für die Rückwand.
+  Folge: Von Hand gesetzte Szenerie kann nach dem Wechsel der Sprache nicht mehr passen, und keine
+  Warnung sagt das, solange die Abbildung zur Sprache gehört.
+- **H111 Zeichnung (hebt den abgenommenen Entwurf H62 bis H68 und H103 auf, erweitert H96).** Die Halle
+  hat einen Boden, eine Rückwand mit Fenstern und dem Namen des Netzes, niedrige Wände an den Seiten und
+  vorn, je ein Tor zwischen zwei Pfeilern am Eintritt und am Austritt. Ein Band ist ein Förderband auf
+  Füßen, ein Weg zwischen Bildern eine Spur auf dem Boden, ein Punkt, an dem Wege sich trennen oder
+  treffen, ein Drehteller. Auf der Standfläche steht das Flächenbild des Typs, sonst sein Strichbild,
+  ohne Sprache eine Maschine wie jede andere. Die Standfläche trägt den Zustand, nie das Bild. Der
+  Austritt ist eine Rampe mit Streifen und einer Zählmarke an der Ecke. Ein Objekt ohne eigenes Bild ist
+  ein Kästchen mit heller Deckfläche. Möbel der Szenerie haben eine Höhe. Farben: 30 benannte Werte mehr
+  in `tokens.css`, jeder mit hellem und dunklem Wert über `light-dark()`. Das setzt Chrome 123, Firefox
+  120 und Safari 17.5 voraus und liegt innerhalb der Browser aus H91.
+- **H112 Beispiele und Probe.** B1 trägt sechs Flächenbilder aus dem Entwurf: Annahme, Drucker, Entnahme,
+  Prüfplatz, Ausschuss und Kartons auf einer Palette am Austritt. „Teil“ ist jetzt das Standardobjekt.
+  Die Sortierhalle behält Symbol und Emoji, die nun auf Standflächen stehen; ihre Szenerie ist an den
+  neuen Plan versetzt. Die Probe prüft jetzt mit der Prüfung des Werkzeugs, beide Antworten bleiben ohne
+  Befund. Je Antwort schreibt sie eine Sprache und eine Abbildung
+  (`docs/design/probe/antwort-a.language.json` und so weiter, Herkunft `llm`), die sich über „Laden“ auf
+  B1 legen lassen. Aufnahmen davon: `docs/screens/16-llm-a-*.png` und `16-llm-b-*.png`.
+- **H113 Nicht umgesetzt, offen.** Der Lkw vor dem Tor, weil es kein Format für ein Bild außerhalb der
+  Halle gibt. Ein Tisch statt eines Bandes als Bild eines Warteplatzes. Größenklassen: Es gibt eine
+  Standfläche und dazu den Überstand. Eine mitgebaute Bibliothek von Bildern. Flächen für Objekte. Der
+  Aufruf eines LLM. Ungeprüft bleiben Firefox und Safari (H82).
+
 **Vorgemerkt für spätere Ausbaustufen**
 
 - **H94 Fortschrittsbalken (Entscheidung Fabian, 28.11.2026).** Gewünscht: In einer Transition und in
@@ -743,13 +785,14 @@ des Entwurfs unter `packages/web/design` entfernen, sobald er nicht mehr gebrauc
 Nach dem Bericht zu AP6 gewünscht und am 28.11.2026 gebaut (H95 bis H99). Die Bilder der Idiome weichen
 damit vom abgenommenen Entwurf ab und brauchen Fabians Abnahme.
 
-| Datei unter `docs/screens`                  | Was zu sehen ist                                                                                              |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `1-grundzustand-*.png`                      | B1 mit seiner Sprache (H103, H104): jede Station als Bild mit Namen darunter, Hallenwand mit zwei Toren       |
-| `2-beide-sichten-*.png`, `12-sprache-*.png` | Eine Station arbeitet: grün mit Marke, das Objekt läuft entlang der Linie                                     |
-| `13-sortierung-*.png`                       | Sortierhalle mit Sprache und Szenerie: Pakete als Emoji, Zahnrad und Lkw als Symbole, Regale, Gehweg, Maßstab |
-| `15-zustaende-*.png`                        | B7 in den Standardbildern: „Aufspannen“ wartet gelb auf eine Palette                                          |
-| `11-beispiele-ende-*.png`                   | B5 nach der Verklemmung: rot, was festsitzt und worauf es wartet                                              |
+| Datei unter `docs/screens`                  | Was zu sehen ist                                                                                               |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `1-grundzustand-*.png`                      | B1 im neuen Stil (H108 bis H112): Flächenbilder auf Standflächen, Förderbänder, Rückwand, Tore                 |
+| `2-beide-sichten-*.png`, `12-sprache-*.png` | Eine Station arbeitet: grün mit Marke, das Objekt läuft entlang der Linie                                      |
+| `13-sortierung-*.png`                       | Sortierhalle: Symbol und Emoji auf Standflächen, Maschinen ohne eigenes Bild, Regale mit Höhe, Gehweg, Maßstab |
+| `16-llm-a-*.png`, `16-llm-b-*.png`          | B1 mit dem, was je ein LLM aus Netz und Interview vorschlug, unverändert geladen (H107, H112)                  |
+| `15-zustaende-*.png`                        | B7 in den Standardbildern: „Aufspannen“ wartet gelb auf eine Palette                                           |
+| `11-beispiele-ende-*.png`                   | B5 nach der Verklemmung: rot, was festsitzt und worauf es wartet                                               |
 
 **Was dem anderen Werkzeug weiterhin fehlt:** frei gesetzte Lage der Bilder des Ablaufs (bleibt
 berechnet), Wände und Räume im Inneren, Zähler mit Füllstand oder Piktogramm und die Mengenstelle (H61),

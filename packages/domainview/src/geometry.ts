@@ -19,7 +19,10 @@ export interface ElementBox extends Box {
   flow: 1 | -1;
 }
 
-/** The geometry of the domain view (FA-82). It is computed from the structure report alone, never entered. */
+/**
+ * The geometry of the domain view (FA-82). It is computed, never entered: from the structure report, and
+ * from how far the pictures of stations and exits rise above their footprints, which a language decides.
+ */
 export interface Layout {
   width: number;
   height: number;
@@ -34,14 +37,19 @@ export interface Layout {
   frames: ({ fragment: string } & Box)[];
   /** The arcs directly inside an area, each with its direction. */
   paths: { source: string; target: string; points: Point[] }[];
-  /** Per occupancy: the upper left corner of each of its fields, inside each of its stations. */
+  /** Per occupancy: the upper left corner of each of its fields, in front of each of its stations. */
   fields: Record<string, { station: string; cells: Point[] }[]>;
   /** Per circulation: its stock at the first station that takes a carrier, and the ways back to it. */
   stocks: Record<string, { x: number; y: number; ways: Point[][] }>;
 }
 
-/** Sizes of the pictures: station, belt (a place where objects wait) and exit as width and height; object and field as edge. */
-export const SIZE = { station: [104, 64], belt: [96, 22], exit: [96, 64], object: 12, field: 16 } as const;
+/**
+ * Sizes of the pictures on the floor: the footprint of a station and of an exit, a belt (a place where
+ * objects wait) as width and depth; object and field as edge.
+ */
+export const SIZE = { station: [124, 76], belt: [96, 26], exit: [124, 76], object: 12, field: 16 } as const;
+/** How high the surface of a belt lies above the floor: its objects are drawn that much above its line. */
+export const LIFT = 14;
 
 const DOCK = 16; // between a picture and the point where lines part or meet
 const PAD = 16; // between that point and the first picture of a corridor
@@ -49,9 +57,10 @@ const CORRIDOR = 14; // between two corridors
 const LANE = 10; // between a branch and the edge of its lane
 const LANE_HEAD = 16; // room for the name of a lane
 const CAPTION = 34; // room for two lines of text under a belt
-const NAMES = 18; // room for the names of the capacities under a station
+const NAMES = 18; // room for the names of the capacities of a station, in one line
+const NAME = 32; // room for the name under a footprint, in two lines
 const MARGIN = 40;
-const HEAD = 16; // room for the name of the net above everything
+const HEAD = 64; // room for the back wall of the hall above everything
 const PER_ROW = 4; // fields in one row of a station
 
 /** A part of the drawing: its width, its extent above and below the line, and how to place it. */
@@ -66,7 +75,7 @@ type Flow = 1 | -1;
 type Item = string | Fragment;
 const isFragment = (item: Item): item is Fragment => typeof item !== 'string';
 
-export function layout(report: StructureReport): Layout {
+export function layout(report: StructureReport, rise: Record<string, number> = {}): Layout {
   const out: Layout = {
     width: 0,
     height: 0,
@@ -111,18 +120,18 @@ export function layout(report: StructureReport): Layout {
       };
     if (element.type === 'transition') {
       const [w, h] = SIZE.station;
-      // A station holds the fields of its capacities, four in a row; more rows make it higher.
+      // The fields of its capacities lie in front of its footprint, four in a row; under them its name.
       const capacities = occupancies(id);
       const rows = capacities.map((c) => Math.max(1, Math.ceil((c.initialTokens ?? 0) / PER_ROW)));
-      const extra = Math.max(0, rows.reduce((sum, n) => sum + n, 0) - 1) * 22;
+      const fields = capacities.length > 0 ? rows.reduce((sum, n) => sum + n, 0) * 22 + 4 : 0;
       const names = capacities.length > 0 ? NAMES : 0;
       const stocks = stocksAt(id);
       return {
         w,
-        up: h / 2,
-        down: h / 2 + extra + names + stocks.length * 50,
+        up: h / 2 + (rise[id] ?? 0),
+        down: h / 2 + fields + NAME + names + stocks.length * 50,
         emit(x, y) {
-          out.elements[id] = { x, y: y - h / 2, w, h: h + extra, line: y, anchor: [x + w / 2, y + 14], flow };
+          out.elements[id] = { x, y: y - h / 2, w, h, line: y, anchor: [x + w / 2, y + 24], flow };
           let row = 0;
           capacities.forEach((capacity, k) => {
             const n = capacity.initialTokens ?? 0;
@@ -130,14 +139,18 @@ export function layout(report: StructureReport): Layout {
               const inRow = Math.min(PER_ROW, n - Math.floor(i / PER_ROW) * PER_ROW);
               return [
                 x + w / 2 - (inRow * 20 - 4) / 2 + (i % PER_ROW) * 20,
-                y + 6 + (row + Math.floor(i / PER_ROW)) * 22,
+                y + h / 2 + 6 + (row + Math.floor(i / PER_ROW)) * 22,
               ];
             });
             out.fields[capacity.id] = [...(out.fields[capacity.id] ?? []), { station: id, cells }];
             row += rows[k];
           });
           stocks.forEach((stock, k) => {
-            out.stocks[stock.id] = { x: x + 4, y: y + h / 2 + extra + names + 21 + k * 50, ways: [] };
+            out.stocks[stock.id] = {
+              x: x + 4,
+              y: y + h / 2 + fields + NAME + names + 21 + k * 50,
+              ways: [],
+            };
           });
         },
       };
@@ -146,10 +159,10 @@ export function layout(report: StructureReport): Layout {
       const [w, h] = SIZE.exit;
       return {
         w,
-        up: h / 2,
-        down: h / 2,
+        up: h / 2 + (rise[id] ?? 0),
+        down: h / 2 + NAME,
         emit(x, y) {
-          out.elements[id] = { x, y: y - h / 2, w, h, line: y, anchor: [x + w / 2, y + 14], flow };
+          out.elements[id] = { x, y: y - h / 2, w, h, line: y, anchor: [x + w / 2, y + 24], flow };
         },
       };
     }
@@ -159,7 +172,7 @@ export function layout(report: StructureReport): Layout {
     const w = bw + (side ? 22 : 0);
     return {
       w,
-      up: bh / 2,
+      up: bh / 2 + LIFT,
       down: bh / 2 + CAPTION,
       emit(x, y) {
         const bx = side === 'left' ? x + 22 : x;
