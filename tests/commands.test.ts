@@ -1,6 +1,7 @@
 import '@petri/kernel-pt';
 import {
   applyNetChange,
+  bindingsOf,
   commandDirectory,
   countsTime,
   createApp,
@@ -13,8 +14,12 @@ import {
 } from '@petri/commands';
 import { parseStream } from '@petri/engine';
 import { formats } from '@petri/formats';
+import { prepareJsonKernel } from '@petri/kernel-json';
 import { describe, expect, it } from 'vitest';
-import { loadExample, readExample, readFixture } from './examples.ts';
+import { jsonnetWasm, loadExample, readExample, readFixture } from './examples.ts';
+
+// The commands on a JSON net need Jsonnet before its kernel is created.
+await prepareJsonKernel(jsonnetWasm());
 
 const b1 = loadExample('druckfertigung.wfn');
 
@@ -420,5 +425,51 @@ describe('a run that counts time, through the commands', () => {
     expect(nextTime(state())).toBeUndefined();
     run('scenario.set', { scenario: { ...state().scenario, policy: { name: 'random' }, cases: 0 } });
     expect(nextTime(state())).toBeUndefined();
+  });
+});
+
+describe('a JSON net through the commands (order B, FB-71)', () => {
+  const opened = () => {
+    const instance = createApp();
+    const run = (name: string, args?: unknown) => instance.dispatch({ name, args });
+    run('net.load', {
+      name: 'druckerei-daten',
+      format: 'json-net',
+      text: readExample('druckerei-daten.json'),
+    });
+    return { state: () => instance.getState(), run };
+  };
+  const orders = (bindings: unknown[]) =>
+    bindings.map((b) => (b as { variables: { auftrag: { auftrag: string } } }).variables.auftrag.auftrag);
+
+  it('loads with the kernel for JSON nets and the marking of the net, and lists the bindings', () => {
+    const { state } = opened();
+    expect(state().scenario).toMatchObject({ kernel: 'json' });
+    expect(state().scenario?.cases).toBeUndefined();
+    expect(enabledOf(state())).toEqual(['t_eingang']);
+    expect(orders(bindingsOf(state(), 't_eingang'))).toEqual(['A-1', 'A-2', 'A-3', 'A-4']);
+    expect(bindingsOf(state(), 't_druck')).toEqual([]);
+    expect(countsTime(state())).toBe(true);
+  });
+
+  it('fires under the binding with the index given, and knows the bindings of a past state', () => {
+    const { run, state } = opened();
+    expect(run('run.fire', { transition: 't_eingang', binding: 2 })).toMatchObject({
+      events: [
+        { type: 'start', transition: 't_eingang', binding: { auftrag: { auftrag: 'A-3' } }, until: 2 },
+      ],
+    });
+    // The desk is taken; one step back it is free again, and the same four orders wait.
+    expect(enabledOf(state())).toEqual([]);
+    run('run.back');
+    expect(enabledOf(state())).toEqual(['t_eingang']);
+    expect(orders(bindingsOf(state(), 't_eingang'))).toEqual(['A-1', 'A-2', 'A-3', 'A-4']);
+    expect(markingOf(state()).p_eingang).toHaveLength(4);
+    expect(() => run('run.fire', { transition: 't_eingang', binding: 7 })).toThrow(
+      'no binding with the index 7',
+    );
+    // A case of a JSON net is a document: a number of tokens is refused, and the run stays as it was.
+    expect(() => run('run.arrive')).toThrow();
+    expect(state().position).toBe(0);
   });
 });

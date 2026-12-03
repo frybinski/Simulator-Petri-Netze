@@ -33,7 +33,7 @@ JSON nets, the examples J1 to J3 of the order for stage B. `lieferung.json` is t
 10.5445/IR/1000178542, CC BY-SA 4.0), with the readings of the order; its schemas are added here. The two
 small nets remove a part from a token and insert one into a token. `druckerei-daten.json` is the print
 shop with data: an order says how long its part prints and how often it fails, and the check decides by
-that. Each has a scenario; `druckerei-daten.scenario.json` lets two more orders arrive at time 6, as
+that; `druckerei-daten.mapping.json` gives it the names and pictures of the print shop. Each has a scenario; `druckerei-daten.scenario.json` lets two more orders arrive at time 6, as
 documents.
 
 `sortierung.json` is not part of the acceptance: a sorting hall with a scanner of two places and a choice of

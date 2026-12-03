@@ -867,6 +867,100 @@ li.row {
   color: var(--ink-2);
 }
 
+/* The data of a JSON net: tokens and inscriptions as text in the fixed-width font. */
+.data {
+  padding: var(--space-2) var(--space-4);
+}
+
+.data h3 {
+  margin: var(--space-2) 0;
+  font-size: var(--text-m);
+}
+
+.data .kind {
+  margin-left: var(--space-2);
+  font-weight: 400;
+}
+
+.data pre,
+.values pre {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-s);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.data dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-2);
+}
+
+.data dl > div {
+  display: contents;
+}
+
+.data dt {
+  color: var(--ink-2);
+}
+
+.data dd {
+  margin: 0;
+}
+
+.data dd pre {
+  margin: 0;
+}
+
+.data .hint {
+  padding-left: 0;
+}
+
+.data caption {
+  padding: var(--space-2) 0 var(--space-1);
+  color: var(--ink-2);
+  text-align: left;
+}
+
+.chips,
+.bindings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bindings {
+  flex-direction: column;
+}
+
+.bindings li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+/* What a firing of a JSON net bound and moved, under its row in the list of events. */
+.values {
+  padding: 0 var(--space-4) 0 calc(3rem + var(--space-4) * 2);
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.values summary {
+  margin-bottom: var(--space-1);
+  cursor: pointer;
+}
+
 .mono,
 code {
   font-family: var(--font-mono);

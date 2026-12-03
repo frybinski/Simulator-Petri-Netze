@@ -223,6 +223,54 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.getByRole('alert').waitFor();
     },
   ],
+  // JSON nets (order B). The print shop with data, playing, with the tokens of a place in the tab.
+  [
+    '17-json-daten',
+    1440,
+    1000,
+    async (page) => {
+      await example(page, /^J3 /);
+      await page.getByRole('tab', { name: 'Daten' }).waitFor();
+      await page.getByRole('button', { name: 'Netzsicht einblenden' }).click();
+      await steps(page, 17);
+      await page.getByRole('tab', { name: 'Daten' }).click();
+      await page
+        .locator('.chips')
+        .getByRole('button', { name: /^Teil gedruckt/ })
+        .click();
+      await page.waitForTimeout(300);
+    },
+  ],
+  // The net of the source: the inscription of its transition and the bindings to fire under.
+  [
+    '18-json-belegungen',
+    1440,
+    1000,
+    async (page) => {
+      await example(page, /^J1 /);
+      await page.getByRole('tab', { name: 'Daten' }).waitFor();
+      await page.getByRole('button', { name: 'Netzsicht einblenden' }).click();
+      await page.getByRole('tab', { name: 'Daten' }).click();
+      await page
+        .locator('.chips')
+        .getByRole('button', { name: /^Lieferung vorbereiten/ })
+        .click();
+      await page.locator('.bindings li').first().waitFor();
+      await page.locator('.panel').evaluate((panel) => panel.scrollTo(0, panel.scrollHeight));
+    },
+  ],
+  [
+    '19-json-schmal',
+    400,
+    800,
+    async (page) => {
+      await example(page, /^J3 /);
+      await page.getByRole('tab', { name: 'Daten' }).waitFor();
+      await steps(page, 6);
+      await page.getByRole('tab', { name: /Ereignisse/ }).click();
+      await page.locator('.values summary').first().click();
+    },
+  ],
 ];
 
 if (import.meta.filename === process.argv[1]) {

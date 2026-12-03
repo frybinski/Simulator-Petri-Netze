@@ -1,6 +1,8 @@
 import '@petri/kernel-pt';
 import { type AppState, type Command, createApp } from '@petri/commands';
 import { formatFor, formats } from '@petri/formats';
+import wasm from '@petri/jsonnet/jsonnet.wasm?url';
+import { prepareJsonKernel } from '@petri/kernel-json';
 import { useSyncExternalStore } from 'react';
 import type { Lang } from './texts.ts';
 
@@ -8,6 +10,28 @@ import type { Lang } from './texts.ts';
 export const app = createApp();
 
 export const useAppState = (): AppState => useSyncExternalStore(app.subscribe, app.getState, app.getState);
+
+let jsonnet: Promise<void> | undefined;
+
+/**
+ * Loads Jsonnet, which the kernel for JSON nets needs before it is created. Called when a JSON net is
+ * opened: the file has 7 MB, and a page that shows simple nets never asks for it. It is part of the page
+ * (R-3) and is fetched once.
+ */
+export function prepareJsonnet(): Promise<void> {
+  jsonnet ??= fetch(wasm)
+    .then((response) => response.arrayBuffer())
+    .then(prepareJsonKernel);
+  // A failed attempt is not kept: the next JSON net tries again.
+  jsonnet.catch(() => {
+    jsonnet = undefined;
+  });
+  return jsonnet;
+}
+
+/** Whether a file is a JSON net, so that Jsonnet is needed before it is loaded. */
+export const isJsonNetFile = (file: string, text: string): boolean =>
+  formatFor(file, text)?.id === 'json-net';
 
 /** What the interface remembers on this computer (NF-06): language, colour scheme, visible views. No nets. */
 export interface Prefs {

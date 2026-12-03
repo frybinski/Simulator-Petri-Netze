@@ -279,8 +279,8 @@
   {
     "name": "run.fire",
     "description": {
-      "de": "Schaltet eine aktivierte Transition von Hand. Spätere Bündel entfallen.",
-      "en": "Fires an enabled transition by hand. Later bundles are dropped."
+      "de": "Schaltet eine aktivierte Transition von Hand, bei mehreren Belegungen unter der genannten. Spätere Bündel entfallen.",
+      "en": "Fires an enabled transition by hand, among several bindings under the one named. Later bundles are dropped."
     },
     "args": {
       "type": "object",
@@ -291,6 +291,10 @@
         "transition": {
           "type": "string",
           "minLength": 1
+        },
+        "binding": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "additionalProperties": false

@@ -293,6 +293,15 @@ the typeface and the worker are part of the build, and the page asks no other se
   The modes of display (FA-93) only decide whether the middle is shown: not with reduced motion, and not
   with more than 200 tokens in the net. Play sets a mark in the state; the interface gives the beat with
   `run.step`, and takes the steps that follow at the same time with it. The step button takes one bundle.
+- **JSON nets.** The page loads Jsonnet when the first JSON net is opened (`prepareJsonnet` in `store.ts`):
+  the file has 7 MB, is part of the page and is fetched once; a page that shows simple nets never asks
+  for it. The worker of the checks loads it for itself. A JSON net has a sixth tab, "Daten": for the
+  selected place its tokens at the position shown and its schema, for the selected transition its
+  inscription, the filter tuples of its arcs and its bindings, each with a button that fires under it
+  (`run.fire` with the index of the binding, `bindingsOf`). The selection is that of the views, so a
+  click on a picture of the domain view shows the data behind it. The list of events names, under a
+  firing, its binding and the values removed and inserted. The button for a new case is not shown: a
+  case of a JSON net is a document and comes with the scenario.
 - **Checks (NF-02).** All registered checks run in a worker, anew for every net and for the preview of a
   proposed change. Ending the worker cancels them.
 - **Texts (R-6).** Every text of the interface is in `texts.ts`, in German and English. Reasons of

@@ -9,8 +9,8 @@ import { createRoot } from 'react-dom/client';
 import { App, openExample } from './App.tsx';
 import { EXAMPLES } from './examples.ts';
 
-// The page opens with the first example (UI-02).
-openExample(EXAMPLES[0]);
+// The page opens with the first example (UI-02). It is a simple net: it is loaded before the first picture.
+void openExample(EXAMPLES[0]);
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>

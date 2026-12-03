@@ -1,7 +1,7 @@
 # HANDOVER
 
-Stand: 01.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP4 ·
-Nächster Schritt: BP5 (Netzsicht für JSON-Netze) und BP6 (Fachsicht). Bericht zu BP4: H131. Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Stand: 01.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
+Nächster Schritt: Abnahme von Stufe B durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: BP5 (Netzsicht für JSON-Netze) und BP6 (Fachsicht). Bericht 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 613 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 615 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -958,6 +958,57 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Die Kommandozeile findet Jsonnet nur im Repository, nicht als einzelne ausgelieferte Datei. NB-02 ist
   nicht an einem Netz mit 50 Knoten gemessen. Weiter unbestätigt: die eigene Ausgabe von Jsonnet (H127)
   und die Lesart L-7 (H128); beide tragen jetzt alle Läufe der JSON-Netze.
+
+- **H132 Bericht zu BP5 und BP6: JSON-Netze in der Oberfläche.** Umgesetzt sind FB-70 bis FB-73 und
+  FB-80 bis FB-83. Die Seite führt JSON-Netze aus; im Menü stehen J1, die beiden Netze zu J2 und J3.
+  Abnahme:
+  1. **BP5 im Browser an J1:** Belegung von Hand wählen, schalten, Markierung ansehen. Erfüllt, als
+     Test im Browser: Der Reiter „Daten“ zeigt die drei Belegungen der Quelle, „Unter Belegung 2
+     schalten“ nimmt eine Maus aus dem Lager, die Stelle zeigt danach zwei Marken.
+  2. **BP6 im Browser an J3:** Erfüllt. Die Druckerei mit Daten spielt in der Fachsicht ab, mit den
+     Bildern und Namen der Druckerei, mit Zeit und Balken.
+
+  Geprüft: `npm run check` (615 Tests), `npm run test:browser` (17 bestanden, 2 übersprungen, darunter
+  ein neuer Test für JSON-Netze und der Durchlauf aller 14 Beispiele des Menüs), Bildschirmfotos hell
+  und dunkel, breit und schmal (`docs/screens/17` bis `19`), angesehen. Was gebaut ist:
+  1. **Jsonnet wird erst geladen, wenn ein JSON-Netz geöffnet wird.** Die Datei gehört zur Seite (R-3)
+     und wird einmal geholt; wer nur einfache Netze ansieht, lädt sie nie. Solange sie lädt, sagt die
+     Seite, dass sie lädt. Der Worker der Prüfungen lädt Jsonnet für sich; so prüft die Seite auch, ob
+     sich Beschriftungen übersetzen lassen (aus H130 nachgeholt).
+  2. **Reiter „Daten“ (FB-70, FB-71, FB-83),** nur bei einem JSON-Netz: zur gewählten Stelle ihre Marken
+     an der gezeigten Position und ihr Schema; zur gewählten Transition Vorspann, Ausdrücke, Wächter,
+     Verzögerung, die Filtertupel ihrer Kanten und ihre Belegungen mit je einem Knopf zum Schalten. Die
+     Auswahl ist die der Sichten: Ein Klick auf ein Bild der Fachsicht zeigt die Daten dahinter. Ohne
+     Auswahl bietet der Reiter die Elemente an.
+  3. **Reiter „Ereignisse“ (FB-72):** Unter einer Schaltung stehen aufklappbar die Belegung und die
+     entfernten und eingefügten Werte mit Pfadausdruck. In der Kurzform steht `~` an einer Stelle, deren
+     Marken geändert wurden, ohne dass eine ging oder kam.
+  4. **Fachsicht (FB-80 bis FB-82):** Die Strukturanalyse liest J3 wie die Druckerei; eine eigene
+     Abbildung `druckerei-daten.mapping.json` gibt Namen und Bilder. Ändert eine Schaltung nur einen
+     Teil einer Marke, wandert kein Objekt; die Station zeigt sich in Arbeit.
+  5. **Befehle:** `run.fire` nimmt den Index einer Belegung; `bindingsOf` nennt die Belegungen an der
+     gezeigten Position. Neu erzeugt als bewusster Schritt: das Befehlsverzeichnis unter `docs/schemas`.
+  6. **Behoben beim Bau:** Eine Meldung der Seite über das geladene Netz (etwa „keine Fachsicht“) wurde
+     nach dem Laden wieder gelöscht, weil das Laden jetzt warten kann. Sie bleibt nun stehen.
+
+  Abweichungen und Annahmen:
+  1. **FB-70** verlangt die Beschriftung bei der Auswahl eines Elements, auch einer Kante. Kanten sind
+     nicht wählbar; ihre Filtertupel stehen bei ihrer Transition.
+  2. **„Fall einlegen“** gibt es bei einem JSON-Netz nicht: Ein Fall ist dort ein Dokument und kommt mit
+     dem Szenario.
+  3. **Was der Kern zählt** (gescheiterte Ausdrücke, abgebrochene Suche, FB-25) zeigt die Oberfläche
+     nicht.
+  4. **J1 in der Fachsicht:** Die Strukturanalyse liest die Stelle „Auftrag“ als Belegung, weil die
+     Transition aus ihr nimmt und in sie zurückgibt. Das ist die Lesart der Struktur, nicht die der
+     Daten. `substruktur-entfernen.json` hat keine Endstelle und deshalb nur die Netzsicht.
+  5. **Der Reiter „Änderungen“** lehnt ein JSON-Netz ab, weil er im wfn-Dialekt schreibt.
+  6. **Im Test wird ein Bild der Fachsicht über die Tastatur gewählt:** Das Bild einer schaltbaren
+     Station bewegt sich, und der Klick des Testwerkzeugs wartet auf Ruhe. Mit der Maus von Hand geht es.
+
+  Offen: Firefox und WebKit sind nicht installiert. Das Laden von Jsonnet ist nur lokal gemessen; auf
+  der veröffentlichten Seite sind es 1,9 MB über das Netz. NB-02 ist nicht an einem großen Netz
+  gemessen. Unbestätigt bleiben die eigene Ausgabe von Jsonnet (H127), die Lesart L-7 (H128) und alle
+  Standards aus den Abschnitten 11 und 12 des Auftrags.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

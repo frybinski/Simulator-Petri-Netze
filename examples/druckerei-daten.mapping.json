@@ -1,0 +1,89 @@
+{
+  "format": "mapping",
+  "version": 1,
+  "net": {
+    "id": "druckerei-daten",
+    "hash": "213609a30191035e81d159b065811f8653fa7819c0635d620767776b043bfd09"
+  },
+  "language": {
+    "id": "druckfertigung",
+    "hash": "371e9e60bacd4d92cacbf3bf73805ae9747652c676adcf91dbaf93a8ee14ce25"
+  },
+  "entries": [
+    {
+      "key": "p_eingang",
+      "type": "entry",
+      "name": "Auftrag eingegangen",
+      "shows": "auftrag"
+    },
+    {
+      "key": "p_wartet",
+      "type": "merge",
+      "name": "Auftrag wartet auf Druck",
+      "shows": "auftrag"
+    },
+    {
+      "key": "t_druck",
+      "type": "drucker",
+      "name": "Drucken"
+    },
+    {
+      "key": "p_gedruckt",
+      "type": "ablage",
+      "name": "Ablage am Drucker",
+      "shows": "teil"
+    },
+    {
+      "key": "t_entnahme",
+      "type": "entnahme",
+      "name": "Teil entnehmen"
+    },
+    {
+      "key": "p_entnommen",
+      "type": "branch",
+      "name": "Teil entnommen",
+      "shows": "teil"
+    },
+    {
+      "key": "p_gut",
+      "type": "versand",
+      "name": "Auftrag versandfertig",
+      "shows": "teil"
+    },
+    {
+      "key": "t_eingang",
+      "type": "annahme",
+      "name": "Auftrag annehmen"
+    },
+    {
+      "key": "t_gut",
+      "type": "freigabe",
+      "name": "Teil in Ordnung"
+    },
+    {
+      "key": "t_fehl",
+      "type": "fehler",
+      "name": "Fehldruck"
+    },
+    {
+      "key": "r_annahme",
+      "type": "occupancy",
+      "name": "Annahme"
+    },
+    {
+      "key": "r_drucker",
+      "type": "occupancy",
+      "name": "Drucker"
+    },
+    {
+      "key": "r_roboter",
+      "type": "occupancy",
+      "name": "Roboter"
+    },
+    {
+      "key": "r_pruefung",
+      "type": "occupancy",
+      "name": "Prüfstation"
+    }
+  ]
+}

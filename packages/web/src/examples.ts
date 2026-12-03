@@ -27,6 +27,14 @@ export const EXAMPLES: { net: string; with?: string[] }[] = [
     net: 'sortierung.json',
     with: ['sortierung.scenario.json', 'sortierung.language.json', 'sortierung.mapping.json'],
   },
+  // JSON nets, the examples J1 to J3 of the order for stage B. Opening one loads Jsonnet.
+  {
+    net: 'druckerei-daten.json',
+    with: ['druckerei-daten.scenario.json', 'druckfertigung.language.json', 'druckerei-daten.mapping.json'],
+  },
+  { net: 'lieferung.json', with: ['lieferung.scenario.json'] },
+  { net: 'substruktur-entfernen.json', with: ['substruktur-entfernen.scenario.json'] },
+  { net: 'substruktur-einfuegen.json', with: ['substruktur-einfuegen.scenario.json'] },
 ];
 
 export const exampleText = (file: string): string => files[`../../../examples/${file}`];

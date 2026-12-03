@@ -12,7 +12,7 @@ import {
   serializeStream,
 } from '@petri/engine';
 import { formats } from '@petri/formats';
-import { kernels, type Marking } from '@petri/kernel-api';
+import { type Kernel, kernels, type Marking, noTokens } from '@petri/kernel-api';
 import {
   analyzeRoles,
   assertValid,
@@ -137,11 +137,31 @@ export function enabledOf(state: AppState): string[] {
   const stream = streamOf(state);
   if (!stream || !state.net) return [];
   if (state.run && !state.replay && state.position === stream.bundles.length) return state.run.enabled();
-  // A past state or a loaded stream: ask a kernel of its own that is set to the marking.
+  const kernel = kernelAt(state);
+  return kernel ? kernel.transitions().filter((t) => kernel.isEnabled(t)) : [];
+}
+
+/** A kernel of its own, set to the marking of the position shown: for a past state or a loaded stream. */
+function kernelAt(state: AppState): Kernel | undefined {
+  const stream = streamOf(state);
+  if (!stream || !state.net) return undefined;
   const kernel = kernels.get(stream.header.kernel).create(state.net);
   const marking = markingOf(state);
-  for (const place of kernel.places()) kernel.setMarking(place, marking[place] ?? 0);
-  return kernel.transitions().filter((t) => kernel.isEnabled(t));
+  const own = kernel.marking();
+  for (const place of kernel.places()) kernel.setMarking(place, marking[place] ?? noTokens(own[place]));
+  return kernel;
+}
+
+/**
+ * The ways to fire a transition at the position shown, as the kernel lists them: one for a simple net,
+ * the bindings for a JSON net. `run.fire` takes the index of one of them.
+ */
+export function bindingsOf(state: AppState, transition: string): unknown[] {
+  const stream = streamOf(state);
+  if (!stream || !state.net) return [];
+  if (state.run && !state.replay && state.position === stream.bundles.length)
+    return state.run.bindings(transition);
+  return kernelAt(state)?.bindings(transition) ?? [];
 }
 
 /** The domain view of the loaded net under the loaded language and mapping, or why there is none. */
@@ -293,16 +313,23 @@ define({
 define({
   name: 'run.fire',
   description: {
-    de: 'Schaltet eine aktivierte Transition von Hand. Spätere Bündel entfallen.',
-    en: 'Fires an enabled transition by hand. Later bundles are dropped.',
+    de: 'Schaltet eine aktivierte Transition von Hand, bei mehreren Belegungen unter der genannten. Spätere Bündel entfallen.',
+    en: 'Fires an enabled transition by hand, among several bindings under the one named. Later bundles are dropped.',
   },
-  args: Type.Object({ transition: Type.String({ minLength: 1 }) }, closed),
+  args: Type.Object(
+    {
+      transition: Type.String({ minLength: 1 }),
+      /** The index of the binding in the list of the kernel; the first if not given. */
+      binding: Type.Optional(Type.Integer({ minimum: 0 })),
+    },
+    closed,
+  ),
   undoable: false,
-  run(state, { transition }) {
+  run(state, { transition, binding }) {
     const run = live(state);
     if (!enabledOf(state).includes(transition)) throw new Error(`transition '${transition}' is not enabled`);
     branch(state, run);
-    return { state: { position: state.position + 1 }, result: run.step(transition) };
+    return { state: { position: state.position + 1 }, result: run.step(transition, binding) };
   },
 });
 

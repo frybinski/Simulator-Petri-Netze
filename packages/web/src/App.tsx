@@ -10,13 +10,22 @@ import {
 import { stateAfter, stateWithin } from '@petri/domainview';
 import type { Bundle } from '@petri/engine';
 import { tokenCount } from '@petri/kernel-api';
-import type { Finding } from '@petri/model';
+import { type Finding, isJsonNet } from '@petri/model';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, type CanvasHandle } from './Canvas.tsx';
 import { domainFor } from './domainview.tsx';
 import { EXAMPLES, exampleText } from './examples.ts';
 import { Brand, Icon, IconButton } from './icons.tsx';
-import { app, commandsFor, type Prefs, readPrefs, useAppState, writePrefs } from './store.ts';
+import {
+  app,
+  commandsFor,
+  isJsonNetFile,
+  type Prefs,
+  prepareJsonnet,
+  readPrefs,
+  useAppState,
+  writePrefs,
+} from './store.ts';
 import { Drawer } from './tabs.tsx';
 import { type Lang, TEXTS, type Texts } from './texts.ts';
 import { availableViews, type ViewBlock, type ViewProps } from './views.ts';
@@ -41,14 +50,18 @@ interface Message {
   more?: number;
 }
 
-/** Loads the text of a file, whatever it is. Throws with the reason and changes nothing if it cannot. */
-function load(file: string, text: string): void {
+/**
+ * Loads the text of a file, whatever it is. Throws with the reason and changes nothing if it cannot. For
+ * a JSON net Jsonnet is loaded first; every other file is loaded at once, without waiting.
+ */
+async function load(file: string, text: string): Promise<void> {
+  if (isJsonNetFile(file, text)) await prepareJsonnet();
   for (const command of commandsFor(file, text)) app.dispatch(command);
 }
 
 /** Opens an example of the menu with the files that belong to it. */
-export function openExample({ net, with: more = [] }: (typeof EXAMPLES)[number]): void {
-  for (const file of [net, ...more]) load(file, exampleText(file));
+export async function openExample({ net, with: more = [] }: (typeof EXAMPLES)[number]): Promise<void> {
+  for (const file of [net, ...more]) await load(file, exampleText(file));
 }
 
 function useMedia(query: string): boolean {
@@ -180,12 +193,16 @@ export function App() {
       setMessage({ kind: domain ? 'finding' : 'noDomain', finding: serious[0], more: serious.length - 1 });
   }, [net, language, mapping, languageFindings]);
 
+  // Loading waits for Jsonnet where a JSON net needs it. What the page said meanwhile about the net that
+  // was loaded stays: only the note that it is loading goes.
+  const loaded = () => setMessage((current) => (current?.kind === 'loading' ? undefined : current));
+
   async function loadFiles(files: File[]) {
     for (const file of files) {
       setMessage({ kind: 'loading', file: file.name });
       try {
-        load(file.name, await file.text());
-        setMessage(undefined);
+        await load(file.name, await file.text());
+        loaded();
       } catch (error) {
         setMessage({ kind: 'failed', file: file.name, detail: (error as Error).message });
         return;
@@ -202,12 +219,10 @@ export function App() {
         t={t}
         onFiles={loadFiles}
         onExample={(example) => {
-          try {
-            openExample(example);
-            setMessage(undefined);
-          } catch (error) {
-            setMessage({ kind: 'failed', file: example.net, detail: (error as Error).message });
-          }
+          setMessage({ kind: 'loading', file: example.net });
+          openExample(example).then(loaded, (error) =>
+            setMessage({ kind: 'failed', file: example.net, detail: (error as Error).message }),
+          );
         }}
       />
       {message && (
@@ -589,15 +604,18 @@ function RunBar({
       <span className="status" role="status">
         {status}
       </span>
-      <button
-        type="button"
-        className="button outlined"
-        disabled={!state.net || state.replay !== undefined}
-        onClick={() => send('run.arrive')}
-      >
-        <Icon name="plus" />
-        {t.addCase}
-      </button>
+      {/* A case of a JSON net is a document: it comes with the scenario, not at the press of a button. */}
+      {!(state.net && isJsonNet(state.net)) && (
+        <button
+          type="button"
+          className="button outlined"
+          disabled={!state.net || state.replay !== undefined}
+          onClick={() => send('run.arrive')}
+        >
+          <Icon name="plus" />
+          {t.addCase}
+        </button>
+      )}
     </div>
   );
 }

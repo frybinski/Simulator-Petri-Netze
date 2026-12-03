@@ -480,22 +480,82 @@ describe('the application in the browser', () => {
     });
     await page.getByLabel('Tempo').selectOption('8');
     const titles = await page.locator('#examples button').allTextContents();
-    expect(titles).toHaveLength(10);
+    expect(titles).toHaveLength(14);
     for (const title of titles) {
+      // A JSON net has documents as cases, which come with its scenario; the two small ones end after
+      // one firing, and one of them is no workflow net and has the net view alone.
+      const json = title.includes('JSON-Netz');
+      const before = await page.locator('.netname b').textContent();
       await button(page, 'Beispiele').click();
       await page.getByRole('button', { name: title, exact: true }).click();
+      // The first JSON net waits for Jsonnet: the net is there when its name is.
+      if (title !== titles[0])
+        await expect
+          .poll(() => page.locator('.netname b').textContent(), { message: title })
+          .not.toBe(before);
       // Every example of the menu has a domain view (acceptance of AP6: B1 to B7 without further input).
-      await expect.poll(() => page.locator('section.view').count(), { message: title }).toBe(2);
-      await button(page, 'Fall einlegen').click();
+      if (!json) await expect.poll(() => page.locator('section.view').count(), { message: title }).toBe(2);
+      if (!json) await button(page, 'Fall einlegen').click();
+      else expect(await button(page, 'Fall einlegen').count(), title).toBe(0);
       await button(page, 'Lauf').click();
       await expect
-        .poll(async () => Number.parseInt((await step(page).textContent()) ?? '', 10))
-        .toBeGreaterThan(2);
+        .poll(async () => Number.parseInt((await step(page).textContent()) ?? '', 10), { message: title })
+        .toBeGreaterThan(json ? 0 : 2);
       await button(page, 'Anfang').click();
     }
     expect(errors).toEqual([]);
     await page.close();
   }, 120_000);
+
+  it('runs a JSON net: its data in a tab, firing under a chosen binding, the values of a firing (order B)', async () => {
+    const page = await open({}, /^J1 /);
+    expect(await page.locator('.netname b').textContent()).toBe('lieferung');
+    // The text of the net view counts the tokens of a place: the children of its array.
+    expect(await lines(page)).toContain('Stelle Lager: 3 Marken');
+    await page.getByRole('tab', { name: 'Daten' }).click();
+    // Without a selection the tab offers the elements; a place shows its tokens and its schema.
+    await page
+      .locator('.chips')
+      .getByRole('button', { name: /^Lager/ })
+      .click();
+    await expect
+      .poll(() => page.locator('.data pre[data-index]').allTextContents())
+      .toEqual(['"PC Mouse"', '"PC Mouse"', '"USB Cable"']);
+    // A click on a picture of the domain view selects its element: the transition shows its inscription,
+    // the filter tuples of its arcs and the three bindings of the source.
+    // By keyboard: the picture of a station that can fire moves, and a click waits for it to rest.
+    await page.locator('.plan [role=button][aria-label^="Station Lieferung vorbereiten"]').focus();
+    await page.keyboard.press('Enter');
+    await expect
+      .poll(() => page.locator('.data h3').first().textContent())
+      .toContain('Lieferung vorbereiten');
+    expect(await page.locator('.data dl').textContent()).toContain('orderItemIn.qty >= 1');
+    expect(await page.locator('.data tbody tr').count()).toBe(4);
+    expect(await page.locator('.bindings li').count()).toBe(3);
+    // Firing under the second binding takes a mouse from the storage, not the cable the first would take.
+    await button(page, 'Unter Belegung 2 schalten').click();
+    await expect.poll(() => step(page).textContent()).toBe('1');
+    expect(await lines(page)).toContain('Stelle Lager: 2 Marken');
+    await expect.poll(() => page.locator('.bindings li').count()).toBe(1);
+    // The list of events names the binding and the values that were removed and inserted.
+    await page.getByRole('tab', { name: /Ereignisse/ }).click();
+    expect(await page.locator('.row .moved').first().textContent()).toBe('s1 ~, s2 −1 → s1 ~, s3 ~');
+    const detail = await page.locator('.values pre').first().textContent();
+    expect(detail).toContain('packageItem = "PC Mouse"');
+    expect(detail).toContain('− s2 /0 "PC Mouse"');
+    expect(detail).toContain('+ s3 /0/package [-] "PC Mouse"');
+    // The print shop with data counts time and plays; the delay of printing comes from the order.
+    await button(page, 'Beispiele').click();
+    await page.getByRole('button', { name: /^J3 / }).click();
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckerei-daten');
+    await expect.poll(() => page.locator('section.view').count()).toBe(2);
+    await button(page, 'Lauf').click();
+    const time = page.getByLabel('Zeit', { exact: true });
+    await expect.poll(async () => Number(await time.textContent()), { timeout: 20_000 }).toBeGreaterThan(3);
+    await button(page, 'Pause').click();
+    expect(await page.locator('.plan .bar-fill').count()).toBeGreaterThan(0);
+    await page.close();
+  }, 90_000);
 
   it('asks no other server for anything (R-3)', () => {
     expect(requests.length).toBeGreaterThan(5);
