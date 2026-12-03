@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 03.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137) und der Anreicherung aus dem Interview (H138, Beispiel „Vorschlag aus dem Interview zu B1“) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137) und der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 651 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 658 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -1217,7 +1217,7 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      setzt `change.confirm` ihren Hash auf das angereicherte Netz; sonst stünde nach jedem Bestätigen
      die Warnung „andere Fassung des Netzes“. Für andere Änderungen am Netz gilt das nicht.
   2. **Nur einfache Netze.** Bei einem JSON-Netz sind Marken Dokumente seiner Datei; die Anreicherung
-     lehnt es mit Begründung ab.
+     lehnt es mit Begründung ab. **Ersetzt durch H139.**
   3. **Eine Ressource muss als solche erkennbar sein.** Die neue Stelle bekommt keine erklärte Art. Die
      Strukturanalyse muss sie als Belegung oder Träger einordnen, sonst wird die Datei abgelehnt.
      Anzahl mindestens 1.
@@ -1255,6 +1255,43 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   `npm run test:browser` (20 bestanden, 2 übersprungen; neu der Weg vom Beispiel über „Bestätigen“ bis
   zum Ende des Laufs mit sechs Aufträgen), Bildschirmfotos `docs/screens/27` bis `29` in hell und
   dunkel, breit und schmal angesehen; nach dem Bestätigen steht keine Warnung zur Abbildung.
+
+- **H139 Anreicherung lehnt JSON-Netze nicht grundsätzlich ab (Fabian, 03.12.2026, zu H138 Punkt 2).**
+  Festlegung: Ein JSON-Netz wird nicht grundsätzlich abgelehnt, ist aber nicht die Eingabe, von der
+  ausgegangen wird. Umgesetzt in der engsten Lesart: Format, Beispiel, Menü und Texte bleiben beim
+  einfachen Petri-Netz. Ein JSON-Netz nimmt aus derselben Datei an, was dort eine Bedeutung hat, und
+  lehnt nur den Rest ab, jeweils mit Begründung.
+  1. **Ressource:** eine Stelle, deren Marken Dokumente mit Namen sind (`{"name": "Ablage 1"}`,
+     `{"name": "Ablage 2"}`), mit dem Schema der Ressourcenstellen aus `druckerei-daten.json`. Jede
+     Transition aus `takenAt` nimmt ein Dokument und legt es zurück. Die Variable der beiden Kanten ist
+     die Id der Ressource.
+  2. **Dauer:** eine ganze Zahl. Sie ersetzt einen Ausdruck, den die Transition als Dauer hatte.
+  3. **Geprüft wie eine Datei:** Das Ergebnis wird über das Format `json-net` neu gelesen. Was eine
+     Datei nicht darf, darf die Anreicherung auch nicht, etwa eine Dauer an einer Transition, die in
+     eine bestehende Marke einfügt (J1).
+
+  Eigene Festlegungen, zu bestätigen:
+  1. **`cases` und `arrivals` werden bei einem JSON-Netz abgelehnt.** Sie nennen eine Zahl; die Fälle
+     eines JSON-Netzes sind Dokumente und kommen mit dem Szenario. Dokumente aus einer Zahl zu erfinden
+     habe ich nicht gebaut.
+  2. **`returnedAt` wird bei einem JSON-Netz abgelehnt.** Ein Dokument, das über mehrere Schritte
+     gehalten wird, müsste mit dem Fall mitwandern; die Datei sagt nicht, wie. Eine Ressource wird dort
+     freigegeben, wo sie belegt wird.
+  3. **Die Id der Ressource muss als Variablenname taugen und an der Transition frei sein.** Ein Name,
+     den die Transition schon verwendet, würde an dieselbe Variable binden und das Schalten still
+     ändern. Geprüft wird streng: Kommt die Id als Wort irgendwo in der Transition oder ihren Kanten
+     vor, wird die Datei abgelehnt, auch wenn es nur eine Beschriftung ist.
+  4. **Namen der Dokumente** sind der Name der Ressource mit laufender Nummer, auch bei Anzahl 1. So
+     zählt „Anzahl“ in den Annahmen (H136) weiter.
+
+  Nicht gebaut: ein Beispiel im Menü für ein JSON-Netz mit Anreicherung, Fälle und Ankünfte als
+  Dokumente in der Datei, eine gehaltene Ressource im JSON-Netz.
+
+  Geprüft: `npm run check` (658 Tests; neu sieben: ein JSON-Netz mit Ressource, Dauer, Herkunft,
+  Zurücknehmen und vollständiger Markierung bis zum Ende des Laufs, sechs Ablehnungen mit Grund). Im
+  Browser als Probe außerhalb des Repositorys an J3 angesehen: Vorschlag mit Vorschau, Bestätigen,
+  zwölf Schritte, Ablehnung einer Datei mit `cases` in der Meldungsleiste. Kein neuer Test im Browser,
+  weil die Oberfläche unverändert ist.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

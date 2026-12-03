@@ -794,15 +794,86 @@ describe('an enrichment: what an interview adds to a simple net', () => {
     expect(state()).toEqual(before);
   });
 
-  it('is for simple nets, and its load needs a start place', () => {
-    const json = createApp();
-    json.dispatch({
-      name: 'net.load',
-      args: { name: 'lieferung', format: 'json-net', text: readExample('lieferung.json') },
+  /** A JSON net, which the method does not expect as its input, and an enrichment proposed on it. */
+  const onJsonNet = (example: string, content: object) => {
+    const instance = createApp();
+    const run = (name: string, args?: unknown) => instance.dispatch({ name, args });
+    run('net.load', { name: example, format: 'json-net', text: readExample(`${example}.json`) });
+    const propose = () =>
+      run('change.propose', {
+        target: 'net',
+        content: { format: 'enrichment', version: 1, net: `${example}.json`, ...content },
+      }) as string;
+    return { run, state: instance.getState, propose };
+  };
+
+  it('takes a JSON net as well: a resource is a place of documents with a name, a duration a number', () => {
+    const { run, state, propose } = onJsonNet('druckerei-daten', {
+      resources: [
+        { id: 'r_ablage', name: 'Ablage', count: 2, takenAt: ['t_entnahme'], source: 'Zwei Ablagen.' },
+      ],
+      durations: [{ transition: 't_druck', value: 4 }],
     });
-    expect(() => json.dispatch({ name: 'change.propose', args: { target: 'net', content: file() } })).toThrow(
-      'enrichment: for simple nets',
-    );
+    const before = state().net;
+    run('change.confirm', { id: propose() });
+    // The tokens of a JSON net are documents: one per resource, taken and put back by the transition.
+    expect(state().net?.places.find((p) => p.id === 'r_ablage')).toMatchObject({
+      label: 'Ablage',
+      marking: [{ name: 'Ablage 1' }, { name: 'Ablage 2' }],
+    });
+    expect(
+      state()
+        .net?.arcs.filter((a) => a.source === 'r_ablage' || a.target === 'r_ablage')
+        .map((a) => [a.source, a.target, a.filter?.value]),
+    ).toEqual([
+      ['r_ablage', 't_entnahme', 'r_ablage'],
+      ['t_entnahme', 'r_ablage', 'r_ablage'],
+    ]);
+    // The number of the interview stands in place of the expression the net had.
+    const print = state().net?.transitions.find((t) => t.id === 't_druck');
+    expect([print?.delay, print?.inscription?.delay]).toEqual([4, undefined]);
+    expect(assumptionsOf(state()).find((a) => a.element === 'r_ablage')).toMatchObject({
+      kind: 'count',
+      value: 2,
+      source: 'Zwei Ablagen.',
+    });
+    // A scenario that names the complete marking gets the documents of the new place.
+    run('undo');
+    expect(state().net).toEqual(before);
+    const { cases: _, ...scenario } = state().scenario as { cases?: number };
+    run('scenario.set', { scenario: { ...scenario, initialMarking: markingOf(state()) } });
+    run('change.confirm', { id: propose() });
+    expect(state().scenario?.initialMarking).toMatchObject({
+      r_ablage: [{ name: 'Ablage 1' }, { name: 'Ablage 2' }],
+    });
+    while (!endOf(state())) run('run.step');
+    expect(endOf(state())).toMatchObject({ reason: 'completed' });
+    expect(markingOf(state()).r_ablage).toHaveLength(2);
+  });
+
+  it.each([
+    [{ cases: { value: 2 } }, 'the cases of a JSON net are documents'],
+    [{ arrivals: [{ atTime: 1, count: 1 }] }, 'the cases of a JSON net are documents'],
+    [
+      { resources: [{ id: 'r_x', name: 'X', count: 1, takenAt: ['t'], returnedAt: ['t'] }] },
+      'in a JSON net a resource is freed where it is taken',
+    ],
+    // The id of a resource is the variable of its arcs; the transition has one of that name.
+    [
+      { resources: [{ id: 'order', name: 'X', count: 1, takenAt: ['t'] }] },
+      "'order' is a name that 't' uses already",
+    ],
+    [{ resources: [{ id: 'r-x', name: 'X', count: 1, takenAt: ['t'] }] }, 'is no name for a variable'],
+    // What the file of a JSON net does not allow, it does not allow here: checked like a file.
+    [{ durations: [{ transition: 't', value: 3 }] }, "'t' has a delay and inserts into an existing token"],
+  ])('says what of an enrichment a JSON net cannot take: %j', (content, reason) => {
+    const { state, propose } = onJsonNet('lieferung', content);
+    expect(propose).toThrow(`enrichment: `);
+    expect(propose).toThrow(reason);
+    expect(state().changeSets).toEqual([]);
+  });
+
+  it('needs a net with exactly one start place for its load', () => {
     const { run } = app();
     // Two places without a preset: no unique start place.
     const places = ['p_a', 'p_b', 'p_c'].map((id) => ({ id, initialTokens: 0 }));

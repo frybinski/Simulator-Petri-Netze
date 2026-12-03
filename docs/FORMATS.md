@@ -474,4 +474,13 @@ said in the interview. Example: `examples/druckfertigung.enrichment.json`.
   estimate. Neither changes a run. Both are shown next to the value, before and after it is confirmed.
 - `net` names the file the enrichment was made for. It is not compared with the loaded net: an
   enrichment that names a transition the net does not have is refused.
-- For simple nets only. The tokens of a JSON net are documents of its file.
+- The format is made for simple nets: they are the input the method expects, and the example is one.
+  A JSON net takes resources and durations as well, built on its file and checked like one:
+  - A resource becomes a place whose tokens are documents with a name each (`{ "name": "Drucker 1" }`,
+    `{ "name": "Drucker 2" }`). Each transition of `takenAt` takes one document and puts it back; the
+    variable of the two arcs is the `id` of the resource. So the id must be a name for a variable that
+    the transition does not use yet. `returnedAt` is refused: a document that is held over steps would
+    have to travel with the case, and the file does not say how.
+  - A duration is a whole number and stands in place of an expression the transition had as its delay.
+  - `cases` and `arrivals` are refused: they say a number, and the cases of a JSON net are documents,
+    which come with its scenario.

@@ -1,3 +1,4 @@
+import { formats } from '@petri/formats';
 import { analyzeRoles, assertValid, checkWellFormed, isJsonNet, type Net } from '@petri/model';
 import type { Scenario } from '@petri/scenario';
 import Type, { type Static } from 'typebox';
@@ -12,6 +13,7 @@ const origin = { source: Type.Optional(Name), estimated: Type.Optional(Type.Bool
  * their number, how long the steps take, and the load. A simple net has none of this. The file is
  * proposed as a change to the net and confirmed as a whole: resources become places with tokens,
  * durations the delays of the net, the load the cases and arrivals of the scenario.
+ * A JSON net is not the input the method expects, but takes resources and durations as well.
  */
 export const Enrichment = Type.Object(
   {
@@ -60,14 +62,62 @@ export type Enrichment = Static<typeof Enrichment>;
 export const isEnrichment = (content: unknown): content is Enrichment =>
   (content as { format?: unknown } | null)?.format === 'enrichment';
 
+type Resource = NonNullable<Enrichment['resources']>[number];
+/** The tokens of a resource: their number in a simple net, a document with a name each in a JSON net. */
+const tokensOf = (json: boolean, { name, count }: Resource) =>
+  json ? Array.from({ length: count }, (_, i) => ({ name: `${name} ${i + 1}` })) : count;
+const NAMED = {
+  type: 'array',
+  items: { type: 'object', required: ['name'], properties: { name: { type: 'string' } } },
+};
+
+/**
+ * The JSON net with resources and durations, built on its file and read like one, so it is checked like
+ * one. A transition takes the document of a resource under the id of its place and puts it back.
+ */
+function enrichJsonNet(net: Net, resources: Resource[], delays: Map<string, number>): Net {
+  const held = resources.find((r) => r.returnedAt);
+  if (held)
+    throw new Error(
+      `enrichment: '${held.id}' has 'returnedAt'; in a JSON net a resource is freed where it is taken, its document would have to travel with the case`,
+    );
+  const format = formats.get('json-net');
+  const file = JSON.parse(format.write(net)) as Record<string, Record<string, unknown>[]>;
+  for (const r of resources) {
+    // The id is the variable of the new arcs: a name the transition uses already would bind to it.
+    const used = r.takenAt.find((t) =>
+      JSON.stringify([
+        file.transitions.find((x) => x.id === t),
+        file.arcs.filter((a) => a.source === t || a.target === t),
+      ])
+        .split(/[^A-Za-z0-9_]+/)
+        .includes(r.id),
+    );
+    if (used)
+      throw new Error(
+        `enrichment: '${r.id}' is a name that '${used}' uses already; give the resource another id`,
+      );
+    file.places.push({ id: r.id, label: r.name, schema: NAMED, marking: tokensOf(true, r) });
+    for (const t of r.takenAt)
+      file.arcs.push(
+        { source: r.id, target: t, filter: '$.*', value: r.id },
+        { source: t, target: r.id, filter: '$', value: r.id },
+      );
+  }
+  for (const t of file.transitions) if (delays.has(t.id as string)) t.delay = delays.get(t.id as string);
+  try {
+    return format.read(JSON.stringify(file), net.id);
+  } catch (error) {
+    throw new Error(`enrichment: ${(error as Error).message}`);
+  }
+}
+
 /**
  * The net with the resources and durations of an enrichment. Throws with the reason, and without any
  * effect, if the file is not valid, names what the net does not have, or adds a place that is no resource.
  */
 export function enrichNet(net: Net, content: unknown): Net {
   assertValid(Enrichment, content, 'enrichment');
-  if (isJsonNet(net))
-    throw new Error('enrichment: for simple nets; the tokens of a JSON net are documents of its file');
   const { resources = [], durations = [] } = content;
   const ids = new Set([...net.places, ...net.transitions].map((node) => node.id));
   const known = (transition: string) => {
@@ -80,18 +130,24 @@ export function enrichNet(net: Net, content: unknown): Net {
     ids.add(id);
   }
   const delays = new Map(durations.map(({ transition, value }) => [known(transition), value]));
-  const enriched: Net = {
-    ...net,
-    places: [...net.places, ...resources.map((r) => ({ id: r.id, label: r.name, initialTokens: r.count }))],
-    transitions: net.transitions.map((t) => (delays.has(t.id) ? { ...t, delay: delays.get(t.id) } : t)),
-    arcs: [
-      ...net.arcs,
-      ...resources.flatMap((r) => [
-        ...r.takenAt.map((t) => ({ source: r.id, target: known(t), weight: 1 })),
-        ...(r.returnedAt ?? r.takenAt).map((t) => ({ source: known(t), target: r.id, weight: 1 })),
-      ]),
-    ],
-  };
+  for (const r of resources) r.takenAt.concat(r.returnedAt ?? []).forEach(known);
+  const enriched: Net = isJsonNet(net)
+    ? enrichJsonNet(net, resources, delays)
+    : {
+        ...net,
+        places: [
+          ...net.places,
+          ...resources.map((r) => ({ id: r.id, label: r.name, initialTokens: r.count })),
+        ],
+        transitions: net.transitions.map((t) => (delays.has(t.id) ? { ...t, delay: delays.get(t.id) } : t)),
+        arcs: [
+          ...net.arcs,
+          ...resources.flatMap((r) => [
+            ...r.takenAt.map((t) => ({ source: r.id, target: known(t), weight: 1 })),
+            ...(r.returnedAt ?? r.takenAt).map((t) => ({ source: known(t), target: r.id, weight: 1 })),
+          ]),
+        ],
+      };
   const error = checkWellFormed(enriched).find((finding) => finding.severity === 'error');
   if (error) throw new Error(`enrichment: ${error.message.en}`);
   // A place that the structure does not take for a resource would lie in the way of the cases.
@@ -110,6 +166,11 @@ export function enrichNet(net: Net, content: unknown): Net {
  */
 export function enrichScenario(net: Net, scenario: Scenario, content: Enrichment): Scenario {
   const { cases, arrivals, resources = [] } = content;
+  const json = isJsonNet(net);
+  if (json && (cases || arrivals))
+    throw new Error(
+      "enrichment: 'cases' and 'arrivals' say a number; the cases of a JSON net are documents and come with its scenario",
+    );
   const start = analyzeRoles(net).start;
   if ((cases || arrivals) && start === undefined)
     throw new Error("enrichment: 'cases' and 'arrivals' need a net with exactly one start place");
@@ -120,7 +181,7 @@ export function enrichScenario(net: Net, scenario: Scenario, content: Enrichment
       ? {
           initialMarking: {
             ...scenario.initialMarking,
-            ...Object.fromEntries(resources.map((r) => [r.id, r.count])),
+            ...Object.fromEntries(resources.map((r) => [r.id, tokensOf(json, r)])),
             ...(cases ? { [place]: cases.value } : {}),
           },
         }

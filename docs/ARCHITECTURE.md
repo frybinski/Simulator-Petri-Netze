@@ -193,6 +193,9 @@ and leaves the state as it was.
   resource and sets the delays; `enrichScenario` writes the cases and arrivals. `change.propose` checks
   both, `change.confirm` applies both in one step that can be undone. A mapping that belonged to the net
   before follows it: its ids stay, so its hash is set to that of the enriched net. No command is new.
+  A simple net is the input the method expects. A JSON net is not refused: `enrichNet` adds to its file
+  a place of named documents per resource with an arc there and back, and reads the file again, so the
+  result is checked like one. The load of a JSON net is documents and stays with its scenario.
 
 This is also the seam for a copilot of a later stage: it would produce the same commands and change sets,
 with another origin.
