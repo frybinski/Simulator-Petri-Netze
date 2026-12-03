@@ -260,7 +260,7 @@ export function App() {
       {/* The workspace: the views, and to their right the column for the selected element (UI-07). */}
       <div className="workspace">
         <Views props={props} prefs={prefs} setPrefs={setPrefs} origin={origin} setOrigin={setOrigin} />
-        <Side {...props} origin={origin} overview={overview} onClose={() => setOverview(false)} />
+        <Side {...props} origin={origin} overview={overview} setOverview={setOverview} />
       </div>
       <RunBar state={state} t={t} send={send} speed={speed} setSpeed={setSpeed} time={time} />
       <Drawer {...props} fail={(detail) => setMessage({ kind: 'rejected', detail })} />
@@ -338,14 +338,14 @@ function Header({
         <div ref={menu} id="examples" popover="auto" className="menu">
           {EXAMPLES.map((example) => (
             <button
-              key={example.net}
+              key={example.title ?? example.net}
               type="button"
               onClick={() => {
                 menu.current?.hidePopover();
                 onExample(example);
               }}
             >
-              {t.exampleTitles[example.net] ?? example.net}
+              {t.exampleTitles[example.title ?? example.net] ?? example.net}
             </button>
           ))}
         </div>

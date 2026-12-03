@@ -1,0 +1,52 @@
+{
+  "format": "enrichment",
+  "version": 1,
+  "net": "druckfertigung.wfn",
+  "resources": [
+    {
+      "id": "r_annahme",
+      "name": "Annahme",
+      "count": 1,
+      "takenAt": ["t_eingang"],
+      "source": "Die Aufträge nimmt bei uns eine Kollegin an."
+    },
+    {
+      "id": "r_drucker",
+      "name": "Drucker",
+      "count": 2,
+      "takenAt": ["t_druck"],
+      "source": "Wir haben zwei Drucker, die laufen nebeneinander."
+    },
+    {
+      "id": "r_roboter",
+      "name": "Roboter",
+      "count": 1,
+      "takenAt": ["t_entnahme"],
+      "source": "Die fertigen Teile holt der Roboterarm heraus."
+    },
+    {
+      "id": "r_pruefung",
+      "name": "Prüfstation",
+      "count": 1,
+      "takenAt": ["t_gut", "t_fehl"],
+      "source": "Geprüft wird an einem Platz, immer ein Teil nach dem anderen."
+    }
+  ],
+  "durations": [
+    {
+      "transition": "t_eingang",
+      "value": 2,
+      "source": "Bis ein Auftrag angelegt ist, vergehen so zwei Stunden."
+    },
+    {
+      "transition": "t_druck",
+      "value": 8,
+      "source": "Ein Druck läuft im Schnitt acht Stunden."
+    },
+    { "transition": "t_entnahme", "value": 3, "estimated": true },
+    { "transition": "t_gut", "value": 2, "estimated": true },
+    { "transition": "t_fehl", "value": 2, "estimated": true }
+  ],
+  "cases": { "value": 4, "source": "Morgens liegen meistens vier Aufträge da." },
+  "arrivals": [{ "atTime": 6, "count": 2, "source": "Gegen Mittag kommen noch einmal zwei dazu." }]
+}

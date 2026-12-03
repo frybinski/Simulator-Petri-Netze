@@ -5,8 +5,11 @@ const files = import.meta.glob<string>('../../../examples/*.{wfn,pnml,json}', {
   eager: true,
 });
 
-/** The examples of the menu: a net and the files that are loaded with it. The first one opens with the page. */
-export const EXAMPLES: { net: string; with?: string[] }[] = [
+/**
+ * The examples of the menu: a net and the files that are loaded with it. The first one opens with the page.
+ * An example of a net that another one shows too has a `title` of its own.
+ */
+export const EXAMPLES: { net: string; with?: string[]; title?: string }[] = [
   // B1 with a place that holds one token per printer, and a scenario in which printing takes time.
   {
     net: 'druckerei.json',
@@ -15,6 +18,13 @@ export const EXAMPLES: { net: string; with?: string[] }[] = [
   {
     net: 'druckfertigung.wfn',
     with: ['druckfertigung.scenario.json', 'druckfertigung.language.json', 'druckfertigung.mapping.json'],
+  },
+  // The input of the method: the simple net B1, and what an interview adds to it, proposed and not yet
+  // confirmed.
+  {
+    net: 'druckfertigung.wfn',
+    title: 'interview',
+    with: ['druckfertigung.language.json', 'druckfertigung.mapping.json', 'druckfertigung.enrichment.json'],
   },
   { net: 'folge.wfn' },
   { net: 'verzweigung.wfn' },

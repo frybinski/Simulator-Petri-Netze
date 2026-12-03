@@ -80,6 +80,9 @@ export function commandsFor(file: string, text: string): Command[] {
     if (kind === 'scenario') return [{ name: 'scenario.set', args: { scenario: JSON.parse(text) } }];
     if (kind === 'language') return [{ name: 'language.load', args: { text } }];
     if (kind === 'mapping') return [{ name: 'mapping.load', args: { text } }];
+    // What an interview adds to the net is proposed: it changes the net only when it is confirmed.
+    if (kind === 'enrichment')
+      return [{ name: 'change.propose', args: { target: 'net', content: JSON.parse(text), note: file } }];
   }
   const format = formatFor(file, text);
   if (!format)

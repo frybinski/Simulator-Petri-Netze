@@ -25,6 +25,7 @@ import {
 import { checkScenario, defaultScenario, Scenario } from '@petri/scenario';
 import Type, { type Static, type TSchema } from 'typebox';
 import { applyNetChange, diffNets, type NetDiff } from './changes.ts';
+import { enrichScenario, isEnrichment } from './enrichment.ts';
 
 /** The state of the application. It changes only through commands (FA-100). */
 export interface AppState {
@@ -411,10 +412,14 @@ define({
   ),
   undoable: true,
   run(state, { target, content, note = '' }) {
-    const { net } = loaded(state);
+    const { net, scenario } = loaded(state);
     // A change that cannot be applied is not recorded: it changes nothing and the error names the reason.
     if (target === 'scenario') createRun(net, checkScenario(content));
-    else applyNetChange(net, content);
+    else {
+      const changed = applyNetChange(net, content);
+      // An enrichment brings its load along: the run it gives must start.
+      if (isEnrichment(content)) createRun(changed, enrichScenario(net, scenario, content));
+    }
     const id = `c${state.changeSets.length + 1}`;
     const change: ChangeSet = { id, target, content, origin: 'user', status: 'proposed', note };
     return { state: { changeSets: [...state.changeSets, change] }, result: id };
@@ -433,12 +438,25 @@ define({
     const change = proposed(state, id);
     const current = loaded(state);
     const net = change.target === 'net' ? applyNetChange(current.net, change.content) : current.net;
-    const scenario = change.target === 'scenario' ? checkScenario(change.content) : current.scenario;
+    const scenario =
+      change.target === 'scenario'
+        ? checkScenario(change.content)
+        : isEnrichment(change.content)
+          ? enrichScenario(current.net, current.scenario, change.content)
+          : current.scenario;
     const ids = new Set([...net.places, ...net.transitions].map((node) => node.id));
+    // A mapping made for the net before its enrichment follows the net: every element it names is still
+    // there, and it would belong to another version of the net otherwise.
+    const made = (state.mapping as { net?: { hash?: string } } | undefined)?.net?.hash;
+    const mapping =
+      isEnrichment(change.content) && made === netHash(current.net)
+        ? { ...(state.mapping as object), net: { id: net.id, hash: netHash(net) } }
+        : state.mapping;
     return {
       state: {
         net,
         scenario,
+        mapping,
         ...freshRun(net, scenario),
         selection: state.selection.filter((element) => ids.has(element)),
         changeSets: withStatus(state, id, 'confirmed'),

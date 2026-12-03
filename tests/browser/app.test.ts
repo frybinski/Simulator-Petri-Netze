@@ -480,7 +480,7 @@ describe('the application in the browser', () => {
     });
     await page.getByLabel('Tempo').selectOption('8');
     const titles = await page.locator('#examples button').allTextContents();
-    expect(titles).toHaveLength(14);
+    expect(titles).toHaveLength(15);
     for (const title of titles) {
       // A JSON net has documents as cases, which come with its scenario; the two small ones end after
       // one firing, and one of them is no workflow net and has the net view alone.
@@ -489,7 +489,8 @@ describe('the application in the browser', () => {
       await button(page, 'Beispiele').click();
       await page.getByRole('button', { name: title, exact: true }).click();
       // The first JSON net waits for Jsonnet: the net is there when its name is.
-      if (title !== titles[0])
+      // B1 is open already, and the proposal from the interview comes with the same net.
+      if (title !== titles[0] && !title.includes('Interview'))
         await expect
           .poll(() => page.locator('.netname b').textContent(), { message: title })
           .not.toBe(before);
@@ -654,6 +655,40 @@ describe('the application in the browser', () => {
     await expect.poll(() => column.locator('.setting').count()).toBe(10);
     await button(page, 'Annahmen schließen').click();
     await expect.poll(() => page.locator('.side').count()).toBe(0);
+    await page.close();
+  }, 90_000);
+
+  it('proposes what an interview adds to a simple net, and applies it when it is confirmed', async () => {
+    const page = await open({}, /Vorschlag aus dem Interview/);
+    // The simple net is loaded; what the interview says stands in the column, and the views show the
+    // net it would give, with a field per resource.
+    const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
+    expect(await proposal.locator('.setting').count()).toBe(11);
+    expect(await proposal.locator('input').count()).toBe(0);
+    expect(await page.locator('.plan .slot').count()).toBe(6);
+    expect(await lines(page)).not.toContain('Stelle Drucker: 2 Marken');
+    // Confirmed as a whole: the net has its resources, the mapping still fits, and the assumptions
+    // can be set, each with its source.
+    await proposal.getByRole('button', { name: 'Bestätigen' }).click();
+    const column = page.getByRole('complementary', { name: 'Annahmen' });
+    await expect.poll(() => column.locator('.setting').count()).toBe(10);
+    expect(await column.locator('.tag').allTextContents()).toEqual(['geschätzt', 'geschätzt', 'geschätzt']);
+    expect(await column.locator('.origin q').first().textContent()).toContain('vier Aufträge');
+    expect(await page.getByRole('alert').count()).toBe(0);
+    await expect.poll(() => lines(page)).toContain('Stelle Drucker: 2 Marken');
+    // The cases go back to what the interview said.
+    await column.getByLabel('Fälle zu Beginn').fill('9');
+    await button(page, 'Zurück auf den Ausgangswert (4)').click();
+    await expect.poll(() => column.getByLabel('Fälle zu Beginn').inputValue()).toBe('4');
+    // The run counts time now, and the six orders get through.
+    await page.getByLabel('Tempo').selectOption('8');
+    await button(page, 'Lauf').click();
+    await expect
+      .poll(() => page.locator('.runbar .status').textContent(), { timeout: 30_000 })
+      .toContain('beendet');
+    expect(await lines(page, 'Fachsicht')).toContain(
+      'Versand Auftrag versandfertig: 6 haben den Ablauf verlassen',
+    );
     await page.close();
   }, 90_000);
 

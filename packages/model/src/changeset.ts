@@ -8,6 +8,8 @@ export const ChangeSet = Type.Object(
     /**
      * Net: lines of the forms `ADD line`, `MOD line` and `DEL key` on the text in the wfn dialect (FA-104).
      * JSON net: a part of its file, whose places, transitions and arcs replace those with the same key.
+     * Simple net, also: an enrichment, the resources, durations and load of an interview, with the load
+     * going to the scenario when the change is confirmed.
      * Scenario: the complete new scenario.
      */
     content: Type.Unknown(),

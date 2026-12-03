@@ -19,6 +19,11 @@ hand. They put a picture of faces on every footprint (an order desk, a 3D printe
 portal, a bin, cartons on a pallet) and give the objects two looks: an order until it is printed, a part
 after that. The page opens B1 with them.
 
+`druckfertigung.enrichment.json` is what an interview adds to B1, written by hand: four resources with
+their number, how long the five steps take, four orders in the morning and two more at noon, each value
+with the sentence of the interview it comes from or marked as an estimate. The menu entry "Vorschlag aus
+dem Interview zu B1" loads B1 and proposes it. The format is described in `docs/FORMATS.md`.
+
 `druckerei.json` is B1 with one more place per resource, each with one token per server: "Annahme frei"
 (1), "Drucker frei" (2), "Roboter frei" (1) and "Prüfstation frei" (1, for both results of the check). A
 firing takes a token and gives it back with its delay, so two orders are printed at once and the others

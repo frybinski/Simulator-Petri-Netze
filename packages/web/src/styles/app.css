@@ -1280,7 +1280,7 @@ code {
   padding: var(--space-1) var(--space-4) var(--space-3);
 }
 
-.setting label {
+.setting .what {
   flex: 1;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -1288,6 +1288,37 @@ code {
 
 .setting input {
   width: 8rem;
+}
+
+/* The source of a value takes a line of its own under it. */
+.setting {
+  flex-wrap: wrap;
+}
+
+.setting .value {
+  min-width: 3ch;
+  text-align: right;
+}
+
+.origin {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.tag {
+  margin-right: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: 1em;
+  white-space: nowrap;
+}
+
+.settings .actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 /* A number that is not the one of the net: marked, with the way back next to it. */

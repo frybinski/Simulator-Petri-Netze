@@ -430,3 +430,48 @@ A type of the language that no entry uses, neither as `type` nor in `shows`, is 
   of the process. A zone may lie under pictures. At most 200 pieces are drawn.
 - The plan follows the net: after a change to the net, scenery may no longer fit. The warning about the
   hash of the net says when a mapping belongs to another version.
+
+## Enrichment (`"format": "enrichment"`)
+
+What an interview adds to a simple net so that its runs say something, version 1. Schema:
+`docs/schemas/enrichment.schema.json`. A simple net has no resources, no durations and no load; they are
+said in the interview. Example: `examples/druckfertigung.enrichment.json`.
+
+```json
+{
+  "format": "enrichment",
+  "version": 1,
+  "net": "druckfertigung.wfn",
+  "resources": [
+    {
+      "id": "r_drucker",
+      "name": "Drucker",
+      "count": 2,
+      "takenAt": ["t_druck"],
+      "source": "Wir haben zwei Drucker, die laufen nebeneinander."
+    }
+  ],
+  "durations": [
+    { "transition": "t_druck", "value": 8, "source": "Ein Druck läuft im Schnitt acht Stunden." },
+    { "transition": "t_entnahme", "value": 3, "estimated": true }
+  ],
+  "cases": { "value": 4, "source": "Morgens liegen meistens vier Aufträge da." },
+  "arrivals": [{ "atTime": 6, "count": 2, "source": "Gegen Mittag kommen noch einmal zwei dazu." }]
+}
+```
+
+- The file is no net and no scenario. Loaded, it is a change set to the net that is proposed
+  (`change.propose`): the views show the net it would give, and nothing changes until it is confirmed as a
+  whole, or rejected.
+- A resource becomes a place with the id `id`, the label `name` and `count` tokens, with an arc to every
+  transition of `takenAt` and an arc back from every transition of `returnedAt`; without that field the
+  transitions that take it free it again. The id must be new in the net, and the structure must take the
+  place for a resource (a capacity or a carrier); otherwise the file is refused with the reason.
+- A duration becomes the delay of its transition, in units of time, so the run counts time.
+- `cases` are the cases at the start, `arrivals` those that come later; both go to the scenario, at the
+  start place. A net without exactly one start place takes neither.
+- `source` holds the words of the interview a value comes from, `estimated` says that its number is an
+  estimate. Neither changes a run. Both are shown next to the value, before and after it is confirmed.
+- `net` names the file the enrichment was made for. It is not compared with the loaded net: an
+  enrichment that names a transition the net does not have is refused.
+- For simple nets only. The tokens of a JSON net are documents of its file.

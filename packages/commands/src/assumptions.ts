@@ -4,6 +4,7 @@ import { type Marking, tokenCount } from '@petri/kernel-api';
 import { analyzeRoles, isJsonNet, type Net } from '@petri/model';
 import type { Scenario } from '@petri/scenario';
 import { type AppState, domainOf } from './app.ts';
+import { type Enrichment, isEnrichment } from './enrichment.ts';
 
 /**
  * Something a run assumes that can be set from the domain view, without a look at the net: with how many
@@ -19,8 +20,11 @@ export interface Assumption {
   at: string[];
   /** What the run assumes. Without a value the net computes it from its data. */
   value?: number;
-  /** What the net says by itself. Cases have no such value: the net says nothing about them. */
+  /** What the net says by itself. For cases what the enrichment said: the net says nothing about them. */
   own?: number;
+  /** From the enrichment that was confirmed: the words of the interview, and whether the value is an estimate. */
+  source?: string;
+  estimated?: boolean;
 }
 
 /**
@@ -37,6 +41,13 @@ export function assumptionsOf(
   const named = (id: string) => domain.entries[id]?.name ?? id;
   const start = isJsonNet(net) ? undefined : analyzeRoles(net).start;
   const timed = isTimed(net, scenario);
+  // What the enrichment that was confirmed last says about a value: its source, and whether it is an estimate.
+  const given = state.changeSets.filter((c) => c.status === 'confirmed' && isEnrichment(c.content)).at(-1)
+    ?.content as Enrichment | undefined;
+  const from = (entry?: { source?: string; estimated?: boolean }) => ({
+    ...(entry?.source ? { source: entry.source } : {}),
+    ...(entry?.estimated ? { estimated: true } : {}),
+  });
   // Numbers and durations in the order of the picture, from left to right; a capacity where its station is.
   const x = ({ at }: Assumption) => domain.layout.elements[at[1] ?? at[0]]?.x ?? 0;
   const byPlace = (a: Assumption, b: Assumption) => x(a) - x(b);
@@ -50,6 +61,8 @@ export function assumptionsOf(
             name: named(start),
             at: [start],
             value: tokenCount(initial[start]),
+            own: given?.cases?.value,
+            ...from(given?.cases),
           },
         ]),
     ...domain.report.elements
@@ -66,6 +79,7 @@ export function assumptionsOf(
         ],
         value: tokenCount(initial[element.id]),
         own: net.places.find((place) => place.id === element.id)?.initialTokens,
+        ...from(given?.resources?.find((resource) => resource.id === element.id)),
       }))
       .sort(byPlace),
     ...net.transitions
@@ -80,6 +94,7 @@ export function assumptionsOf(
           at: [transition.id],
           value: scenario.delays?.[transition.id] ?? own,
           own,
+          ...from(given?.durations?.find((duration) => duration.transition === transition.id)),
         };
       })
       .sort(byPlace),

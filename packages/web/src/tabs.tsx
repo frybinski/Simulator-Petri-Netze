@@ -1,5 +1,5 @@
 import { checks } from '@petri/checks';
-import { streamOf } from '@petri/commands';
+import { isEnrichment, streamOf } from '@petri/commands';
 import { type Bundle, policies } from '@petri/engine';
 import { kernels, tokenCount } from '@petri/kernel-api';
 import type { Finding, Net } from '@petri/model';
@@ -540,7 +540,11 @@ function Changes({ state, preview, lang, t, send, afterChange }: TabProps & { af
                 <code>{change.id}</code>
                 <span>{t.status[change.status]}</span>
                 <code className="moved" title={String(change.content)}>
-                  {typeof change.content === 'string' ? change.content.split('\n').join(' ⏎ ') : t.scenario}
+                  {typeof change.content === 'string'
+                    ? change.content.split('\n').join(' ⏎ ')
+                    : isEnrichment(change.content)
+                      ? t.enrichment
+                      : t.scenario}
                   {change.note && ` (${change.note})`}
                 </code>
                 {change.status === 'proposed' && (

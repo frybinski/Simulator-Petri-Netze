@@ -91,6 +91,13 @@ const de = {
   noAssumptions: 'Für das, was gezeigt wird, lässt sich hier nichts einstellen.',
   fromData: 'aus den Daten',
   resetTo: (own: string) => `Zurück auf den Ausgangswert (${own})`,
+  estimated: 'geschätzt',
+  enrichment: 'Anreicherung aus dem Interview',
+  proposal: 'Vorschlag',
+  proposalTitle: 'Annahmen aus dem Interview',
+  proposalHint: (file: string) =>
+    `Aus ${file}. Das Bild zeigt das Netz mit diesen Angaben. Bestätigt gelten sie für den Lauf und lassen sich danach ändern.`,
+  arrivalAt: (time: number) => `Ankunft zur Zeit ${time}`,
   bindings: 'Belegungen',
   noBindings: 'Unter dieser Markierung ist die Transition nicht aktiviert.',
   fireUnder: (n: number) => `Unter Belegung ${n} schalten`,
@@ -154,6 +161,7 @@ const de = {
   exampleTitles: {
     'druckerei.json': 'Druckerei mit zwei Druckern',
     'druckfertigung.wfn': 'B1 Druckfertigung mit Fehldruck',
+    interview: 'Vorschlag aus dem Interview zu B1',
     'folge.wfn': 'B2 Folge aus zwei Schritten',
     'verzweigung.wfn': 'B3 Verzweigung',
     'nebenlaeufigkeit.wfn': 'B4 Nebenläufigkeit',
@@ -258,6 +266,13 @@ const en: Texts = {
   noAssumptions: 'For what is shown, nothing can be set here.',
   fromData: 'from the data',
   resetTo: (own) => `Back to the initial value (${own})`,
+  estimated: 'estimated',
+  enrichment: 'Enrichment from the interview',
+  proposal: 'Proposal',
+  proposalTitle: 'Assumptions from the interview',
+  proposalHint: (file) =>
+    `From ${file}. The picture shows the net with them. Confirmed, they apply to the run and can be changed afterwards.`,
+  arrivalAt: (time) => `Arrival at time ${time}`,
   bindings: 'Bindings',
   noBindings: 'Under this marking the transition is not enabled.',
   fireUnder: (n) => `Fire under binding ${n}`,
@@ -318,6 +333,7 @@ const en: Texts = {
   exampleTitles: {
     'druckerei.json': 'Print shop with two printers',
     'druckfertigung.wfn': 'B1 Print production with misprints',
+    interview: 'Proposal from the interview for B1',
     'folge.wfn': 'B2 Sequence of two steps',
     'verzweigung.wfn': 'B3 Choice',
     'nebenlaeufigkeit.wfn': 'B4 Concurrency',

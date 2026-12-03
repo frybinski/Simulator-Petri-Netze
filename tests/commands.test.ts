@@ -650,3 +650,179 @@ describe('assumptions of a run, set from the domain view', () => {
     expect(assumptionsOf(plain.state())).toEqual([]);
   });
 });
+
+describe('an enrichment: what an interview adds to a simple net', () => {
+  const file = () => JSON.parse(readExample('druckfertigung.enrichment.json'));
+  /** B1 with its language and mapping, and the enrichment proposed. */
+  const proposedOn = (content: unknown = file()) => {
+    const { run, state } = app();
+    run('language.load', { text: readExample('druckfertigung.language.json') });
+    run('mapping.load', { text: readExample('druckfertigung.mapping.json') });
+    const id = run('change.propose', { target: 'net', content, note: 'interview' }) as string;
+    return { run, state, id };
+  };
+
+  it('is proposed as a change to the net, shown before it applies, and confirmed as a whole', () => {
+    const { run, state, id } = proposedOn();
+    // Proposed, nothing has changed; the preview is the net with its resources.
+    expect(state().net?.places).toHaveLength(5);
+    expect(assumptionsOf(state()).map((a) => a.kind)).toEqual(['cases']);
+    expect(previewChange(state(), id).added).toEqual(
+      expect.arrayContaining(['r_annahme', 'r_drucker', 'r_roboter', 'r_pruefung']),
+    );
+
+    run('change.confirm', { id });
+    const net = state().net as NonNullable<ReturnType<typeof state>['net']>;
+    expect(
+      net.places.filter((p) => p.initialTokens > 0).map((p) => [p.id, p.label, p.initialTokens]),
+    ).toEqual([
+      ['r_annahme', 'Annahme', 1],
+      ['r_drucker', 'Drucker', 2],
+      ['r_roboter', 'Roboter', 1],
+      ['r_pruefung', 'Prüfstation', 1],
+    ]);
+    expect(Object.fromEntries(net.transitions.map((t) => [t.id, t.delay]))).toEqual({
+      t_eingang: 2,
+      t_druck: 8,
+      t_entnahme: 3,
+      t_gut: 2,
+      t_fehl: 2,
+    });
+    // The load goes to the scenario; the cases arrive at the start place.
+    expect(state().scenario).toMatchObject({
+      cases: 4,
+      arrivals: [{ atTime: 6, place: 'p_eingang', count: 2 }],
+    });
+    expect(countsTime(state())).toBe(true);
+    // The places are resources of their stations, and the mapping made for the net before follows it.
+    const { domain, findings } = domainOf(state());
+    expect(findings).toEqual([]);
+    expect(domain?.layout.fields.r_drucker[0]).toMatchObject({ station: 't_druck' });
+    expect(domain?.layout.fields.r_pruefung.map((field) => field.station).sort()).toEqual([
+      't_fehl',
+      't_gut',
+    ]);
+
+    // One step back, and it is the simple net with its proposal again.
+    run('undo');
+    expect(state().net?.places).toHaveLength(5);
+    expect(state().changeSets[0].status).toBe('proposed');
+    expect(domainOf(state()).findings).toEqual([]);
+  });
+
+  it('gives every assumption its source, marks an estimate, and says the cases to go back to', () => {
+    const { run, state, id } = proposedOn();
+    run('change.confirm', { id });
+    const short = assumptionsOf(state()).map((a) => [
+      a.kind,
+      a.element,
+      a.value,
+      a.own,
+      a.estimated,
+      a.source,
+    ]);
+    expect(short).toContainEqual([
+      'cases',
+      'p_eingang',
+      4,
+      4,
+      undefined,
+      'Morgens liegen meistens vier Aufträge da.',
+    ]);
+    expect(short).toContainEqual([
+      'count',
+      'r_drucker',
+      2,
+      2,
+      undefined,
+      'Wir haben zwei Drucker, die laufen nebeneinander.',
+    ]);
+    expect(short).toContainEqual(['delay', 't_entnahme', 3, 3, true, undefined]);
+    expect(short).toHaveLength(10);
+    // A rejected proposal says nothing about the assumptions.
+    const other = proposedOn();
+    other.run('change.reject', { id: other.id });
+    expect(assumptionsOf(other.state())).toEqual([
+      expect.objectContaining({ kind: 'cases', own: undefined }),
+    ]);
+  });
+
+  it('takes a resource that is held over several steps, and extends a complete marking of the scenario', () => {
+    const held = {
+      ...file(),
+      resources: [
+        { id: 'r_bett', name: 'Druckbett', count: 3, takenAt: ['t_druck'], returnedAt: ['t_entnahme'] },
+      ],
+    };
+    const { run, state } = app();
+    const { cases: _, ...rest } = state().scenario as { cases?: number };
+    run('scenario.set', { scenario: { ...rest, initialMarking: { p_eingang: 2 } } });
+    const id = run('change.propose', { target: 'net', content: held });
+    run('change.confirm', { id });
+    expect(state().scenario?.initialMarking).toEqual({ p_eingang: 4, r_bett: 3 });
+    expect(state().scenario?.cases).toBeUndefined();
+    const bed = domainOf(state()).domain?.report.elements.find((element) => element.id === 'r_bett');
+    expect(bed).toMatchObject({ idiom: 'circulation', takenAt: ['t_druck'], returnedAt: ['t_entnahme'] });
+  });
+
+  it.each([
+    [{ resources: [{ id: 'r_x', name: 'X', count: 1, takenAt: ['t_nix'] }] }, "unknown transition 't_nix'"],
+    [
+      { resources: [{ id: 'p_wartet', name: 'X', count: 1, takenAt: ['t_druck'] }] },
+      "'p_wartet' exists already",
+    ],
+    [
+      { resources: [{ id: 'r_x', name: 'X', count: 0, takenAt: ['t_druck'] }] },
+      'enrichment: /resources/0/count',
+    ],
+    [
+      {
+        resources: [
+          { id: 'r_x', name: 'X', count: 1, takenAt: ['t_druck'], returnedAt: ['t_druck', 't_gut'] },
+        ],
+      },
+      "'r_x' is no resource",
+    ],
+    [{ durations: [{ transition: 't_nix', value: 1 }] }, "unknown transition 't_nix'"],
+    [{ durations: [{ transition: 't_druck', value: 1.5 }] }, 'enrichment: /durations/0/value'],
+    [{ rates: [] }, "enrichment: unsupported field 'rates'"],
+  ])('a faulty enrichment changes nothing and names the reason: %j', (part, reason) => {
+    const { run, state } = app();
+    const before = state();
+    const content = { format: 'enrichment', version: 1, net: 'druckfertigung.wfn', ...part };
+    expect(() => run('change.propose', { target: 'net', content })).toThrow(reason);
+    expect(state()).toEqual(before);
+  });
+
+  it('is for simple nets, and its load needs a start place', () => {
+    const json = createApp();
+    json.dispatch({
+      name: 'net.load',
+      args: { name: 'lieferung', format: 'json-net', text: readExample('lieferung.json') },
+    });
+    expect(() => json.dispatch({ name: 'change.propose', args: { target: 'net', content: file() } })).toThrow(
+      'enrichment: for simple nets',
+    );
+    const { run } = app();
+    // Two places without a preset: no unique start place.
+    const places = ['p_a', 'p_b', 'p_c'].map((id) => ({ id, initialTokens: 0 }));
+    const arcs = [
+      { source: 'p_a', target: 't_x', weight: 1 },
+      { source: 'p_b', target: 't_x', weight: 1 },
+      { source: 't_x', target: 'p_c', weight: 1 },
+    ];
+    const text = JSON.stringify({
+      format: 'net',
+      version: 1,
+      id: 'zwei',
+      places,
+      transitions: [{ id: 't_x' }],
+      arcs,
+    });
+    run('net.load', { name: 'zwei', format: 'json', text });
+    const content = { format: 'enrichment', version: 1, net: 'zwei.wfn', cases: { value: 2 } };
+    expect(() => run('change.propose', { target: 'net', content })).toThrow(
+      'need a net with exactly one start place',
+    );
+  });
+});

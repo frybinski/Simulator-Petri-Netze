@@ -576,6 +576,45 @@ describe('the column for the selected element', () => {
     expect(domainOf(app.getState()).domain?.layout.fields.r_drucker[0].cells).toHaveLength(3);
   });
 
+  it('shows an enrichment that is proposed with the source of each value, and confirms it as a whole', () => {
+    const app = createApp();
+    // The file of an enrichment is a proposal: loading it changes nothing yet.
+    for (const file of ['druckfertigung.wfn', 'druckfertigung.enrichment.json'])
+      for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+    expect(app.getState().changeSets).toMatchObject([
+      { target: 'net', status: 'proposed', note: 'druckfertigung.enrichment.json' },
+    ]);
+    const column = (more: object = {}) => {
+      const props = {
+        state: app.getState(),
+        shown: { marking: {}, busy: {} },
+        lang: 'de',
+        t: TEXTS.de,
+        send: (name: string, args?: unknown) => app.dispatch({ name, args }),
+        ...more,
+      };
+      return renderToStaticMarkup(createElement(Side, props as ViewProps));
+    };
+    // Cases, an arrival, four resources and five durations, to read and not to change.
+    const proposal = column();
+    expect(proposal).toContain('aria-label="Vorschlag"');
+    expect(proposal.match(/class="field setting"/g)).toHaveLength(11);
+    expect(proposal.match(/<span class="tag">geschätzt<\/span>/g)).toHaveLength(3);
+    expect(proposal).toContain('<q>Wir haben zwei Drucker, die laufen nebeneinander.</q>');
+    expect(proposal).toContain(
+      '<span class="kind">Ankunft zur Zeit 6</span></span><span class="value">2</span>',
+    );
+    expect(proposal).not.toContain('<input');
+
+    // Confirmed, the values are assumptions of the run, each with its source next to its field.
+    app.dispatch({ name: 'change.confirm', args: { id: 'c1' } });
+    expect(column()).toBe('');
+    const assumptions = column({ overview: true });
+    expect(assumptions.match(/<input/g)).toHaveLength(10);
+    expect(assumptions.match(/aria-describedby="[^"]*-source"/g)).toHaveLength(7);
+    expect(assumptions.match(/<span class="tag">geschätzt<\/span>/g)).toHaveLength(3);
+  });
+
   it('is not there while nothing is selected, and counts steps where the run counts no time', () => {
     expect(columnFor(undefined)).toBe('');
     const app = createApp();

@@ -274,6 +274,25 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await steps(page, 14);
     },
   ],
+  // The input of the method: a simple net, and what an interview adds to it. Proposed, with the net it
+  // would give in the views; then confirmed, with the source of each value in the list of assumptions.
+  ...(['27-vorschlag', '28-vorschlag-schmal', '29-vorschlag-bestaetigt'] as const).map(
+    (name, index): (typeof shots)[number] => [
+      name,
+      index === 1 ? 400 : 1440,
+      1000,
+      async (page) => {
+        await example(page, /Vorschlag aus dem Interview/);
+        const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
+        await proposal.waitFor();
+        if (index < 2) return;
+        await proposal.getByRole('button', { name: 'Bestätigen' }).click();
+        await page.getByLabel('Anzahl Drucker').fill('3');
+        await page.locator('.side').evaluate((side) => side.scrollTo(0, 0));
+        await steps(page, 9);
+      },
+    ],
+  ),
   // JSON nets (order B). The print shop with data in the middle of its run, with the tokens of a place
   // and what the net says about it in the column.
   [

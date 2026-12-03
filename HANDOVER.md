@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 03.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135) und des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137) und der Anreicherung aus dem Interview (H138, Beispiel „Vorschlag aus dem Interview zu B1“) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135) u
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 638 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 651 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -1184,6 +1184,77 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
 
   Nicht gebaut, Entscheidung offen: ob dieser Schritt von Hand in der Fachsicht geschieht, als Vorschlag
   der LLM-Stufe (H120, mit Fundstelle im Interview nach H102) oder beides.
+
+- **H138 Anreicherung: Was das Interview einem einfachen Petri-Netz hinzufügt, als Vorschlag (Fabian,
+  03.12.2026: „dann mach mal weiter“; kein Auftrag).** Der fehlende Schritt aus H137 ist gebaut, in der
+  engsten Lesart: Die Angaben aus dem Interview stehen in einer Datei, die von Hand geschrieben ist. Die
+  LLM-Stufe (H120) würde dieselbe Datei erzeugen; sie ist nicht gebaut.
+
+  Was gebaut ist:
+  1. **Format `enrichment`, Version 1** (`packages/commands/src/enrichment.ts`, beschrieben in
+     `docs/FORMATS.md`): Ressourcen (Id, Name, Anzahl, an welchen Transitionen belegt und wo
+     freigegeben), Dauern je Transition, Fälle zu Beginn, Ankünfte. Jede Angabe kann `source` tragen
+     (der Satz aus dem Interview) und `estimated` (der Wert ist geschätzt). Neu erzeugt, als bewusster
+     Schritt: `docs/schemas/enrichment.schema.json`. Das Befehlsverzeichnis ist unverändert.
+  2. **Als Änderungssatz, kein neuer Befehl.** Die Datei wird mit `change.propose` vorgeschlagen. Die
+     Sichten zeigen wie bei jeder Änderung die Vorschau des Netzes, das sich ergäbe. `change.confirm`
+     wendet Netz und Szenario in einem Schritt an, `undo` nimmt beides zurück. Eine Ressource wird eine
+     Stelle mit Marken und Kanten, eine Dauer die `delay` der Transition, Fälle und Ankünfte stehen im
+     Szenario an der Startstelle.
+  3. **Spalte „Vorschlag“.** Solange eine Anreicherung vorgeschlagen und nichts ausgewählt ist, zeigt
+     die Spalte neben den Sichten sie zum Lesen: jede Angabe mit Wert, Satz aus dem Interview oder
+     Kennzeichen „geschätzt“, darunter „Bestätigen“ und „Verwerfen“. Geändert wird dort nichts.
+  4. **Herkunft bei den Annahmen (zu H136).** Nach dem Bestätigen stehen dieselben Werte in der Liste
+     „Annahmen“ und lassen sich ändern. Unter jedem Feld steht weiter der Satz oder „geschätzt“. „Fälle
+     zu Beginn“ hat jetzt einen Ausgangswert, den des Interviews.
+  5. **Beispiel.** `examples/druckfertigung.enrichment.json` zu B1, im Menü als „Vorschlag aus dem
+     Interview zu B1“: vier Ressourcen, fünf Dauern (drei davon geschätzt), vier Aufträge am Morgen,
+     zwei weitere zur Zeit 6. Die Sätze des Interviews darin sind erfunden.
+
+  Eigene Festlegungen und Abweichungen, zu bestätigen:
+  1. **Die Abbildung folgt dem Netz (zu FA-85).** Eine Abbildung ist an den Hash des Netzes gebunden.
+     Die Anreicherung ändert den Hash, lässt aber alle Ids stehen. Gehörte die Abbildung zum Netz davor,
+     setzt `change.confirm` ihren Hash auf das angereicherte Netz; sonst stünde nach jedem Bestätigen
+     die Warnung „andere Fassung des Netzes“. Für andere Änderungen am Netz gilt das nicht.
+  2. **Nur einfache Netze.** Bei einem JSON-Netz sind Marken Dokumente seiner Datei; die Anreicherung
+     lehnt es mit Begründung ab.
+  3. **Eine Ressource muss als solche erkennbar sein.** Die neue Stelle bekommt keine erklärte Art. Die
+     Strukturanalyse muss sie als Belegung oder Träger einordnen, sonst wird die Datei abgelehnt.
+     Anzahl mindestens 1.
+  4. **Ankünfte** stehen im Vorschlag, sind danach aber keine änderbare Annahme (wie in H136 offen).
+  5. **Die Herkunft steht im Änderungssatz, nicht im Netz.** Wird das angereicherte Netz exportiert und
+     neu geladen, sind Sätze und Kennzeichen weg. Der Export als wfn oder PNML lehnt ein Netz mit Dauer
+     wie bisher ab; das eigene Format `json` trägt es.
+  6. **Feld `net` der Datei** nennt nur, wofür sie geschrieben wurde. Geprüft wird über die Ids: Eine
+     Transition, die das Netz nicht hat, führt zur Ablehnung.
+  7. **Vorschau.** Die Vorschau zeigt das Netz des Vorschlags mit der Markierung des laufenden Laufs.
+     Fälle und Ankünfte des Vorschlags sind im Bild erst nach dem Bestätigen zu sehen. Bei schmalem
+     Fenster stehen „Bestätigen“ und „Verwerfen“ am Ende der Liste.
+  8. Die Abbildung von B1 nennt die Station des Druckens „Drucker“; die Liste zeigt deshalb „Dauer
+     Drucker“ neben „Anzahl Drucker“.
+
+  Nicht gebaut: das Erzeugen der Datei aus einem Interviewtext (LLM-Stufe, H120), das Anlegen einer
+  Ressource von Hand in der Fachsicht, erklärte Stellgrößen (Raten, Regeln, Umgebung), Kennzahlen und
+  Vergleich (siehe unten), eine Trennung in einfache und ausführliche Ansicht.
+
+  Zwei Fragen von Fabian dazu, beantwortet im Bericht, nicht gebaut:
+  - **Weitere Statistiken.** Empfehlung: ja, aber wenige Kennzahlen des ganzen Laufs statt mehr Zahlen
+    je Element: Zeit, bis alle Fälle fertig sind, Durchsatz, Auslastung je Ressource, Warteschlange vor
+    einer Station. Sie sind aus dem Ereignisstrom zu berechnen. Eine Durchlaufzeit je Fall gibt es im
+    einfachen Netz nicht, weil Marken keine Identität haben; nur ein Mittelwert ist herleitbar. Ein
+    einzelner Lauf mit Startwert ist ein Einzelfall. Der Nutzen entsteht im Vergleich zweier Stände
+    (vor und nach einer Änderung einer Annahme), das berührt die Felder `metrics` und `variants`.
+  - **Einfache und ausführliche Ansicht.** Empfehlung: als Einstellung, nicht als zweites Werkzeug.
+    Einfach: Fachsicht, Annahmen, Laufleiste, Kennzahlen. Ausführlich zusätzlich: Netzsicht, die Reiter
+    (Ereignisse, Prüfungen, Struktur, Szenario, Änderungen), Daten, Startwert. Bedienelemente
+    auszublenden weicht von den Regeln zur Oberfläche in Auftrag A ab und braucht eine Entscheidung.
+
+  Geprüft: `npm run check` (651 Tests; neu elf für Vorschlag, Vorschau, Bestätigen, Zurücknehmen,
+  Herkunft, eine gehaltene Ressource, sieben fehlerhafte Dateien und die Grenzen, einer für die Spalte,
+  einer für das Schema),
+  `npm run test:browser` (20 bestanden, 2 übersprungen; neu der Weg vom Beispiel über „Bestätigen“ bis
+  zum Ende des Laufs mit sechs Aufträgen), Bildschirmfotos `docs/screens/27` bis `29` in hell und
+  dunkel, breit und schmal angesehen; nach dem Bestätigen steht keine Warnung zur Abbildung.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

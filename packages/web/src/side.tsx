@@ -3,6 +3,8 @@ import {
   assumptionsOf,
   bindingsOf,
   countsTime,
+  type Enrichment,
+  isEnrichment,
   markingOf,
   streamOf,
   withAssumption,
@@ -173,23 +175,20 @@ function Setting({
   t,
   send,
 }: Pick<ViewProps, 'state' | 't' | 'send'> & { assumption: Assumption }) {
-  const { kind, name, value, own } = assumption;
+  const { kind, name, value, own, source, estimated } = assumption;
   const id = useId();
   // What is typed, while it is typed: an empty field or half a number changes nothing yet.
   const [draft, setDraft] = useState<string>();
   const set = (next?: number) => send('scenario.set', { scenario: withAssumption(state, assumption, next) });
-  const changed = kind !== 'cases' && value !== own;
+  // Cases have a value to go back to only where an enrichment said one.
+  const changed = value !== own && (kind !== 'cases' || own !== undefined);
   return (
-    <div className={`field setting${changed ? ' changed' : ''}`}>
-      <label htmlFor={id}>
-        <span className="kind">{t.assumptionKinds[kind]}</span>
-        {kind !== 'cases' && ` ${name}`}
-      </label>
+    <Given kind={t.assumptionKinds[kind]} name={kind === 'cases' ? '' : name} id={id} changed={changed}>
       {changed && (
         <IconButton
           icon="reset"
           label={t.resetTo(own === undefined ? t.fromData : String(own))}
-          onClick={() => set()}
+          onClick={() => set(kind === 'cases' ? own : undefined)}
         />
       )}
       <input
@@ -198,6 +197,7 @@ function Setting({
         min={0}
         step={1}
         placeholder={t.fromData}
+        aria-describedby={source ? `${id}-source` : undefined}
         value={draft ?? value ?? ''}
         onChange={(event) => {
           setDraft(event.target.value);
@@ -205,7 +205,125 @@ function Setting({
         }}
         onBlur={() => setDraft(undefined)}
       />
-    </div>
+      {(source || estimated) && <Origin id={id} source={source} estimated={estimated} t={t} />}
+    </Given>
+  );
+}
+
+/** A line of the column: what is assumed, and to its right its number or the field for it. */
+const Given = ({
+  kind,
+  name,
+  id,
+  changed = false,
+  children,
+}: {
+  kind: string;
+  name: string;
+  id?: string;
+  changed?: boolean;
+  children: ReactNode;
+}) => (
+  <div className={`field setting${changed ? ' changed' : ''}`}>
+    {/* A line of a proposal has no field: its name is no label then. */}
+    {id ? (
+      <label className="what" htmlFor={id}>
+        <span className="kind">{kind}</span>
+        {name && ` ${name}`}
+      </label>
+    ) : (
+      <span className="what">
+        <span className="kind">{kind}</span>
+        {name && ` ${name}`}
+      </span>
+    )}
+    {children}
+  </div>
+);
+
+/** Where a value comes from: the words of the interview, or the note that it is an estimate. */
+const Origin = ({
+  id,
+  source,
+  estimated,
+  t,
+}: Pick<ViewProps, 't'> & { id: string; source?: string; estimated?: boolean }) => (
+  <p className="origin" id={`${id}-source`}>
+    {estimated && <span className="tag">{t.estimated}</span>}
+    {source && <q>{source}</q>}
+  </p>
+);
+
+/**
+ * An enrichment that is proposed: what an interview says about resources, durations and load, each with
+ * its source. The views show the net it would give. It is confirmed or rejected as a whole.
+ */
+function Proposal({
+  id,
+  content,
+  note,
+  names,
+  t,
+  send,
+  onConfirmed,
+}: Pick<ViewProps, 't' | 'send'> & {
+  id: string;
+  content: Enrichment;
+  note: string;
+  names: (element: string) => string;
+  onConfirmed?: () => void;
+}) {
+  const { cases, arrivals = [], resources = [], durations = [] } = content;
+  const rows: [kind: string, name: string, value: number, from: { source?: string; estimated?: boolean }][] =
+    [
+      ...(cases ? [[t.assumptionKinds.cases, '', cases.value, cases] as (typeof rows)[number]] : []),
+      ...arrivals.map((a): (typeof rows)[number] => [t.arrivalAt(a.atTime), '', a.count, a]),
+      ...resources.map((r): (typeof rows)[number] => [t.assumptionKinds.count, r.name, r.count, r]),
+      ...durations.map((d): (typeof rows)[number] => [
+        t.assumptionKinds.delay,
+        names(d.transition),
+        d.value,
+        d,
+      ]),
+    ];
+  return (
+    <aside className="side" aria-label={t.proposal}>
+      <div className="side-head">
+        <span className="badge">
+          <Icon name="note" />
+        </span>
+        <h2>
+          <span className="kind">{t.proposal}</span> {t.proposalTitle}
+        </h2>
+      </div>
+      <div className="settings">
+        <p className="hint">{t.proposalHint(note)}</p>
+        {rows.map(([kind, name, value, from], index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the rows of a proposal are a fixed list
+          <Given key={index} kind={kind} name={name}>
+            <span className="value">{value}</span>
+            {(from.source || from.estimated) && (
+              <Origin id={`${id}-${index}`} source={from.source} estimated={from.estimated} t={t} />
+            )}
+          </Given>
+        ))}
+        <div className="actions">
+          <button
+            type="button"
+            className="button outlined"
+            onClick={() => {
+              if (send('change.confirm', { id }) !== undefined) onConfirmed?.();
+            }}
+          >
+            <Icon name="check" />
+            {t.confirm}
+          </button>
+          <button type="button" className="button" onClick={() => send('change.reject', { id })}>
+            {t.reject}
+          </button>
+        </div>
+      </div>
+    </aside>
   );
 }
 
@@ -234,15 +352,18 @@ const Assumptions = ({
  * What the run assumes about an element can be set here, unless it was chosen in the net view: how many
  * there are of it, how long it takes. With `overview` and nothing selected, the column lists all of them.
  */
-export function Side(props: ViewProps & { origin?: string; overview?: boolean; onClose?: () => void }) {
-  const { state, lang, t, send, origin, overview, onClose } = props;
+export function Side(
+  props: ViewProps & { origin?: string; overview?: boolean; setOverview?: (on: boolean) => void },
+) {
+  const { state, lang, t, send, origin, overview, setOverview } = props;
   const stream = streamOf(state);
   const domain = state.net && domainShown(state).domain;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the assumptions follow net, scenario and run, not the position
   const assumptions = useMemo(
     () => assumptionsOf(state, domain),
-    [state.net, state.scenario, state.run, state.replay, domain],
+    [state.net, state.scenario, state.run, state.replay, state.changeSets, domain],
   );
+  const proposed = state.changeSets.filter((c) => c.status === 'proposed' && isEnrichment(c.content)).at(-1);
   const chosen = state.selection[0];
   const place = state.net?.places.find((p) => p.id === chosen);
   const transition = state.net?.transitions.find((tr) => tr.id === chosen);
@@ -254,6 +375,22 @@ export function Side(props: ViewProps & { origin?: string; overview?: boolean; o
     };
   }, [stream, state.position, chosen, place, transition]);
   const node = place ?? transition;
+  if ((!figures || !node || !state.net) && proposed)
+    return (
+      <Proposal
+        id={proposed.id}
+        content={proposed.content as Enrichment}
+        note={proposed.note}
+        names={(element) =>
+          domain?.entries[element]?.name ??
+          state.net?.transitions.find((tr) => tr.id === element)?.label ??
+          element
+        }
+        t={t}
+        send={send}
+        onConfirmed={() => setOverview?.(true)}
+      />
+    );
   if (!figures || !node || !state.net)
     return overview ? (
       <aside className="side" aria-label={t.assumptions}>
@@ -262,7 +399,7 @@ export function Side(props: ViewProps & { origin?: string; overview?: boolean; o
             <Icon name="sliders" />
           </span>
           <h2>{t.assumptions}</h2>
-          <IconButton icon="close" label={t.assumptionsClose} onClick={onClose} />
+          <IconButton icon="close" label={t.assumptionsClose} onClick={() => setOverview?.(false)} />
         </div>
         <Assumptions list={assumptions} state={state} t={t} send={send} />
       </aside>

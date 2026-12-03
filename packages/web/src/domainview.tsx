@@ -46,9 +46,17 @@ export function domainFor(
   return result;
 }
 
-/** The domain view of what is shown, or of another net in its place: with the capacities its run begins with. */
+/**
+ * The domain view of what is shown, with the capacities its run begins with; or of another net in its
+ * place, the one a proposed change would give, with the capacities that net says.
+ */
 export const domainShown = (state: AppState, net = state.net as Net): ReturnType<typeof domainView> =>
-  domainFor(net, state.language, state.mapping, streamOf(state)?.header.initialMarking);
+  domainFor(
+    net,
+    state.language,
+    state.mapping,
+    net === state.net ? streamOf(state)?.header.initialMarking : undefined,
+  );
 
 const camel = (name: string) => name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 const attributes = (node: PictureNode) =>
