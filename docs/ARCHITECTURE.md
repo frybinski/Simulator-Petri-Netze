@@ -281,8 +281,15 @@ the typeface and the worker are part of the build, and the page asks no other se
   `useSyncExternalStore` and change it only by `send(name, args)`, which is `dispatch` with the message
   bar for rejected commands (FA-100). `tests/web.test.ts` checks that every name sent is in the command
   directory and that no component runs or changes a net by itself. What is not state of the application
-  stays in the components: language, colour scheme and visible views (remembered in `localStorage`,
-  NF-06), the open tab, the speed, zoom and position of a picture.
+  stays in the components: language, colour scheme, visible views and the mode (remembered in
+  `localStorage`, NF-06), the open tab, the speed, zoom and position of a picture.
+- **Basic and expert mode.** A button of the header switches between them (`basic` in `Prefs`). The
+  expert mode is the page with everything and is what it opens with. The basic mode is for a user of
+  the domain view: the workspace offers the first available view only (the domain view, or the net view
+  for a net that has none), the column treats every element as chosen in the domain view (the run and
+  the assumptions, no data of a JSON net), the bar of the run has no seed, and the tabs below are not
+  there. Nothing else differs: the same state, the same commands. The views that were chosen in the
+  expert mode are kept and come back with it.
 - **Views (UI-03).** A view is a block: `available(state)`, `draw(props)` (size and SVG content in the
   picture's own coordinates) and `describe(props)` (the text alternative, NF-05). The workspace reads the
   registry, shows the first available view by rank and offers the others; it holds no list of views.

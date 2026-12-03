@@ -86,6 +86,9 @@ const de = {
   assumptions: 'Annahmen',
   assumptionsShow: 'Annahmen des Laufs zeigen',
   assumptionsClose: 'Annahmen schließen',
+  expert: 'Experte',
+  expertShow: 'Expertenansicht',
+  expertHint: 'Zeigt auch Netzsicht, Reiter, Daten und Startwert',
   assumptionKinds: {
     cases: 'Fälle zu Beginn',
     arrivals: 'Ankünfte im Lauf',
@@ -286,6 +289,9 @@ const en: Texts = {
   assumptions: 'Assumptions',
   assumptionsShow: 'Show the assumptions of the run',
   assumptionsClose: 'Close the assumptions',
+  expert: 'Expert',
+  expertShow: 'Expert view',
+  expertHint: 'Shows net view, tabs, data and seed as well',
   assumptionKinds: {
     cases: 'Cases at the start',
     arrivals: 'Arrivals during the run',

@@ -456,6 +456,60 @@ describe('the application in the browser', () => {
     await page.close();
   }, 60_000);
 
+  it('offers a basic mode for a user of the domain view, and remembers it (NF-06)', async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(site.url);
+    await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
+    const expert = page.getByRole('button', { name: /^Expertenansicht/ });
+    const shown = () => page.locator('section.view').evaluateAll((all) => all.map((view) => view.ariaLabel));
+    // The page opens with everything: the net view on request, the seed, the tabs below.
+    expect(await expert.getAttribute('aria-pressed')).toBe('true');
+    await button(page, 'Netzsicht einblenden').click();
+    expect(await shown()).toEqual(['Fachsicht', 'Netzsicht']);
+    expect(await page.locator('.runbar').getByLabel('Startwert').count()).toBe(1);
+    expect(await page.locator('.drawer').count()).toBe(1);
+
+    // Basic: the domain view alone, the run, and the assumptions with the outcome of the run.
+    await expert.click();
+    expect(await expert.getAttribute('aria-pressed')).toBe('false');
+    expect(await shown()).toEqual(['Fachsicht']);
+    expect(await button(page, 'Netzsicht einblenden').count()).toBe(0);
+    expect(await page.locator('.runbar').getByLabel('Startwert').count()).toBe(0);
+    expect(await page.locator('.drawer').count()).toBe(0);
+    await button(page, 'Schritt vor').click();
+    await expect.poll(() => step(page).textContent()).toMatch(/^1/);
+    await button(page, 'Annahmen des Laufs zeigen').click();
+    const column = page.getByRole('complementary', { name: 'Annahmen' });
+    await column.getByLabel('Anzahl Drucker').fill('3');
+    await expect.poll(() => column.locator('.figures .before').first().textContent()).toBe('vorher 55');
+    // A net without a domain view still shows as a net. An element of a JSON net shows what happened
+    // at it and no data; the expert mode shows them.
+    await button(page, 'Beispiele').click();
+    await button(page, /^J2 Teil einer Marke entfernen/).click();
+    await expect.poll(shown).toEqual(['Netzsicht']);
+    await page.locator('.net [role=button]').first().click();
+    const parts = () => page.getByRole('complementary', { name: 'Das gewählte Element' }).locator('summary');
+    await expect.poll(() => parts().allTextContents()).toEqual(['Im Lauf']);
+    await expert.click();
+    await expect.poll(() => parts().allTextContents()).toEqual(['Im Lauf', 'Daten']);
+    await expert.click();
+    await button(page, 'Beispiele').click();
+    await button(page, 'Druckerei mit zwei Druckern').click();
+    await expect.poll(shown).toEqual(['Fachsicht']);
+
+    // Remembered on this computer.
+    await page.reload();
+    await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
+    expect(await expert.getAttribute('aria-pressed')).toBe('false');
+    expect(await shown()).toEqual(['Fachsicht']);
+    // Back in the expert mode the views that were chosen before are there again.
+    await expert.click();
+    expect(await shown()).toEqual(['Fachsicht', 'Netzsicht']);
+    expect(await page.locator('.drawer').count()).toBe(1);
+    await context.close();
+  }, 90_000);
+
   it('shows the net view and says why, if a net has no domain view (UI-02, UI-10)', async () => {
     const page = await open();
     await page

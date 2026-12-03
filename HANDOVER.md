@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 03.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140) und des Ergebnisses des Laufs mit Vergleich (H141) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141) und des Basis- und Expertenmodus (H142) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -25,12 +25,12 @@ Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), 
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
 - Derselbe Lauf prüft die Abnahme von AP4 und der Fachsicht aus AP6 an der gebauten Webanwendung in
-  Chromium (`tests/browser/app.test.ts`, 22 Tests): öffnen, bedienen, eigene Dateien laden, Änderung mit
+  Chromium (`tests/browser/app.test.ts`, 23 Tests): öffnen, bedienen, eigene Dateien laden, Änderung mit
   Vorschau in beiden Sichten, Prüfungen im Worker mit Abbruch, 400 Pixel im dunklen Schema, Merken ohne
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 30 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 36 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -1393,6 +1393,40 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Grenze; einer für die Spalte in `tests/web.test.ts`), `npm run test:browser` (22 bestanden, 2
   übersprungen; neu: dritter Drucker zeigt „vorher“, Stand merken, nächste Änderung), Bildschirmfotos
   `docs/screens/32` und `33` in hell und dunkel, breit und schmal angesehen, dazu `23`, `26`, `30`.
+
+- **H142 Basis- und Expertenmodus (Fabian, 03.12.2026: „vielleicht könnte man auch irgendwie einen
+  detailed/expert mode und eine basis oder so unterscheiden“, dann „dann machen wir 1 und 2“, hier
+  Punkt 2; kein Auftrag). Abweichung von UI-01, UI-02, UI-04 und UI-06 im Basismodus.** Ein Knopf „Experte“ im Kopf
+  schaltet um. Die Wahl wird wie Sprache und Farbschema auf diesem Rechner gemerkt (NF-06).
+  1. **Expertenmodus:** die Seite wie bisher, unverändert. Mit ihm öffnet die Seite.
+  2. **Basismodus**, für den Fachanwender: Fachsicht, Laufleiste mit Tempo und „Fall einlegen“,
+     „Laden“, „Beispiele“, die Spalte „Annahmen“ mit dem Ergebnis des Laufs (H141) und die Spalte zum
+     gewählten Element mit seinen Annahmen und dem, was im Lauf geschah. Nicht da sind: die Netzsicht
+     und ihr Knopf zum Einblenden (UI-02), der untere Bereich mit den Reitern Ereignisse, Prüfungen,
+     Struktur, Szenario, Änderungen (UI-01, UI-06), das Feld „Startwert“ (UI-04) und die Daten eines
+     Elements bei einem JSON-Netz.
+  3. Hat ein Netz keine Fachsicht, zeigt auch der Basismodus die Netzsicht, mit der Meldung dazu.
+  4. Es ist nur eine Frage der Anzeige: derselbe Zustand, dieselben Befehle. Die im Expertenmodus
+     gewählten Sichten bleiben gemerkt und sind nach dem Zurückschalten wieder da.
+
+  Eigene Festlegungen, zu bestätigen:
+  1. **Grundeinstellung ist „Experte“**, damit die Seite ohne Zutun so öffnet, wie die Aufträge A und
+     B sie beschreiben und wie sie zur Abnahme steht. Für den Fachanwender wäre „Basis“ die
+     naheliegendere Grundeinstellung. Das ist eine Zeile (`readPrefs` in `store.ts`).
+  2. **Der Startwert fehlt im Basismodus.** Zufällig verteilte Ankünfte (H140) lassen sich dort nicht
+     neu ziehen; der Startwert des Szenarios gilt.
+  3. **Meldungen bleiben**, auch die zu Befunden an Sprache und Abbildung. Ein Vorschlag aus dem
+     Interview (H138) lässt sich im Basismodus lesen, bestätigen und verwerfen, weil er in der Spalte
+     steht; der Reiter „Änderungen“ mit der Liste fehlt.
+  4. Der Knopf zeigt das Zeichen der geschweiften Klammern und, wo Platz ist, das Wort „Experte“. Er
+     ist gedrückt, solange der Expertenmodus gilt.
+
+  Geprüft: `npm run check` (663 Tests, keiner neu, weil der Modus nur in `App.tsx` liegt),
+  `npm run test:browser` (23 bestanden, 2 übersprungen; neu ein Test: umschalten, was fehlt, Lauf und
+  Annahmen gehen weiter, JSON-Netz ohne Fachsicht ohne Daten, gemerkt nach dem Neuladen, zurück mit
+  beiden Sichten), alle Bildschirmfotos neu aufgenommen, weil der Kopf einen Knopf mehr hat;
+  `docs/screens/34` und `35` (Basismodus breit und schmal, hell und dunkel), `2` und `10` (Kopf im
+  Expertenmodus breit und bei 400 Pixeln) angesehen.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

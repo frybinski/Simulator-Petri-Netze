@@ -33,13 +33,18 @@ export function prepareJsonnet(): Promise<void> {
 export const isJsonNetFile = (file: string, text: string): boolean =>
   formatFor(file, text)?.id === 'json-net';
 
-/** What the interface remembers on this computer (NF-06): language, colour scheme, visible views. No nets. */
+/** What the interface remembers on this computer (NF-06): language, colour scheme, visible views, mode. No nets. */
 export interface Prefs {
   lang: Lang;
   /** Without a choice the scheme follows the system. */
   theme?: 'light' | 'dark';
   /** The ids of the views that are switched on; without a choice the first available one. */
   views?: string[];
+  /**
+   * The basic mode, for a user of the domain view: one view, the assumptions and the run. Without it the
+   * page shows everything: the net view, the tabs below, the data of an element, the seed.
+   */
+  basic?: boolean;
 }
 
 const KEY = 'petri-simulator';
@@ -53,6 +58,7 @@ export function readPrefs(): Prefs {
       views: Array.isArray(stored.views)
         ? stored.views.filter((id: unknown) => typeof id === 'string')
         : undefined,
+      basic: stored.basic === true,
     };
   } catch {
     return { lang: 'de' };

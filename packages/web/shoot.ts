@@ -277,6 +277,17 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.locator('.side').evaluate((side) => side.scrollTo(0, side.scrollHeight));
     },
   ]),
+  // The basic mode, for a user of the domain view: one view, the assumptions and the run.
+  ...(['34-basis', '35-basis-schmal'] as const).map((name, narrow): (typeof shots)[number] => [
+    name,
+    narrow ? 400 : 1440,
+    900,
+    async (page) => {
+      await page.getByRole('button', { name: /^Expertenansicht/ }).click();
+      if (!narrow) await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
+      await steps(page, 9);
+    },
+  ]),
   // The same at a station: what the run assumes about printing, above what happened there.
   [
     '25-annahmen-station',

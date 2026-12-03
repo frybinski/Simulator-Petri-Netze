@@ -264,17 +264,26 @@ export function App() {
       {/* The workspace: the views, and to their right the column for the selected element (UI-07). */}
       <div className="workspace">
         <Views props={props} prefs={prefs} setPrefs={setPrefs} origin={origin} setOrigin={setOrigin} />
+        {/* In the basic mode every element is seen as in the domain view: the run, and no data. */}
         <Side
           {...props}
-          origin={origin}
+          origin={prefs.basic ? 'domain' : origin}
           overview={overview}
           setOverview={setOverview}
           base={base && base.net === state.net ? base.scenario : undefined}
           setBase={(scenario) => setBase(scenario && state.net ? { net: state.net, scenario } : undefined)}
         />
       </div>
-      <RunBar state={state} t={t} send={send} speed={speed} setSpeed={setSpeed} time={time} />
-      <Drawer {...props} fail={(detail) => setMessage({ kind: 'rejected', detail })} />
+      <RunBar
+        state={state}
+        t={t}
+        send={send}
+        speed={speed}
+        setSpeed={setSpeed}
+        time={time}
+        basic={prefs.basic}
+      />
+      {!prefs.basic && <Drawer {...props} fail={(detail) => setMessage({ kind: 'rejected', detail })} />}
     </div>
   );
 }
@@ -374,6 +383,18 @@ function Header({
         <Icon name="sliders" />
         <span className="wide">{t.assumptions}</span>
       </button>
+      {/* Basic or expert mode: what a user of the domain view does not need is shown on request. */}
+      <button
+        type="button"
+        className="button"
+        aria-label={t.expertShow}
+        title={t.expertHint}
+        aria-pressed={!prefs.basic}
+        onClick={() => setPrefs({ ...prefs, basic: !prefs.basic })}
+      >
+        <Icon name="braces" />
+        <span className="wide">{t.expert}</span>
+      </button>
       {/* biome-ignore lint/a11y/useSemanticElements: a group of two buttons is no fieldset of a form */}
       <span className="segmented" role="group" aria-label={t.language}>
         {(['de', 'en'] as Lang[]).map((lang) => (
@@ -446,7 +467,8 @@ function Views({
       return props.send(name, args);
     };
   const narrow = useMedia('(max-width: 720px)');
-  const offered = availableViews(state);
+  // The basic mode offers one view: the first that is available, which is the domain view if the net has one.
+  const offered = availableViews(state).slice(0, prefs.basic ? 1 : undefined);
   const chosen = offered.filter((view) => prefs.views?.includes(view.id));
   const on = chosen.length > 0 ? chosen : offered.slice(0, 1);
   const visible = narrow ? on.slice(0, 1) : on;
@@ -568,6 +590,7 @@ function RunBar({
   speed,
   setSpeed,
   time,
+  basic,
 }: {
   state: AppState;
   t: Texts;
@@ -575,6 +598,8 @@ function RunBar({
   speed: number;
   setSpeed: (speed: number) => void;
   time: number;
+  /** The basic mode: without the seed. */
+  basic?: boolean;
 }) {
   const end = endOf(state);
   const seed = state.scenario?.seed ?? 0;
@@ -642,22 +667,24 @@ function RunBar({
           ))}
         </select>
       </label>
-      <label className="field">
-        <span>{t.seed}</span>
-        <input
-          type="number"
-          min={0}
-          max={0xffffffff}
-          value={draft}
-          disabled={!state.scenario}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            const value = Number(event.target.value);
-            if (event.target.value !== '' && Number.isInteger(value) && value >= 0 && value <= 0xffffffff)
-              send('scenario.set', { scenario: withSeed(state, value) });
-          }}
-        />
-      </label>
+      {!basic && (
+        <label className="field">
+          <span>{t.seed}</span>
+          <input
+            type="number"
+            min={0}
+            max={0xffffffff}
+            value={draft}
+            disabled={!state.scenario}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              const value = Number(event.target.value);
+              if (event.target.value !== '' && Number.isInteger(value) && value >= 0 && value <= 0xffffffff)
+                send('scenario.set', { scenario: withSeed(state, value) });
+            }}
+          />
+        </label>
+      )}
       <span className="spacer" />
       <span className="status" role="status">
         {status}
