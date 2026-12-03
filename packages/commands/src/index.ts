@@ -1,2 +1,3 @@
 export * from './app.ts';
+export * from './assumptions.ts';
 export * from './changes.ts';

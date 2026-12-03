@@ -1,6 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { commandDirectory, createApp, domainOf, previewChange, streamOf } from '@petri/commands';
+import {
+  commandDirectory,
+  createApp,
+  domainOf,
+  previewChange,
+  streamOf,
+  withAssumption,
+} from '@petri/commands';
 import { stateAfter, stateWithin } from '@petri/domainview';
 import { prepareJsonKernel } from '@petri/kernel-json';
 import {
@@ -474,14 +481,21 @@ describe('texts (R-6)', () => {
 
 describe('the column for the selected element', () => {
   /** The print shop after its whole run, with one element selected. */
-  const columnFor = (element: string | undefined, steps = 200) => {
+  const columnFor = (element: string | undefined, steps = 200, more: object = {}) => {
     const app = createApp();
     for (const file of ['druckerei.json', 'druckerei.scenario.json'])
       for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
     for (let i = 0; i < steps; i++) app.dispatch({ name: 'run.step' });
     if (element) app.dispatch({ name: 'select', args: { elements: [element] } });
     const state = app.getState();
-    const props = { state, shown: { marking: {}, busy: {} }, lang: 'de', t: TEXTS.de, send: () => undefined };
+    const props = {
+      state,
+      shown: { marking: {}, busy: {} },
+      lang: 'de',
+      t: TEXTS.de,
+      send: () => undefined,
+      ...more,
+    };
     return renderToStaticMarkup(createElement(Side, props as ViewProps));
   };
   const figures = (markup: string) =>
@@ -515,6 +529,51 @@ describe('the column for the selected element', () => {
       ['Höchststand', '2'],
       ['Im Mittel über die Zeit', '0,4'],
     ]);
+  });
+
+  it('lets the assumptions about an element be set unless it was chosen in the net view, and lists all on request', () => {
+    const settings = (markup: string) =>
+      [
+        ...markup.matchAll(
+          /<label[^>]*><span class="kind">([^<]*)<\/span>([^<]*)<\/label>(<button)?.*?<input[^>]*value="([^"]*)"/g,
+        ),
+      ].map(([, kind, name, back, value]) => `${kind}${name}: ${value}${back ? ' (changed)' : ''}`);
+    // At the station: how many printers there are and how long printing takes, above what happened there.
+    const station = columnFor('t_druck', 0, { origin: 'domain' });
+    // Without a mapping the capacity has the name of its place.
+    expect(settings(station)).toEqual(['Anzahl Drucker frei: 2', 'Dauer Drucken: 8']);
+    expect(station.indexOf('Annahmen')).toBeLessThan(station.indexOf('Im Lauf'));
+    expect(settings(columnFor('r_drucker', 0))).toEqual(['Anzahl Drucker frei: 2']);
+    expect(columnFor('t_druck', 0, { origin: 'net' })).not.toContain('class="settings"');
+    // With nothing selected the column lists all of them, if that is asked for.
+    const all = columnFor(undefined, 0, { overview: true });
+    expect(all).toContain('aria-label="Annahmen"');
+    expect(settings(all)).toHaveLength(10);
+    expect(settings(all)[0]).toBe('Fälle zu Beginn: 4');
+  });
+
+  it('marks an assumption that is not the one of the net, with the way back to it', () => {
+    const app = createApp();
+    for (const file of ['druckerei.json', 'druckerei.scenario.json'])
+      for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+    const drawn = () => {
+      const props = {
+        state: app.getState(),
+        shown: { marking: {}, busy: {} },
+        lang: 'de',
+        t: TEXTS.de,
+        overview: true,
+        send: (name: string, args?: unknown) => app.dispatch({ name, args }),
+      };
+      return createElement(Side, props as ViewProps);
+    };
+    const printers = withAssumption(app.getState(), { kind: 'count', element: 'r_drucker' }, 3);
+    app.dispatch({ name: 'scenario.set', args: { scenario: printers } });
+    const markup = renderToStaticMarkup(drawn());
+    expect(markup.match(/class="field setting changed"/g)).toHaveLength(1);
+    expect(markup).toContain('aria-label="Zurück auf den Ausgangswert (2)"');
+    // The picture of the station has a field per printer.
+    expect(domainOf(app.getState()).domain?.layout.fields.r_drucker[0].cells).toHaveLength(3);
   });
 
   it('is not there while nothing is selected, and counts steps where the run counts no time', () => {

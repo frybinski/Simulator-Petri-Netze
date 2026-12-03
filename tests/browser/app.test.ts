@@ -612,6 +612,51 @@ describe('the application in the browser', () => {
     await page.close();
   }, 90_000);
 
+  it('lets a user of the domain view set what the run assumes, without a look at the net', async () => {
+    const page = await open({}, false);
+    const printers = () =>
+      lines(page, 'Fachsicht').then((all) => all.find((line) => / Drucker: \d+ von/.test(line)));
+    expect(await printers()).toContain('2 von 2 frei');
+    // The button of the header lists the assumptions in the column; a number typed there applies at once.
+    await button(page, 'Annahmen des Laufs zeigen').click();
+    const column = page.getByRole('complementary', { name: 'Annahmen' });
+    expect(await column.locator('.setting').count()).toBe(10);
+    await column.getByLabel('Anzahl Drucker').fill('3');
+    await expect.poll(printers).toContain('3 von 3 frei');
+    expect(await page.locator('.plan .slot').count()).toBe(7);
+    // The run began anew with it and uses all three; the scenario says the number, the net is as it was.
+    await page.getByLabel('Tempo').selectOption('8');
+    await button(page, 'Lauf').click();
+    await expect
+      .poll(() => page.locator('.runbar .status').textContent(), { timeout: 30_000 })
+      .toContain('beendet');
+    await page.locator('.plan [role=button][aria-label^="Drucker Drucken"]').focus();
+    await page.keyboard.press('Enter');
+    const chosen = page.getByRole('complementary', { name: 'Das gewählte Element' });
+    expect(await chosen.locator('dd').nth(3).textContent()).toBe('3');
+    // At the station its own assumptions stand; half a number changes nothing, the way back takes it back.
+    expect(await chosen.locator('.setting label').allTextContents()).toEqual([
+      'Anzahl Drucker',
+      'Dauer Drucken',
+    ]);
+    await chosen.getByLabel('Dauer Drucken').fill('');
+    expect(await step(page).textContent()).not.toBe('0');
+    await chosen.getByLabel('Dauer Drucken').fill('2');
+    await expect.poll(() => step(page).textContent()).toBe('0');
+    await button(page, 'Zurück auf den Ausgangswert (2)').click();
+    await expect.poll(printers).toContain('2 von 2 frei');
+    expect(await chosen.locator('.setting.changed label').allTextContents()).toEqual(['Dauer Drucken']);
+    // Chosen in the net view, the element shows no assumptions. Closed, the list is there again.
+    await page.locator('.net [role=button][aria-label*="Drucker frei"]').click();
+    await expect.poll(() => chosen.locator('h2').textContent()).toBe('Stelle Drucker frei');
+    expect(await chosen.locator('.setting').count()).toBe(0);
+    await button(page, 'Auswahl aufheben').click();
+    await expect.poll(() => column.locator('.setting').count()).toBe(10);
+    await button(page, 'Annahmen schließen').click();
+    await expect.poll(() => page.locator('.side').count()).toBe(0);
+    await page.close();
+  }, 90_000);
+
   it('asks no other server for anything (R-3)', () => {
     expect(requests.length).toBeGreaterThan(5);
     for (const url of requests) expect(url.startsWith(site.url) || url.startsWith('data:'), url).toBe(true);

@@ -1,8 +1,17 @@
-import { bindingsOf, countsTime, markingOf, streamOf } from '@petri/commands';
+import {
+  type Assumption,
+  assumptionsOf,
+  bindingsOf,
+  countsTime,
+  markingOf,
+  streamOf,
+  withAssumption,
+} from '@petri/commands';
 import { placeFigures, transitionFigures } from '@petri/domainview';
 import { formats } from '@petri/formats';
 import { isJsonNet, type Net } from '@petri/model';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useId, useMemo, useState } from 'react';
+import { domainShown } from './domainview.tsx';
 import { Icon, IconButton, type IconName } from './icons.tsx';
 import type { ViewProps } from './views.ts';
 
@@ -157,6 +166,62 @@ function Data({ state, t, send, id }: ViewProps & { id: string }) {
   );
 }
 
+/** One assumption: its name and its number. A whole number that is typed applies at once, as a new scenario. */
+function Setting({
+  assumption,
+  state,
+  t,
+  send,
+}: Pick<ViewProps, 'state' | 't' | 'send'> & { assumption: Assumption }) {
+  const { kind, name, value, own } = assumption;
+  const id = useId();
+  // What is typed, while it is typed: an empty field or half a number changes nothing yet.
+  const [draft, setDraft] = useState<string>();
+  const set = (next?: number) => send('scenario.set', { scenario: withAssumption(state, assumption, next) });
+  const changed = kind !== 'cases' && value !== own;
+  return (
+    <div className={`field setting${changed ? ' changed' : ''}`}>
+      <label htmlFor={id}>
+        <span className="kind">{t.assumptionKinds[kind]}</span>
+        {kind !== 'cases' && ` ${name}`}
+      </label>
+      {changed && (
+        <IconButton
+          icon="reset"
+          label={t.resetTo(own === undefined ? t.fromData : String(own))}
+          onClick={() => set()}
+        />
+      )}
+      <input
+        id={id}
+        type="number"
+        min={0}
+        step={1}
+        placeholder={t.fromData}
+        value={draft ?? value ?? ''}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          if (/^\d+$/.test(event.target.value)) set(Number(event.target.value));
+        }}
+        onBlur={() => setDraft(undefined)}
+      />
+    </div>
+  );
+}
+
+/** The assumptions that can be set here, each with its number. */
+const Assumptions = ({
+  list,
+  ...props
+}: Pick<ViewProps, 'state' | 't' | 'send'> & { list: Assumption[] }) => (
+  <div className="settings">
+    {list.map((assumption) => (
+      <Setting key={assumption.kind + assumption.element} assumption={assumption} {...props} />
+    ))}
+    <p className="hint">{list.length > 0 ? props.t.assumptionsHint : props.t.noAssumptions}</p>
+  </div>
+);
+
 /**
  * The column to the right of the views (UI-07), for the selected element. What happened at it in the run,
  * up to the position shown: for a transition its firings, for a place its tokens over the run. At the end
@@ -165,10 +230,19 @@ function Data({ state, t, send, id }: ViewProps & { id: string }) {
  *
  * The view the element was chosen in (`origin`) says what is wanted: the domain view shows the run and no
  * data; the net view shows the data of a JSON net, with the run folded away. Chosen elsewhere, both.
+ *
+ * What the run assumes about an element can be set here, unless it was chosen in the net view: how many
+ * there are of it, how long it takes. With `overview` and nothing selected, the column lists all of them.
  */
-export function Side(props: ViewProps & { origin?: string }) {
-  const { state, lang, t, send, origin } = props;
+export function Side(props: ViewProps & { origin?: string; overview?: boolean; onClose?: () => void }) {
+  const { state, lang, t, send, origin, overview, onClose } = props;
   const stream = streamOf(state);
+  const domain = state.net && domainShown(state).domain;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the assumptions follow net, scenario and run, not the position
+  const assumptions = useMemo(
+    () => assumptionsOf(state, domain),
+    [state.net, state.scenario, state.run, state.replay, domain],
+  );
   const chosen = state.selection[0];
   const place = state.net?.places.find((p) => p.id === chosen);
   const transition = state.net?.transitions.find((tr) => tr.id === chosen);
@@ -180,7 +254,20 @@ export function Side(props: ViewProps & { origin?: string }) {
     };
   }, [stream, state.position, chosen, place, transition]);
   const node = place ?? transition;
-  if (!figures || !node || !state.net) return null;
+  if (!figures || !node || !state.net)
+    return overview ? (
+      <aside className="side" aria-label={t.assumptions}>
+        <div className="side-head">
+          <span className="badge">
+            <Icon name="sliders" />
+          </span>
+          <h2>{t.assumptions}</h2>
+          <IconButton icon="close" label={t.assumptionsClose} onClick={onClose} />
+        </div>
+        <Assumptions list={assumptions} state={state} t={t} send={send} />
+      </aside>
+    ) : null;
+  const here = origin === 'net' ? [] : assumptions.filter((assumption) => assumption.at.includes(node.id));
 
   const json = isJsonNet(state.net);
   const timed = countsTime(state);
@@ -222,6 +309,11 @@ export function Side(props: ViewProps & { origin?: string }) {
         </h2>
         <IconButton icon="close" label={t.closeSide} onClick={() => send('select', { elements: [] })} />
       </div>
+      {here.length > 0 && (
+        <Part icon="sliders" name={t.assumptions}>
+          <Assumptions list={here} state={state} t={t} send={send} />
+        </Part>
+      )}
       <Part icon="chart" name={t.inRun} open={!(json && origin === 'net')}>
         <dl className="figures">
           {rows.map(([icon, name, value]) => (

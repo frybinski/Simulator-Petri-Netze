@@ -167,7 +167,8 @@ export function bindingsOf(state: AppState, transition: string): unknown[] {
 /** The domain view of the loaded net under the loaded language and mapping, or why there is none. */
 export function domainOf(state: AppState): { domain?: Domain; findings: Finding[] } {
   if (!state.net) return { findings: [] };
-  const { domain, findings } = domainView(state.net, state.language, state.mapping);
+  const initial = streamOf(state)?.header.initialMarking;
+  const { domain, findings } = domainView(state.net, state.language, state.mapping, initial);
   return { domain, findings: [...(state.languageFindings ?? []), ...findings] };
 }
 

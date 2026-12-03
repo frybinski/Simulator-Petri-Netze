@@ -7,7 +7,7 @@ import type { Scenario } from '@petri/scenario';
 import type { Fragment } from '@petri/structure';
 import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { type CheckResults, useChecks } from './checks.ts';
-import { domainFor } from './domainview.tsx';
+import { domainShown } from './domainview.tsx';
 import { Icon, IconButton } from './icons.tsx';
 import type { ViewProps } from './views.ts';
 
@@ -278,9 +278,7 @@ function Checks({ state, found, ...rest }: TabProps & { found: Checked }) {
 /** The structure report (UI-06): notes, elements with kind and idiom, the tree of fragments. */
 function Structure({ state, lang, t, send }: TabProps) {
   // The findings of the structure analysis, of the language and of the mapping (FA-85) stand together here.
-  const { domain, findings: found } = state.net
-    ? domainFor(state.net, state.language, state.mapping)
-    : { domain: undefined, findings: [] };
+  const { domain, findings: found } = state.net ? domainShown(state) : { domain: undefined, findings: [] };
   const report = domain?.report;
   const findings = [...(state.languageFindings ?? []), ...found];
   if (!report)

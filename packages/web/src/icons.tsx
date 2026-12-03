@@ -113,6 +113,19 @@ const ICONS = {
     </>
   ),
   check: <path d="M3.5 8.5l3 3 6-7" />,
+  sliders: (
+    <>
+      <path d="M2.5 5h4M10.5 5h3M2.5 11h2M8.5 11h5" />
+      <circle cx="8.5" cy="5" r="1.75" />
+      <circle cx="6.5" cy="11" r="1.75" />
+    </>
+  ),
+  reset: (
+    <>
+      <path d="M3.5 8a4.5 4.5 0 1 0 1.6-3.4" />
+      <path d="M3 2.5v3h3" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof ICONS;

@@ -1,3 +1,4 @@
+import { type AppState, streamOf } from '@petri/commands';
 import {
   animate,
   type Decor,
@@ -12,6 +13,7 @@ import {
   slots,
   view,
 } from '@petri/domainview';
+import type { Marking } from '@petri/kernel-api';
 import type { Net } from '@petri/model';
 import { IDIOMS } from '@petri/structure';
 import { type CSSProperties, createElement, type ReactNode } from 'react';
@@ -26,17 +28,27 @@ const PITCH = 16;
 
 const cache = new WeakMap<
   Net,
-  { language?: Language; mapping: unknown; result: ReturnType<typeof domainView> }
+  { language?: Language; mapping: unknown; initial?: Marking; result: ReturnType<typeof domainView> }
 >();
 
 /** The domain view of a net under a language and a mapping, or why it has none. Computed once per input. */
-export function domainFor(net: Net, language?: Language, mapping?: unknown): ReturnType<typeof domainView> {
+export function domainFor(
+  net: Net,
+  language?: Language,
+  mapping?: unknown,
+  initial?: Marking,
+): ReturnType<typeof domainView> {
   const known = cache.get(net);
-  if (known && known.language === language && known.mapping === mapping) return known.result;
-  const result = domainView(net, language, mapping);
-  cache.set(net, { language, mapping, result });
+  if (known && known.language === language && known.mapping === mapping && known.initial === initial)
+    return known.result;
+  const result = domainView(net, language, mapping, initial);
+  cache.set(net, { language, mapping, initial, result });
   return result;
 }
+
+/** The domain view of what is shown, or of another net in its place: with the capacities its run begins with. */
+export const domainShown = (state: AppState, net = state.net as Net): ReturnType<typeof domainView> =>
+  domainFor(net, state.language, state.mapping, streamOf(state)?.header.initialMarking);
 
 const camel = (name: string) => name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 const attributes = (node: PictureNode) =>
@@ -178,11 +190,11 @@ const SIGNS: Record<NonNullable<Picture['state']>, string> = {
 /** The domain a view draws: of the net that a proposed change would give, if that has one (FA-105). */
 function shownDomain({ state, preview }: ViewProps): { domain: Domain; changed: boolean; net: Net } {
   const current = state.net as Net;
-  const after = preview && domainFor(preview.net, state.language, state.mapping).domain;
+  const after = preview && domainShown(state, preview.net).domain;
   return after
     ? { domain: after, changed: true, net: preview.net }
     : {
-        domain: domainFor(current, state.language, state.mapping).domain as Domain,
+        domain: domainShown(state).domain as Domain,
         changed: false,
         net: current,
       };
@@ -799,8 +811,7 @@ views.register({
   names: { de: 'Fachsicht', en: 'Domain view' },
   optionsSchema: Type.Object({}, { additionalProperties: false }),
   rank: 1,
-  available: (state) =>
-    state.net !== undefined && domainFor(state.net, state.language, state.mapping).domain !== undefined,
+  available: (state) => state.net !== undefined && domainShown(state).domain !== undefined,
   draw,
   describe,
 });

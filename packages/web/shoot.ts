@@ -238,6 +238,42 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.locator('.side').waitFor();
     },
   ]),
+  // The assumptions of the run, set without a look at the net: a third printer, and the run with it.
+  ...(['23-annahmen', '24-annahmen-schmal'] as const).map((name, narrow): (typeof shots)[number] => [
+    name,
+    narrow ? 400 : 1440,
+    900,
+    async (page) => {
+      await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
+      await page.getByLabel('Anzahl Drucker').fill('3');
+      await page.getByLabel('Dauer Teil entnehmen').fill('1');
+      await page.locator('.side').evaluate((side) => side.scrollTo(0, 0));
+      await steps(page, 9);
+    },
+  ]),
+  // The same at a station: what the run assumes about printing, above what happened there.
+  [
+    '25-annahmen-station',
+    1440,
+    900,
+    async (page) => {
+      await page.locator('.plan [role=button][aria-label^="Drucker Drucken"]').click();
+      await page.getByLabel('Anzahl Drucker').fill('4');
+      await steps(page, 12);
+    },
+  ],
+  // A JSON net: one printer more is one document more, and printing takes as long as the order says.
+  [
+    '26-annahmen-json',
+    1440,
+    1000,
+    async (page) => {
+      await example(page, /^J3 /);
+      await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
+      await page.getByLabel('Anzahl Drucker').fill('3');
+      await steps(page, 14);
+    },
+  ],
   // JSON nets (order B). The print shop with data in the middle of its run, with the tokens of a place
   // and what the net says about it in the column.
   [

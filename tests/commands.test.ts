@@ -1,6 +1,7 @@
 import '@petri/kernel-pt';
 import {
   applyNetChange,
+  assumptionsOf,
   bindingsOf,
   commandDirectory,
   countsTime,
@@ -11,7 +12,9 @@ import {
   markingOf,
   nextTime,
   previewChange,
+  withAssumption,
 } from '@petri/commands';
+import { stateAfter, view } from '@petri/domainview';
 import { parseStream } from '@petri/engine';
 import { formats } from '@petri/formats';
 import { prepareJsonKernel } from '@petri/kernel-json';
@@ -515,5 +518,135 @@ describe('a JSON net through the commands (order B, FB-71)', () => {
     const before = state();
     expect(() => run('change.propose', { target: 'net', content })).toThrow(reason);
     expect(state()).toEqual(before);
+  });
+});
+
+describe('assumptions of a run, set from the domain view', () => {
+  /** An example with its scenario and its mapping, and a way to set one of its assumptions. */
+  const opened = (name: string, format: string) => {
+    const instance = createApp();
+    const run = (command: string, args?: unknown) => instance.dispatch({ name: command, args });
+    const state = () => instance.getState();
+    run('net.load', { name, format, text: readExample(`${name}.json`) });
+    run('scenario.set', { scenario: JSON.parse(readExample(`${name}.scenario.json`)) });
+    run('language.load', { text: readExample('druckfertigung.language.json') });
+    run('mapping.load', { text: readExample(`${name}.mapping.json`) });
+    const of = (kind: string, element: string) => {
+      const found = assumptionsOf(state()).find((a) => a.kind === kind && a.element === element);
+      if (!found) throw new Error(`no assumption ${kind} ${element}`);
+      return found;
+    };
+    const set = (kind: string, element: string, value?: number) =>
+      run('scenario.set', { scenario: withAssumption(state(), of(kind, element), value) });
+    return { state, run, of, set };
+  };
+
+  it('derives cases, numbers and durations from the net, named as the domain view names them', () => {
+    const { state } = opened('druckerei', 'json');
+    const short = assumptionsOf(state()).map((a) => [a.kind, a.name, a.value, a.own, a.at.join(' ')]);
+    expect(short).toEqual([
+      ['cases', 'Auftrag eingegangen', 4, undefined, 'p_eingang'],
+      // In the order of the picture, from left to right.
+      ['count', 'Annahme', 1, 1, 'r_annahme t_eingang'],
+      ['count', 'Drucker', 2, 2, 'r_drucker t_druck'],
+      ['count', 'Prüfstation', 1, 1, 'r_pruefung t_fehl t_gut'],
+      ['count', 'Roboter', 1, 1, 'r_roboter t_entnahme'],
+      ['delay', 'Auftrag annehmen', 2, 2, 't_eingang'],
+      ['delay', 'Drucken', 8, 8, 't_druck'],
+      ['delay', 'Fehldruck', 2, 2, 't_fehl'],
+      ['delay', 'Teil entnehmen', 3, 3, 't_entnahme'],
+      ['delay', 'Teil in Ordnung', 2, 2, 't_gut'],
+    ]);
+  });
+
+  it('sets a number of a capacity in the scenario, and the domain view draws that many', () => {
+    const { state, of, set } = opened('druckerei', 'json');
+    set('count', 'r_drucker', 3);
+    // A number of tokens needs the complete marking: the cases are the tokens of the start place there.
+    expect(state().scenario?.cases).toBeUndefined();
+    expect(state().scenario?.initialMarking).toEqual({
+      p_eingang: 4,
+      r_annahme: 1,
+      r_drucker: 3,
+      r_pruefung: 1,
+      r_roboter: 1,
+    });
+    expect(of('count', 'r_drucker')).toMatchObject({ value: 3, own: 2 });
+    // The net is the same: its mapping still belongs to it, and the picture has three fields.
+    const { domain, findings } = domainOf(state());
+    expect(findings).toEqual([]);
+    expect(domain?.layout.fields.r_drucker[0].cells).toHaveLength(3);
+    const picture = view(domain as never, stateAfter(state().run as never, 0)).find(
+      (p) => p.key === 'r_drucker',
+    );
+    expect(picture).toMatchObject({ available: 3, total: 3 });
+
+    // Cases go to the start place of the marking now; a number without a value is that of the net again.
+    set('cases', 'p_eingang', 7);
+    set('count', 'r_drucker');
+    expect(state().scenario?.initialMarking).toMatchObject({ p_eingang: 7, r_drucker: 2 });
+    expect(domainOf(state()).domain?.layout.fields.r_drucker[0].cells).toHaveLength(2);
+  });
+
+  it('sets cases and a duration where the scenario has them, and takes a duration back', () => {
+    const { state, of, set } = opened('druckerei', 'json');
+    set('cases', 'p_eingang', 9);
+    expect(state().scenario).toMatchObject({ cases: 9 });
+    expect(state().scenario?.initialMarking).toBeUndefined();
+    set('delay', 't_druck', 5);
+    expect(state().scenario?.delays).toEqual({ t_druck: 5 });
+    expect(of('delay', 't_druck')).toMatchObject({ value: 5, own: 8 });
+    set('delay', 't_druck');
+    expect(state().scenario?.delays).toEqual({});
+    expect(of('delay', 't_druck')).toMatchObject({ value: 8, own: 8 });
+    // Each of them is a command of its own: it can be undone.
+    expect(state().history.undo).toBeGreaterThanOrEqual(3);
+  });
+
+  it('adds documents to a place of a JSON net as copies of the last one, numbered on', () => {
+    const { state, of, set } = opened('druckerei-daten', 'json-net');
+    // A JSON net has no cases; the duration of printing comes from the data of the order.
+    expect(assumptionsOf(state()).some((a) => a.kind === 'cases')).toBe(false);
+    expect(of('delay', 't_druck')).toMatchObject({ value: undefined, own: undefined });
+    const printers = () =>
+      (markingOf(state()).r_drucker as { name: string }[]).map((document) => document.name);
+
+    set('count', 'r_drucker', 4);
+    expect(printers()).toEqual(['Drucker 1', 'Drucker 2', 'Drucker 3', 'Drucker 4']);
+    expect(of('count', 'r_drucker')).toMatchObject({ value: 4, own: 2 });
+    // Fewer are the first ones; more again are those of the net before copies are made.
+    set('count', 'r_drucker', 1);
+    expect(printers()).toEqual(['Drucker 1']);
+    set('count', 'r_drucker', 3);
+    expect(printers()).toEqual(['Drucker 1', 'Drucker 2', 'Drucker 3']);
+    set('count', 'r_drucker');
+    expect(printers()).toEqual(['Drucker 1', 'Drucker 2']);
+    // A name without a number is copied as it is. The orders of the net stay.
+    set('count', 'r_roboter', 2);
+    expect(state().run?.header.initialMarking.r_roboter).toEqual([{ name: 'Roboter' }, { name: 'Roboter' }]);
+    expect(state().run?.header.initialMarking.p_eingang).toHaveLength(4);
+    // A duration that is set replaces the one from the data; taken back, the data say it again.
+    set('delay', 't_druck', 1);
+    expect(of('delay', 't_druck')).toMatchObject({ value: 1, own: undefined });
+    set('delay', 't_druck');
+    expect(of('delay', 't_druck').value).toBeUndefined();
+  });
+
+  it('has none for a loaded event stream, without a domain view, and no duration where no time counts', () => {
+    const { state, run } = opened('druckerei', 'json');
+    while (!endOf(state())) run('run.step');
+    const events = run('export', { artifact: 'events' }) as { text: string };
+    run('events.load', { text: events.text });
+    expect(assumptionsOf(state())).toEqual([]);
+
+    const plain = app();
+    expect(assumptionsOf(plain.state()).map((a) => a.kind)).toEqual(['cases']);
+    expect(assumptionsOf(plain.state(), undefined)).toEqual(assumptionsOf(plain.state()));
+    plain.run('net.load', {
+      name: 'zwei',
+      format: 'wfn',
+      text: 'start p_a "A"\nend p_b "B"\nend p_c "C"\nt_x "X" : p_a -> p_b, p_c\n',
+    });
+    expect(assumptionsOf(plain.state())).toEqual([]);
   });
 });

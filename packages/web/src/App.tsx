@@ -84,6 +84,8 @@ export function App() {
   const [speed, setSpeed] = useState(1);
   /** The view in which the selected element was chosen: the column shows what belongs to that view. */
   const [origin, setOrigin] = useState<string>();
+  /** Whether the column lists the assumptions of the run while nothing is selected. */
+  const [overview, setOverview] = useState(false);
   const t = TEXTS[prefs.lang];
 
   useEffect(() => {
@@ -220,6 +222,12 @@ export function App() {
         prefs={prefs}
         setPrefs={setPrefs}
         t={t}
+        overview={overview}
+        setOverview={(on) => {
+          setOverview(on);
+          // The column is for the selected element first: the list takes its place.
+          if (on && state.selection.length > 0) send('select', { elements: [] });
+        }}
         onFiles={loadFiles}
         onExample={(example) => {
           setMessage({ kind: 'loading', file: example.net });
@@ -252,7 +260,7 @@ export function App() {
       {/* The workspace: the views, and to their right the column for the selected element (UI-07). */}
       <div className="workspace">
         <Views props={props} prefs={prefs} setPrefs={setPrefs} origin={origin} setOrigin={setOrigin} />
-        <Side {...props} origin={origin} />
+        <Side {...props} origin={origin} overview={overview} onClose={() => setOverview(false)} />
       </div>
       <RunBar state={state} t={t} send={send} speed={speed} setSpeed={setSpeed} time={time} />
       <Drawer {...props} fail={(detail) => setMessage({ kind: 'rejected', detail })} />
@@ -265,6 +273,8 @@ function Header({
   prefs,
   setPrefs,
   t,
+  overview,
+  setOverview,
   onFiles,
   onExample,
 }: {
@@ -272,6 +282,8 @@ function Header({
   prefs: Prefs;
   setPrefs: (prefs: Prefs) => void;
   t: Texts;
+  overview: boolean;
+  setOverview: (on: boolean) => void;
   onFiles: (files: File[]) => void;
   onExample: (example: (typeof EXAMPLES)[number]) => void;
 }) {
@@ -339,6 +351,18 @@ function Header({
         </div>
       </span>
       <span className="spacer" />
+      {/* What the run assumes, to be set without a look at the net: the column lists it. */}
+      <button
+        type="button"
+        className="button"
+        aria-label={t.assumptionsShow}
+        title={t.assumptionsShow}
+        aria-pressed={overview}
+        onClick={() => setOverview(!overview)}
+      >
+        <Icon name="sliders" />
+        <span className="wide">{t.assumptions}</span>
+      </button>
       {/* biome-ignore lint/a11y/useSemanticElements: a group of two buttons is no fieldset of a form */}
       <span className="segmented" role="group" aria-label={t.language}>
         {(['de', 'en'] as Lang[]).map((lang) => (

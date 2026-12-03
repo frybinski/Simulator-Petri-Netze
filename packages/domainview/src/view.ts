@@ -31,14 +31,29 @@ export interface Domain {
 /**
  * The domain view of a net under a language and a mapping; without them the standard language and the
  * generic mapping (FA-80, FA-81). Without `domain` the net has no domain view; `findings` say why.
+ * `initial` is the marking a run begins with, if it is to say how many there are of each capacity.
  */
 export function domainView(
   net: Net,
   language: Language = standardLanguage,
   mapping?: unknown,
+  initial?: Marking,
 ): { domain?: Domain; findings: Finding[] } {
-  const { report, findings } = analyzeStructure(net);
-  if (!report) return { findings };
+  const { report: analysed, findings } = analyzeStructure(net);
+  if (!analysed) return { findings };
+  // There are as many of a capacity or carrier as the run begins with: a scenario may say another number
+  // than the net. The report stays that of the net, so a mapping still belongs to it.
+  const report: StructureReport =
+    initial === undefined
+      ? analysed
+      : {
+          ...analysed,
+          elements: analysed.elements.map((element) =>
+            element.initialTokens === undefined
+              ? element
+              : { ...element, initialTokens: tokenCount(initial[element.id]) },
+          ),
+        };
   const resolved = resolveMapping(report, language, mapping);
   const transitions = new Set(report.elements.filter((e) => e.type === 'transition').map((e) => e.id));
   const inputs: Record<string, string[]> = {};

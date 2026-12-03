@@ -1,7 +1,7 @@
 # HANDOVER
 
-Stand: 01.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B und der Leiste zur Auswahl (H133 bis H135) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Stand: 03.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
+Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135) und des Vorschlags zu den Annahmen (H136) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme von Stufe B und der Leiste zur Auswahl (H133 bis H135
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 631 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 638 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -1112,6 +1112,59 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Kommandos sind unverändert. Geprüft: `npm run check` (631 Tests, der Test der Leiste erweitert),
   `npm run test:browser` (18 bestanden, 2 übersprungen, an J1 beide Fälle und der Wechsel der Sicht),
   Bildschirmfoto `docs/screens/17` angesehen.
+
+- **H136 Annahmen: Stellgrößen für den Fachanwender in der Fachsicht (Vorschlag, kein Auftrag).**
+  Fabians Wunsch vom 03.12.2026: Ein Fachanwender soll Parameter anpassen können, ohne ins Netz und in
+  JSON zu schauen, zum Beispiel mehr Drucker. Sein Mockup (Annahmen, Kennzahlen, Szenarien im Vergleich)
+  war ausdrücklich nur Anregung. Für diesen Schritt gibt es keinen Auftrag und keine Anforderungsnummer;
+  gebaut ist der kleinste Teil, der den Wunsch erfüllt, und er ist ein Vorschlag zur Abnahme.
+
+  Gebaut:
+  1. **Abgeleitet, nicht erklärt.** Die Annahmen kommen aus dem Netz und der Fachsicht, niemand muss sie
+     anlegen: „Fälle zu Beginn“ (einfaches Netz mit Startstelle), „Anzahl“ je Kapazität und Träger
+     (Drucker, Roboter, Paletten), „Dauer“ je Schritt mit Bild, wenn der Lauf Zeit zählt. Sie tragen die
+     Namen der Fachsicht und stehen in der Reihenfolge des Bildes, von links nach rechts.
+  2. **Sie landen im Szenario, das Netz bleibt.** Jede Änderung ist ein `scenario.set`: Der Lauf beginnt
+     neu, der Schritt lässt sich rückgängig machen, die Abbildung passt weiter zum Netz, und das
+     Szenario lässt sich wie bisher speichern. Kein neues Kommando, kein neues Feld im Szenario.
+  3. **Wo:** Der Knopf „Annahmen“ im Kopf zeigt alle in der Leiste. Wer in der Fachsicht eine Station
+     wählt, sieht ihre Annahmen über dem Teil „Im Lauf“ (bei „Drucken“: Anzahl Drucker, Dauer Drucken).
+     In der Netzsicht gewählt, zeigt die Leiste keine Annahmen (H135). Eine ganze Zahl gilt sofort beim
+     Tippen. Eine geänderte Zahl ist markiert und hat einen Knopf zurück auf den Ausgangswert.
+  4. **Die Fachsicht zeichnet, was der Lauf annimmt.** Bisher nahm sie die Zahl der Felder einer
+     Kapazität aus dem Netz. Jetzt nimmt sie sie aus der Anfangsmarkierung des Laufs. Das gilt auch für
+     ein Szenario aus einer Datei, das eine andere Zahl nennt als das Netz; dort stimmte das Bild vorher
+     nicht.
+
+  Annahmen und Abweichungen:
+  1. **Wechsel von `cases` zu `initialMarking`.** Eine Anzahl von Marken lässt sich im Szenario nur
+     über die vollständige Anfangsmarkierung sagen, und `cases` und `initialMarking` schließen sich aus.
+     Die erste geänderte Anzahl schreibt deshalb die Anfangsmarkierung des Laufs vollständig ins
+     Szenario; die Fälle stehen dann dort als Marken der Startstelle. Der Lauf ist derselbe.
+  2. **Mehr Dokumente in einem JSON-Netz.** Ein Drucker mehr ist ein Dokument mehr. Regel: erst die
+     Dokumente, die der Lauf hat, dann die des Netzes, dann Kopien des letzten; eine Zahl am Ende eines
+     Textes zählt weiter („Drucker 2“ wird „Drucker 3“). Ein Dokument ohne solche Zahl wird unverändert
+     kopiert. Das ist eine eigene Festlegung; unterscheiden sich die Dokumente fachlich (ein schnellerer
+     Drucker), gehört das in die Netzsicht (H134).
+  3. **Dauer aus den Daten.** Rechnet ein JSON-Netz die Dauer aus dem Dokument (Druckzeit des
+     Auftrags), steht im Feld „aus den Daten“. Eine Zahl dort ersetzt die Rechnung für alle Fälle, so wie
+     `delays` es schon tat.
+  4. **„Fälle zu Beginn“ hat keinen Ausgangswert**, weil das Netz dazu nichts sagt. Zurück geht es dort
+     über Rückgängig.
+  5. **Keine Obergrenze** für eine Anzahl. Eine sehr große Zahl zeichnet entsprechend viele Felder.
+  6. Keine Annahmen gibt es für einen geladenen Ereignisstrom (er wird nicht neu gerechnet) und für ein
+     Netz ohne Fachsicht; dort bleibt der Reiter „Szenario“.
+
+  Nicht gebaut, aus dem Mockup und dem Gespräch: erklärte Stellgrößen, die sich nicht aus dem Netz
+  ergeben (Raten wie ein Anteil Fehldrucke, Regeln im Prozess zur Auswahl, die Umgebung über die Zeit),
+  die Kennzeichnung „geschätzt“, Ankünfte im Lauf als Annahme, Varianten gegen eine Basis mit
+  Kennzahlen und Vergleich, viele Läufe mit Verteilung. Die Felder `variants` und `metrics` des
+  Szenarios bleiben leer. Das wäre ein eigener Auftrag.
+
+  Geprüft: `npm run check` (638 Tests; fünf neue für die Ableitung und das Setzen an der Druckerei und
+  an der Druckerei mit Daten, zwei für die Leiste), `npm run test:browser` (19 bestanden, 2
+  übersprungen; neu der Weg über Knopf, Feld, Lauf, Station und zurück), Bildschirmfotos
+  `docs/screens/23` bis `26` in hell und dunkel, breit und schmal angesehen.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

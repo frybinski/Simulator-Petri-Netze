@@ -151,6 +151,11 @@ body {
   border: 1px solid var(--line);
 }
 
+.button[aria-pressed="true"] {
+  background: var(--hover);
+  font-weight: 600;
+}
+
 .icon-button.primary {
   border-radius: 50%;
   background: var(--mark);
@@ -1030,7 +1035,8 @@ li.row {
   gap: var(--space-3);
 }
 
-.data .hint {
+.data .hint,
+.settings .hint {
   padding: 0;
   font-size: var(--text-s);
 }
@@ -1264,6 +1270,30 @@ code {
 .form input[readonly] {
   background: transparent;
   color: var(--ink-2);
+}
+
+/* The assumptions of a run in the column: a name and a number each. */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4) var(--space-3);
+}
+
+.setting label {
+  flex: 1;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.setting input {
+  width: 8rem;
+}
+
+/* A number that is not the one of the net: marked, with the way back next to it. */
+.setting.changed input {
+  border-color: var(--mark);
+  box-shadow: inset 0 0 0 1px var(--mark);
 }
 
 .changes {
