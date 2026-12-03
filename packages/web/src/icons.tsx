@@ -75,6 +75,44 @@ const ICONS = {
       <path d="M8 5.1v.1" strokeWidth="1.9" />
     </>
   ),
+  // The column for the selected element: what it is, and what its figures count.
+  place: (
+    <>
+      <circle cx="8" cy="8" r="5.25" />
+      <circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none" />
+    </>
+  ),
+  transition: <rect x="5.25" y="2.5" width="5.5" height="11" rx="1" />,
+  chart: <path d="M3.5 13V9M8 13V3.5M12.5 13V6.5" strokeWidth="2" />,
+  braces: (
+    <>
+      <path d="M6 2.75c-1.4 0-1.9.6-1.9 1.8v1.6c0 1-.5 1.85-1.6 1.85 1.1 0 1.6.85 1.6 1.85v1.6c0 1.2.5 1.8 1.9 1.8" />
+      <path d="M10 2.75c1.4 0 1.9.6 1.9 1.8v1.6c0 1 .5 1.85 1.6 1.85-1.1 0-1.6.85-1.6 1.85v1.6c0 1.2-.5 1.8-1.9 1.8" />
+    </>
+  ),
+  bolt: <path d="M9 2 4 9h3.5L7 14l5-7H8.5z" />,
+  clock: (
+    <>
+      <circle cx="8" cy="8" r="5.5" />
+      <path d="M8 5v3l2 1.5" />
+    </>
+  ),
+  mean: (
+    <>
+      <circle cx="8" cy="8" r="4.25" />
+      <path d="M3 13 13 3" />
+    </>
+  ),
+  peak: <path d="M3 3.25h10M8 13V6.5M5 9.5l3-3 3 3" />,
+  hourglass: <path d="M4.5 2.5h7M4.5 13.5h7M5.5 2.5v2L8 8l2.5-3.5v-2M5.5 13.5v-2L8 8l2.5 3.5v2" />,
+  tokens: (
+    <>
+      <circle cx="5" cy="10" r="1.9" fill="currentColor" stroke="none" />
+      <circle cx="11" cy="10" r="1.9" fill="currentColor" stroke="none" />
+      <circle cx="8" cy="5" r="1.9" fill="currentColor" stroke="none" />
+    </>
+  ),
+  check: <path d="M3.5 8.5l3 3 6-7" />,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof ICONS;

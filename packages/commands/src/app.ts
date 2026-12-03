@@ -175,7 +175,7 @@ export function domainOf(state: AppState): { domain?: Domain; findings: Finding[
 export function previewChange(state: AppState, id: string): { net: Net } & NetDiff {
   const change = state.changeSets.find((c) => c.id === id);
   if (!state.net || change?.target !== 'net') throw new Error(`no change to the net with the id '${id}'`);
-  const net = applyNetChange(state.net, change.content as string);
+  const net = applyNetChange(state.net, change.content);
   return { net, ...diffNets(state.net, net) };
 }
 
@@ -413,8 +413,6 @@ define({
     const { net } = loaded(state);
     // A change that cannot be applied is not recorded: it changes nothing and the error names the reason.
     if (target === 'scenario') createRun(net, checkScenario(content));
-    else if (typeof content !== 'string')
-      throw new Error('change: a change to the net is a text with lines ADD, MOD and DEL');
     else applyNetChange(net, content);
     const id = `c${state.changeSets.length + 1}`;
     const change: ChangeSet = { id, target, content, origin: 'user', status: 'proposed', note };
@@ -433,7 +431,7 @@ define({
   run(state, { id }) {
     const change = proposed(state, id);
     const current = loaded(state);
-    const net = change.target === 'net' ? applyNetChange(current.net, change.content as string) : current.net;
+    const net = change.target === 'net' ? applyNetChange(current.net, change.content) : current.net;
     const scenario = change.target === 'scenario' ? checkScenario(change.content) : current.scenario;
     const ids = new Set([...net.places, ...net.transitions].map((node) => node.id));
     return {
@@ -444,6 +442,8 @@ define({
         selection: state.selection.filter((element) => ids.has(element)),
         changeSets: withStatus(state, id, 'confirmed'),
       },
+      // So that who confirms can tell a confirmed change from a rejected command.
+      result: id,
     };
   },
 });

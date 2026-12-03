@@ -472,4 +472,48 @@ describe('a JSON net through the commands (order B, FB-71)', () => {
     expect(() => run('run.arrive')).toThrow();
     expect(state().position).toBe(0);
   });
+
+  it('changes a JSON net by a part of its file: entries replace those with the same key', () => {
+    const { run, state } = opened();
+    const file = JSON.parse(readExample('druckerei-daten.json'));
+    const desk = { ...file.places.find((p: { id: string }) => p.id === 'r_annahme') };
+    desk.marking = [{ name: 'Annahme 1' }, { name: 'Annahme 2' }];
+    const part = {
+      places: [desk],
+      transitions: [{ id: 't_eingang', label: 'Auftrag annehmen', delay: 1 }],
+      arcs: [{ source: 'p_eingang', target: 't_eingang', value: 'auftrag' }],
+    };
+    run('run.step');
+    // As text, the way the column sends it; the confirmation says which change it confirmed.
+    const id = run('change.propose', { target: 'net', content: JSON.stringify(part) });
+    expect(previewChange(state(), id as string)).toMatchObject({
+      added: [],
+      changed: ['r_annahme', 't_eingang'],
+      removed: [],
+    });
+    expect(run('change.confirm', { id })).toBe(id);
+    // The run starts anew on the changed net: two desks, and an order is taken in one unit of time.
+    expect(state().position).toBe(0);
+    expect(markingOf(state()).r_annahme).toEqual(desk.marking);
+    expect(state().net?.transitions.find((t) => t.id === 't_eingang')?.delay).toBe(1);
+    // The same part as an object is the same change; what is not named stays as it was.
+    expect(applyNetChange(state().net as never, part)).toEqual(state().net);
+  });
+
+  it.each([
+    ['{ "places": [', 'change: '],
+    ['[]', "change: expected an object with 'places', 'transitions' or 'arcs'"],
+    ['{}', 'change: no place, transition or arc'],
+    ['{ "nodes": [] }', "change: 'nodes' is not a list of places, transitions or arcs"],
+    ['{ "places": [{ "id": "p_neu", "schema": true }] }', "change: 'p_neu' does not exist in 'places'"],
+    ['{ "arcs": [{ "source": "p_gut", "target": "t_druck" }] }', "'p_gut -> t_druck' does not exist"],
+    // The result is read like a file: a marking that its schema does not take is refused.
+    ['{ "places": [{ "id": "r_annahme", "schema": { "maxItems": 0 }, "marking": [1] }] }', 'r_annahme'],
+    ['DEL t_fehl', 'change: '],
+  ])('a faulty change to a JSON net changes nothing and names the reason: %j', (content, reason) => {
+    const { run, state } = opened();
+    const before = state();
+    expect(() => run('change.propose', { target: 'net', content })).toThrow(reason);
+    expect(state()).toEqual(before);
+  });
 });

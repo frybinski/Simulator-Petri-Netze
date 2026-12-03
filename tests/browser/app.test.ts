@@ -507,30 +507,28 @@ describe('the application in the browser', () => {
     await page.close();
   }, 120_000);
 
-  it('runs a JSON net: its data in a tab, firing under a chosen binding, the values of a firing (order B)', async () => {
+  it('runs a JSON net: its data in the column, firing under a chosen binding, a changed definition (order B)', async () => {
     const page = await open({}, /^J1 /);
     expect(await page.locator('.netname b').textContent()).toBe('lieferung');
     // The text of the net view counts the tokens of a place: the children of its array.
     expect(await lines(page)).toContain('Stelle Lager: 3 Marken');
-    await page.getByRole('tab', { name: 'Daten' }).click();
-    // Without a selection the tab offers the elements; a place shows its tokens and its schema.
-    await page
-      .locator('.chips')
-      .getByRole('button', { name: /^Lager/ })
-      .click();
+    // A place of the net view shows its tokens in the column, and what the net says about it.
+    await page.locator('.net [role=button][aria-label^="Stelle Lager"]').click();
     await expect
       .poll(() => page.locator('.data pre[data-index]').allTextContents())
       .toEqual(['"PC Mouse"', '"PC Mouse"', '"USB Cable"']);
-    // A click on a picture of the domain view selects its element: the transition shows its inscription,
-    // the filter tuples of its arcs and the three bindings of the source.
-    // By keyboard: the picture of a station that can fire moves, and a click waits for it to rest.
-    await page.locator('.plan [role=button][aria-label^="Station Lieferung vorbereiten"]').focus();
+    const text = page.locator('.side textarea');
+    expect(JSON.parse(await text.inputValue()).places[0].marking).toHaveLength(3);
+    // A transition of a JSON net is selected by a click, enabled as it is: it fires under a binding of
+    // the column. There are its inscription, the filter tuples of its arcs and the three bindings of
+    // the source. By keyboard: the picture of a transition that can fire moves.
+    await page.locator('.net [role=button][aria-label^="Transition Lieferung vorbereiten"]').focus();
     await page.keyboard.press('Enter');
-    await expect
-      .poll(() => page.locator('.data h3').first().textContent())
-      .toContain('Lieferung vorbereiten');
-    expect(await page.locator('.data dl').textContent()).toContain('orderItemIn.qty >= 1');
-    expect(await page.locator('.data tbody tr').count()).toBe(4);
+    await expect.poll(() => page.locator('.side h2').textContent()).toContain('Lieferung vorbereiten');
+    expect(await step(page).textContent()).toBe('0');
+    const written = JSON.parse(await text.inputValue());
+    expect(written.transitions[0].guard).toContain('orderItemIn.qty >= 1');
+    expect(written.arcs).toHaveLength(4);
     expect(await page.locator('.bindings li').count()).toBe(3);
     // Firing under the second binding takes a mouse from the storage, not the cable the first would take.
     await button(page, 'Unter Belegung 2 schalten').click();
@@ -544,6 +542,23 @@ describe('the application in the browser', () => {
     expect(detail).toContain('packageItem = "PC Mouse"');
     expect(detail).toContain('− s2 /0 "PC Mouse"');
     expect(detail).toContain('+ s3 /0/package [-] "PC Mouse"');
+    // A changed definition is applied as a change to the net, and the run starts anew: under a guard that
+    // asks for nine pieces, no binding is left. The change stands in the list of change sets.
+    const apply = button(page, 'Übernehmen');
+    expect(await apply.isDisabled()).toBe(true);
+    await text.fill((await text.inputValue()).replace('orderItemIn.qty >= 1', 'orderItemIn.qty >= 9'));
+    await apply.click();
+    await expect.poll(() => step(page).textContent()).toBe('0');
+    await expect.poll(() => page.locator('.bindings li').count()).toBe(0);
+    expect(await text.inputValue()).toContain('orderItemIn.qty >= 9');
+    expect(await lines(page)).toContain('Stelle Lager: 3 Marken');
+    // A text that the format does not take changes nothing and names the reason.
+    await text.fill((await text.inputValue()).replace('"guard"', '"wächter"'));
+    await apply.click();
+    await expect.poll(() => page.locator('.message').textContent()).toContain('change: ');
+    await page.getByRole('tab', { name: /Änderungen/ }).click();
+    expect(await page.locator('.row.change').count()).toBe(1);
+    await button(page, 'Auswahl aufheben').click();
     // The print shop with data counts time and plays; the delay of printing comes from the order.
     await button(page, 'Beispiele').click();
     await page.getByRole('button', { name: /^J3 / }).click();
@@ -567,7 +582,7 @@ describe('the application in the browser', () => {
     // Nothing is selected: no column. A picture of the domain view selects its element.
     expect(await page.locator('.side').count()).toBe(0);
     await page.locator('.plan [role=button][aria-label^="Drucker Drucken"]').click();
-    const column = page.getByRole('complementary', { name: 'Das gewählte Element im Lauf' });
+    const column = page.getByRole('complementary', { name: 'Das gewählte Element' });
     await expect.poll(() => column.locator('h2').textContent()).toBe('Transition Drucken');
     expect(await column.locator('dd').allTextContents()).toEqual(['11', '88', '1,6', '2', '8']);
     expect(await column.locator('.row').count()).toBe(11);

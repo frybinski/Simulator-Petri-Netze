@@ -1,7 +1,7 @@
 import { enabledOf } from '@petri/commands';
 import { slots } from '@petri/domainview';
 import { tokenCount } from '@petri/kernel-api';
-import type { Net } from '@petri/model';
+import { isJsonNet, type Net } from '@petri/model';
 import type { CSSProperties } from 'react';
 import Type from 'typebox';
 import { Bars } from './bars.tsx';
@@ -159,8 +159,10 @@ function draw({ state, shown, moving, progress, preview, t, send }: ViewProps) {
         const can = enabled.has(transition.id) && !preview;
         const label = transition.label ?? transition.id;
         const text = lines(label, 12);
+        // A transition of a JSON net fires under a binding, chosen in the column: a click selects it.
+        const fires = can && !isJsonNet(current);
         const act = () =>
-          can
+          fires
             ? send('run.fire', { transition: transition.id })
             : send('select', { elements: selected.has(transition.id) ? [] : [transition.id] });
         return (
@@ -172,7 +174,11 @@ function draw({ state, shown, moving, progress, preview, t, send }: ViewProps) {
             }${transition.label === undefined ? ' silent' : ''}${mark(transition.id)}`}
             role="button"
             tabIndex={0}
-            aria-label={can ? `${t.fire(label)} (${t.enabled})` : `${t.transition} ${label}, ${t.notEnabled}`}
+            aria-label={
+              fires
+                ? `${t.fire(label)} (${t.enabled})`
+                : `${t.transition} ${label}, ${can ? t.enabled : t.notEnabled}`
+            }
             onClick={act}
             onKeyDown={(event) => {
               if (event.key !== 'Enter' && event.key !== ' ') return;

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { commandDirectory, createApp, domainOf, previewChange, streamOf } from '@petri/commands';
 import { stateAfter, stateWithin } from '@petri/domainview';
+import { prepareJsonKernel } from '@petri/kernel-json';
 import {
   availableViews,
   commandsFor,
@@ -20,7 +21,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import Type from 'typebox';
 import { describe, expect, it } from 'vitest';
-import { EXAMPLES, loadExample, readExample, readFixture } from './examples.ts';
+import { EXAMPLES, jsonnetWasm, loadExample, readExample, readFixture } from './examples.ts';
+
+// The column shows the bindings of a transition of a JSON net: its kernel needs Jsonnet.
+await prepareJsonKernel(jsonnetWasm());
 
 const sources = join(import.meta.dirname, '../packages/web/src');
 const files = readdirSync(sources).filter((file) => /\.tsx?$/.test(file));
@@ -481,7 +485,10 @@ describe('the column for the selected element', () => {
     return renderToStaticMarkup(createElement(Side, props as ViewProps));
   };
   const figures = (markup: string) =>
-    [...markup.matchAll(/<dt>([^<]*)<\/dt><dd>([^<]*)<\/dd>/g)].map(([, name, value]) => [name, value]);
+    [...markup.matchAll(/<dt><svg.*?<\/svg>([^<]*)<\/dt><dd>([^<]*)<\/dd>/g)].map(([, name, value]) => [
+      name,
+      value,
+    ]);
 
   it('says of a transition how often it fired and how long it was at work, and lists its firings', () => {
     const markup = columnFor('t_druck');
@@ -526,5 +533,47 @@ describe('the column for the selected element', () => {
     const markup = renderToStaticMarkup(createElement(Side, props as ViewProps));
     expect(figures(markup)).toEqual([['Schaltungen', '1']]);
     expect(markup).toContain('Stand: Schritt 2.');
+    // A simple net has no data to show.
+    expect(markup).not.toContain('class="data"');
+  });
+
+  it('shows the data of an element of a JSON net, and applies a changed definition as a change set', () => {
+    const app = createApp();
+    for (const command of commandsFor('lieferung.json', readExample('lieferung.json'))) app.dispatch(command);
+    const sent: { name: string; args?: unknown }[] = [];
+    const column = (element: string) => {
+      app.dispatch({ name: 'select', args: { elements: [element] } });
+      const props = {
+        state: app.getState(),
+        shown: { marking: {}, busy: {} },
+        lang: 'de',
+        t: TEXTS.de,
+        send: (name: string, args?: unknown) => {
+          sent.push({ name, args });
+          return app.dispatch({ name, args });
+        },
+      };
+      return createElement(Side, props as ViewProps);
+    };
+    const text = (markup: string) => markup.replaceAll('&quot;', '"').replaceAll('&gt;', '>');
+    // A place: its tokens as they lie now, then what the net says about it, the marking before the schema.
+    const place = text(renderToStaticMarkup(column('s2')));
+    expect(place).toContain('Marken jetzt <span class="kind">3</span>');
+    expect(place.match(/<pre data-index/g)).toHaveLength(3);
+    const written = /<textarea[^>]*>([^<]*)<\/textarea>/.exec(place)?.[1] ?? '';
+    expect(Object.keys(JSON.parse(written).places[0])).toEqual(['id', 'label', 'marking', 'schema']);
+    // A transition: its inscription with the filter tuples of its arcs, and the bindings to fire under.
+    const transition = text(renderToStaticMarkup(column('t')));
+    const part = JSON.parse(/<textarea[^>]*>([^<]*)<\/textarea>/.exec(transition)?.[1] ?? '');
+    expect(part.transitions[0].guard).toContain('orderItemIn.qty >= 1');
+    expect(part.arcs).toHaveLength(4);
+    expect(transition.match(/Unter Belegung \d schalten/g)).toHaveLength(3);
+    // The text of the column is a change to the net as it stands: applied unchanged, nothing differs.
+    const id = app.dispatch({ name: 'change.propose', args: { target: 'net', content: written } });
+    expect(previewChange(app.getState(), id as string)).toMatchObject({
+      added: [],
+      changed: [],
+      removed: [],
+    });
   });
 });

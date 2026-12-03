@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 01.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B und der Leiste zur Auswahl (H133) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B und der Leiste zur Auswahl (H133, H134) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme von Stufe B und der Leiste zur Auswahl (H133) durch F
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 621 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 631 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -979,7 +979,8 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      an der gezeigten Position und ihr Schema; zur gewählten Transition Vorspann, Ausdrücke, Wächter,
      Verzögerung, die Filtertupel ihrer Kanten und ihre Belegungen mit je einem Knopf zum Schalten. Die
      Auswahl ist die der Sichten: Ein Klick auf ein Bild der Fachsicht zeigt die Daten dahinter. Ohne
-     Auswahl bietet der Reiter die Elemente an.
+     Auswahl bietet der Reiter die Elemente an. Seit H134 steht das in der Leiste neben den Sichten; den
+     Reiter gibt es nicht mehr.
   3. **Reiter „Ereignisse“ (FB-72):** Unter einer Schaltung stehen aufklappbar die Belegung und die
      entfernten und eingefügten Werte mit Pfadausdruck. In der Kurzform steht `~` an einer Stelle, deren
      Marken geändert wurden, ohne dass eine ging oder kam.
@@ -1045,6 +1046,56 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   unterscheiden; in JSON-Netzen ginge es über ein Feld des Dokuments und braucht die Festlegung, was
   ein Fall ist. Zu wissen: In der Netzsicht schaltet ein Klick auf eine aktivierte Transition sie, wie
   seit Stufe A; gewählt wird sie dort, wenn sie nicht aktiviert ist, in der Fachsicht immer.
+
+- **H134 Leiste: Symbole, und die Daten eines JSON-Netzes mit Anpassen.** Fabians Wünsche vom
+  03.12.2026: die Leiste ansprechender, mit Symbolen; und für die Netzsicht dasselbe mit den JSON-Daten
+  des gewählten Elements, die sich auch anpassen lassen. Das zweite geht über Auftrag B hinaus („Kein
+  Editor für JSON-Netze“); Fabian hat es beauftragt. Gebaut:
+  1. **Aussehen.** Kopf mit einem Zeichen für Stelle oder Transition. Die Angaben zum Lauf sind Kacheln
+     mit Symbol, Name und Zahl. Die Leiste hat zwei Teile, „Im Lauf“ und „Daten“, die sich auf- und
+     zuklappen lassen.
+  2. **Daten in der Leiste.** Was der Reiter „Daten“ zeigte (H132), steht jetzt in der Leiste; den
+     Reiter gibt es nicht mehr. FB-70 und FB-71 verlangen die Anzeige, nicht den Ort. Zu einer Stelle:
+     ihre Marken an der gezeigten Position, darunter ihr Eintrag aus der Netzdatei (Markierung zu Beginn
+     vor dem Schema). Zu einer Transition: ihr Eintrag mit den Einträgen ihrer Kanten, darunter die
+     Belegungen mit „Unter Belegung n schalten“. Die Liste der Elemente zum Anwählen ist entfallen;
+     gewählt wird in den Sichten.
+  3. **Anpassen.** Der Eintrag steht in einem Textfeld. „Übernehmen“ macht daraus einen Änderungssatz
+     und bestätigt ihn sofort; der Lauf beginnt neu, der Änderungssatz steht im Reiter „Änderungen“.
+     Dafür nimmt ein Änderungssatz an einem JSON-Netz jetzt einen Teil seiner Datei (Listen `places`,
+     `transitions`, `arcs`): Jeder Eintrag ersetzt den mit demselben Schlüssel, das Ergebnis wird wie
+     eine Datei gelesen und geprüft. Die Zeilen nach FA-104 trägt der wfn-Dialekt für JSON-Netze nicht.
+     Der Reiter „Änderungen“ nimmt denselben Text und zeigt dann wie bisher die Vorschau.
+
+  Abweichungen und Festlegungen, zu bestätigen:
+  1. **UI-05 gilt für JSON-Netze nicht mehr.** In der Netzsicht wählt ein Klick auf eine Transition
+     eines JSON-Netzes sie aus, auch wenn sie aktiviert ist. Sonst käme man an ihre Daten und ihre
+     Belegungen nicht heran. Geschaltet wird in der Leiste unter einer Belegung oder über die
+     Laufleiste. Bei einfachen Netzen schaltet der Klick wie bisher.
+  2. **„Übernehmen“ überspringt die Vorschau** nach FA-105: Der Klick gilt als Bestätigung. Wer die
+     Vorschau will, trägt den Text im Reiter „Änderungen“ ein.
+  3. **Nur Ersetzen.** Stellen, Transitionen und Kanten lassen sich so ändern, nicht hinzufügen oder
+     entfernen. Die Kennung bleibt.
+  4. **Geändert wird das Netz, nicht der laufende Zustand.** Die Marken an der gezeigten Position sind
+     nur Anzeige. Wer andere Marken will, ändert die Markierung zu Beginn; der Lauf beginnt dann neu.
+     Setzt das Szenario eine eigene Anfangsmarkierung, gilt weiter die des Szenarios.
+  5. Die Leiste ist mit Daten breiter (28 statt 22 rem), weil JSON Platz braucht.
+
+  Am Rand geändert: `change.confirm` gibt die Kennung des bestätigten Änderungssatzes zurück, damit
+  die Leiste eine Ablehnung erkennt und den Vorschlag dann verwirft. Die Schemata unter `docs/schemas`
+  sind unverändert.
+
+  Geprüft: `npm run check` (631 Tests), darunter neun neue für Änderungen an einem JSON-Netz (Ersetzen,
+  Vorschau, acht fehlerhafte Änderungen mit Grund) und einer für die Daten in der Leiste;
+  `npm run test:browser` (18 bestanden, 2 übersprungen), darin an J1: Marken einer Stelle, Transition
+  wählen, unter Belegung 2 schalten, Wächter ändern und übernehmen, fehlerhaften Text ablehnen.
+  Bildschirmfotos `docs/screens/17`, `18`, `20`, `21` und neu `22`, hell und dunkel, breit und schmal,
+  angesehen.
+
+  Nicht gebaut und bekannte Grenzen: kein Zurücksetzen des Textfelds außer über das Schließen der
+  Leiste; keine Hervorhebung der JSON-Syntax; ein Fehler in einem Jsonnet-Ausdruck fällt erst im
+  Reiter „Prüfungen“ auf, nicht beim Übernehmen; Kanten sind nicht einzeln wählbar, sie stehen bei
+  ihrer Transition.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

@@ -1,19 +1,11 @@
 import { checks } from '@petri/checks';
-import { bindingsOf, markingOf, streamOf } from '@petri/commands';
+import { streamOf } from '@petri/commands';
 import { type Bundle, policies } from '@petri/engine';
 import { kernels, tokenCount } from '@petri/kernel-api';
-import { type Finding, isJsonNet, type Net } from '@petri/model';
+import type { Finding, Net } from '@petri/model';
 import type { Scenario } from '@petri/scenario';
 import type { Fragment } from '@petri/structure';
-import {
-  type FormEvent,
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { type CheckResults, useChecks } from './checks.ts';
 import { domainFor } from './domainview.tsx';
 import { Icon, IconButton } from './icons.tsx';
@@ -22,12 +14,11 @@ import type { ViewProps } from './views.ts';
 /** What a tab gets: what a view gets, and a way to say why an input was not taken. */
 type TabProps = ViewProps & { fail(detail: string): void };
 
-const ALL_TABS = ['events', 'data', 'checks', 'structure', 'scenario', 'changes'] as const;
-type Tab = (typeof ALL_TABS)[number];
+const TABS = ['events', 'checks', 'structure', 'scenario', 'changes'] as const;
+type Tab = (typeof TABS)[number];
 
 /**
- * The area below the run bar (UI-01, UI-06): five tabs, collapsed at first. A JSON net has a sixth for
- * its data.
+ * The area below the run bar (UI-01, UI-06): five tabs, collapsed at first.
  */
 export function Drawer(props: TabProps) {
   const { state, preview, t } = props;
@@ -43,7 +34,6 @@ export function Drawer(props: TabProps) {
     checks: serious,
     changes: state.changeSets.filter((c) => c.status === 'proposed').length,
   };
-  const TABS = ALL_TABS.filter((tab) => tab !== 'data' || (state.net !== undefined && isJsonNet(state.net)));
   const select = (tab: Tab | undefined) => {
     setOpen(tab);
     if (tab) setLast(tab);
@@ -59,7 +49,6 @@ export function Drawer(props: TabProps) {
   };
   const panel: Record<Tab, () => ReactNode> = {
     events: () => <Events {...props} />,
-    data: () => <Data {...props} />,
     checks: () => <Checks {...props} found={found} />,
     structure: () => <Structure {...props} />,
     scenario: () => <ScenarioForm key={JSON.stringify(state.scenario)} {...props} />,
@@ -187,156 +176,6 @@ function Events({ state, t, send }: TabProps) {
         );
       })}
     </ol>
-  );
-}
-
-/**
- * The data of a JSON net (order B, FB-70, FB-71, FB-83): for the selected place its tokens at the position
- * shown and its schema, for the selected transition its inscription, the filter tuples of its arcs and
- * the bindings under which it can fire now. Without a selection, the elements to choose from.
- */
-function Data({ state, t, send }: TabProps) {
-  const net = state.net;
-  const marking = useMemo(() => markingOf(state), [state]);
-  const chosen = state.selection[0];
-  const transition = net?.transitions.find((tr) => tr.id === chosen);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the bindings follow the net, the run and the position
-  const bindings = useMemo(
-    () =>
-      transition
-        ? (bindingsOf(state, transition.id) as { variables: Record<string, unknown>; delay: number }[])
-        : [],
-    [transition, state.net, state.run, state.replay, state.position],
-  );
-  if (!net) return <p className="hint">{t.noNet}</p>;
-  const place = net.places.find((p) => p.id === chosen);
-  const name = (node: { id: string; label?: string }) => node.label ?? node.id;
-  const pretty = (value: unknown) => JSON.stringify(value, null, 2);
-
-  if (place) {
-    const tokens = (marking[place.id] as unknown[] | undefined) ?? [];
-    return (
-      <div className="data">
-        <h3>
-          {t.place} {name(place)} <span className="kind">{t.tokens(tokens.length)}</span>
-        </h3>
-        {tokens.map((token, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the index of a token in its place is its identity
-          <pre key={index} data-index={index}>
-            {pretty(token)}
-          </pre>
-        ))}
-        <details>
-          <summary>{t.schema}</summary>
-          <pre>{pretty(place.schema)}</pre>
-        </details>
-      </div>
-    );
-  }
-  if (transition) {
-    const { preface, outputs = {}, guard = 'true', delay } = transition.inscription ?? {};
-    const arcs = net.arcs.filter((arc) => arc.source === transition.id || arc.target === transition.id);
-    return (
-      <div className="data">
-        <h3>
-          {t.transition} {name(transition)}
-        </h3>
-        <dl>
-          {preface && <dt>{t.preface}</dt>}
-          {preface && (
-            <dd>
-              <pre>{preface}</pre>
-            </dd>
-          )}
-          {Object.entries(outputs).map(([variable, expression]) => (
-            <div key={variable}>
-              <dt>{variable}</dt>
-              <dd>
-                <code>{expression}</code>
-              </dd>
-            </div>
-          ))}
-          <dt>{t.guard}</dt>
-          <dd>
-            <code>{guard}</code>
-          </dd>
-          <dt>{t.delay}</dt>
-          <dd>
-            <code>{delay ?? transition.delay ?? 0}</code>
-          </dd>
-        </dl>
-        <table className="table">
-          <caption>{t.arcs}</caption>
-          <thead>
-            <tr>
-              {[t.arc, t.filter, t.keyVariable, t.valueVariable, t.documentVariable].map((head) => (
-                <th key={head} scope="col">
-                  {head}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {arcs.map((arc) => (
-              <tr key={`${arc.source} ${arc.target}`}>
-                <td>
-                  {arc.source} → {arc.target}
-                </td>
-                {[arc.filter?.path, arc.filter?.key, arc.filter?.value, arc.filter?.document].map(
-                  (cell, i) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: the columns of the filter tuple are fixed
-                    <td key={i}>{cell ? <code>{cell}</code> : '–'}</td>
-                  ),
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <h3>
-          {t.bindings} <span className="kind">{bindings.length}</span>
-        </h3>
-        {bindings.length === 0 && <p className="hint">{t.noBindings}</p>}
-        <ol className="bindings">
-          {bindings.map((binding, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the index of a binding in the list of the kernel is what fires it
-            <li key={index}>
-              <button
-                type="button"
-                className="button outlined"
-                disabled={state.replay !== undefined}
-                onClick={() => send('run.fire', { transition: transition.id, binding: index })}
-              >
-                {t.fireUnder(index + 1)}
-              </button>
-              <pre>
-                {Object.entries(binding.variables)
-                  .map(([variable, value]) => `${variable} = ${json(value)}`)
-                  .join('\n')}
-              </pre>
-            </li>
-          ))}
-        </ol>
-      </div>
-    );
-  }
-  return (
-    <div className="data">
-      <p className="hint">{t.dataHint}</p>
-      <ul className="chips">
-        {[...net.places, ...net.transitions].map((node) => (
-          <li key={node.id}>
-            <button
-              type="button"
-              className="button outlined"
-              onClick={() => send('select', { elements: [node.id] })}
-            >
-              {name(node)}
-              {'initialTokens' in node && <span className="kind">{tokenCount(marking[node.id])}</span>}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 

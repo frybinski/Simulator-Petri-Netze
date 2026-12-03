@@ -184,6 +184,10 @@ and leaves the state as it was.
   mapping: the state is rebuilt by replaying the sequence.
 - A change set to the net is a text with lines `ADD line`, `MOD line` and `DEL key` on the net in the wfn
   dialect. It is checked when proposed, shown through `previewChange`, and applied only when confirmed.
+- The wfn dialect does not carry a JSON net. A change set to a JSON net is a part of its file in the format
+  `json-net`, as an object or as its text: lists `places`, `transitions` and `arcs`, whose entries replace
+  those with the same id, or between the same two nodes. The result is read like a file, so it is checked
+  like one. Entries are replaced only; nothing is added or removed this way.
 
 This is also the seam for a copilot of a later stage: it would produce the same commands and change sets,
 with another origin.
@@ -295,13 +299,12 @@ the typeface and the worker are part of the build, and the page asks no other se
   `run.step`, and takes the steps that follow at the same time with it. The step button takes one bundle.
 - **JSON nets.** The page loads Jsonnet when the first JSON net is opened (`prepareJsonnet` in `store.ts`):
   the file has 7 MB, is part of the page and is fetched once; a page that shows simple nets never asks
-  for it. The worker of the checks loads it for itself. A JSON net has a sixth tab, "Daten": for the
-  selected place its tokens at the position shown and its schema, for the selected transition its
-  inscription, the filter tuples of its arcs and its bindings, each with a button that fires under it
-  (`run.fire` with the index of the binding, `bindingsOf`). The selection is that of the views, so a
-  click on a picture of the domain view shows the data behind it. The list of events names, under a
-  firing, its binding and the values removed and inserted. The button for a new case is not shown: a
-  case of a JSON net is a document and comes with the scenario.
+  for it. The worker of the checks loads it for itself. The data of the selected element stands in the
+  column beside the views (below). In the net view a click on a transition of a JSON net selects it,
+  enabled or not: it fires under a binding chosen in the column, where a transition of a simple net
+  fires by the click (UI-05). The list of events names, under a firing, its binding and the values
+  removed and inserted. The button for a new case is not shown: a case of a JSON net is a document and
+  comes with the scenario.
 - **Checks (NF-02).** All registered checks run in a worker, anew for every net and for the preview of a
   proposed change. Ending the worker cancels them.
 - **Texts (R-6).** Every text of the interface is in `texts.ts`, in German and English. Reasons of
@@ -314,5 +317,11 @@ the typeface and the worker are part of the build, and the page asks no other se
   transition: how often it fired, the time it was at work (the sum of the delays that have passed), how
   many firings were at work on average and at most at once, and its firings, each a step to the state
   after it. For a place: its tokens now, at most, and on average over the time, or over the steps in a run
-  that does not count time. On a narrow screen the column lies below the views. A later panel, for example
-  a conversation, would be a further child of the grid.
+  that does not count time. For an element of a JSON net a second part shows its data: the tokens of a
+  place as they lie at the position shown; what the file of the net says about the element, a transition
+  with its arcs, as text that can be changed; and the bindings of a transition, each with a button that
+  fires under it (`run.fire` with the index of the binding, `bindingsOf`). The text is the content of a
+  change set to the net. "Übernehmen" proposes and confirms it in one go (`change.propose`,
+  `change.confirm`), so the change is checked like a file, stands in the list of change sets, and the run
+  starts anew. Both parts fold. On a narrow screen the column lies below the views. A later panel, for
+  example a conversation, would be a further child of the grid.

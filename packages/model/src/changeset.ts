@@ -7,6 +7,7 @@ export const ChangeSet = Type.Object(
     target: Type.Union([Type.Literal('net'), Type.Literal('scenario')]),
     /**
      * Net: lines of the forms `ADD line`, `MOD line` and `DEL key` on the text in the wfn dialect (FA-104).
+     * JSON net: a part of its file, whose places, transitions and arcs replace those with the same key.
      * Scenario: the complete new scenario.
      */
     content: Type.Unknown(),

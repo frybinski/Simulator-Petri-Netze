@@ -432,9 +432,9 @@ body {
   color: var(--ink-2);
 }
 
-/* The column for the selected element: figures of the run, and the firings of a transition. */
+/* The column for the selected element: what happened at it in the run, and the data of a JSON net. */
 .side {
-  width: 20rem;
+  width: 22rem;
   overflow: auto;
   border-left: 1px solid var(--line);
   background: var(--chrome);
@@ -443,43 +443,108 @@ body {
 .side-head {
   display: flex;
   align-items: start;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-2) 0 var(--space-4);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+}
+
+/* What the element is, as the shape it has in the net. */
+.side-head .badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  border-radius: var(--radius);
+  background: var(--mark-soft);
+  color: var(--mark-text);
 }
 
 .side-head h2 {
+  flex: 1;
   margin: 0;
-  font-size: var(--text-m);
+  font-size: var(--text-l);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .side-head .kind {
   display: block;
+  font-size: var(--text-s);
   font-weight: 400;
 }
 
+.part {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.part:hover {
+  background: var(--hover);
+}
+
+/* The sign at the end of the line says whether the part is open; the triangle of the browser is not used. */
+.part::-webkit-details-marker {
+  display: none;
+}
+
+.fold {
+  display: flex;
+}
+
+details:not([open]) .fold {
+  transform: rotate(-90deg);
+}
+
+/* Data is text in a fixed-width font: it gets more room than figures need. */
+.side:has(.data) {
+  width: 28rem;
+}
+
+/* The figures as tiles: the number is what is read, its name and symbol say what it counts. */
 .figures {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
-  gap: var(--space-1) var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
   margin: 0;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-1) var(--space-4) var(--space-3);
 }
 
 .figures > div {
-  display: contents;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* The first figure is the one the others build on: it takes the whole width. */
+.figures > div:first-child {
+  grid-column: 1 / -1;
 }
 
 .figures dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.figures dt svg {
+  flex: none;
 }
 
 .figures dd {
-  margin: 0;
-  font-family: var(--font-mono);
-  text-align: right;
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xl);
+  font-variant-numeric: proportional-nums;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 /*
@@ -923,86 +988,64 @@ li.row {
   color: var(--ink-2);
 }
 
-/* The data of a JSON net: tokens and inscriptions as text in the fixed-width font. */
+/* The data of a JSON net in the column: tokens, definitions and bindings in the fixed-width font. */
 .data {
-  padding: var(--space-2) var(--space-4);
+  padding: 0 var(--space-4) var(--space-3);
 }
 
 .data h3 {
-  margin: var(--space-2) 0;
+  margin: var(--space-3) 0 var(--space-2);
   font-size: var(--text-m);
 }
 
 .data .kind {
-  margin-left: var(--space-2);
+  margin-left: var(--space-1);
   font-weight: 400;
 }
 
 .data pre,
+.data textarea,
 .values pre {
   margin: 0 0 var(--space-2);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
+  color: var(--ink);
   font-family: var(--font-mono);
   font-size: var(--text-s);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.data dl {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-1) var(--space-4);
-  margin: 0 0 var(--space-2);
+.data textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
 }
 
-.data dl > div {
-  display: contents;
-}
-
-.data dt {
-  color: var(--ink-2);
-}
-
-.data dd {
-  margin: 0;
-}
-
-.data dd pre {
-  margin: 0;
+.data .actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .data .hint {
-  padding-left: 0;
+  padding: 0;
+  font-size: var(--text-s);
 }
 
-.data caption {
-  padding: var(--space-2) 0 var(--space-1);
-  color: var(--ink-2);
-  text-align: left;
-}
-
-.chips,
 .bindings {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.bindings {
-  flex-direction: column;
-}
-
-.bindings li {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-3);
+.bindings pre {
+  margin: var(--space-1) 0 0;
 }
 
 /* What a firing of a JSON net bound and moved, under its row in the list of events. */
@@ -1421,7 +1464,8 @@ code {
     grid-template-rows: minmax(0, 1fr) auto;
   }
 
-  .side {
+  .side,
+  .side:has(.data) {
     width: auto;
     max-height: 33vh;
     border-top: 1px solid var(--line);

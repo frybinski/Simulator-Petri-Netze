@@ -238,40 +238,33 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.locator('.side').waitFor();
     },
   ]),
-  // JSON nets (order B). The print shop with data, playing, with the tokens of a place in the tab.
+  // JSON nets (order B). The print shop with data in the middle of its run, with the tokens of a place
+  // and what the net says about it in the column.
   [
     '17-json-daten',
     1440,
     1000,
     async (page) => {
       await example(page, /^J3 /);
-      await page.getByRole('tab', { name: 'Daten' }).waitFor();
       await page.getByRole('button', { name: 'Netzsicht einblenden' }).click();
       await steps(page, 17);
-      await page.getByRole('tab', { name: 'Daten' }).click();
-      await page
-        .locator('.chips')
-        .getByRole('button', { name: /^Teil gedruckt/ })
-        .click();
-      await page.waitForTimeout(300);
+      await page.locator('.net [role=button][aria-label^="Stelle Teil gedruckt"]').click();
+      await page.locator('.side .data').waitFor();
     },
   ],
-  // The net of the source: the inscription of its transition and the bindings to fire under.
+  // The net of the source alone in the net view: a click on its transition shows its inscription with
+  // the filter tuples of its arcs, and the bindings to fire under.
   [
     '18-json-belegungen',
     1440,
     1000,
     async (page) => {
       await example(page, /^J1 /);
-      await page.getByRole('tab', { name: 'Daten' }).waitFor();
       await page.getByRole('button', { name: 'Netzsicht einblenden' }).click();
-      await page.getByRole('tab', { name: 'Daten' }).click();
-      await page
-        .locator('.chips')
-        .getByRole('button', { name: /^Lieferung vorbereiten/ })
-        .click();
+      await page.getByRole('button', { name: 'Fachsicht ausblenden' }).click();
+      await page.locator('.net [role=button][aria-label^="Transition Lieferung vorbereiten"]').click();
       await page.locator('.bindings li').first().waitFor();
-      await page.locator('.panel').evaluate((panel) => panel.scrollTo(0, panel.scrollHeight));
+      await page.locator('.side summary').first().click();
     },
   ],
   [
@@ -280,10 +273,26 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     800,
     async (page) => {
       await example(page, /^J3 /);
-      await page.getByRole('tab', { name: 'Daten' }).waitFor();
+      await page.getByRole('tab', { name: /Ereignisse/ }).waitFor();
       await steps(page, 6);
       await page.getByRole('tab', { name: /Ereignisse/ }).click();
       await page.locator('.values summary').first().click();
+    },
+  ],
+  // A definition changed in the column, before it is applied.
+  [
+    '22-json-anpassen',
+    1440,
+    1000,
+    async (page) => {
+      await example(page, /^J3 /);
+      await page.getByRole('button', { name: 'Netzsicht einblenden' }).click();
+      await page.locator('.net [role=button][aria-label^="Stelle Drucker frei"]').click();
+      await page.locator('.side summary').first().click();
+      const text = page.locator('.side textarea');
+      const more = '"Drucker 2"\n        },\n        {\n          "name": "Drucker 3"';
+      await text.fill((await text.inputValue()).replace('"Drucker 2"', more));
+      await text.evaluate((area) => area.scrollTo(0, 0));
     },
   ],
 ];
