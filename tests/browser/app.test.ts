@@ -539,7 +539,7 @@ describe('the application in the browser', () => {
     await expect.poll(() => page.locator('.bindings li').count()).toBe(1);
     // The list of events names the binding and the values that were removed and inserted.
     await page.getByRole('tab', { name: /Ereignisse/ }).click();
-    expect(await page.locator('.row .moved').first().textContent()).toBe('s1 ~, s2 −1 → s1 ~, s3 ~');
+    expect(await page.locator('.panel .row .moved').first().textContent()).toBe('s1 ~, s2 −1 → s1 ~, s3 ~');
     const detail = await page.locator('.values pre').first().textContent();
     expect(detail).toContain('packageItem = "PC Mouse"');
     expect(detail).toContain('− s2 /0 "PC Mouse"');
@@ -554,6 +554,37 @@ describe('the application in the browser', () => {
     await expect.poll(async () => Number(await time.textContent()), { timeout: 20_000 }).toBeGreaterThan(3);
     await button(page, 'Pause').click();
     expect(await page.locator('.plan .bar-fill').count()).toBeGreaterThan(0);
+    await page.close();
+  }, 90_000);
+
+  it('shows beside the views what happened at the selected element in the run', async () => {
+    const page = await open({}, false);
+    await page.getByLabel('Tempo').selectOption('8');
+    await button(page, 'Lauf').click();
+    await expect
+      .poll(() => page.locator('.runbar .status').textContent(), { timeout: 30_000 })
+      .toContain('beendet');
+    // Nothing is selected: no column. A picture of the domain view selects its element.
+    expect(await page.locator('.side').count()).toBe(0);
+    await page.locator('.plan [role=button][aria-label^="Drucker Drucken"]').click();
+    const column = page.getByRole('complementary', { name: 'Das gewählte Element im Lauf' });
+    await expect.poll(() => column.locator('h2').textContent()).toBe('Transition Drucken');
+    expect(await column.locator('dd').allTextContents()).toEqual(['11', '88', '1,6', '2', '8']);
+    expect(await column.locator('.row').count()).toBe(11);
+    // A firing of the list leads to the state after it; the figures then look back from there.
+    await column.locator('.row').nth(2).click();
+    await expect.poll(() => step(page).textContent()).toBe('16 / 79');
+    await expect.poll(() => column.locator('dd').first().textContent()).toBe('3');
+    // A place of the net view: the tokens it held. Closing the column clears the selection.
+    await page.locator('.net [role=button][aria-label*="Drucker frei"]').click();
+    await expect.poll(() => column.locator('h2').textContent()).toBe('Stelle Drucker frei');
+    expect(await column.locator('dt').allTextContents()).toEqual([
+      'Marken jetzt',
+      'Höchststand',
+      'Im Mittel über die Zeit',
+    ]);
+    await button(page, 'Auswahl aufheben').click();
+    await expect.poll(() => page.locator('.side').count()).toBe(0);
     await page.close();
   }, 90_000);
 

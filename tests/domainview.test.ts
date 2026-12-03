@@ -1,4 +1,5 @@
 import '@petri/kernel-pt';
+import { readFileSync } from 'node:fs';
 import {
   animate,
   carriers,
@@ -8,6 +9,7 @@ import {
   layout,
   OVERFLOW,
   objectType,
+  placeFigures,
   readLanguage,
   resolveMapping,
   SIZE,
@@ -16,9 +18,10 @@ import {
   standardLanguage,
   stateAfter,
   stateWithin,
+  transitionFigures,
   view,
 } from '@petri/domainview';
-import { createRng, createRun, type EventStream, runToEnd } from '@petri/engine';
+import { createRng, createRun, type EventStream, parseStream, runToEnd } from '@petri/engine';
 import { tokenCount } from '@petri/kernel-api';
 import type { Net } from '@petri/model';
 import { defaultScenario } from '@petri/scenario';
@@ -1000,5 +1003,55 @@ describe('properties of the view (FA-95)', () => {
         runToEnd(createRun(net, { ...defaultScenario(net), cases: 2, seed: 3, end: { maxSteps: 30 } })),
       );
     }
+  });
+});
+
+describe('figures of a run, from the event stream alone', () => {
+  const stream = parseStream(
+    readFileSync(new URL('./golden/streams/druckerei.scenario.jsonl', import.meta.url), 'utf8'),
+  );
+  const end = stream.bundles.length;
+
+  it('counts the firings of a transition, the time it was at work and how many were at work at once', () => {
+    // Six orders and five misprints: eleven prints of 8 units on two printers.
+    const printing = transitionFigures(stream, end, 't_druck');
+    expect(printing).toMatchObject({ busy: 88, most: 2, time: 55 });
+    expect(printing.firings).toHaveLength(11);
+    expect(printing.firings[0]).toEqual({ seq: 4, from: 2, until: 10, waiting: false });
+    expect(transitionFigures(stream, end, 't_fehl').firings).toHaveLength(5);
+    // The desk works on one order at a time.
+    expect(transitionFigures(stream, end, 't_eingang')).toMatchObject({ busy: 12, most: 1 });
+    // Looking back from a position: at time 4 both printers print, the first for 2 units so far.
+    expect(transitionFigures(stream, 7, 't_druck')).toEqual({
+      firings: [
+        { seq: 4, from: 2, until: 10, waiting: true },
+        { seq: 7, from: 4, until: 12, waiting: true },
+      ],
+      busy: 2,
+      most: 2,
+      time: 4,
+    });
+    expect(transitionFigures(stream, 0, 't_druck')).toEqual({ firings: [], busy: 0, most: 0, time: 0 });
+  });
+
+  it('says how many tokens a place holds, held at most and held on average over the time', () => {
+    // On average 0.4 of the two printers were free: they worked 88 of 2 times 55 units.
+    expect(placeFigures(stream, end, 'r_drucker')).toEqual({ now: 2, most: 2, mean: 0.4, time: 55 });
+    expect(placeFigures(stream, end, 'p_gut')).toMatchObject({ now: 6, most: 6 });
+    expect(placeFigures(stream, end, 'p_wartet').most).toBe(3);
+    // Up to time 4: both free for 2 units, one for 2.
+    expect(placeFigures(stream, 7, 'r_drucker')).toEqual({ now: 0, most: 2, mean: 1.5, time: 4 });
+    expect(placeFigures(stream, 0, 'r_drucker')).toEqual({ now: 2, most: 2, mean: 2, time: 0 });
+  });
+
+  it('works on a run that does not count time: steps for time, firings without a delay', () => {
+    const steps = run(loadExample('folge.wfn'), { cases: 2 });
+    const figures = transitionFigures(steps, steps.bundles.length, 't_1');
+    expect(figures).toMatchObject({ busy: 0, most: 0 });
+    expect(figures.firings.map((f) => [f.until, f.waiting])).toEqual([
+      [undefined, false],
+      [undefined, false],
+    ]);
+    expect(placeFigures(steps, steps.bundles.length, 'p_c')).toMatchObject({ now: 2, most: 2 });
   });
 });

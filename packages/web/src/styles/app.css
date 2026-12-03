@@ -399,6 +399,12 @@ body {
   cursor: pointer;
 }
 
+.side .row {
+  grid-template-columns: 2rem 5.5rem minmax(0, 1fr);
+  gap: var(--space-2);
+  width: 100%;
+}
+
 .row:hover {
   background: var(--hover);
 }
@@ -424,6 +430,56 @@ body {
 
 .kind {
   color: var(--ink-2);
+}
+
+/* The column for the selected element: figures of the run, and the firings of a transition. */
+.side {
+  width: 20rem;
+  overflow: auto;
+  border-left: 1px solid var(--line);
+  background: var(--chrome);
+}
+
+.side-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2) 0 var(--space-4);
+}
+
+.side-head h2 {
+  margin: 0;
+  font-size: var(--text-m);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.side-head .kind {
+  display: block;
+  font-weight: 400;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.figures > div {
+  display: contents;
+}
+
+.figures dt {
+  color: var(--ink-2);
+}
+
+.figures dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  text-align: right;
 }
 
 /*
@@ -1359,6 +1415,19 @@ code {
 
 /* Narrow screens: the views lie on top of each other as tabs (UI-11). */
 @media (max-width: 720px) {
+  /* The column goes below the views and takes at most a third of the height. */
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .side {
+    width: auto;
+    max-height: 33vh;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
   .header {
     gap: var(--space-1);
     padding: 0 var(--space-2);

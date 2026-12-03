@@ -223,6 +223,21 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.getByRole('alert').waitFor();
     },
   ],
+  // The column for the selected element: the print shop after its run, the printing station chosen.
+  ...(['20-leiste', '21-leiste-schmal'] as const).map((name, narrow): (typeof shots)[number] => [
+    name,
+    narrow ? 400 : 1440,
+    900,
+    async (page) => {
+      await page.getByLabel('Tempo').selectOption('8');
+      await page.getByRole('button', { name: 'Lauf', exact: true }).click();
+      await page.locator('.runbar .status', { hasText: 'beendet' }).waitFor();
+      // By keyboard: on the narrow screen the station lies outside of what the view shows.
+      await page.locator('.plan [role=button][aria-label^="Drucker Drucken"]').focus();
+      await page.keyboard.press('Enter');
+      await page.locator('.side').waitFor();
+    },
+  ]),
   // JSON nets (order B). The print shop with data, playing, with the tokens of a place in the tab.
   [
     '17-json-daten',

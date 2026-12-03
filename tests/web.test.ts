@@ -8,6 +8,7 @@ import {
   // Under its own name a linter takes `fit(` for a focused test.
   fit as fitWhole,
   layoutNet,
+  Side,
   start,
   TEXTS,
   type ViewBlock,
@@ -464,5 +465,66 @@ describe('texts (R-6)', () => {
   it('keeps the texts in one place: no German sentence stands in a component', () => {
     for (const file of files.filter((f) => f !== 'texts.ts'))
       expect(source(file), file).not.toMatch(/>[^<>{}]*[äöüß][^<>{}]*</);
+  });
+});
+
+describe('the column for the selected element', () => {
+  /** The print shop after its whole run, with one element selected. */
+  const columnFor = (element: string | undefined, steps = 200) => {
+    const app = createApp();
+    for (const file of ['druckerei.json', 'druckerei.scenario.json'])
+      for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+    for (let i = 0; i < steps; i++) app.dispatch({ name: 'run.step' });
+    if (element) app.dispatch({ name: 'select', args: { elements: [element] } });
+    const state = app.getState();
+    const props = { state, shown: { marking: {}, busy: {} }, lang: 'de', t: TEXTS.de, send: () => undefined };
+    return renderToStaticMarkup(createElement(Side, props as ViewProps));
+  };
+  const figures = (markup: string) =>
+    [...markup.matchAll(/<dt>([^<]*)<\/dt><dd>([^<]*)<\/dd>/g)].map(([, name, value]) => [name, value]);
+
+  it('says of a transition how often it fired and how long it was at work, and lists its firings', () => {
+    const markup = columnFor('t_druck');
+    expect(markup).toContain('<span class="kind">Transition</span> Drucken');
+    expect(figures(markup)).toEqual([
+      ['Schaltungen', '11'],
+      ['Zeit in Arbeit', '88'],
+      ['Im Mittel in Arbeit', '1,6'],
+      ['Höchstens zugleich', '2'],
+      ['Dauer im Mittel', '8'],
+    ]);
+    expect(markup.match(/class="row"/g)).toHaveLength(11);
+    expect(markup).toContain('<span class="seq">4</span><span>2–10</span>');
+    expect(markup).toContain('Stand: Schritt 79, Zeit 55.');
+    // Looking back from a position in the run: two prints so far, both still at work.
+    const early = columnFor('t_druck', 7);
+    expect(figures(early)[0]).toEqual(['Schaltungen', '2']);
+    expect(early.match(/läuft/g)).toHaveLength(2);
+  });
+
+  it('says of a place how many tokens it holds, held at most and on average', () => {
+    expect(figures(columnFor('r_drucker'))).toEqual([
+      ['Marken jetzt', '2'],
+      ['Höchststand', '2'],
+      ['Im Mittel über die Zeit', '0,4'],
+    ]);
+  });
+
+  it('is not there while nothing is selected, and counts steps where the run counts no time', () => {
+    expect(columnFor(undefined)).toBe('');
+    const app = createApp();
+    for (const command of commandsFor('folge.wfn', readExample('folge.wfn'))) app.dispatch(command);
+    for (let i = 0; i < 5; i++) app.dispatch({ name: 'run.step' });
+    app.dispatch({ name: 'select', args: { elements: ['t_1'] } });
+    const props = {
+      state: app.getState(),
+      shown: { marking: {}, busy: {} },
+      lang: 'de',
+      t: TEXTS.de,
+      send: () => undefined,
+    };
+    const markup = renderToStaticMarkup(createElement(Side, props as ViewProps));
+    expect(figures(markup)).toEqual([['Schaltungen', '1']]);
+    expect(markup).toContain('Stand: Schritt 2.');
   });
 });

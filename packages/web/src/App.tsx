@@ -16,6 +16,7 @@ import { Canvas, type CanvasHandle } from './Canvas.tsx';
 import { domainFor } from './domainview.tsx';
 import { EXAMPLES, exampleText } from './examples.ts';
 import { Brand, Icon, IconButton } from './icons.tsx';
+import { Side } from './side.tsx';
 import {
   app,
   commandsFor,
@@ -246,9 +247,10 @@ export function App() {
           <IconButton icon="close" label={t.close} onClick={() => setMessage(undefined)} />
         </div>
       )}
-      {/* The workspace: the views, and to their right the place for a later column (UI-07). */}
+      {/* The workspace: the views, and to their right the column for the selected element (UI-07). */}
       <div className="workspace">
         <Views props={props} prefs={prefs} setPrefs={setPrefs} />
+        <Side {...props} />
       </div>
       <RunBar state={state} t={t} send={send} speed={speed} setSpeed={setSpeed} time={time} />
       <Drawer {...props} fail={(detail) => setMessage({ kind: 'rejected', detail })} />
