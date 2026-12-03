@@ -20,7 +20,7 @@ One repository, npm workspaces, TypeScript sources consumed directly (no build s
 | `json-data`   | JSON data for JSON nets after Fritsch 2025, chapter 8: path expressions (`select`, `parent`, `key`, `env`), `conflict`, `order`, `remove`, `insert`, `deepRemove`, `deepInsert`, `filter` (JSONPath), `faults` (JSON Schema); `checkJsonNet`: what can be said about a JSON net without evaluating it | model, jsonpath-plus, @cfworker/json-schema          |
 | `jsonnet`     | `loadJsonnet`: the official Go implementation of Jsonnet as WebAssembly, called without a promise; its Go source, `build.sh` and the built file                                                                                                                                                       | none                                                 |
 | `structure`   | `analyzeStructure` (entry rule, kinds, decomposition, idioms, structure report), `IDIOMS`                                                                                                                                                                                                             | model                                                |
-| `domainview`  | `domainView` (language, mapping, geometry for a net), `view` (state picture), `animate` (motions and record), `readLanguage`, `resolveMapping`, `checkPicture`, `layout`                                                                                                                              | engine, kernel-api, model, structure, @xmldom/xmldom |
+| `domainview`  | `domainView` (language, mapping, geometry for a net), `view` (state picture), `animate` (motions and record), `transitionFigures` and `placeFigures` (figures of a run), `readLanguage`, `resolveMapping`, `checkPicture`, `layout`                                                                   | engine, kernel-api, model, structure, @xmldom/xmldom |
 | `commands`    | `createApp` (state, `dispatch`, undo and redo), `commandDirectory`, `applyNetChange`, `previewChange`, selectors `markingOf`, `enabledOf`, `endOf`                                                                                                                                                    | engine, formats, kernel-api, model, scenario         |
 | `cli`         | `petri validate`, `analyze`, `run`, `batch`, `convert`                                                                                                                                                                                                                                                | all of the above, Node                               |
 | `web`         | the application: registry `views` with the domain view and the net view, workspace, run bar, tabs, checks in a worker, all texts in `texts.ts`; contract test                                                                                                                                         | all core packages, react, @dagrejs/dagre, the DOM    |
@@ -308,6 +308,11 @@ the typeface and the worker are part of the build, and the page asks no other se
   rejected commands and files come from the core packages and are English.
 - **Colours.** The tokens are OKLCH, and some are mixed from others. The build keeps them as written
   (`cssTarget` in `vite.config.ts`); rewritten for older browsers the mixed ones change their hue.
-- **Place for a later column (UI-07).** `.workspace` is a grid of the views and one more column that is
-  empty in this stage. A later panel (for example a conversation) is a second child of it; the views are
-  not touched.
+- **The column for the selected element (UI-07).** `.workspace` is a grid of the views and one more
+  column. `Side` fills it while an element is selected: what happened at it in the run, up to the position
+  shown, computed from the event stream alone (`transitionFigures`, `placeFigures` in `domainview`). For a
+  transition: how often it fired, the time it was at work (the sum of the delays that have passed), how
+  many firings were at work on average and at most at once, and its firings, each a step to the state
+  after it. For a place: its tokens now, at most, and on average over the time, or over the steps in a run
+  that does not count time. On a narrow screen the column lies below the views. A later panel, for example
+  a conversation, would be a further child of the grid.

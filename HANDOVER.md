@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 01.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B und der Leiste zur Auswahl (H133) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme von Stufe B durch Fabian, auf der Seite anzusehen. Be
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 615 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 621 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -1009,6 +1009,42 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   der veröffentlichten Seite sind es 1,9 MB über das Netz. NB-02 ist nicht an einem großen Netz
   gemessen. Unbestätigt bleiben die eigene Ausgabe von Jsonnet (H127), die Lesart L-7 (H128) und alle
   Standards aus den Abschnitten 11 und 12 des Auftrags.
+
+**Nach Stufe B: Angaben zum Lauf (Wunsch Fabian, 03.12.2026)**
+
+- **H133 Leiste zum gewählten Element.** Fabians Wunsch: nach dem Lauf eine Transition anklicken und
+  rechts sehen, was mit ihr in der Simulation geschah. Das geht über Auftrag B hinaus, der Kennzahlen
+  ausnimmt; Fabian hat es als nächsten Schritt gewählt. Gebaut ist die Spalte rechts neben den Sichten,
+  für die Auftrag A den Platz vorsah (UI-07). Sie erscheint, sobald ein Element gewählt ist, und zeigt:
+  1. **Transition:** Zahl der Schaltungen; in einem Lauf mit Zeit die Zeit in Arbeit (Summe der
+     vergangenen Verzögerungen), wie viele Schaltungen im Mittel und höchstens zugleich in Arbeit waren,
+     die Dauer im Mittel; dazu die Liste der Schaltungen mit Beginn und Ende. Ein Klick auf eine
+     Schaltung springt zum Zustand danach. Bei einem JSON-Netz steht daneben in Kurzform, woran
+     geschaltet wurde (die einfachen Felder des ersten Dokuments der Belegung).
+  2. **Stelle:** Marken jetzt, Höchststand und Mittel über die Zeit, in einem Lauf ohne Zeit über die
+     Schritte. Bei einer Ressource ist das Mittel, wie viele im Mittel frei waren.
+
+  Die Angaben folgen allein aus dem Ereignisstrom, wie die Markierungen (`transitionFigures`,
+  `placeFigures`); die Ablaufsteuerung ist nicht geändert. Geprüft: drei Tests der Berechnung am
+  erwarteten Lauf der Druckerei (elf Drucke, 88 Zeiteinheiten, höchstens zwei zugleich; im Mittel 0,4
+  von zwei Druckern frei, also 80 Prozent Auslastung, was zu 88 von 2 mal 55 passt), drei Tests der
+  Spalte, ein Test im Browser, Bildschirmfotos hell und dunkel, breit und schmal (`docs/screens/20` und
+  `21`), angesehen. `npm run check` (621 Tests) und `npm run test:browser` (18 bestanden, 2
+  übersprungen) sind grün.
+
+  Meine Festlegungen, zu bestätigen:
+  1. Die Angaben blicken von der gezeigten Position zurück. Am Ende des Laufs sind es die des ganzen
+     Laufs; beim Zurückspulen stimmen sie zum gezeigten Zustand. Die Spalte sagt das in einer Zeile.
+  2. „Im Mittel in Arbeit“ ist die Zeit in Arbeit geteilt durch die vergangene Zeit, also die mittlere
+     Zahl gleichzeitiger Schaltungen. Eine Auslastung in Prozent zeigt die Spalte nicht, weil die
+     Transition nicht weiß, wie viele Bediener es gibt; das steht an der Stelle der Ressource.
+  3. Auf einem schmalen Bildschirm liegt die Spalte unter den Sichten und nimmt höchstens ein Drittel
+     der Höhe.
+
+  Nicht gebaut: Wartezeit und Durchlaufzeit je Fall. In einfachen Netzen sind die Marken nicht zu
+  unterscheiden; in JSON-Netzen ginge es über ein Feld des Dokuments und braucht die Festlegung, was
+  ein Fall ist. Zu wissen: In der Netzsicht schaltet ein Klick auf eine aktivierte Transition sie, wie
+  seit Stufe A; gewählt wird sie dort, wenn sie nicht aktiviert ist, in der Fachsicht immer.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
