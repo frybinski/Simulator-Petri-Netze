@@ -4,8 +4,8 @@ import { parseArgs } from 'node:util';
 import '@petri/kernel-pt';
 import { checks } from '@petri/checks';
 import { batch, createRun, runToEnd, serializeStream } from '@petri/engine';
-import { type FormatBlock, formats } from '@petri/formats';
-import { type Finding, type Net, netHash } from '@petri/model';
+import { type FormatBlock, formatFor, formats } from '@petri/formats';
+import { type Finding, isJsonNet, type Net, netHash } from '@petri/model';
 import { checkScenario, defaultScenario, type Scenario } from '@petri/scenario';
 import { analyzeStructure } from '@petri/structure';
 
@@ -14,7 +14,7 @@ const USAGE = `Usage:
   petri analyze <net> [-o <report.json>]                      structure report for the domain view
   petri run <net | scenario> [-o <events.jsonl>]              one run, writes the event stream
   petri batch <net | scenario> --runs <n> [-o <result.json>]  many runs with consecutive seeds
-  petri convert <from> <to>                                   between the net formats
+  petri convert <from> <to> [--to <format>]                   between the net formats
 
 A net is a file of a registered format (.wfn, .pnml, .json). A scenario is a JSON file that
 names its net. Without a scenario the default applies: one case in the start place, policy
@@ -22,11 +22,11 @@ names its net. Without a scenario the default applies: one case in the start pla
 validate ends with exit code 1 if a finding is an error.
 `;
 
-function formatOf(path: string): FormatBlock {
+function formatOf(path: string, text?: string): FormatBlock {
   const extension = extname(path).toLowerCase();
-  const format = formats.all().find((f) => f.extensions.includes(extension));
+  const format = formatFor(path, text);
   if (format) return format;
-  const known = formats.all().flatMap((f) => f.extensions);
+  const known = [...new Set(formats.all().flatMap((f) => f.extensions))];
   throw new Error(`${path}: no net format for the extension '${extension}' (known: ${known.join(', ')})`);
 }
 
@@ -39,9 +39,12 @@ function readText(path: string): string {
 }
 
 function readNet(path: string): Net {
-  const format = formatOf(path);
+  // The extension is looked at first: a file of no net format is not read.
+  formatOf(path);
+  const text = readText(path);
+  const format = formatOf(path, text);
   try {
-    return format.read(readText(path), basename(path, extname(path)));
+    return format.read(text, basename(path, extname(path)));
   } catch (error) {
     throw new Error(`${path}: ${(error as Error).message}`, { cause: error });
   }
@@ -91,6 +94,7 @@ export function main(
       options: {
         out: { type: 'string', short: 'o' },
         runs: { type: 'string' },
+        to: { type: 'string' },
         json: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -119,7 +123,15 @@ export function main(
       const { net, scenario } = readInput(files[0]);
       emit(`${JSON.stringify(batch(net, scenario, Number(values.runs)), null, 2)}\n`);
     } else if (command === 'convert' && files.length === 2) {
-      writeFileSync(files[1], formatOf(files[1]).write(readNet(files[0])));
+      const net = readNet(files[0]);
+      // '.json' is the simple net unless the net is a JSON net or `--to json-net` asks for one (FB-15).
+      const target =
+        values.to !== undefined
+          ? formats.get(values.to)
+          : isJsonNet(net) && extname(files[1]).toLowerCase() === '.json'
+            ? formats.get('json-net')
+            : formatOf(files[1]);
+      writeFileSync(files[1], target.write(net));
     } else {
       (values.help ? out : err)(USAGE);
       return values.help ? 0 : 2;

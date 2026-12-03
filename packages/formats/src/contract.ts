@@ -19,8 +19,11 @@ const net: Net = normalizeNet({
   ],
 });
 
-/** Contract test of the extension point "format". Every format block passes it. */
-export function formatContract(block: FormatBlock): void {
+/**
+ * Contract test of the extension point "format". Every format block passes it, on the net above or on a
+ * sample of its own if it carries only nets of another kind.
+ */
+export function formatContract(block: FormatBlock, sample: Net = net): void {
   describe(`format contract: ${block.id}`, () => {
     it('registers with an id, names in both languages, an options schema and file extensions', () => {
       expect(block.id).toMatch(/\S/);
@@ -31,11 +34,11 @@ export function formatContract(block: FormatBlock): void {
     });
 
     it('reads back the net it wrote', () => {
-      expect(block.read(block.write(net), net.id)).toEqual(net);
+      expect(block.read(block.write(sample), sample.id)).toEqual(sample);
     });
 
     it('writes the same text for the same net', () => {
-      expect(block.write(net)).toBe(block.write({ ...net, places: [...net.places].reverse() }));
+      expect(block.write(sample)).toBe(block.write({ ...sample, places: [...sample.places].reverse() }));
     });
 
     it('rejects a file that is not a net with a FormatError', () => {

@@ -12,6 +12,23 @@ export interface FormatBlock extends Block {
 /** Extension point for net formats. */
 export const formats = createRegistry<FormatBlock>('format');
 
+/**
+ * The format of a file by its extension. Two formats share '.json': a file that is read names its own in
+ * its field `format`, and the first registered holds otherwise.
+ */
+export function formatFor(file: string, text?: string): FormatBlock | undefined {
+  const extension = file.slice(file.lastIndexOf('.')).toLowerCase();
+  const candidates = formats.all().filter((block) => block.extensions.includes(extension));
+  let named: unknown;
+  try {
+    if (extension === '.json' && text !== undefined)
+      named = (JSON.parse(text) as { format?: unknown } | null)?.format;
+  } catch {
+    // Not JSON: the format says so when it reads the file.
+  }
+  return candidates.find((block) => block.id === named) ?? candidates[0];
+}
+
 /** A file is rejected. Names the element and, where the format has lines, the line (FA-05). */
 export class FormatError extends Error {
   readonly line?: number;

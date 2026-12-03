@@ -1,0 +1,98 @@
+{
+  "format": "json-net",
+  "version": 1,
+  "id": "substruktur-einfuegen",
+  "places": [
+    {
+      "id": "s_auftrag",
+      "label": "Auftrag",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["id", "items", "notes"],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["name", "price", "qty"],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "price": {
+                    "type": "number"
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "notes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "marking": [
+        {
+          "id": "A-1",
+          "items": [
+            {
+              "name": "USB Cable",
+              "price": 4.99,
+              "qty": 0
+            },
+            {
+              "name": "PC Mouse",
+              "price": 10.99,
+              "qty": 2
+            }
+          ],
+          "notes": []
+        }
+      ]
+    },
+    {
+      "id": "s_notiz",
+      "label": "Notiz",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "marking": ["Kunde wünscht Lieferung am Vormittag"]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t_vermerken",
+      "label": "Notiz vermerken"
+    }
+  ],
+  "arcs": [
+    {
+      "source": "s_notiz",
+      "target": "t_vermerken",
+      "filter": "$.*",
+      "value": "notiz"
+    },
+    {
+      "source": "t_vermerken",
+      "target": "s_auftrag",
+      "filter": "$.*.notes",
+      "value": "notiz",
+      "document": "auftrag"
+    }
+  ]
+}

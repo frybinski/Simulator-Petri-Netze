@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@cfworker/json-schema": "^4.1.7",
+    "@petri/model": "*",
     "jsonpath-plus": "^11.3.0"
   }
 }

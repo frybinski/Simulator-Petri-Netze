@@ -1,8 +1,8 @@
-import { Arc, assertValid, type Net, normalizeNet, Place, Transition } from '@petri/model';
+import { Arc, assertValid, isJsonNet, type Net, normalizeNet, Place, Transition } from '@petri/model';
 import Type from 'typebox';
 import { FormatError, formats } from './format.ts';
 
-/** The tool's own JSON format for nets, version 1 (FA-04). */
+/** The tool's own JSON format for simple nets, version 1 (FA-04). JSON nets have the format `json-net`. */
 export const NetFile = Type.Object(
   {
     format: Type.Literal('net'),
@@ -26,6 +26,8 @@ function read(text: string): Net {
 }
 
 function write(net: Net): string {
+  if (isJsonNet(net))
+    throw new FormatError("the format 'net' cannot carry this net: it is a JSON net (format 'json-net')");
   const { id, places, transitions, arcs } = normalizeNet(net);
   const file = {
     format: 'net',
@@ -40,7 +42,7 @@ function write(net: Net): string {
 
 formats.register({
   id: 'json',
-  names: { de: 'JSON-Netz des Werkzeugs', en: "The tool's JSON net" },
+  names: { de: 'Netz als JSON (Format des Werkzeugs)', en: "Net as JSON (the tool's format)" },
   optionsSchema: Type.Object({}, { additionalProperties: false }),
   extensions: ['.json'],
   read,

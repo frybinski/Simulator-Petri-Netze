@@ -27,6 +27,14 @@ So several stations work at the same time. `druckerei.mapping.json` uses the lan
 B1. The page opens with this example. `sortierung.scenario.json` gives the sorting hall delays and
 parcels that arrive over time.
 
+`lieferung.json`, `substruktur-entfernen.json`, `substruktur-einfuegen.json` and `druckerei-daten.json` are
+JSON nets, the examples J1 to J3 of the order for stage B. `lieferung.json` is the net of figures 8.9 and
+8.10 of Fritsch, A.: Nachhaltiges Geschäftsprozessmanagement mit JSON-Netzen, 2025 (DOI
+10.5445/IR/1000178542, CC BY-SA 4.0), with the readings of the order; its schemas are added here. The two
+small nets remove a part from a token and insert one into a token. `druckerei-daten.json` is the print
+shop with data: an order says how long its part prints and how often it fails, and the check decides by
+that.
+
 `sortierung.json` is not part of the acceptance: a sorting hall with a scanner of two places and a choice of
 three lanes, each with a buffer and a gate. `sortierung.language.json` brings a parcel as an emoji and four
 pictures of faces: a scan arch, a sorter, a gate with a roller shutter (one type for the three gates) and

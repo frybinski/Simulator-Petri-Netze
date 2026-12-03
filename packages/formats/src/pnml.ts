@@ -1,4 +1,4 @@
-import { type Net, normalizeNet, type Place, PlaceKind, type Transition } from '@petri/model';
+import { isJsonNet, type Net, normalizeNet, type Place, PlaceKind, type Transition } from '@petri/model';
 import { DOMParser, type Element, onWarningStopParsing, type ParseError } from '@xmldom/xmldom';
 import Type from 'typebox';
 import Value from 'typebox/value';
@@ -158,6 +158,7 @@ function write(input: Net): string {
     (n) => unsafe[0].test(n.id) || unsafe[1].test(n.label ?? ''),
   );
   if (bad) throw new FormatError(`PNML cannot carry this net: '${bad.id}' contains a control character`);
+  if (isJsonNet(net)) throw new FormatError('PNML cannot carry this net: it is a JSON net');
   const timed = net.transitions.find((t) => t.delay !== undefined);
   if (timed) throw new FormatError(`PNML cannot carry this net: transition '${timed.id}' has a delay`);
 

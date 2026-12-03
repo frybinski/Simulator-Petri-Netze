@@ -2,6 +2,7 @@ import {
   analyzeRoles,
   checkWellFormed,
   type Finding,
+  isJsonNet,
   type Net,
   type Roles,
   type Severity,
@@ -20,6 +21,20 @@ const LimitOptions = Type.Object(
 );
 
 const wellFormed = (net: Net) => !checkWellFormed(net).some((f) => f.severity === 'error');
+
+/**
+ * The checks of behaviour explore markings of indistinguishable tokens. For a JSON net that says nothing:
+ * its firings depend on data (order B, FB-61; Fritsch 2025, 12.4.2 names its formal properties as open).
+ */
+const notOffered = (check: string, de: string, en: string): Finding => ({
+  rule: `${check}/json-net`,
+  severity: 'note',
+  elements: [],
+  message: {
+    de: `${de} wird für ein JSON-Netz nicht geprüft: Ob eine Transition schaltet, hängt von den Daten der Marken ab.`,
+    en: `${en} is not checked for a JSON net: whether a transition fires depends on the data of the tokens.`,
+  },
+});
 
 /** One case in the start place, every other place with the initial tokens of the net: what `cases: 1` runs. */
 const initialMarking = (net: Net, roles: Roles) =>
@@ -64,6 +79,7 @@ const neverFired = (graph: Exploration) => {
  * An end marking has exactly one token in the end place and none in the other places of the case flow.
  */
 function soundness(net: Net, { maxStates = 100_000, maxTokens = 64 }: Partial<Limits>): Finding[] {
+  if (isJsonNet(net)) return [notOffered('soundness', 'Soundness', 'Soundness')];
   const roles = analyzeRoles(net);
   if (!wellFormed(net) || !roles.isWorkflowNet || roles.end === undefined) return [];
   const findings: Finding[] = [];
@@ -172,6 +188,7 @@ function soundness(net: Net, { maxStates = 100_000, maxTokens = 64 }: Partial<Li
 
 /** For nets that are no workflow nets (FA-54): bounded within the limits, and dead transitions. */
 function boundedness(net: Net, { maxStates = 100_000, maxTokens = 64 }: Partial<Limits>): Finding[] {
+  if (isJsonNet(net)) return [notOffered('boundedness', 'Beschränktheit', 'Boundedness')];
   const roles = analyzeRoles(net);
   if (!wellFormed(net) || roles.isWorkflowNet) return [];
   const findings: Finding[] = [];

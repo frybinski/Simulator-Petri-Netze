@@ -180,6 +180,24 @@ describe('convert (FA-64)', () => {
     );
   });
 
+  it('writes a simple net as a JSON net on request, and keeps a JSON net a JSON net (FB-15)', () => {
+    expect(petri('convert', examplePath('folge.wfn'), temp('folge.json'), '--to', 'json-net').code).toBe(0);
+    expect(JSON.parse(readFileSync(temp('folge.json'), 'utf8'))).toMatchObject({
+      format: 'json-net',
+      places: [{ id: 'p_a', schema: { type: 'array' }, marking: [] }, { id: 'p_b' }, { id: 'p_c' }],
+      arcs: [{ source: 'p_a', target: 't_1', filter: '$.*' }, {}, {}, {}],
+    });
+    // A file with the extension '.json' is read as the format it names; written back it stays one.
+    expect(petri('convert', examplePath('lieferung.json'), temp('copy.json')).code).toBe(0);
+    expect(JSON.parse(readFileSync(temp('copy.json'), 'utf8'))).toEqual(
+      JSON.parse(readFileSync(examplePath('lieferung.json'), 'utf8')),
+    );
+    expect(petri('convert', examplePath('lieferung.json'), temp('lieferung.pnml')).err).toBe(
+      'error: PNML cannot carry this net: it is a JSON net\n',
+    );
+    expect(petri('validate', examplePath('lieferung.json')).code).toBe(0);
+  });
+
   it('refuses a target format that cannot carry the net', () => {
     expect(petri('convert', examplePath('ressourcen.pnml'), temp('b7.wfn'))).toEqual({
       code: 1,

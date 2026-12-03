@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FormatError, formats } from './index.ts';
 
 const wfn = formats.get('wfn');
 const pnml = formats.get('pnml');
 const json = formats.get('json');
+const jsonNet = formats.get('json-net');
 
 /** The error of a rejected file. */
 function rejection(read: () => unknown): FormatError {
@@ -253,5 +255,153 @@ describe('what the wfn dialect cannot carry (FA-64)', () => {
     const error = rejection(() => wfn.write(changed));
     expect(error.message).toContain('the wfn dialect cannot carry this net: ');
     expect(error.message).toContain(message);
+  });
+});
+
+describe('JSON net (order B, FB-10 to FB-15)', () => {
+  const example = (file: string) =>
+    readFileSync(new URL(`../../../examples/${file}`, import.meta.url), 'utf8');
+  /** The net of figures 8.9 and 8.10 of the source (Fritsch 2025, DOI 10.5445/IR/1000178542). */
+  const delivery = JSON.parse(example('lieferung.json'));
+  const withFirst = (list: 'places' | 'transitions' | 'arcs', change: object) =>
+    JSON.stringify({
+      ...delivery,
+      [list]: [{ ...delivery[list][0], ...change }, ...delivery[list].slice(1)],
+    });
+
+  it('reads the net of the source: places with schema and marking, arcs with filter tuples, an inscription', () => {
+    const net = jsonNet.read(example('lieferung.json'), 'x');
+    expect(net.id).toBe('lieferung');
+    expect(net.places.map((p) => [p.id, p.initialTokens, p.marking?.length])).toEqual([
+      ['s1', 1, 1],
+      ['s2', 3, 3],
+      ['s3', 1, 1],
+    ]);
+    expect(net.arcs.find((a) => a.source === 's1')).toEqual({
+      source: 's1',
+      target: 't',
+      weight: 1,
+      filter: { path: '$.*.items.*', key: 'orderPos', value: 'orderItemIn', document: 'order' },
+    });
+    expect(net.transitions[0].inscription).toEqual({
+      preface: 'local temp = orderItemIn + { qty: orderItemIn.qty - 1 };',
+      outputs: { orderItemOut: 'temp', packagePos: '"-"' },
+      guard: 'orderItemIn.qty >= 1 && order.id == shipment.id && orderItemIn.name == packageItem',
+    });
+  });
+
+  it.each([
+    'lieferung.json',
+    'substruktur-entfernen.json',
+    'substruktur-einfuegen.json',
+    'druckerei-daten.json',
+  ])('reads %s and writes the net it read', (file) => {
+    const net = jsonNet.read(example(file), 'x');
+    expect(jsonNet.read(jsonNet.write(net), 'x')).toEqual(net);
+  });
+
+  it('fills in what a file leaves out: an empty marking, a whole token in, the root out', () => {
+    const net = jsonNet.read(example('druckerei-daten.json'), 'x');
+    expect(net.places.find((p) => p.id === 'p_wartet')).toMatchObject({ marking: [], initialTokens: 0 });
+    expect(net.arcs.find((a) => a.source === 'p_eingang')?.filter).toEqual({ path: '$.*', value: 'auftrag' });
+    expect(net.arcs.find((a) => a.target === 'p_wartet' && a.source === 't_eingang')?.filter).toEqual({
+      path: '$',
+      value: 'auftrag',
+    });
+    // A delay is a number of the net or an expression of the inscription.
+    expect(net.transitions.find((t) => t.id === 't_eingang')).toMatchObject({ delay: 2, inscription: {} });
+    const print = net.transitions.find((t) => t.id === 't_druck');
+    expect(print?.delay).toBeUndefined();
+    expect(print?.inscription?.delay).toBe('auftrag.druckzeit');
+  });
+
+  it.each([
+    ['a place without a schema', withFirst('places', { schema: 5 }), "Place 's1' has no schema.", 's1'],
+    [
+      'an initial marking that is not valid to the schema',
+      withFirst('places', { marking: [{ id: 7, items: [] }] }),
+      "The initial marking of place 's1' is not valid to its schema",
+      's1',
+    ],
+    [
+      'a filter expression that cannot be read',
+      withFirst('arcs', { filter: '$.*.items[?(@.qty >]' }),
+      "The filter expression of the arc 's1' → 't' cannot be read",
+      's1',
+    ],
+    [
+      'a name that is no variable',
+      withFirst('arcs', { value: 'local' }),
+      "'local' at the arc 's1' → 't' is no name for a variable.",
+      's1',
+    ],
+    [
+      'a variable of the postset without a value',
+      withFirst('transitions', { outputs: { packagePos: '"-"' } }),
+      "The variable 'orderItemOut' in the postset of 't' has no value",
+      't',
+    ],
+    [
+      'an expression for a variable no output arc names',
+      withFirst('transitions', { outputs: { ...delivery.transitions[0].outputs, total: '1' } }),
+      "'t' has an expression for 'total', but no output arc names this variable.",
+      't',
+    ],
+    [
+      'an expression for a variable the binding gives',
+      withFirst('transitions', { outputs: { ...delivery.transitions[0].outputs, packageItem: '"x"' } }),
+      "'t' has an expression for 'packageItem', but the binding already gives this variable.",
+      't',
+    ],
+    [
+      'a delay at a transition that inserts into an existing token',
+      withFirst('transitions', { delay: 2 }),
+      "'t' has a delay and inserts into an existing token in 's1'",
+      't',
+    ],
+  ])('rejects %s and names the element (FB-14)', (_what, text, message, element) => {
+    const error = rejection(() => jsonNet.read(text, 'x'));
+    expect(error.message).toContain(message);
+    expect(error.element).toBe(element);
+  });
+
+  it('rejects what is no file of the format', () => {
+    expect(rejection(() => jsonNet.read(withFirst('places', { marking: {} }), 'x')).message).toContain(
+      '/places/0/marking',
+    );
+    expect(rejection(() => jsonNet.read(withFirst('arcs', { weight: 2 }), 'x')).message).toContain('weight');
+    expect(rejection(() => jsonNet.read(JSON.stringify({ ...delivery, version: 2 }), 'x')).message).toContain(
+      '/version',
+    );
+    expect(rejection(() => jsonNet.read('{', 'x')).message).toMatch(/JSON/);
+  });
+
+  it('writes a simple net as a JSON net that can be inscribed (FB-15)', () => {
+    const simple = wfn.read('start p_a "A"\nend p_b "B"\nt_1 "T" : p_a -> p_b\n', 'n');
+    const marked = {
+      ...simple,
+      places: simple.places.map((p) => ({ ...p, initialTokens: p.id === 'p_a' ? 2 : 0 })),
+    };
+    const net = jsonNet.read(jsonNet.write(marked), 'n');
+    expect(net.places.map((p) => [p.id, p.schema, p.marking])).toEqual([
+      ['p_a', { type: 'array' }, [{}, {}]],
+      ['p_b', { type: 'array' }, []],
+    ]);
+    expect(net.arcs.map((a) => a.filter)).toEqual([{ path: '$.*' }, { path: '$' }]);
+    expect(net.transitions).toEqual([{ id: 't_1', label: 'T', inscription: {} }]);
+    const weighted = { ...simple, arcs: simple.arcs.map((a) => ({ ...a, weight: 2 })) };
+    expect(rejection(() => jsonNet.write(weighted)).message).toContain('has weight 2');
+  });
+
+  it('is refused by the formats for simple nets, which could not carry its inscriptions', () => {
+    const net = jsonNet.read(example('substruktur-einfuegen.json'), 'x');
+    expect(rejection(() => json.write(net)).message).toContain('it is a JSON net');
+    expect(rejection(() => pnml.write(net)).message).toContain('it is a JSON net');
+    expect(rejection(() => wfn.write(net)).message).toContain('it is a JSON net');
+    // A file of the simple format with an inscription is no file of that format.
+    const file = { format: 'net', version: 1, id: 'n', places: [{ id: 'p', initialTokens: 0, schema: {} }] };
+    expect(
+      rejection(() => json.read(JSON.stringify({ ...file, transitions: [], arcs: [] }), 'x')).message,
+    ).toBe("net: unsupported field 'schema' at /places/0");
   });
 });

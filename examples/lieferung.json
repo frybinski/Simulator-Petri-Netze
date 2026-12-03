@@ -1,0 +1,157 @@
+{
+  "format": "json-net",
+  "version": 1,
+  "id": "lieferung",
+  "places": [
+    {
+      "id": "s1",
+      "label": "Auftrag",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["id", "items"],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "address": {
+              "type": "string"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["name", "price", "qty"],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "price": {
+                    "type": "number"
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "marking": [
+        {
+          "id": "transaction1",
+          "address": "Kaiserstr. 12, KA",
+          "items": [
+            {
+              "name": "USB Cable",
+              "price": 4.99,
+              "qty": 3
+            },
+            {
+              "name": "PC Mouse",
+              "price": 10.99,
+              "qty": 1
+            },
+            {
+              "name": "Graphics Card",
+              "price": 299,
+              "qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "Lager",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "marking": ["PC Mouse", "PC Mouse", "USB Cable"]
+    },
+    {
+      "id": "s3",
+      "label": "Lieferung",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["id", "package"],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "address": {
+              "type": "string"
+            },
+            "package": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "marking": [
+        {
+          "id": "transaction1",
+          "address": "Kaiserstr. 12, KA",
+          "package": []
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t",
+      "label": "Lieferung vorbereiten",
+      "preface": "local temp = orderItemIn + { qty: orderItemIn.qty - 1 };",
+      "outputs": {
+        "orderItemOut": "temp",
+        "packagePos": "\"-\""
+      },
+      "guard": "orderItemIn.qty >= 1 && order.id == shipment.id && orderItemIn.name == packageItem"
+    }
+  ],
+  "arcs": [
+    {
+      "source": "s1",
+      "target": "t",
+      "filter": "$.*.items.*",
+      "key": "orderPos",
+      "value": "orderItemIn",
+      "document": "order"
+    },
+    {
+      "source": "s2",
+      "target": "t",
+      "filter": "$.*",
+      "key": "storagePos",
+      "value": "packageItem",
+      "document": "storage"
+    },
+    {
+      "source": "t",
+      "target": "s1",
+      "filter": "$.*.items",
+      "key": "orderPos",
+      "value": "orderItemOut",
+      "document": "order"
+    },
+    {
+      "source": "t",
+      "target": "s3",
+      "filter": "$.*.package",
+      "key": "packagePos",
+      "value": "packageItem",
+      "document": "shipment"
+    }
+  ]
+}

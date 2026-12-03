@@ -17,7 +17,7 @@ import {
   pathOf,
   remove,
   select,
-} from './index.ts';
+} from './data.ts';
 
 /**
  * The examples of the source are the tests (FB-06): Fritsch 2025, DOI 10.5445/IR/1000178542, CC BY-SA 4.0,

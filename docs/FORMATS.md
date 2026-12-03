@@ -67,7 +67,7 @@ transitions (with the id as name and as `localNodeID`), the kind of a place only
 Control characters in ids or labels cannot be written, and neither can a net with a delay: `convert` then
 refuses and says why.
 
-## JSON net (`.json`, `"format": "net"`)
+## Net as JSON (`.json`, `"format": "net"`)
 
 The tool's own format, version 1. Schema: `docs/schemas/net.schema.json`. All fields shown are required
 except `label`, `kind` and `delay`; other fields reject the file. Errors name the JSON pointer instead of a line.
@@ -95,6 +95,67 @@ of the transition produces is available. Firing itself takes no time: the time i
 timed nets with data at tokens, where a firing gives its tokens the time from which they can be used. A
 net with a delay at one of its transitions counts time (see "Scenario"). Of the three formats only this
 one carries a delay.
+
+## JSON net (`.json`, `"format": "json-net"`)
+
+A JSON net after Fritsch, A.: Nachhaltiges Geschäftsprozessmanagement mit JSON-Netzen, 2025
+(DOI 10.5445/IR/1000178542), Def. 8.5.1, version 1. Schema: `docs/schemas/json-net.schema.json`. A file
+with the extension `.json` is read as the format its field `format` names. The source defines no file
+format; this one is the tool's own.
+
+```json
+{
+  "format": "json-net",
+  "version": 1,
+  "id": "example",
+  "places": [
+    { "id": "s1", "label": "Order", "schema": { "type": "array" }, "marking": [{ "qty": 2 }] },
+    { "id": "s2", "schema": { "type": "array", "items": { "type": "object" } } }
+  ],
+  "transitions": [
+    {
+      "id": "t",
+      "label": "Pick",
+      "preface": "local less = order + { qty: order.qty - 1 };",
+      "outputs": { "picked": "less" },
+      "guard": "order.qty >= 1",
+      "delay": 3
+    }
+  ],
+  "arcs": [
+    { "source": "s1", "target": "t", "filter": "$.*", "key": "at", "value": "order", "document": "whole" },
+    { "source": "t", "target": "s2", "value": "picked" }
+  ]
+}
+```
+
+- A place has a `schema` (JSON Schema, draft 2020-12) and its initial `marking`, an array, empty if not
+  given. The schema is for the marking, the array, not for one token (Def. 8.5.1 (6)). The tokens of the
+  place are the children of the array.
+- An arc has the filter tuple of the source: `filter` (JSONPath) and the names of the variables for the
+  `key`, the `value` and the `document` around the value. A variable that is not named is not used. If
+  `filter` is not given it is `$.*` at an input arc, a whole token, and `$` at an output arc, the root:
+  the presets of the editor of the source (9.4.4). An arc has no weight.
+- A transition has its inscription in the form that can be run (9.4.4), all in Jsonnet: `preface`,
+  helpers that end with `;`; `outputs`, an expression per key or value variable of the output arcs;
+  `guard`, `true` if not given. The variables of the incident arcs are in scope. `delay` is a number of
+  units of time or a Jsonnet expression for it.
+- The same name at several arcs means the same value. A key or value variable of an output arc that is
+  also at an input arc has its value from there and takes no expression.
+
+Rejected when read, with the element: a place without a schema, an initial marking that is not valid to
+the schema, a filter expression that cannot be read, a name that cannot stand as a variable, a named key
+or value variable of an output arc without a value, an expression for a variable that no output arc names
+or that the binding already gives, and a delay at a transition that inserts into an existing token (an
+output arc with a filter other than `$`): what is produced with a delay comes later, and the path chosen
+in a token may have moved by then. Whether the Jsonnet expressions can be translated is checked when the
+net is run.
+
+Limits of this stage: a schema is only checked to be an object or a boolean, not against the meta-schema.
+A filter expression is read on the initial marking of its place; one that fails later counts as a
+transition that is not enabled. `convert --to json-net` writes a simple net as a JSON net: every place
+takes any array, a token is `{}`, an arc moves a whole token. The formats for simple nets refuse a JSON
+net.
 
 ## Scenario (`"format": "scenario"`)
 

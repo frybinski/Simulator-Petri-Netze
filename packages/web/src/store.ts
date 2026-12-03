@@ -1,6 +1,6 @@
 import '@petri/kernel-pt';
 import { type AppState, type Command, createApp } from '@petri/commands';
-import { formats } from '@petri/formats';
+import { formatFor, formats } from '@petri/formats';
 import { useSyncExternalStore } from 'react';
 import type { Lang } from './texts.ts';
 
@@ -57,13 +57,10 @@ export function commandsFor(file: string, text: string): Command[] {
     if (kind === 'language') return [{ name: 'language.load', args: { text } }];
     if (kind === 'mapping') return [{ name: 'mapping.load', args: { text } }];
   }
-  const format = formats.all().find((block) => block.extensions.includes(extension));
+  const format = formatFor(file, text);
   if (!format)
     throw new Error(
-      `no format for '${extension}' (${formats
-        .all()
-        .flatMap((f) => f.extensions)
-        .join(', ')})`,
+      `no format for '${extension}' (${[...new Set(formats.all().flatMap((f) => f.extensions))].join(', ')})`,
     );
   return [{ name: 'net.load', args: { name, format: format.id, text } }];
 }

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LanguageFile, MappingFile } from '@petri/domainview';
 import { StreamRecord } from '@petri/engine';
-import { NetFile } from '@petri/formats';
+import { JsonNetFile, NetFile } from '@petri/formats';
 import { Scenario } from '@petri/scenario';
 import { expect, it } from 'vitest';
 
@@ -10,6 +10,7 @@ const root = join(import.meta.dirname, '..');
 
 it.each([
   ['net', NetFile],
+  ['json-net', JsonNetFile],
   ['scenario', Scenario],
   ['event-stream-record', StreamRecord],
   ['language', LanguageFile],

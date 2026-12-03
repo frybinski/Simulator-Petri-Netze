@@ -19,7 +19,12 @@ export const Place = Type.Object(
   { id: Id, label: Label, kind: Type.Optional(PlaceKind), initialTokens: Type.Integer({ minimum: 0 }) },
   closed,
 );
-export type Place = Static<typeof Place>;
+/**
+ * The schema is that of a place of a simple net. In a JSON net (Fritsch 2025, Def. 8.5.1) a place also has
+ * a schema (JSON Schema) and its initial marking, an array of JSON documents; `initialTokens` is then the
+ * number of its tokens, the children of that array.
+ */
+export type Place = Static<typeof Place> & { schema?: unknown; marking?: unknown[] };
 
 /**
  * A transition without a label is silent. `delay` is the time until what a firing produces is available.
@@ -30,16 +35,49 @@ export const Transition = Type.Object(
   { id: Id, label: Label, delay: Type.Optional(Type.Integer({ minimum: 0 })) },
   closed,
 );
-export type Transition = Static<typeof Transition>;
+/**
+ * What a transition of a JSON net is inscribed with, all in Jsonnet: helpers that end with `;`, an
+ * expression per key or value variable of its output arcs, a guard, and a delay that depends on the
+ * binding. The variables of the incident arcs are in scope.
+ */
+export interface Inscription {
+  preface?: string;
+  outputs?: Record<string, string>;
+  guard?: string;
+  delay?: string;
+}
+export type Transition = Static<typeof Transition> & { inscription?: Inscription };
 
 export const Arc = Type.Object({ source: Id, target: Id, weight: Type.Integer({ minimum: 1 }) }, closed);
-export type Arc = Static<typeof Arc>;
+/**
+ * The inscription of an arc of a JSON net (Def. 8.5.1 (4)): a filter expression (JSONPath) and the names
+ * of the variables for the key, the value and the document around it. A variable that is not named is
+ * not used.
+ */
+export interface FilterTuple {
+  path: string;
+  key?: string;
+  value?: string;
+  document?: string;
+}
+export type Arc = Static<typeof Arc> & { filter?: FilterTuple };
 
 export const Net = Type.Object(
   { id: Id, places: Type.Array(Place), transitions: Type.Array(Transition), arcs: Type.Array(Arc) },
   closed,
 );
-export type Net = Static<typeof Net>;
+export interface Net {
+  id: string;
+  places: Place[];
+  transitions: Transition[];
+  arcs: Arc[];
+}
+
+/** A net with an inscription of a JSON net at one of its elements. Its tokens are JSON documents. */
+export const isJsonNet = (net: Net): boolean =>
+  net.places.some((p) => p.marking !== undefined || p.schema !== undefined) ||
+  net.arcs.some((a) => a.filter !== undefined) ||
+  net.transitions.some((t) => t.inscription !== undefined);
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 

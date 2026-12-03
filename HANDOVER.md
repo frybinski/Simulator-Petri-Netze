@@ -1,7 +1,7 @@
 # HANDOVER
 
-Stand: 01.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0, BP1 ·
-Nächster Schritt: BP2 (Netzmodell, Format, Prüfung). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Stand: 01.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP2 ·
+Nächster Schritt: BP3 (Netzkern für JSON-Netze). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: BP2 (Netzmodell, Format, Prüfung). Zu bestätigen: die eigen
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 545 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 575 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -826,6 +826,49 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Vereinigung. Sie ist fest, nur nicht immer die des Dokuments. Geprüft ist auch: Ein Filter kann keinen
   Code der Seite ausführen und das Dokument nicht ändern. Offen für BP2: Ob ein Schema selbst gültig
   ist, prüft die Bibliothek nicht; dafür braucht es das Metaschema.
+
+- **H129 BP2: Netzmodell, Format und Prüfung für JSON-Netze.** Umgesetzt sind FB-10 bis FB-15 und
+  FB-60, dazu vorgezogen FB-61. Abnahme erfüllt: J1 bis J3 werden gelesen und geschrieben, und zu
+  jedem Fall aus FB-14, den der Leser prüfen kann, gibt es ein abgelehntes Netz mit Meldung und Element.
+  Geprüft: 30 neue Tests, `npm run check` (575 Tests), Bau der Anwendung, `npm run test:browser`.
+  1. **Netzmodell.** Kein zweiter Netztyp: Stellen, Transitionen und Kanten des bestehenden Modells
+     tragen die Beschriftungen als wahlweise Felder (Schema und Markierung, Beschriftung, Filtertupel).
+     In einem JSON-Netz ist die Zahl der Anfangsmarken die Länge der Markierung, und jede Kante hat das
+     Gewicht 1. So arbeiten Strukturanalyse, Sichten und Befehle aus Stufe A unverändert weiter.
+  2. **Format `json-net`** mit Schema unter `docs/schemas` (neu, bewusster Schritt). Zwei Formate teilen
+     die Endung `.json`; gelesen wird das Format, das die Datei im Feld `format` nennt (`formatFor`, an
+     einer Stelle für Oberfläche, Kommandozeile und Tests). `convert --to json-net` schreibt ein
+     einfaches Netz als JSON-Netz (FB-15). Die Formate für einfache Netze lehnen ein JSON-Netz ab. Das
+     bisherige JSON-Format heißt in der Oberfläche jetzt „Netz als JSON (Format des Werkzeugs)“.
+  3. **Prüfung `json-net`** (`checkJsonNet` im Paket `json-data`): dieselben Regeln als Befunde. Soundness
+     und Beschränktheit melden für ein JSON-Netz nur, dass sie nicht geprüft werden (FB-61); sonst hätten
+     sie das Netz wie eines mit ununterscheidbaren Marken beurteilt.
+  4. **Beispiele.** `lieferung.json` (J1) ist das Netz der Abbildungen 8.9 und 8.10 mit den Lesarten L-1
+     und L-2; die Schemas sind von mir, die Quelle nennt keine. `substruktur-entfernen.json` und
+     `substruktur-einfuegen.json` (J2) sind eigene kleine Netze. `druckerei-daten.json` (J3): Ein Auftrag
+     nennt die Druckzeit seines Teils und wie oft der Druck misslingt; „Teil in Ordnung“ und „Fehldruck“
+     entscheiden danach, das Drucken zählt mit und merkt sich den Drucker. Alle Kanten bewegen dort ganze
+     Marken.
+
+  Abweichungen vom Auftrag und Annahmen:
+  1. **Ungültiges Schema (FB-14).** Geprüft wird nur, dass das Schema ein Object oder ein Wahrheitswert
+     ist. Eine Prüfung gegen das Metaschema fehlt, weil die Bibliothek es nicht mitbringt. Offen.
+  2. **Unlesbarer Filterausdruck (FB-14).** Gelesen wird er an der Anfangsmarkierung seiner Stelle. Ein
+     Fehler, der erst an späteren Daten auftritt, zählt dann als nicht aktiviert (BP3).
+  3. **Nicht übersetzbarer Ausdruck (FB-14).** Nicht im Leser: Jsonnet wird asynchron geladen, der Leser
+     ist synchron. Die Prüfung kommt mit dem Kern in BP3.
+  4. **Variable ohne Wert (FB-14) und Voreinstellung (FB-11).** Abgelehnt wird eine benannte Schlüssel-
+     oder Wertvariable des Nachbereichs ohne Ausdruck. Nennt eine Kante keine Variable, gilt die
+     Voreinstellung (`"-"` und `{}`).
+  5. **Zusätzlich abgelehnt**, im Auftrag nicht genannt: ein Name, der in Jsonnet keine Variable sein
+     kann (die Liste der reservierten Wörter ist aus dem Gedächtnis; BP3 übersetzt ohnehin), und ein
+     Ausdruck für eine Variable, die die Belegung schon festlegt.
+  6. **FB-45** (Verzögerung nur bei ganzen Marken) wird schon hier beim Lesen geprüft.
+
+  Zwischenstand, der mit BP3 und BP4 endet: Oberfläche und `run` können ein JSON-Netz laden, aber nicht
+  ausführen. Das Standardszenario verlangt den Kern `json`, den es noch nicht gibt; die Meldung lautet
+  „unknown kernel“. Die Beispiele J1 bis J3 stehen noch nicht im Menü der Seite. Nicht angesehen: die
+  Oberfläche mit einem JSON-Netz, weil es dort noch nichts zu sehen gibt.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

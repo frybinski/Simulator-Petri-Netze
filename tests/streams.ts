@@ -1,6 +1,6 @@
 import '@petri/kernel-pt';
 import { createRun, type EventStream, policies, runToEnd, serializeStream } from '@petri/engine';
-import { formats } from '@petri/formats';
+import { formatFor } from '@petri/formats';
 import { type Marking, nonEmpty } from '@petri/kernel-api';
 import type { Net } from '@petri/model';
 import { checkScenario, defaultScenario } from '@petri/scenario';
@@ -11,8 +11,7 @@ import { checkScenario, defaultScenario } from '@petri/scenario';
  */
 
 export function readNet(file: string, text: string): Net {
-  const extension = file.slice(file.lastIndexOf('.'));
-  const format = formats.all().find((f) => f.extensions.includes(extension));
+  const format = formatFor(file, text);
   if (!format) throw new Error(`no format for ${file}`);
   return format.read(text, file.slice(0, file.lastIndexOf('.')));
 }

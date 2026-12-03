@@ -1,0 +1,452 @@
+{
+  "format": "json-net",
+  "version": 1,
+  "id": "druckerei-daten",
+  "places": [
+    {
+      "id": "p_eingang",
+      "label": "Auftrag eingegangen",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["auftrag", "teil", "fehldrucke", "druckzeit", "drucke"],
+          "properties": {
+            "auftrag": {
+              "type": "string"
+            },
+            "teil": {
+              "type": "string"
+            },
+            "fehldrucke": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "druckzeit": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "drucke": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "drucker": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "marking": [
+        {
+          "auftrag": "A-1",
+          "teil": "Halter",
+          "fehldrucke": 0,
+          "druckzeit": 8,
+          "drucke": 0
+        },
+        {
+          "auftrag": "A-2",
+          "teil": "Gehäuse",
+          "fehldrucke": 1,
+          "druckzeit": 6,
+          "drucke": 0
+        },
+        {
+          "auftrag": "A-3",
+          "teil": "Zahnrad",
+          "fehldrucke": 0,
+          "druckzeit": 5,
+          "drucke": 0
+        },
+        {
+          "auftrag": "A-4",
+          "teil": "Deckel",
+          "fehldrucke": 2,
+          "druckzeit": 4,
+          "drucke": 0
+        }
+      ]
+    },
+    {
+      "id": "p_entnommen",
+      "label": "Teil entnommen",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["auftrag", "teil", "fehldrucke", "druckzeit", "drucke"],
+          "properties": {
+            "auftrag": {
+              "type": "string"
+            },
+            "teil": {
+              "type": "string"
+            },
+            "fehldrucke": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "druckzeit": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "drucke": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "drucker": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "marking": []
+    },
+    {
+      "id": "p_gedruckt",
+      "label": "Teil gedruckt",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["auftrag", "teil", "fehldrucke", "druckzeit", "drucke"],
+          "properties": {
+            "auftrag": {
+              "type": "string"
+            },
+            "teil": {
+              "type": "string"
+            },
+            "fehldrucke": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "druckzeit": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "drucke": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "drucker": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "marking": []
+    },
+    {
+      "id": "p_gut",
+      "label": "Auftrag versandfertig",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["auftrag", "teil", "fehldrucke", "druckzeit", "drucke"],
+          "properties": {
+            "auftrag": {
+              "type": "string"
+            },
+            "teil": {
+              "type": "string"
+            },
+            "fehldrucke": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "druckzeit": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "drucke": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "drucker": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "marking": []
+    },
+    {
+      "id": "p_wartet",
+      "label": "Auftrag wartet auf Druck",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["auftrag", "teil", "fehldrucke", "druckzeit", "drucke"],
+          "properties": {
+            "auftrag": {
+              "type": "string"
+            },
+            "teil": {
+              "type": "string"
+            },
+            "fehldrucke": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "druckzeit": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "drucke": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "drucker": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "marking": []
+    },
+    {
+      "id": "r_annahme",
+      "label": "Annahme frei",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "marking": [
+        {
+          "name": "Annahme"
+        }
+      ]
+    },
+    {
+      "id": "r_drucker",
+      "label": "Drucker frei",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "marking": [
+        {
+          "name": "Drucker 1"
+        },
+        {
+          "name": "Drucker 2"
+        }
+      ]
+    },
+    {
+      "id": "r_pruefung",
+      "label": "Prüfstation frei",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "marking": [
+        {
+          "name": "Prüfstation"
+        }
+      ]
+    },
+    {
+      "id": "r_roboter",
+      "label": "Roboter frei",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "marking": [
+        {
+          "name": "Roboter"
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t_druck",
+      "label": "Drucken",
+      "outputs": {
+        "gedruckt": "auftrag + { drucke: auftrag.drucke + 1, drucker: drucker.name }"
+      },
+      "delay": "auftrag.druckzeit"
+    },
+    {
+      "id": "t_eingang",
+      "label": "Auftrag annehmen",
+      "delay": 2
+    },
+    {
+      "id": "t_entnahme",
+      "label": "Teil entnehmen",
+      "delay": 3
+    },
+    {
+      "id": "t_fehl",
+      "label": "Fehldruck",
+      "guard": "teil.drucke <= teil.fehldrucke",
+      "delay": 2
+    },
+    {
+      "id": "t_gut",
+      "label": "Teil in Ordnung",
+      "guard": "teil.drucke > teil.fehldrucke",
+      "delay": 2
+    }
+  ],
+  "arcs": [
+    {
+      "source": "p_eingang",
+      "target": "t_eingang",
+      "filter": "$.*",
+      "value": "auftrag"
+    },
+    {
+      "source": "p_entnommen",
+      "target": "t_fehl",
+      "filter": "$.*",
+      "value": "teil"
+    },
+    {
+      "source": "p_entnommen",
+      "target": "t_gut",
+      "filter": "$.*",
+      "value": "teil"
+    },
+    {
+      "source": "p_gedruckt",
+      "target": "t_entnahme",
+      "filter": "$.*",
+      "value": "teil"
+    },
+    {
+      "source": "p_wartet",
+      "target": "t_druck",
+      "filter": "$.*",
+      "value": "auftrag"
+    },
+    {
+      "source": "r_annahme",
+      "target": "t_eingang",
+      "filter": "$.*",
+      "value": "annahme"
+    },
+    {
+      "source": "r_drucker",
+      "target": "t_druck",
+      "filter": "$.*",
+      "value": "drucker"
+    },
+    {
+      "source": "r_pruefung",
+      "target": "t_fehl",
+      "filter": "$.*",
+      "value": "pruefung"
+    },
+    {
+      "source": "r_pruefung",
+      "target": "t_gut",
+      "filter": "$.*",
+      "value": "pruefung"
+    },
+    {
+      "source": "r_roboter",
+      "target": "t_entnahme",
+      "filter": "$.*",
+      "value": "roboter"
+    },
+    {
+      "source": "t_druck",
+      "target": "p_gedruckt",
+      "filter": "$",
+      "value": "gedruckt"
+    },
+    {
+      "source": "t_druck",
+      "target": "r_drucker",
+      "filter": "$",
+      "value": "drucker"
+    },
+    {
+      "source": "t_eingang",
+      "target": "p_wartet",
+      "filter": "$",
+      "value": "auftrag"
+    },
+    {
+      "source": "t_eingang",
+      "target": "r_annahme",
+      "filter": "$",
+      "value": "annahme"
+    },
+    {
+      "source": "t_entnahme",
+      "target": "p_entnommen",
+      "filter": "$",
+      "value": "teil"
+    },
+    {
+      "source": "t_entnahme",
+      "target": "r_roboter",
+      "filter": "$",
+      "value": "roboter"
+    },
+    {
+      "source": "t_fehl",
+      "target": "p_wartet",
+      "filter": "$",
+      "value": "teil"
+    },
+    {
+      "source": "t_fehl",
+      "target": "r_pruefung",
+      "filter": "$",
+      "value": "pruefung"
+    },
+    {
+      "source": "t_gut",
+      "target": "p_gut",
+      "filter": "$",
+      "value": "teil"
+    },
+    {
+      "source": "t_gut",
+      "target": "r_pruefung",
+      "filter": "$",
+      "value": "pruefung"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { analyzeRoles, assertValid, canonicalJson, type Net, sha256 } from '@petri/model';
+import { analyzeRoles, assertValid, canonicalJson, isJsonNet, type Net, sha256 } from '@petri/model';
 import Type, { type Static } from 'typebox';
 
 const closed = { additionalProperties: false };
@@ -75,7 +75,7 @@ export function defaultScenario(net: Net, netFile = net.id): Scenario {
     format: 'scenario',
     version: 1,
     net: netFile,
-    kernel: 'pt',
+    kernel: isJsonNet(net) ? 'json' : 'pt',
     // Without a unique start place there is no place for a case; the net's own marking applies.
     ...(analyzeRoles(net).start === undefined ? { initialMarking: marking } : { cases: 1 }),
     policy: { name: 'random' },

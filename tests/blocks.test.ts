@@ -50,7 +50,9 @@ const marked = {
 
 // Every block of every extension point passes the contract test of its point.
 for (const block of kernels.all()) kernelContract(block, marked);
-for (const block of formats.all()) formatContract(block);
+// The format for JSON nets carries no simple net unchanged: it passes the contract on a JSON net.
+for (const block of formats.all())
+  formatContract(block, block.id === 'json-net' ? loadExample('lieferung.json') : undefined);
 for (const block of policies.all()) policyContract(block);
 for (const block of checks.all()) {
   checkContract(block, net);
@@ -64,9 +66,44 @@ for (const block of checks.all()) {
 
 it('knows the blocks of this stage and the kernel of the test', () => {
   expect(kernels.all().map((b) => b.id)).toEqual(['pt', 'safe']);
-  expect(formats.all().map((b) => b.id)).toEqual(['json', 'pnml', 'wfn']);
-  expect(checks.all().map((b) => b.id)).toEqual(['boundedness', 'soundness', 'wellformed', 'workflow']);
+  expect(formats.all().map((b) => b.id)).toEqual(['json', 'json-net', 'pnml', 'wfn']);
+  expect(checks.all().map((b) => b.id)).toEqual([
+    'boundedness',
+    'json-net',
+    'soundness',
+    'wellformed',
+    'workflow',
+  ]);
   expect(policies.all().map((b) => b.id)).toEqual(['manual', 'priority', 'random', 'weighted']);
+});
+
+it('checks a JSON net for what can be said without evaluating it, and offers no check of behaviour', () => {
+  const delivery = loadExample('lieferung.json');
+  const run = (id: string, checked: typeof net) => checks.get(id).run(checked, {} as never);
+  expect(run('json-net', delivery)).toEqual([]);
+  expect(run('json-net', net)).toEqual([]);
+  // A net that came to be without the reader of the format: the check finds what the reader refuses.
+  const broken = {
+    ...delivery,
+    places: delivery.places.map((p) => (p.id === 's2' ? { ...p, marking: [1, 2] } : p)),
+    arcs: delivery.arcs.map((a) => (a.target === 's3' ? { ...a, filter: undefined } : a)),
+  };
+  expect(run('json-net', broken).map((f) => [f.rule, f.severity, f.elements])).toEqual([
+    ['json-net/marking', 'error', ['s2']],
+    ['json-net/filter', 'error', ['t', 's3']],
+    // Without its filter tuple the arc names no variable: the expression for its key has none to give.
+    ['json-net/unknown-output', 'error', ['t']],
+  ]);
+  // Soundness and boundedness explore indistinguishable tokens: for a JSON net they say only that.
+  expect(run('soundness', delivery).map((f) => [f.rule, f.severity])).toEqual([
+    ['soundness/json-net', 'note'],
+  ]);
+  expect(run('boundedness', delivery).map((f) => [f.rule, f.severity])).toEqual([
+    ['boundedness/json-net', 'note'],
+  ]);
+  // Its default scenario asks for the kernel of JSON nets.
+  expect(defaultScenario(delivery).kernel).toBe('json');
+  expect(defaultScenario(net).kernel).toBe('pt');
 });
 
 it('runs a scenario on the second kernel, selected by its name', () => {

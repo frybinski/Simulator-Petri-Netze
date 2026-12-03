@@ -8,6 +8,7 @@
     "./contract": "./src/contract.ts"
   },
   "dependencies": {
+    "@petri/json-data": "*",
     "@petri/model": "*",
     "@xmldom/xmldom": "^0.9.12",
     "typebox": "^1.4.7"

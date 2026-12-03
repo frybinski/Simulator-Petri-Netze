@@ -1,6 +1,7 @@
 import {
   analyzeRoles,
   checkWellFormed,
+  isJsonNet,
   type Net,
   normalizeNet,
   type Place,
@@ -83,6 +84,7 @@ function read(text: string, id: string): Net {
 function obstacle(net: Net): string | undefined {
   const error = checkWellFormed(net).find((f) => f.severity === 'error');
   if (error) return error.message.en;
+  if (isJsonNet(net)) return 'it is a JSON net';
   const { kinds, starts } = analyzeRoles(net);
   const quoted = [...net.places, ...net.transitions].find((n) => /["\r\n]/.test(n.label ?? ''));
   const badPlace = net.places.find((p) => !PLACE_ID.test(p.id));
