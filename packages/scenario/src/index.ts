@@ -14,9 +14,16 @@ export const Scenario = Type.Object(
     net: Type.String({ minLength: 1 }),
     /** Id of a registered kernel. */
     kernel: Type.String({ minLength: 1 }),
-    /** Number of tokens in the start place; the other places keep the initial tokens of the net. */
+    /**
+     * Number of tokens in the start place; the other places keep the initial tokens of the net. For
+     * simple nets only: the tokens of a JSON net are documents.
+     */
     cases: Type.Optional(Type.Integer({ minimum: 0 })),
-    /** The complete initial marking instead of `cases`; a place that is not named is empty. */
+    /**
+     * The complete initial marking instead of `cases`; a place that is not named is empty. Per place a
+     * number of tokens, or for a JSON net the array of its documents. Without `cases` and without this
+     * field the net starts in its own initial marking.
+     */
     initialMarking: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
     /** Id of a registered firing policy, with the policy's own options next to it. */
     policy: Type.Object({ name: Type.String({ minLength: 1 }) }, { additionalProperties: true }),
@@ -28,9 +35,11 @@ export const Scenario = Type.Object(
           {
             atTime: Type.Integer({ minimum: 0 }),
             place: Type.String({ minLength: 1 }),
-            count: Type.Integer({ minimum: 1 }),
+            /** The number of tokens that arrive, or for a JSON net the documents. One of the two. */
+            count: Type.Optional(Type.Integer({ minimum: 1 })),
+            documents: Type.Optional(Type.Array(Type.Unknown(), { minItems: 1 })),
           },
-          closed,
+          { ...closed, oneOf: [{ required: ['count'] }, { required: ['documents'] }] },
         ),
       ),
     ),
@@ -44,7 +53,7 @@ export const Scenario = Type.Object(
     metrics: reserved(),
     variants: reserved(),
   },
-  { ...closed, oneOf: [{ required: ['cases'] }, { required: ['initialMarking'] }] },
+  { ...closed, not: { required: ['cases', 'initialMarking'] } },
 );
 export type Scenario = Static<typeof Scenario>;
 
@@ -60,8 +69,15 @@ export function checkScenario(value: unknown): Scenario {
         `scenario: the field '${field}' must be empty, ${field} are not supported in this version`,
       );
   }
-  if (hasField(value, 'cases') === hasField(value, 'initialMarking'))
-    throw new Error("scenario: exactly one of 'cases' and 'initialMarking' is required");
+  if (hasField(value, 'cases') && hasField(value, 'initialMarking'))
+    throw new Error("scenario: 'cases' and 'initialMarking' cannot both be given");
+  // Said here in plain words; the schema says the same.
+  const arrivals = (value as { arrivals?: unknown } | null)?.arrivals;
+  const unclear = Array.isArray(arrivals)
+    ? arrivals.findIndex((a) => hasField(a, 'count') === hasField(a, 'documents'))
+    : -1;
+  if (unclear >= 0)
+    throw new Error(`scenario: exactly one of 'count' and 'documents' is required at /arrivals/${unclear}`);
   assertValid(Scenario, value, 'scenario');
   return value;
 }
@@ -76,8 +92,13 @@ export function defaultScenario(net: Net, netFile = net.id): Scenario {
     version: 1,
     net: netFile,
     kernel: isJsonNet(net) ? 'json' : 'pt',
-    // Without a unique start place there is no place for a case; the net's own marking applies.
-    ...(analyzeRoles(net).start === undefined ? { initialMarking: marking } : { cases: 1 }),
+    // Without a unique start place there is no place for a case; the net's own marking applies. So it
+    // does for a JSON net, whose tokens are documents: a scenario without both fields says that.
+    ...(isJsonNet(net)
+      ? {}
+      : analyzeRoles(net).start === undefined
+        ? { initialMarking: marking }
+        : { cases: 1 }),
     policy: { name: 'random' },
     seed: 1,
     end: { maxSteps: 10_000 },

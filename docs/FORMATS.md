@@ -162,22 +162,30 @@ net.
 Everything that determines a run and is not in the net, version 1. Schema:
 `docs/schemas/scenario.schema.json`.
 
-| Field                              | Content                                                                                  |
-| ---------------------------------- | ---------------------------------------------------------------------------------------- |
-| `net`                              | file name of the net, relative to the scenario file                                      |
-| `kernel`                           | id of a registered kernel (`pt`)                                                         |
-| `cases`                            | number of tokens in the start place; all other places keep the initial tokens of the net |
-| `initialMarking`                   | instead of `cases`: the complete marking, tokens per place; a place not named is empty   |
-| `policy`                           | `{ "name": … }` with the options of the policy next to the name                          |
-| `seed`                             | whole number from 0 to 4294967295                                                        |
-| `end`                              | `{ "maxSteps": n }`: the run ends when n transitions have fired and one more could       |
-| `arrivals`                         | optional list of `{ "atTime", "place", "count" }`                                        |
-| `delays`                           | optional: whole units of time per transition that replace the delays of the net          |
-| `providers`, `metrics`, `variants` | reserved for later stages; optional, must be empty                                       |
+| Field                              | Content                                                                                                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `net`                              | file name of the net, relative to the scenario file                                                                                               |
+| `kernel`                           | id of a registered kernel (`pt`)                                                                                                                  |
+| `cases`                            | number of tokens in the start place; all other places keep the initial tokens of the net. For simple nets only                                    |
+| `initialMarking`                   | instead of `cases`: the complete marking, per place a number of tokens or, for a JSON net, the array of its documents; a place not named is empty |
+| `policy`                           | `{ "name": … }` with the options of the policy next to the name                                                                                   |
+| `seed`                             | whole number from 0 to 4294967295                                                                                                                 |
+| `end`                              | `{ "maxSteps": n }`: the run ends when n transitions have fired and one more could                                                                |
+| `arrivals`                         | optional list of `{ "atTime", "place", "count" }` or, for a JSON net, `{ "atTime", "place", "documents" }`                                        |
+| `delays`                           | optional: whole units of time per transition that replace the delays of the net                                                                   |
+| `providers`, `metrics`, `variants` | reserved for later stages; optional, must be empty                                                                                                |
 
-Exactly one of `cases` and `initialMarking` is given. `cases` needs a net with exactly one start place.
-Without a scenario the default applies: `cases` 1, policy `random`, seed 1, `maxSteps` 10000; for a net
-without a unique start place the net's own initial tokens instead of `cases`.
+At most one of `cases` and `initialMarking` is given; without both the net starts in its own initial
+marking. `cases` needs a net with exactly one start place. Without a scenario the default applies: `cases`
+1, policy `random`, seed 1, `maxSteps` 10000; for a net without a unique start place the net's own initial
+tokens instead of `cases`; for a JSON net the kernel `json` and its own initial marking.
+
+For a JSON net `cases` is refused: its tokens are documents. An arrival names the `documents` that come
+into the place; they are added at the end of its array, and the place must take them by its schema. Among
+several bindings of the transition the policy has chosen, the generator draws under `random` and
+`weighted`, and the first is taken under `priority`. A transition with one binding takes no number from
+the generator, so the runs of simple nets are what they were. A delay of `delays` also replaces an
+expression for the delay in the net.
 
 A run counts time if a transition of the net has a `delay` or the scenario has `delays`, even an empty
 object. Otherwise every bundle is one step: its time is its number, and a firing starts and ends in it.
@@ -204,8 +212,9 @@ Options of the policies:
 
 ## Event stream (`.jsonl`, `"format": "event-stream"`)
 
-A run as JSON lines, version 1: one header, one line per bundle, one end. Schema of a line:
-`docs/schemas/event-stream-record.schema.json`.
+A run as JSON lines: one header, one line per bundle, one end. Schema of a line:
+`docs/schemas/event-stream-record.schema.json`. The header names the version: 1 for a simple net, whose
+tokens are numbers, 2 for a JSON net (see below).
 
 ```json
 {"record":"header","format":"event-stream","version":1,"net":{"id":"druckfertigung","hash":"…"},"scenarioHash":"…","kernel":"pt","seed":1,"initialMarking":{"p_eingang":3}}
@@ -220,7 +229,7 @@ The serialization is fixed, so that equal runs are equal files:
 - Fields in the order shown above. An event has `type`, then `transition` or `place`, then `consumed`
   or `produced`. A `start` whose firing has a delay then has `until`, the time from which what it produces is available. The
   optional `case` field is reserved for a later stage and is not written.
-- Whole numbers only.
+- Whole numbers only in version 1.
 - Markings (`initialMarking`, `consumed`, `produced`) name only places with tokens. Their places are in
   ascending order of the UTF-16 code units of the id; ids that are canonical array indices (`"0"`,
   `"17"`) come first in numeric order, as ECMAScript orders object keys.
@@ -233,6 +242,27 @@ bundle if it has no delay. Otherwise the `start` is the firing, and the `end` is
 time `until` names: the moment at which what was produced becomes available. Every marking of the run follows from the header and the bundles
 alone: start with `initialMarking`, subtract `consumed` at a `start`, add `produced` at an `end` or
 `arrival` (`markingAfter` in `@petri/engine`).
+
+Version 2, the run of a JSON net (kernel `json`):
+
+```json
+{"record":"header","format":"event-stream","version":2,"net":{"id":"lieferung","hash":"…"},"scenarioHash":"…","kernel":"json","seed":1,"initialMarking":{"s2":["PC Mouse","PC Mouse","USB Cable"]}}
+{"record":"bundle","seq":1,"time":1,"events":[{"type":"start","transition":"t","consumed":{"s2":{"remove":[{"path":"/2","value":"USB Cable"}]}},"binding":{"packageItem":"USB Cable","storagePos":2}},{"type":"end","transition":"t","produced":{"s3":{"insert":[{"path":"/0/package","key":"-","value":"USB Cable"}]}}}]}
+```
+
+- In a marking a place has its array of documents. `consumed` has per place `{ "remove": [...] }`, the
+  values a firing took out with their path expressions (JSON Pointer) in that array. `produced` has per
+  place `{ "insert": [...] }`: the values put in, each at the node of a path expression under a key or
+  index; `-` appends to an array. A place named in `consumed` or `produced` need not gain or lose a
+  token: a value may be a part of a token.
+- A `start` has the `binding` after `consumed`: the values of the variables under which the transition
+  fired.
+- A marking follows as before: at a `start` the values of `remove` are removed in their order, at an
+  `end` or `arrival` the values of `insert` are inserted in theirs. Where a place is in the preset and
+  the postset of the transition, the paths are those that hold for removing first and inserting then.
+- Numbers are those of the documents and may have a fraction. They are written as ECMAScript writes a
+  number. The keys of an object keep the order they have in the document; what Jsonnet computed has its
+  keys in ascending order.
 
 ## Batch result (`"format": "batch-result"`)
 

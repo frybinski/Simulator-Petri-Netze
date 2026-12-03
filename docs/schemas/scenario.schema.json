@@ -74,8 +74,7 @@
         "type": "object",
         "required": [
           "atTime",
-          "place",
-          "count"
+          "place"
         ],
         "properties": {
           "atTime": {
@@ -89,9 +88,26 @@
           "count": {
             "type": "integer",
             "minimum": 1
+          },
+          "documents": {
+            "type": "array",
+            "items": {},
+            "minItems": 1
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "count"
+            ]
+          },
+          {
+            "required": [
+              "documents"
+            ]
+          }
+        ]
       }
     },
     "delays": {
@@ -120,16 +136,10 @@
     }
   },
   "additionalProperties": false,
-  "oneOf": [
-    {
-      "required": [
-        "cases"
-      ]
-    },
-    {
-      "required": [
-        "initialMarking"
-      ]
-    }
-  ]
+  "not": {
+    "required": [
+      "cases",
+      "initialMarking"
+    ]
+  }
 }

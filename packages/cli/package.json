@@ -11,6 +11,7 @@
     "@petri/engine": "*",
     "@petri/formats": "*",
     "@petri/kernel-api": "*",
+    "@petri/kernel-json": "*",
     "@petri/kernel-pt": "*",
     "@petri/model": "*",
     "@petri/scenario": "*",

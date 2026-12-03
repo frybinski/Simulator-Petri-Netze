@@ -1,13 +1,15 @@
 import {
   addTokens,
+  type Insertion,
   type Kernel,
   kernels,
   type Marking,
   nonEmpty,
+  noTokens,
   removeTokens,
   tokenCount,
 } from '@petri/kernel-api';
-import { analyzeRoles, assertValid, type Net, netHash } from '@petri/model';
+import { analyzeRoles, assertValid, isJsonNet, type Net, netHash } from '@petri/model';
 import { type Scenario, scenarioHash } from '@petri/scenario';
 import { policies } from './policies.ts';
 import { createRng } from './rng.ts';
@@ -26,7 +28,8 @@ export const stepClock: Clock = { timeOf: (seq) => seq };
  * shortcut: read from the net, ask the kernel instead once one computes delays the net does not name.
  */
 export const isTimed = (net: Net, scenario: Scenario): boolean =>
-  scenario.delays !== undefined || net.transitions.some((t) => t.delay !== undefined);
+  scenario.delays !== undefined ||
+  net.transitions.some((t) => t.delay !== undefined || t.inscription?.delay !== undefined);
 
 export interface RunOptions {
   clock?: Clock;
@@ -45,17 +48,23 @@ export interface Run {
   enabled(): string[];
   /** The end of the run if it has ended in the current state (FA-21). */
   end(): End | undefined;
+  /** The ways to fire a transition in the current state, as its kernel lists them; none if not enabled. */
+  bindings(transition: string): unknown[];
   /**
    * The next bundle: a due arrival, otherwise a firing chosen by the policy (FA-20, FA-23). With `choice`
-   * the caller fires that transition by hand instead. Returns undefined if the run has ended or the
-   * policy leaves the choice to the caller.
+   * the caller fires that transition by hand instead, under the binding with the index `binding` in
+   * `bindings(choice)`, the first if not given. Returns undefined if the run has ended or the policy
+   * leaves the choice to the caller.
    *
    * In a run that counts time, what is due comes first: tokens that become available, before an arrival.
    * Then the policy fires what is enabled; if nothing can happen now, time passes to the next of the two.
    */
-  step(choice?: string): Bundle | undefined;
-  /** Puts tokens into a place from outside, as a bundle of its own (FA-23). */
-  arrive(place: string, count: number): Bundle;
+  step(choice?: string, binding?: number): Bundle | undefined;
+  /**
+   * Puts tokens into a place from outside, as a bundle of its own (FA-23): a number of tokens, or for a
+   * JSON net the documents.
+   */
+  arrive(place: string, tokens: number | unknown[]): Bundle;
   /** Restores the state before the last bundle and returns that bundle (FA-26). */
   back(): Bundle | undefined;
 }
@@ -69,7 +78,14 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
   const kernel = kernels.get(scenario.kernel).create({
     ...net,
     transitions: net.transitions.map((t) =>
-      Object.hasOwn(delays, t.id) ? { ...t, delay: delays[t.id] } : t,
+      Object.hasOwn(delays, t.id)
+        ? // The number of the scenario also replaces an expression for the delay.
+          {
+            ...t,
+            delay: delays[t.id],
+            ...(t.inscription ? { inscription: { ...t.inscription, delay: undefined } } : {}),
+          }
+        : t,
     ),
   });
   const roles = analyzeRoles(net);
@@ -78,9 +94,17 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
   if (scenario.initialMarking) {
     const unknown = Object.keys(scenario.initialMarking).find((p) => !places.includes(p));
     if (unknown !== undefined) throw new Error(`scenario: unknown place '${unknown}' in 'initialMarking'`);
+    const own = kernel.marking();
     for (const p of places)
-      kernel.setMarking(p, Object.hasOwn(scenario.initialMarking, p) ? scenario.initialMarking[p] : 0);
-  } else {
+      kernel.setMarking(
+        p,
+        Object.hasOwn(scenario.initialMarking, p) ? scenario.initialMarking[p] : noTokens(own[p]),
+      );
+  } else if (scenario.cases !== undefined) {
+    if (isJsonNet(net))
+      throw new Error(
+        "scenario: 'cases' is for simple nets; a JSON net takes its documents from 'initialMarking'",
+      );
     if (roles.start === undefined)
       throw new Error(
         "scenario: 'cases' needs a net with exactly one start place; use 'initialMarking' instead",
@@ -108,7 +132,8 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
   const header: Header = {
     record: 'header',
     format: 'event-stream',
-    version: 1,
+    // Version 2 says that tokens are the documents and values of a JSON net, not numbers (order B, FB-50).
+    version: isJsonNet(net) ? 2 : 1,
     net: { id: net.id, hash: netHash(net) },
     scenarioHash: scenarioHash(scenario),
     kernel: scenario.kernel,
@@ -140,13 +165,25 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
     return bundle;
   };
 
-  function arrive(place: string, count: number, from = now): Bundle {
+  function arrive(place: string, tokens: number | unknown[], from = now): Bundle {
     if (!places.includes(place)) throw new Error(`unknown place '${place}'`);
+    const count = Array.isArray(tokens) ? tokens.length : tokens;
     if (!Number.isInteger(count) || count < 1)
       throw new Error(`an arrival needs at least one token, got ${count}`);
+    // Documents arrive as new tokens at the end of the array of the place.
+    const arriving = Array.isArray(tokens)
+      ? ({ insert: tokens.map((value) => ({ path: '', key: '-', value })) } as Insertion)
+      : tokens;
+    const after = addTokens(kernel.marking()[place], arriving);
     remember(undefined, from);
-    kernel.setMarking(place, addTokens(kernel.marking()[place], count));
-    return emit([{ type: 'arrival', place, produced: { [place]: count } }]);
+    try {
+      kernel.setMarking(place, after);
+    } catch (error) {
+      // The kernel refused the tokens, as a JSON net does with documents its place does not take.
+      history.pop();
+      throw error;
+    }
+    return emit([{ type: 'arrival', place, produced: { [place]: arriving } }]);
   }
 
   /** The tokens that are due first become available: they come into the net. */
@@ -159,12 +196,21 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
     return emit([{ type: 'end', transition, produced }]);
   }
 
-  function fire(transition: string, rngState?: number): Bundle {
-    // A kernel with several bindings per transition needs a rule for the choice; this stage takes the first.
+  /**
+   * Fires under the binding with the given index. Without one the policy has chosen the transition, and
+   * among several bindings the generator draws where the policy draws, and the first is taken otherwise
+   * (order B, FB-31). A transition with one binding takes no number from the generator.
+   */
+  function fire(transition: string, rngState?: number, index?: number): Bundle {
     const bindings = kernel.bindings(transition);
     if (bindings.length === 0) throw new Error(`transition '${transition}' is not enabled`);
+    if (index !== undefined && !(Number.isInteger(index) && index >= 0 && index < bindings.length))
+      throw new Error(`transition '${transition}' has no binding with the index ${index}`);
     remember(rngState);
-    const { consumed, produced, delay = 0 } = kernel.fire(transition, bindings[0]);
+    const drawn =
+      (name === 'random' || name === 'weighted') && bindings.length > 1 ? rng.int(bindings.length) : 0;
+    const { consumed, produced, delay = 0, binding } = kernel.fire(transition, bindings[index ?? drawn]);
+    const start = { type: 'start' as const, transition, consumed, ...(binding ? { binding } : {}) };
     fired++;
     if (timed && delay > 0) {
       // The kernel fires at once. What the firing produces is taken out again until it is available.
@@ -173,12 +219,9 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
       const until = now + delay;
       // A stable sort: tokens that are available at the same time come in the order of their firings.
       pending = [...pending, { until, transition, produced }].sort((a, b) => a.until - b.until);
-      return emit([{ type: 'start', transition, consumed, until }]);
+      return emit([{ ...start, until }]);
     }
-    const events: StreamEvent[] = [
-      { type: 'start', transition, consumed },
-      { type: 'end', transition, produced },
-    ];
+    const events: StreamEvent[] = [start, { type: 'end', transition, produced }];
     options.afterFiring?.(kernel, events);
     return emit(events);
   }
@@ -205,8 +248,9 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
       const reason = endReason();
       return reason && { record: 'end', reason, bundles: bundles.length };
     },
-    step(choice) {
-      if (choice !== undefined) return fire(choice);
+    bindings: (transition) => kernel.bindings(transition),
+    step(choice, binding) {
+      if (choice !== undefined) return fire(choice, undefined, binding);
       if (endReason()) return undefined;
       const candidates = enabled();
       const arrival = arrivals[nextArrival];
@@ -215,7 +259,7 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
           if (pending[0]?.until <= now) return finish(from);
           if (!arrival || arrival.atTime > now) return undefined;
           // Counted after the bundle, so that a step back brings the arrival back with it.
-          const bundle = arrive(arrival.place, arrival.count, from);
+          const bundle = arrive(arrival.place, arrival.documents ?? (arrival.count as number), from);
           nextArrival++;
           return bundle;
         };
@@ -235,7 +279,7 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
       }
       // An arrival comes at its time at the earliest, or next if nothing else can happen (FA-23).
       if (arrival && (arrival.atTime <= clock.timeOf(bundles.length + 1) || candidates.length === 0)) {
-        const bundle = arrive(arrival.place, arrival.count);
+        const bundle = arrive(arrival.place, arrival.documents ?? (arrival.count as number));
         nextArrival++;
         return bundle;
       }

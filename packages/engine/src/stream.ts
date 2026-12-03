@@ -15,6 +15,8 @@ export const StreamEvent = Type.Union([
       type: Type.Literal('start'),
       transition: Type.String(),
       consumed: Tokens,
+      /** The values of the variables under which the transition fired, if its kernel has variables. */
+      binding: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
       /** The time at which what the firing produces is available, if that is later. Its `end` is then in a later bundle. */
       until: Type.Optional(Type.Integer({ minimum: 0 })),
       case: Case,
@@ -29,7 +31,8 @@ export const Header = Type.Object(
   {
     record: Type.Literal('header'),
     format: Type.Literal('event-stream'),
-    version: Type.Literal(1),
+    /** 1: tokens are numbers. 2: tokens are the documents and values of a JSON net (order B, FB-50). */
+    version: Type.Union([Type.Literal(1), Type.Literal(2)]),
     net: Type.Object({ id: Type.String(), hash: Type.String() }, closed),
     scenarioHash: Type.String(),
     kernel: Type.String(),
@@ -89,6 +92,7 @@ export function serializeStream({ header: h, bundles, end }: EventStream): strin
             type: e.type,
             transition: e.transition,
             consumed: tokens(e.consumed),
+            binding: e.binding,
             until: e.until,
             case: e.case,
           }

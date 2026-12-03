@@ -1,0 +1,13 @@
+{
+  "format": "scenario",
+  "version": 1,
+  "net": "substruktur-einfuegen.json",
+  "kernel": "json",
+  "policy": {
+    "name": "random"
+  },
+  "seed": 1,
+  "end": {
+    "maxSteps": 100
+  }
+}

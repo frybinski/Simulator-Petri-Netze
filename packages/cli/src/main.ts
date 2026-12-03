@@ -2,9 +2,11 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import '@petri/kernel-pt';
+import { fileURLToPath } from 'node:url';
 import { checks } from '@petri/checks';
 import { batch, createRun, runToEnd, serializeStream } from '@petri/engine';
 import { type FormatBlock, formatFor, formats } from '@petri/formats';
+import { prepareJsonKernel } from '@petri/kernel-json';
 import { type Finding, isJsonNet, type Net, netHash } from '@petri/model';
 import { checkScenario, defaultScenario, type Scenario } from '@petri/scenario';
 import { analyzeStructure } from '@petri/structure';
@@ -21,6 +23,13 @@ names its net. Without a scenario the default applies: one case in the start pla
 'random', seed 1, at most 10000 steps. Without -o the result goes to standard output.
 validate ends with exit code 1 if a finding is an error.
 `;
+
+/**
+ * Loads Jsonnet, which the kernel for JSON nets and the check of their inscriptions need. Called once
+ * before `main`. The file lies in the repository, two folders up from the source and from the built file.
+ */
+export const prepare = (): Promise<void> =>
+  prepareJsonKernel(readFileSync(fileURLToPath(new URL('../../jsonnet/wasm/jsonnet.wasm', import.meta.url))));
 
 function formatOf(path: string, text?: string): FormatBlock {
   const extension = extname(path).toLowerCase();

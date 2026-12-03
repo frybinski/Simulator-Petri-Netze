@@ -1,10 +1,14 @@
 import '@petri/kernel-pt';
 import { createRun, markingAfter, parseStream, runToEnd, serializeStream } from '@petri/engine';
 import { kernels, nonEmpty } from '@petri/kernel-api';
+import { prepareJsonKernel } from '@petri/kernel-json';
 import { analyzeRoles } from '@petri/model';
 import { checkScenario, defaultScenario } from '@petri/scenario';
 import { describe, expect, it } from 'vitest';
-import { loadExample, readExample } from './examples.ts';
+import { jsonnetWasm, loadExample, readExample } from './examples.ts';
+
+// The runs of JSON nets below need Jsonnet before their kernel is created.
+await prepareJsonKernel(jsonnetWasm());
 
 const b1 = loadExample('druckfertigung.wfn');
 const b2 = loadExample('folge.wfn');
@@ -360,5 +364,126 @@ describe('a run that counts time (delays in the net or in the scenario)', () => 
     const run = createRun(b2, scenarioOf(b2));
     runToEnd(run);
     expect(lines(run)).toEqual(['1 start t_1, end t_1', '2 start t_2, end t_2']);
+  });
+});
+
+describe('a run of a JSON net (order B, FB-30 to FB-53)', () => {
+  const delivery = loadExample('lieferung.json');
+  const shop = loadExample('druckerei-daten.json');
+  const scenarioOn = (net: typeof shop, changes = {}) =>
+    checkScenario({ ...defaultScenario(net), ...changes });
+  const part = (auftrag: string) => ({ auftrag, teil: 'Halter', fehldrucke: 0, druckzeit: 3, drucke: 0 });
+  /** The order a firing worked on, from the binding in its start event. */
+  const orderOf = (bundle: ReturnType<ReturnType<typeof createRun>['step']>) => {
+    const event = bundle?.events[0];
+    const binding = event?.type === 'start' ? event.binding : undefined;
+    return ((binding?.auftrag ?? binding?.teil) as { auftrag: string } | undefined)?.auftrag;
+  };
+
+  it('starts in the marking of the net, names the binding of a firing, and is version 2 as text and back', () => {
+    const stream = runToEnd(createRun(delivery, scenarioOn(delivery)));
+    expect(stream.header).toMatchObject({ version: 2, kernel: 'json' });
+    expect(stream.header.initialMarking.s2).toEqual(['PC Mouse', 'PC Mouse', 'USB Cable']);
+    expect(stream.bundles.map((b) => b.events.map((e) => e.type))).toEqual([
+      ['start', 'end'],
+      ['start', 'end'],
+    ]);
+    expect(stream.bundles[0].events[0]).toMatchObject({
+      transition: 't',
+      consumed: { s2: { remove: [{ path: '/2', value: 'USB Cable' }] } },
+      binding: { packageItem: 'USB Cable', orderPos: 0, packagePos: '-' },
+    });
+    expect(stream.end).toEqual({ record: 'end', reason: 'dead', bundles: 2 });
+    // The marking follows from the stream alone, and the text reads back to the same stream.
+    expect(markingAfter(stream)).toMatchObject({
+      s2: ['PC Mouse'],
+      s3: [{ package: ['USB Cable', 'PC Mouse'] }],
+    });
+    const text = serializeStream(stream);
+    expect(parseStream(text)).toEqual(stream);
+    expect(serializeStream(parseStream(text))).toBe(text);
+    // A simple net stays version 1 and names no binding.
+    const simple = runToEnd(createRun(b2, scenarioOf(b2)));
+    expect(simple.header.version).toBe(1);
+    expect(serializeStream(simple)).not.toContain('binding');
+  });
+
+  it('chooses among the bindings: the generator under random, the first under priority, the caller by hand', () => {
+    const order = ['t_eingang', 't_druck', 't_entnahme', 't_gut', 't_fehl'];
+    const first = (changes: object) => orderOf(createRun(shop, scenarioOn(shop, changes)).step());
+    // Four orders wait at the desk: four bindings of one transition.
+    expect(first({ policy: { name: 'priority', order } })).toBe('A-1');
+    const drawn = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((seed) => first({ seed })));
+    expect(drawn.size).toBeGreaterThan(1);
+    expect(first({ seed: 3 })).toBe(first({ seed: 3 }));
+    const run = createRun(shop, scenarioOn(shop, { policy: { name: 'manual' } }));
+    expect(run.bindings('t_eingang')).toHaveLength(4);
+    expect(run.bindings('t_druck')).toEqual([]);
+    expect(() => run.step('t_eingang', 9)).toThrow("transition 't_eingang' has no binding with the index 9");
+    expect(orderOf(run.step('t_eingang', 2))).toBe('A-3');
+    // The desk is taken now: no further order can be accepted.
+    expect(run.bindings('t_eingang')).toEqual([]);
+  });
+
+  it('takes documents as the initial marking and as arrivals, and no number of cases', () => {
+    expect(() => createRun(shop, scenarioOn(shop, { cases: 2 }))).toThrow("'cases' is for simple nets");
+    // A place that is not named is empty: here the desk too, so nothing can happen.
+    const marked = createRun(shop, scenarioOn(shop, { initialMarking: { p_eingang: [part('X-1')] } }));
+    expect(nonEmpty(marked.marking())).toEqual({ p_eingang: [part('X-1')] });
+    expect(marked.end()?.reason).toBe('dead');
+
+    const run = createRun(
+      shop,
+      scenarioOn(shop, { arrivals: [{ atTime: 0, place: 'p_eingang', documents: [part('X-2')] }] }),
+    );
+    expect(run.step()?.events).toEqual([
+      {
+        type: 'arrival',
+        place: 'p_eingang',
+        produced: { p_eingang: { insert: [{ path: '', key: '-', value: part('X-2') }] } },
+      },
+    ]);
+    expect((run.marking().p_eingang as unknown[]).at(-1)).toEqual(part('X-2'));
+    // What the place does not take is refused, and the run is as it was.
+    expect(() => run.arrive('p_eingang', [{ auftrag: 7 }])).toThrow('not valid to its schema');
+    expect(run.bundles).toHaveLength(1);
+    expect(run.arrive('p_eingang', [part('X-3')]).seq).toBe(2);
+    run.back();
+    run.back();
+    expect(run.marking()).toEqual(createRun(shop, scenarioOn(shop)).marking());
+  });
+
+  it('holds what a firing produced until its delay has passed, and steps back over it', () => {
+    const run = createRun(
+      shop,
+      scenarioOn(shop, { policy: { name: 'priority', order: ['t_druck', 't_eingang'] } }),
+    );
+    // Accepted at time 0 for 2 units: the order is in no place until then.
+    expect(run.step()).toMatchObject({
+      time: 0,
+      events: [{ type: 'start', transition: 't_eingang', until: 2 }],
+    });
+    expect(run.marking().p_wartet).toEqual([]);
+    expect(run.step()).toMatchObject({ time: 2, events: [{ type: 'end', transition: 't_eingang' }] });
+    expect(run.marking().p_wartet).toMatchObject([{ auftrag: 'A-1' }]);
+    // Printing takes the time the order names.
+    const before = run.marking();
+    const printing = run.step();
+    expect(printing).toMatchObject({ time: 2, events: [{ transition: 't_druck', until: 10 }] });
+    expect(run.back()).toEqual(printing);
+    expect(run.marking()).toEqual(before);
+    expect(run.step()).toEqual(printing);
+  });
+
+  it('lets a delay of the scenario replace an expression of the net', () => {
+    const run = createRun(
+      shop,
+      scenarioOn(shop, {
+        delays: { t_druck: 1, t_eingang: 0 },
+        policy: { name: 'priority', order: ['t_druck', 't_eingang'] },
+      }),
+    );
+    expect(run.step()?.events.map((e) => e.type)).toEqual(['start', 'end']);
+    expect(run.step()).toMatchObject({ time: 0, events: [{ transition: 't_druck', until: 1 }] });
   });
 });

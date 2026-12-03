@@ -1,7 +1,7 @@
 # HANDOVER
 
-Stand: 01.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP3 ·
-Nächster Schritt: BP4 (Ablaufsteuerung, Szenario, Zeit, Ereignisstrom, Kommandozeile für JSON-Netze). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Stand: 01.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP4 ·
+Nächster Schritt: BP5 (Netzsicht für JSON-Netze) und BP6 (Fachsicht). Bericht zu BP4: H131. Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: BP4 (Ablaufsteuerung, Szenario, Zeit, Ereignisstrom, Kommando
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 597 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 613 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -909,6 +909,55 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Offen: NB-02 (50 Knoten, 200 Marken je Stelle, kein spürbares Warten) ist nicht an einem solchen Netz
   gemessen. Ein Einfügen zurückzunehmen ist nur für ganze Marken definiert; mehr braucht die
   Ablaufsteuerung nach FB-45 nicht. Oberfläche und `run` führen ein JSON-Netz weiter nicht aus (BP4).
+
+- **H131 Bericht zu BP4: Ablaufsteuerung, Szenario, Zeit, Ereignisstrom, Kommandozeile.** Umgesetzt
+  sind FB-30 bis FB-53 und FB-62 (FB-61 schon in BP2). Abnahme, Punkt für Punkt:
+  1. **Erwartete Läufe für J1 bis J3** liegen unter `tests/golden/streams` (vier neue Dateien, bewusster
+     Schritt): `lieferung`, `substruktur-entfernen`, `substruktur-einfuegen`, `druckerei-daten`. Erfüllt.
+  2. **Die Markierung nach jedem Bündel folgt aus dem Strom allein.** Der Test rechnet jedes Szenario
+     Schritt für Schritt und vergleicht mit der Markierung des Kerns, auch während Marken auf ihre
+     Verzögerung warten. Erfüllt, für die JSON-Netze und für die Läufe mit Zeit aus Stufe A.
+  3. **Die erwarteten Läufe von B1 bis B8, der Druckerei und der Sortierhalle sind byteweise
+     unverändert.** Erfüllt: Keine dieser Dateien hat sich geändert. Eine Transition mit nur einer
+     Belegung zieht keine Zahl aus dem Generator.
+  4. **Gleiche Bytes im Browser** (aus H127 nachgeholt): `npm run test:browser` lädt Jsonnet in die Seite
+     und rechnet alle erwarteten Läufe nach, auch die vier neuen. Erfüllt in Chromium.
+
+  Geprüft: `npm run check` (613 Tests), Bau, `npm run test:browser`, die gebaute Kommandozeile an J1 und
+  J3 von Hand. Was gebaut ist:
+  1. **Szenario.** `initialMarking` nimmt je Stelle eine Zahl oder das Array der Dokumente; ein Zugang
+     nennt `count` oder `documents`. `cases` wird für ein JSON-Netz abgelehnt. Neu für alle Netze: Ohne
+     `cases` und ohne `initialMarking` startet das Netz in seiner eigenen Anfangsmarkierung; bisher war
+     genau eines von beiden Pflicht. Das Standardszenario eines JSON-Netzes nutzt das.
+  2. **Wahl der Belegung (FB-31, EB-3).** Unter `random` und `weighted` zieht der Generator
+     gleichverteilt, unter `priority` gilt die erste, von Hand nennt der Aufrufer den Index
+     (`run.bindings`, `step(transition, index)`).
+  3. **Ereignisstrom.** Für JSON-Netze steht im Kopf die Fassung 2. `start` nennt die Belegung, die
+     bewegten Werte stehen als Entfernen und Einfügen mit Pfadausdruck. Gleitkommazahlen kommen vor
+     (FB-53). Die Schlüssel eines Objects behalten die Reihenfolge des Dokuments; was Jsonnet berechnet
+     hat, ist nach Schlüsseln sortiert. Geändert als bewusster Schritt: die Schemata von Szenario,
+     Ereignisstrom und Befehlsverzeichnis unter `docs/schemas`.
+  4. **Zeit (FB-44, FB-45).** Die Verzögerung kommt je Schaltung aus dem Kern, in J3 aus den Daten des
+     Auftrags. Was eine Schaltung mit Verzögerung erzeugt, hält die Ablaufsteuerung wie bisher zurück;
+     das geht, weil eine solche Schaltung nur ganze Marken einfügt. Ein `delays` im Szenario ersetzt
+     auch einen Ausdruck.
+  5. **Kommandozeile (FB-62).** `run`, `batch`, `validate` und `convert` arbeiten mit JSON-Netzen. Die
+     Kommandozeile lädt Jsonnet vor jedem Aufruf aus der Datei im Repository (rund 0,1 Sekunde, auch
+     für einfache Netze). `validate` prüft jetzt auch, ob sich die Beschriftungen übersetzen lassen
+     (Prüfung `json-inscriptions`, FB-14).
+  6. **Ein Zugang, den die Stelle nach ihrem Schema nicht nimmt**, wird abgelehnt; der Lauf bleibt, wie
+     er war.
+
+  Am Lauf von J3 abgelesen: Der Auftrag bestimmt die Druckzeit und wie oft der Druck misslingt. Über
+  drei Startwerte gibt es in jedem Lauf dieselben vier Fehldrucke; nur die Reihenfolge der Aufträge und
+  die Wahl des Druckers hängen vom Startwert ab. Der Lauf endet zur Zeit 40 mit sechs versandfertigen
+  Aufträgen.
+
+  Offen und nicht geprüft: Die Oberfläche führt ein JSON-Netz noch nicht aus (BP5): Sie lädt Jsonnet
+  nicht und meldet „unknown kernel“. Firefox und WebKit sind in der Arbeitsumgebung nicht installiert.
+  Die Kommandozeile findet Jsonnet nur im Repository, nicht als einzelne ausgelieferte Datei. NB-02 ist
+  nicht an einem Netz mit 50 Knoten gemessen. Weiter unbestätigt: die eigene Ausgabe von Jsonnet (H127)
+  und die Lesart L-7 (H128); beide tragen jetzt alle Läufe der JSON-Netze.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

@@ -104,6 +104,10 @@ firings whose tokens wait, with the time of the firing and the time from which t
 
 ### The kernel for JSON nets
 
+A scenario selects it with `"kernel": "json"`. Jsonnet has to be loaded before a kernel is created:
+`prepareJsonKernel(bytes)` once, by the command line before `main`, by a test before its runs, by a page
+before it opens a JSON net.
+
 The marking of a place is an array, its children are the tokens. What a firing moves is a `Removal` or an
 `Insertion`: values at path expressions. `tokenCount`, `addTokens` and `removeTokens` of `kernel-api` know
 both representations, the number of a simple net and these, so that the engine, the event stream and the

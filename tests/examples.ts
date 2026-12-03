@@ -19,7 +19,26 @@ export const SCENARIOS = [
   // Runs that count time: firings take as long as the scenario says.
   'druckerei.scenario.json',
   'sortierung.scenario.json',
+  // JSON nets, the examples J1 to J3 of the order for stage B.
+  'lieferung.scenario.json',
+  'substruktur-entfernen.scenario.json',
+  'substruktur-einfuegen.scenario.json',
+  'druckerei-daten.scenario.json',
 ];
+
+/** The nets of the scenarios above that are not among the examples B1 to B7. */
+const SCENARIO_NETS = [
+  'druckerei.json',
+  'sortierung.json',
+  'lieferung.json',
+  'substruktur-entfernen.json',
+  'substruktur-einfuegen.json',
+  'druckerei-daten.json',
+];
+
+/** Jsonnet, compiled to WebAssembly: what the kernel for JSON nets is prepared with. */
+export const jsonnetWasm = () =>
+  readFileSync(fileURLToPath(new URL('../packages/jsonnet/wasm/jsonnet.wasm', import.meta.url)));
 
 export const examplePath = (file: string) => fileURLToPath(new URL(`../examples/${file}`, import.meta.url));
 
@@ -38,5 +57,5 @@ export const loadExample = (file: string) => readNet(file, readExample(file));
 export const exampleFiles = () =>
   Object.fromEntries(
     // The print shop and the sorting hall are no examples of the acceptance, but scenarios run on them.
-    [...EXAMPLES, 'druckerei.json', 'sortierung.json', ...SCENARIOS].map((file) => [file, readExample(file)]),
+    [...EXAMPLES, ...SCENARIO_NETS, ...SCENARIOS].map((file) => [file, readExample(file)]),
   );

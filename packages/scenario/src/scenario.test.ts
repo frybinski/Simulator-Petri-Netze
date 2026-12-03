@@ -37,9 +37,23 @@ it('rejects unknown fields, wrong values and an unclear initial marking', () => 
   expect(() => checkScenario({ ...example, speed: 2 })).toThrow("unsupported field 'speed'");
   expect(() => checkScenario({ ...example, seed: 1.5 })).toThrow('/seed');
   expect(() => checkScenario({ ...example, version: 2 })).toThrow('/version');
-  expect(() => checkScenario({ ...example, initialMarking: { p_eingang: 1 } })).toThrow('exactly one of');
+  expect(() => checkScenario({ ...example, initialMarking: { p_eingang: 1 } })).toThrow(
+    "'cases' and 'initialMarking' cannot both be given",
+  );
+  // Without both the net starts in its own initial marking (order B, FB-32).
   const { cases: _cases, ...neither } = example;
-  expect(() => checkScenario(neither)).toThrow('exactly one of');
+  expect(checkScenario(neither)).toEqual(neither);
+  // An arrival brings a number of tokens or, for a JSON net, documents: one of the two.
+  const arrival = { atTime: 1, place: 'p_eingang' };
+  expect(
+    checkScenario({ ...example, arrivals: [{ ...arrival, documents: [{ id: 'A-1' }] }] }).arrivals,
+  ).toHaveLength(1);
+  expect(() => checkScenario({ ...example, arrivals: [arrival] })).toThrow(
+    "exactly one of 'count' and 'documents' is required at /arrivals/0",
+  );
+  expect(() => checkScenario({ ...example, arrivals: [{ ...arrival, count: 1, documents: [1] }] })).toThrow(
+    '/arrivals/0',
+  );
 });
 
 it('has a default: one case, policy random, seed 1, at most 10000 steps (FA-32)', () => {

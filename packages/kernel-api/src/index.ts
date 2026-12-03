@@ -121,6 +121,9 @@ function marked(tokens: Tokens): Json {
   throw new Error(`the marking of a place of a JSON net is an array, found ${JSON.stringify(tokens)}`);
 }
 
+/** A place without tokens, in the representation of the tokens given: no tokens, or an empty array. */
+export const noTokens = (tokens: Tokens): Tokens => (Array.isArray(tokens) ? [] : 0);
+
 /** The marking without empty places, in ascending order of the places. */
 export function nonEmpty(marking: Marking): Marking {
   return Object.fromEntries(

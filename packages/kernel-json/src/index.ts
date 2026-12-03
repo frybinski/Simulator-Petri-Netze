@@ -1,3 +1,4 @@
+import { registerCheck } from '@petri/checks';
 import {
   checkJsonNet,
   concat,
@@ -22,6 +23,7 @@ import {
   checkWellFormed,
   type FilterTuple,
   type Finding,
+  isJsonNet,
   type Net,
   type Transition,
 } from '@petri/model';
@@ -108,7 +110,7 @@ export function createJsonKernel(net: Net): JsonKernel {
   const fault =
     checkWellFormed(net).find((f) => f.severity === 'error') ??
     checkJsonNet(net).find((f) => f.severity === 'error') ??
-    checkInscriptions(net)[0];
+    checkInscriptions(net).find((f) => f.severity === 'error');
   if (fault) throw new Error(`net '${net.id}' cannot be run: ${fault.message.en}`);
 
   const places = net.places.map((p) => p.id).sort();
@@ -357,11 +359,22 @@ function afterRemoval(removed: string, path: string, document: Json): string {
 
 /**
  * Whether the expressions of the transitions can be translated (FB-14): they are read by Jsonnet with
- * every variable of the arcs in scope, and not evaluated. Empty while Jsonnet is not loaded.
+ * every variable of the arcs in scope, and not evaluated. While Jsonnet is not loaded the check says so.
  */
 export function checkInscriptions(net: Net): Finding[] {
   const evaluate = jsonnet;
-  if (!evaluate) return [];
+  if (!evaluate)
+    return [
+      {
+        rule: 'json-net/inscription-unchecked',
+        severity: 'note',
+        elements: [],
+        message: {
+          de: 'Die Beschriftungen der Transitionen sind nicht geprüft: Jsonnet ist nicht geladen.',
+          en: 'The inscriptions of the transitions are not checked: Jsonnet is not loaded.',
+        },
+      },
+    ];
   return net.transitions.flatMap((transition) => {
     const { bound, computed } = variablesOf(net, transition.id);
     try {
@@ -383,6 +396,13 @@ export function checkInscriptions(net: Net): Finding[] {
     }
   });
 }
+
+registerCheck({
+  id: 'json-inscriptions',
+  names: { de: 'Beschriftungen eines JSON-Netzes', en: 'Inscriptions of a JSON net' },
+  optionsSchema: Type.Object({}, { additionalProperties: false }),
+  run: (net) => (isJsonNet(net) ? checkInscriptions(net) : []),
+});
 
 kernels.register({
   id: 'json',

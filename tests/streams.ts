@@ -1,3 +1,4 @@
+import '@petri/kernel-json';
 import '@petri/kernel-pt';
 import { createRun, type EventStream, policies, runToEnd, serializeStream } from '@petri/engine';
 import { formatFor } from '@petri/formats';

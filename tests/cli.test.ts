@@ -2,11 +2,14 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { main } from '@petri/cli';
+import { main, prepare } from '@petri/cli';
 import { formats } from '@petri/formats';
 import { netHash } from '@petri/model';
 import { describe, expect, it } from 'vitest';
 import { EXAMPLES, examplePath, loadExample } from './examples.ts';
+
+// Jsonnet for the kernel of JSON nets and the check of their inscriptions, as the command line loads it.
+await prepare();
 
 const dir = mkdtempSync(join(tmpdir(), 'petri-'));
 const temp = (name: string) => join(dir, name);
@@ -196,6 +199,31 @@ describe('convert (FA-64)', () => {
       'error: PNML cannot carry this net: it is a JSON net\n',
     );
     expect(petri('validate', examplePath('lieferung.json')).code).toBe(0);
+  });
+
+  it('runs a JSON net to the expected stream and checks its inscriptions (order B, FB-62)', () => {
+    const { code, out } = petri('run', examplePath('druckerei-daten.scenario.json'));
+    expect(code).toBe(0);
+    expect(out).toBe(
+      readFileSync(join(import.meta.dirname, 'golden/streams/druckerei-daten.scenario.jsonl'), 'utf8'),
+    );
+    const counted = JSON.parse(
+      petri('batch', examplePath('druckerei-daten.scenario.json'), '--runs', '3').out,
+    );
+    // Every run completes, and the misprints are those the orders name, whatever the seed: four per run.
+    expect(counted).toMatchObject({ runs: 3, endReasons: { completed: 1, dead: 0, maxSteps: 0 } });
+    expect(counted.firings).toMatchObject({ t_fehl: 12, t_gut: 18, t_eingang: 18 });
+    // Without a scenario a JSON net runs from its own marking.
+    expect(JSON.parse(petri('run', examplePath('lieferung.json')).out.split('\n')[2])).toMatchObject({
+      seq: 2,
+    });
+    const net = JSON.parse(readFileSync(examplePath('lieferung.json'), 'utf8'));
+    net.transitions[0].guard = 'orderItemIn.qty >=';
+    writeFileSync(temp('broken.json'), JSON.stringify(net));
+    const validated = petri('validate', temp('broken.json'));
+    expect(validated.code).toBe(1);
+    expect(validated.out).toContain("The inscription of 't' cannot be translated");
+    expect(petri('run', temp('broken.json')).err).toContain("net 'lieferung' cannot be run");
   });
 
   it('refuses a target format that cannot carry the net', () => {

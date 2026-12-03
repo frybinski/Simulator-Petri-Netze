@@ -1,0 +1,35 @@
+{
+  "format": "scenario",
+  "version": 1,
+  "net": "druckerei-daten.json",
+  "kernel": "json",
+  "policy": {
+    "name": "random"
+  },
+  "seed": 1,
+  "end": {
+    "maxSteps": 1000
+  },
+  "arrivals": [
+    {
+      "atTime": 6,
+      "place": "p_eingang",
+      "documents": [
+        {
+          "auftrag": "A-5",
+          "teil": "Hebel",
+          "fehldrucke": 1,
+          "druckzeit": 5,
+          "drucke": 0
+        },
+        {
+          "auftrag": "A-6",
+          "teil": "Klammer",
+          "fehldrucke": 0,
+          "druckzeit": 3,
+          "drucke": 0
+        }
+      ]
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright';
 import { build } from 'vite';
 import { describe, expect, it } from 'vitest';
-import { EXAMPLES, exampleFiles, SCENARIOS } from '../examples.ts';
+import { EXAMPLES, exampleFiles, jsonnetWasm, SCENARIOS } from '../examples.ts';
 import type { allStreams } from '../streams.ts';
 
 const golden = join(import.meta.dirname, '../golden/streams');
@@ -40,6 +40,11 @@ describe.each([chromium, firefox, webkit].map((engine) => ({ name: engine.name()
         try {
           const page = await browser.newPage();
           await page.addScriptTag({ content: await bundle() });
+          // The scenarios on JSON nets need Jsonnet: the page gets the same file as Node (order B, RB-3).
+          await page.evaluate(
+            (wasm) => (globalThis as unknown as { prepare(base64: string): Promise<void> }).prepare(wasm),
+            jsonnetWasm().toString('base64'),
+          );
           const run = () =>
             page.evaluate(
               ([nets, scenarios, files]) =>

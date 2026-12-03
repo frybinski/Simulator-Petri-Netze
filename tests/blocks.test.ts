@@ -75,6 +75,7 @@ it('knows the blocks of this stage and the kernel of the test', () => {
   expect(formats.all().map((b) => b.id)).toEqual(['json', 'json-net', 'pnml', 'wfn']);
   expect(checks.all().map((b) => b.id)).toEqual([
     'boundedness',
+    'json-inscriptions',
     'json-net',
     'soundness',
     'wellformed',
