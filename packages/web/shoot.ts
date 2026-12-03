@@ -264,7 +264,6 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.getByRole('button', { name: 'Fachsicht ausblenden' }).click();
       await page.locator('.net [role=button][aria-label^="Transition Lieferung vorbereiten"]').click();
       await page.locator('.bindings li').first().waitFor();
-      await page.locator('.side summary').first().click();
     },
   ],
   [
@@ -288,7 +287,6 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await example(page, /^J3 /);
       await page.getByRole('button', { name: 'Netzsicht einblenden' }).click();
       await page.locator('.net [role=button][aria-label^="Stelle Drucker frei"]').click();
-      await page.locator('.side summary').first().click();
       const text = page.locator('.side textarea');
       const more = '"Drucker 2"\n        },\n        {\n          "name": "Drucker 3"';
       await text.fill((await text.inputValue()).replace('"Drucker 2"', more));

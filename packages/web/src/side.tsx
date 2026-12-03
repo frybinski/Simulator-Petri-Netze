@@ -39,8 +39,18 @@ function definitionOf(net: Net, id: string): string {
 }
 
 /** A part of the column that can be folded away. */
-const Part = ({ icon, name, children }: { icon: IconName; name: string; children: ReactNode }) => (
-  <details open>
+const Part = ({
+  icon,
+  name,
+  open = true,
+  children,
+}: {
+  icon: IconName;
+  name: string;
+  open?: boolean;
+  children: ReactNode;
+}) => (
+  <details open={open}>
     <summary className="part">
       <Icon name={icon} />
       {name}
@@ -152,9 +162,12 @@ function Data({ state, t, send, id }: ViewProps & { id: string }) {
  * up to the position shown: for a transition its firings, for a place its tokens over the run. At the end
  * of the run these are the figures of the whole run. For a JSON net also its data. Not shown while nothing
  * is selected.
+ *
+ * The view the element was chosen in (`origin`) says what is wanted: the domain view shows the run and no
+ * data; the net view shows the data of a JSON net, with the run folded away. Chosen elsewhere, both.
  */
-export function Side(props: ViewProps) {
-  const { state, lang, t, send } = props;
+export function Side(props: ViewProps & { origin?: string }) {
+  const { state, lang, t, send, origin } = props;
   const stream = streamOf(state);
   const chosen = state.selection[0];
   const place = state.net?.places.find((p) => p.id === chosen);
@@ -169,6 +182,7 @@ export function Side(props: ViewProps) {
   const node = place ?? transition;
   if (!figures || !node || !state.net) return null;
 
+  const json = isJsonNet(state.net);
   const timed = countsTime(state);
   const number = (value: number) => new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(value);
   const { firings = [], busy = 0, most = 0 } = figures.transition ?? {};
@@ -208,7 +222,7 @@ export function Side(props: ViewProps) {
         </h2>
         <IconButton icon="close" label={t.closeSide} onClick={() => send('select', { elements: [] })} />
       </div>
-      <Part icon="chart" name={t.inRun}>
+      <Part icon="chart" name={t.inRun} open={!(json && origin === 'net')}>
         <dl className="figures">
           {rows.map(([icon, name, value]) => (
             <div key={name}>
@@ -244,7 +258,7 @@ export function Side(props: ViewProps) {
         )}
         <p className="hint">{timed ? t.upToTime(state.position, time) : t.upToStep(state.position)}</p>
       </Part>
-      {isJsonNet(state.net) && (
+      {json && origin !== 'domain' && (
         <Part icon="braces" name={t.data}>
           <Data {...props} id={node.id} />
         </Part>

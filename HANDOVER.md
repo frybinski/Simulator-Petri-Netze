@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 01.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B und der Leiste zur Auswahl (H133, H134) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B und der Leiste zur Auswahl (H133 bis H135) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -1096,6 +1096,22 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Leiste; keine Hervorhebung der JSON-Syntax; ein Fehler in einem Jsonnet-Ausdruck fällt erst im
   Reiter „Prüfungen“ auf, nicht beim Übernehmen; Kanten sind nicht einzeln wählbar, sie stehen bei
   ihrer Transition.
+
+- **H135 Die Leiste unterscheidet die beiden Sichten.** Fabians Wunsch vom 03.12.2026: In der Fachsicht
+  braucht er kein JSON, in der Netzsicht gegebenenfalls keine Angaben zum Lauf. Gebaut:
+  1. In der Fachsicht gewählt: nur der Teil „Im Lauf“, keine Daten.
+  2. In der Netzsicht eines JSON-Netzes gewählt: der Teil „Daten“; „Im Lauf“ steht zugeklappt darüber
+     und ist mit einem Klick da. Das ist meine Lesart von „gegebenenfalls“; ganz weglassen wäre eine
+     Zeile.
+  3. In der Netzsicht eines einfachen Netzes gewählt: „Im Lauf“, weil es dort keine Daten gibt.
+  4. Anders gewählt, etwa über einen Befund im Reiter „Prüfungen“: beide Teile.
+  5. Ein gewähltes Element, das in der anderen Sicht angeklickt wird, bleibt gewählt und zeigt dann
+     den Teil dieser Sicht. Vorher hob der zweite Klick die Auswahl auf.
+
+  Die Oberfläche merkt sich, in welcher Sicht gewählt wurde; der Zustand der Anwendung und die
+  Kommandos sind unverändert. Geprüft: `npm run check` (631 Tests, der Test der Leiste erweitert),
+  `npm run test:browser` (18 bestanden, 2 übersprungen, an J1 beide Fälle und der Wechsel der Sicht),
+  Bildschirmfoto `docs/screens/17` angesehen.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

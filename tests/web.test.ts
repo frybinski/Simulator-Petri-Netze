@@ -541,9 +541,10 @@ describe('the column for the selected element', () => {
     const app = createApp();
     for (const command of commandsFor('lieferung.json', readExample('lieferung.json'))) app.dispatch(command);
     const sent: { name: string; args?: unknown }[] = [];
-    const column = (element: string) => {
+    const column = (element: string, origin?: string) => {
       app.dispatch({ name: 'select', args: { elements: [element] } });
       const props = {
+        origin,
         state: app.getState(),
         shown: { marking: {}, busy: {} },
         lang: 'de',
@@ -568,6 +569,14 @@ describe('the column for the selected element', () => {
     expect(part.transitions[0].guard).toContain('orderItemIn.qty >= 1');
     expect(part.arcs).toHaveLength(4);
     expect(transition.match(/Unter Belegung \d schalten/g)).toHaveLength(3);
+    // The view the element was chosen in says what is wanted: the domain view the run and no data, the
+    // net view the data, with the run folded away.
+    const fromDomain = renderToStaticMarkup(column('t', 'domain'));
+    expect(fromDomain).toContain('<details open="">');
+    expect(fromDomain).not.toContain('class="data"');
+    const fromNet = renderToStaticMarkup(column('t', 'net'));
+    expect(fromNet.match(/<details[^>]*>/g)).toEqual(['<details>', '<details open="">']);
+    expect(fromNet).toContain('class="data"');
     // The text of the column is a change to the net as it stands: applied unchanged, nothing differs.
     const id = app.dispatch({ name: 'change.propose', args: { target: 'net', content: written } });
     expect(previewChange(app.getState(), id as string)).toMatchObject({

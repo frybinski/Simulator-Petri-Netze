@@ -82,6 +82,8 @@ export function App() {
   const [prefs, setPrefs] = useState(readPrefs);
   const [message, setMessage] = useState<Message>();
   const [speed, setSpeed] = useState(1);
+  /** The view in which the selected element was chosen: the column shows what belongs to that view. */
+  const [origin, setOrigin] = useState<string>();
   const t = TEXTS[prefs.lang];
 
   useEffect(() => {
@@ -249,8 +251,8 @@ export function App() {
       )}
       {/* The workspace: the views, and to their right the column for the selected element (UI-07). */}
       <div className="workspace">
-        <Views props={props} prefs={prefs} setPrefs={setPrefs} />
-        <Side {...props} />
+        <Views props={props} prefs={prefs} setPrefs={setPrefs} origin={origin} setOrigin={setOrigin} />
+        <Side {...props} origin={origin} />
       </div>
       <RunBar state={state} t={t} send={send} speed={speed} setSpeed={setSpeed} time={time} />
       <Drawer {...props} fail={(detail) => setMessage({ kind: 'rejected', detail })} />
@@ -386,12 +388,28 @@ function Views({
   props,
   prefs,
   setPrefs,
+  origin,
+  setOrigin,
 }: {
   props: ViewProps;
   prefs: Prefs;
   setPrefs: (prefs: Prefs) => void;
+  origin: string | undefined;
+  setOrigin: (view: string) => void;
 }) {
   const { state, lang, t } = props;
+  /** What a view selects with: the selection remembers the view it was made in. */
+  const selectingIn =
+    (view: string): ViewProps['send'] =>
+    (name, args) => {
+      if (name === 'select') {
+        setOrigin(view);
+        // The selected element, clicked in another view, is seen from there now: it is not cleared.
+        const clears = (args as { elements: string[] }).elements.length === 0;
+        if (clears && origin !== view && state.selection.length > 0) return undefined;
+      }
+      return props.send(name, args);
+    };
   const narrow = useMedia('(max-width: 720px)');
   const offered = availableViews(state);
   const chosen = offered.filter((view) => prefs.views?.includes(view.id));
@@ -429,7 +447,7 @@ function Views({
         </div>
       )}
       {visible.map((view) => (
-        <ViewFrame key={view.id} view={view} props={props}>
+        <ViewFrame key={view.id} view={view} props={props} select={selectingIn(view.id)}>
           {!narrow &&
             offered
               .filter((other) => !visible.includes(other))
@@ -458,15 +476,18 @@ function Views({
 function ViewFrame({
   view,
   props,
+  select,
   children,
 }: {
   view: ViewBlock;
   props: ViewProps;
+  /** What the picture sends with, so that a selection is known to come from this view. */
+  select: ViewProps['send'];
   children: React.ReactNode;
 }) {
   const { state, lang, t, send } = props;
   const canvas = useRef<CanvasHandle>(null);
-  const { width, height, content } = view.draw(props);
+  const { width, height, content } = view.draw({ ...props, send: select });
   const name = view.names[lang];
   return (
     <section className="view" aria-label={name}>

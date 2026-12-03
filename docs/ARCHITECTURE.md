@@ -323,5 +323,10 @@ the typeface and the worker are part of the build, and the page asks no other se
   fires under it (`run.fire` with the index of the binding, `bindingsOf`). The text is the content of a
   change set to the net. "Übernehmen" proposes and confirms it in one go (`change.propose`,
   `change.confirm`), so the change is checked like a file, stands in the list of change sets, and the run
-  starts anew. Both parts fold. On a narrow screen the column lies below the views. A later panel, for
+  starts anew. Both parts fold. The view an element was chosen in decides what the column shows: chosen
+  in the domain view, the run and no data; chosen in the net view, the data of a JSON net, with the run
+  folded away; chosen elsewhere, for example by a finding, both. The interface remembers the view
+  (`origin` in `App.tsx`), the state of the application does not. An element that is selected and
+  clicked in the other view stays selected and is seen from there. On a narrow screen the column lies
+  below the views. A later panel, for
   example a conversation, would be a further child of the grid.

@@ -558,6 +558,15 @@ describe('the application in the browser', () => {
     await expect.poll(() => page.locator('.message').textContent()).toContain('change: ');
     await page.getByRole('tab', { name: /Änderungen/ }).click();
     expect(await page.locator('.row.change').count()).toBe(1);
+    // Chosen in the net view, the column shows the data and keeps the run folded. The same element
+    // clicked in the domain view stays selected and is seen from there: the run, and no data.
+    expect(
+      await page.locator('.side details').evaluateAll((parts) => parts.map((p) => p.hasAttribute('open'))),
+    ).toEqual([false, true]);
+    await page.locator('.plan [role=button][aria-label^="Station Lieferung vorbereiten"]').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.locator('.side .data').count()).toBe(0);
+    expect(await page.locator('.side .figures dt').allTextContents()).toEqual(['Schaltungen']);
     await button(page, 'Auswahl aufheben').click();
     // The print shop with data counts time and plays; the delay of printing comes from the order.
     await button(page, 'Beispiele').click();
