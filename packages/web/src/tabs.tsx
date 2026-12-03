@@ -105,7 +105,13 @@ function moved(bundle: Bundle): string {
       })
       .join(', ');
   return bundle.events
-    .map((event) => (event.type === 'start' ? `${part(event.consumed, '−')} →` : part(event.produced, '+')))
+    .map((event) =>
+      event.type === 'start'
+        ? `${part(event.consumed, '−')} →`
+        : event.type === 'departure'
+          ? part(event.consumed, '−')
+          : part(event.produced, '+'),
+    )
     .join(' ');
 }
 
@@ -118,7 +124,9 @@ const json = (value: unknown) => JSON.stringify(value);
 function values(bundle: Bundle): string | undefined {
   const lines = bundle.events.flatMap((event) => {
     const binding = event.type === 'start' ? Object.entries(event.binding ?? {}) : [];
-    const moved = Object.entries(event.type === 'start' ? event.consumed : event.produced);
+    const moved = Object.entries(
+      event.type === 'start' || event.type === 'departure' ? event.consumed : event.produced,
+    );
     return [
       ...binding.map(([name, value]) => `${name} = ${json(value)}`),
       ...moved.flatMap(([place, tokens]) => {
@@ -163,7 +171,15 @@ function Events({ state, t, send }: TabProps) {
               onClick={() => send('run.goto', { position: i + 1 })}
             >
               <span className="seq">{i + 1}</span>
-              <span>{fired.length > 0 ? fired.join(', ') : <span className="kind">{t.arrival}</span>}</span>
+              <span>
+                {fired.length > 0 ? (
+                  fired.join(', ')
+                ) : (
+                  <span className="kind">
+                    {bundle.events[0]?.type === 'departure' ? t.departure : t.arrival}
+                  </span>
+                )}
+              </span>
               <span className="moved">{moved(bundle)}</span>
             </button>
             {detail && (

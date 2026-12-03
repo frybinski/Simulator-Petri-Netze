@@ -747,6 +747,25 @@ describe('assumptions of a run, set from the domain view', () => {
     expect(of('delay', 't_druck').value).toBeUndefined();
   });
 
+  it('offers sunrise and sunset for the sun of a JSON net, none for its tokens, and a later sunset changes the outcome', () => {
+    const { state, of, set } = opened('druckerei-daten', 'json-net');
+    expect(assumptionsOf(state()).some((a) => a.kind === 'count' && a.element === 'u_sonne')).toBe(false);
+    expect(of('sunrise', 'u_sonne')).toMatchObject({ value: 6, own: 6 });
+    expect(of('sunset', 'u_sonne')).toMatchObject({ value: 20, own: 20 });
+    expect(outcomeOf(state())?.use).not.toHaveProperty('u_sonne');
+    expect(outcomeOf(state())?.waiting).not.toHaveProperty('u_sonne');
+    const before = outcomeOf(state())?.time as number;
+    // Clamped: the sunset is after the sunrise, and the sun stays within the day. A count of the
+    // printers writes the sun into the marking, although it is off at time 0.
+    set('sunset', 'u_sonne', 7);
+    expect(of('sunset', 'u_sonne').value).toBe(7);
+    set('sunrise', 'u_sonne', 12);
+    expect(of('sunrise', 'u_sonne').value).toBe(6);
+    set('count', 'r_drucker', 3);
+    expect(state().scenario?.initialMarking?.u_sonne).toEqual([{ name: 'Sonne' }]);
+    expect(outcomeOf(state())?.time).toBeGreaterThan(before);
+  });
+
   it('lets the cases of a JSON net be set: more of them are copies of its orders in turn, numbered on', () => {
     const { state, run, of, set } = opened('druckerei-daten', 'json-net');
     const orders = (documents: unknown) =>

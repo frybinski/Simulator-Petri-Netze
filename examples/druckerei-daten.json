@@ -293,6 +293,27 @@
           "name": "Roboter"
         }
       ]
+    },
+    {
+      "id": "u_sonne",
+      "label": "Sonne",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "marking": [
+        {
+          "name": "Sonne"
+        }
+      ]
     }
   ],
   "transitions": [
@@ -447,6 +468,18 @@
       "target": "r_pruefung",
       "filter": "$",
       "value": "pruefung"
+    },
+    {
+      "source": "u_sonne",
+      "target": "t_druck",
+      "filter": "$.*",
+      "value": "sonne"
+    },
+    {
+      "source": "t_druck",
+      "target": "u_sonne",
+      "filter": "$",
+      "value": "sonne"
     }
   ]
 }

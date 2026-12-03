@@ -16,9 +16,10 @@ export interface Assumption {
    * Cases at the start, how many of a capacity or carrier, how long a step. And for the cases that
    * arrive during a run that counts time, said as a rate: how many per period on average (`arrivals`),
    * how many units of time a period has (`period`), for how many periods they arrive (`periods`), and
-   * whether their times are drawn at random (`random`, 1 or 0).
+   * whether their times are drawn at random (`random`, 1 or 0). For the provider `daylight` of a place of the
+   * environment, when it is on in a period: `sunrise` and `sunset`.
    */
-  kind: 'cases' | 'arrivals' | 'period' | 'periods' | 'random' | 'count' | 'delay';
+  kind: 'cases' | 'arrivals' | 'period' | 'periods' | 'random' | 'count' | 'delay' | 'sunrise' | 'sunset';
   /** The place or transition it is about, and its name as the domain view says it. */
   element: string;
   name: string;
@@ -34,6 +35,9 @@ export interface Assumption {
   /** For `arrivals`: the time of each case that arrives, in ascending order. */
   times?: number[];
 }
+
+/** The options of the provider `daylight`. */
+type Daylight = { period: number; from: number; until: number };
 
 /** More cases than this do not arrive through an assumption: each of them gets a time of its own. */
 export const ARRIVALS_LIMIT = 10_000;
@@ -120,6 +124,8 @@ export function assumptionsOf(
   const start =
     entry !== undefined && json && templates(net, scenario, entry).length === 0 ? undefined : entry;
   const timed = isTimed(net, scenario);
+  // The places a provider fills have no number of tokens to set: the provider puts them in and takes them out.
+  const provided = new Set((scenario.providers ?? []).map((p) => p.place));
   // What the enrichment that was confirmed last says about a value: its source, and whether it is an estimate.
   const given = givenOf(state);
   const from = (entry?: { source?: string; estimated?: boolean }) => ({
@@ -148,7 +154,7 @@ export function assumptionsOf(
       ? []
       : arriving(scenario, start, named(start), given?.arrivals?.length ? given.arrivals : undefined, from)),
     ...domain.report.elements
-      .filter((element) => element.initialTokens !== undefined)
+      .filter((element) => element.initialTokens !== undefined && !provided.has(element.id))
       .map((element) => ({
         kind: 'count' as const,
         element: element.id,
@@ -164,6 +170,17 @@ export function assumptionsOf(
         ...from(given?.resources?.find((resource) => resource.id === element.id)),
       }))
       .sort(byPlace),
+    ...(scenario.providers ?? [])
+      .filter((entry) => entry.name === 'daylight')
+      .flatMap((entry) => {
+        const element = domain.report.elements.find((e) => e.id === entry.place);
+        const at = [entry.place, ...(element?.transitions ?? [])];
+        return (['sunrise', 'sunset'] as const).map((kind) => {
+          const day = entry as typeof entry & Daylight;
+          const value = kind === 'sunrise' ? day.from : day.until;
+          return { kind, element: entry.place, name: named(entry.place), at, value, own: value };
+        });
+      }),
     ...net.transitions
       .filter((transition) => timed && domain.entries[transition.id] !== undefined)
       .map((transition) => {
@@ -267,7 +284,29 @@ function changed(
 ): Scenario {
   const scenario = state.scenario as Scenario;
   const net = state.net as Net;
-  const initial = (state.run?.header.initialMarking ?? {}) as Marking;
+  // The header shows the state at time 0: the place of a provider that is off then is empty in it, and is
+  // not to start empty in a scenario that writes the marking out.
+  const initial = {
+    ...(state.run?.header.initialMarking ?? {}),
+    ...Object.fromEntries(
+      (scenario.providers ?? []).map(({ place }) => {
+        const own = net.places.find((p) => p.id === place) as { marking?: unknown[]; initialTokens: number };
+        return [place, scenario.initialMarking?.[place] ?? own.marking ?? own.initialTokens];
+      }),
+    ),
+  } as Marking;
+  if (kind === 'sunrise' || kind === 'sunset') {
+    if (value === undefined) return scenario;
+    // Kept as the provider needs it: 0 <= from < until <= period.
+    const providers = (scenario.providers ?? []).map((entry) => {
+      if (entry.place !== element || entry.name !== 'daylight') return entry;
+      const { from, until, period } = entry as typeof entry & Daylight;
+      return kind === 'sunrise'
+        ? { ...entry, from: Math.min(Math.max(0, value), until - 1) }
+        : { ...entry, until: Math.min(Math.max(value, from + 1), period) };
+    });
+    return { ...scenario, providers };
+  }
   if (kind === 'delay') {
     const { [element]: _, ...others } = scenario.delays ?? {};
     return { ...scenario, delays: value === undefined ? others : { ...others, [element]: value } };

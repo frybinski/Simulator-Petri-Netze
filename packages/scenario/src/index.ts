@@ -49,7 +49,15 @@ export const Scenario = Type.Object(
      * also on a net without delays.
      */
     delays: Type.Optional(Type.Record(Type.String(), Type.Integer({ minimum: 0 }))),
-    providers: reserved(),
+    /** Environment places filled by a registered provider ("Geber"), with the provider's own options next to it. */
+    providers: Type.Optional(
+      Type.Array(
+        Type.Object(
+          { name: Type.String({ minLength: 1 }), place: Type.String({ minLength: 1 }) },
+          { additionalProperties: true },
+        ),
+      ),
+    ),
     metrics: reserved(),
     variants: reserved(),
   },
@@ -62,7 +70,7 @@ const hasField = (value: unknown, field: string) =>
 
 /** Checks a parsed scenario file. Throws with the reason if it is rejected. */
 export function checkScenario(value: unknown): Scenario {
-  for (const field of ['providers', 'metrics', 'variants']) {
+  for (const field of ['metrics', 'variants']) {
     const content = (value as Record<string, unknown> | null)?.[field];
     if (Array.isArray(content) && content.length > 0)
       throw new Error(

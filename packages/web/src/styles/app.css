@@ -597,6 +597,30 @@ details:not([open]) .fold {
   opacity: 0.5;
 }
 
+.plan.night :is(.floor, .wall-top, .wall-face) {
+  filter: brightness(0.82);
+}
+
+.plan.night .window {
+  fill: var(--window-night);
+  opacity: 1;
+}
+
+.plan .sun {
+  fill: var(--sun);
+}
+
+.plan .rays {
+  fill: none;
+  stroke: var(--sun);
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+
+.plan .moon {
+  fill: var(--moon);
+}
+
 .plan .hall-name {
   fill: var(--ink-2);
   font: 650 12px var(--font-ui);

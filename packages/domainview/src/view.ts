@@ -166,13 +166,11 @@ export function stateWithin(
   for (const bundle of bundles) {
     for (const event of bundle.events) {
       if (event.type === 'end') continue;
-      const moved = event.type === 'start' ? event.consumed : event.produced;
+      const taking = event.type === 'start' || event.type === 'departure';
+      const moved = taking ? event.consumed : event.produced;
       // What a firing takes may have become available in this beat: it is then not in its place yet.
       for (const [place, tokens] of Object.entries(moved))
-        marking[place] = Math.max(
-          0,
-          tokenCount(marking[place]) + (event.type === 'start' ? -1 : 1) * tokenCount(tokens),
-        );
+        marking[place] = Math.max(0, tokenCount(marking[place]) + (taking ? -1 : 1) * tokenCount(tokens));
     }
     // A bundle that begins with an end makes tokens available: that firing is no longer in work.
     tally({ busy, running }, bundle, bundle.events[0]?.type === 'end');
@@ -316,15 +314,16 @@ export function animate(domain: Domain, bundle: Bundle): { motions: Motion[]; pr
   const start = domain.report.fragments.entry;
 
   bundle.events.forEach((event, index) => {
-    const moved = Object.entries(event.type === 'start' ? event.consumed : event.produced).map(
-      ([place, tokens]): [string, number] => [place, tokenCount(tokens)],
-    );
-    const transition = event.type === 'arrival' ? undefined : event.transition;
+    // A departure only takes tokens out of a place of the environment: nothing moves in the picture.
+    const moved = Object.entries(
+      event.type === 'start' || event.type === 'departure' ? event.consumed : event.produced,
+    ).map(([place, tokens]): [string, number] => [place, tokenCount(tokens)]);
+    const transition = event.type === 'arrival' || event.type === 'departure' ? undefined : event.transition;
     // A pass-through and the transition removed by the entry rule have no picture: their events show at the place.
     const station =
       transition !== undefined && PICTURED.has(idioms.get(transition) ?? '') ? transition : undefined;
     const known = transition === undefined || idioms.has(transition);
-    for (const [place, count] of moved) {
+    for (const [place, count] of event.type === 'departure' ? [] : moved) {
       const idiom = idioms.get(place);
       if (idiom === undefined) continue;
       const taking = event.type === 'start';

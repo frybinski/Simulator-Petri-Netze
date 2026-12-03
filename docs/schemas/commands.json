@@ -163,8 +163,24 @@
             },
             "providers": {
               "type": "array",
-              "items": {},
-              "maxItems": 0
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "place"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "place": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": true
+              }
             },
             "metrics": {
               "type": "array",

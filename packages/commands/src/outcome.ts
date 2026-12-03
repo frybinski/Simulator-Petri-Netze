@@ -23,7 +23,13 @@ export function outcomeFor(net: Net, scenario: Scenario): RunFigures | undefined
     // every step is a bundle
   }
   const end = run.end();
-  const figures = end && runFigures({ header: run.header, bundles: run.bundles, end }, net);
+  const figures =
+    end &&
+    runFigures(
+      { header: run.header, bundles: run.bundles, end },
+      net,
+      (scenario.providers ?? []).map((p) => p.place),
+    );
   known.set(scenario, { net, figures });
   return figures;
 }

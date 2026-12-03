@@ -3,7 +3,7 @@
   "version": 1,
   "net": {
     "id": "druckerei-daten",
-    "hash": "213609a30191035e81d159b065811f8653fa7819c0635d620767776b043bfd09"
+    "hash": "1f7b5c833bf02d35b7ad22b443f4e02f23fbe2011c8f4c766d3fd76022924487"
   },
   "language": {
     "id": "druckfertigung",
@@ -84,6 +84,11 @@
       "key": "r_pruefung",
       "type": "occupancy",
       "name": "Prüfstation"
+    },
+    {
+      "key": "u_sonne",
+      "type": "occupancy",
+      "name": "Sonne"
     }
   ]
 }

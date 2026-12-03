@@ -786,6 +786,24 @@ describe('the application in the browser', () => {
     await page.close();
   }, 120_000);
 
+  it('shows day and night in the hall of the print shop with data, and sunrise and sunset as assumptions', async () => {
+    const page = await open({}, /^J3 /);
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckerei-daten');
+    await button(page, 'Annahmen des Laufs zeigen').click();
+    const column = page.getByRole('complementary', { name: 'Annahmen' });
+    expect(await column.getByLabel('Sonnenaufgang').inputValue()).toBe('6');
+    expect(await column.getByLabel('Sonnenuntergang').inputValue()).toBe('20');
+    expect(await column.getByLabel('Anzahl Sonne').count()).toBe(0);
+    // At time 0 it is night; after the sunrise at 6 it is day; after the sunset at 20 night again.
+    expect(await page.locator('.plan.night .sky.night').count()).toBe(1);
+    for (let i = 0; i < 8; i++) await button(page, 'Schritt vor').click();
+    await expect.poll(() => page.locator('.plan.night').count()).toBe(0);
+    expect(await page.locator('.plan .sky.day').count()).toBe(1);
+    for (let i = 0; i < 27; i++) await button(page, 'Schritt vor').click();
+    await expect.poll(() => page.locator('.plan.night').count()).toBe(1);
+    await page.close();
+  });
+
   it('shows the outcome of the whole run, and next to it what it was before an assumption changed', async () => {
     const page = await open({}, false);
     await button(page, 'Annahmen des Laufs zeigen').click();

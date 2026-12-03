@@ -207,7 +207,7 @@ function draw({ state, shown, moving, progress, preview, t, send }: ViewProps) {
       })}
       {/* The tokens of the beat that is animated: to the transition, then on to the places behind it. */}
       {moving?.events.flatMap((event, index) =>
-        event.type === 'arrival'
+        event.type === 'arrival' || event.type === 'departure'
           ? []
           : Object.keys(event.type === 'start' ? event.consumed : event.produced)
               .filter((place) => nodes[place] && nodes[event.transition])

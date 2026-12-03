@@ -109,13 +109,13 @@ describe('run (FA-61)', () => {
     expect(petri('run', scenario).out).toBe(readFileSync(temp('first.jsonl'), 'utf8'));
   });
 
-  it('rejects a scenario with a filled field providers', () => {
+  it('rejects a scenario with a filled field metrics', () => {
     const scenario = JSON.parse(readFileSync(examplePath('druckfertigung.scenario.json'), 'utf8'));
-    writeFileSync(temp('providers.json'), JSON.stringify({ ...scenario, providers: [{ name: 'clock' }] }));
-    expect(petri('run', temp('providers.json'))).toEqual({
+    writeFileSync(temp('metrics.json'), JSON.stringify({ ...scenario, metrics: [{ name: 'clock' }] }));
+    expect(petri('run', temp('metrics.json'))).toEqual({
       code: 1,
       out: '',
-      err: "error: scenario: the field 'providers' must be empty, providers are not supported in this version\n",
+      err: "error: scenario: the field 'metrics' must be empty, metrics are not supported in this version\n",
     });
   });
 

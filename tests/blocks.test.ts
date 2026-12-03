@@ -2,8 +2,8 @@ import '@petri/kernel-pt';
 import { readFileSync } from 'node:fs';
 import { checks } from '@petri/checks';
 import { checkContract } from '@petri/checks/contract';
-import { createRun, markingAfter, policies, runToEnd } from '@petri/engine';
-import { policyContract } from '@petri/engine/contract';
+import { createRun, markingAfter, policies, providers, runToEnd } from '@petri/engine';
+import { policyContract, providerContract } from '@petri/engine/contract';
 import { formats } from '@petri/formats';
 import { formatContract } from '@petri/formats/contract';
 import { type Kernel, kernels, tokenCount } from '@petri/kernel-api';
@@ -60,6 +60,10 @@ for (const block of kernels.all())
 for (const block of formats.all())
   formatContract(block, block.id === 'json-net' ? loadExample('lieferung.json') : undefined);
 for (const block of policies.all()) policyContract(block);
+const providerOptions: Record<string, object> = { daylight: { period: 24, from: 6, until: 20 } };
+for (const block of providers.all()) providerContract(block, providerOptions[block.id]);
+// A day without night, as sunrise 0 and sunset 24 in the assumptions give it.
+providerContract(providers.get('daylight'), { period: 24, from: 0, until: 24 });
 for (const block of checks.all()) {
   checkContract(block, net);
   // A net with all kinds of defects: the contract holds for any net.

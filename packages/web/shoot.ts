@@ -388,6 +388,24 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.locator('.values summary').first().click();
     },
   ],
+  // The sun of the print shop with data: by day, and at night when no print starts. Wide and narrow.
+  ...(
+    [
+      ['37-sonne-tag', 1440, 8],
+      ['38-sonne-nacht', 1440, 35],
+      ['39-sonne-tag-schmal', 400, 8],
+      ['40-sonne-nacht-schmal', 400, 35],
+    ] as const
+  ).map(([name, width, count]): (typeof shots)[number] => [
+    name,
+    width,
+    width > 500 ? 900 : 800,
+    async (page) => {
+      await example(page, /^J3 /);
+      await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
+      await steps(page, count);
+    },
+  ]),
   // A definition changed in the column, before it is applied.
   [
     '22-json-anpassen',

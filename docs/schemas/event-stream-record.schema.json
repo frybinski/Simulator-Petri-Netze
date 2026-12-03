@@ -162,6 +162,33 @@
                 "type": "object",
                 "required": [
                   "type",
+                  "place",
+                  "consumed"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "departure"
+                  },
+                  "place": {
+                    "type": "string"
+                  },
+                  "consumed": {
+                    "type": "object",
+                    "patternProperties": {
+                      "^.*$": {}
+                    }
+                  },
+                  "case": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "type",
                   "transition",
                   "produced"
                 ],

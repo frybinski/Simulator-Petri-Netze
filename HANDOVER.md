@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 03.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) und der Seite mit nur einem Beispiel (H144) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 664 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 675 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -30,7 +30,7 @@ Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), 
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 37 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 41 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -1494,6 +1494,64 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Geprüft: `npm run check` (664 Tests), `npm run test:browser` (24 bestanden, 2 übersprungen; neu ein
   Test: Die Seite öffnet mit `druckerei-daten`, das Menü hat einen Eintrag, er lädt das Beispiel
   neu), Bildschirmfoto `docs/screens/36` in hell und dunkel angesehen.
+
+- **H145 Die Sonne in der Druckerei mit Daten (Auftrag an den Agenten, 03.12.2026). Baut den Geber
+  aus Auftrag A („Umgebung (Geber)“, Feld `providers`).** Geschichte zu J3: Die Drucker laufen mit
+  Solarstrom, ein Druck beginnt nur, solange die Sonne scheint; was vor Sonnenuntergang beginnt, wird
+  fertig. Gebaut:
+  - **Szenario:** `providers` ist eine Liste von `{ name, place, … }` mit den Optionen des Gebers
+    daneben (wie `policy`). `metrics` und `variants` bleiben gesperrt.
+  - **Ablaufsteuerung:** neuer Erweiterungspunkt `providers` (`packages/engine/src/providers.ts`),
+    Baustein `daylight` (Tageslauf) mit `period`, `from`, `until`; Vertrag `providerContract`. Der
+    Lauf löst die Geber auf, leert die Stelle zur Zeit 0, wenn der Geber dann aus ist, schaltet die
+    Stelle als eigenes Bündel um und lässt die Zeit auch zum nächsten Wechsel vergehen.
+  - **Ereignisstrom:** neues Ereignis `departure` (Gegenstück zum `arrival`), in Schema, Serialisierung,
+    `applyBundle`, Ansichten, Animation und Ereignisliste („Abgang“).
+  - **Annahmen:** „Sonnenaufgang“ und „Sonnenuntergang“ an der Stelle und an der Station; die Sonne hat
+    keine „Anzahl“, keine Auslastung und keinen Wartewert in den Kennzahlen.
+  - **Fachsicht:** Fenster der Halle mit Sonne (Kreis mit Strahlen) am Tag, Mond in der Nacht, bei Nacht
+    dunklere Fenster und eine etwas dunklere Halle. Die Sonne ist als Belegung „Sonne“ abgebildet; ihr
+    Feld wird nicht gezeichnet und nimmt keine Objekte auf, sonst stünde nachts eine Lampe „belegt“ am
+    Drucker.
+  - **J3:** Stelle `u_sonne`, Kanten zu und von `t_druck`, Geber im Szenario, neuer Hash in der
+    Zuordnung.
+
+  Eigene Festlegungen, zu bestätigen:
+  1. **Die Geberstelle wird beim Schalten nur gelesen.** Die Schaltung hält die Sonne nicht während der
+     Dauer und verbraucht sie nicht; zwei Drucker drucken zugleich. Die Marke steht nicht in
+     `consumed` und `produced`. Die Transition ist nur aktiviert, solange die Stelle Marken hat (das Tor).
+  2. **Sonnenaufgang ist ein `arrival`, Sonnenuntergang das neue Ereignis `departure`** (die Umgebung
+     nimmt Marken von außen weg). Ein `departure` hat keine Transition und zählt nicht als Schaltung.
+  3. **Die Version des Kopfes bleibt unverändert** (1 und 2 sagen, was Marken sind, nicht, welche
+     Ereignisse vorkommen). Ein älteres Werkzeug kennt `departure` nicht und lehnt den Strom ab.
+  4. **Ende:** Geberstellen zählen weder als Fallstellen noch als Ressourcen. Liegen Marken in
+     Fallstellen und nichts ist aktiviert, wartet der Lauf auf einen Wechsel, der innerhalb einer
+     Periode (der größten) nach dem letzten Bündel kommt, das kein Wechsel war; sonst ist er `dead`.
+     Sind die Fälle fertig, endet er `completed`, auch wenn die Sonne weitergeht.
+  5. **Geber nur in Läufen mit Zeit.** Ohne Zeit wirft `createRun` einen Fehler.
+  6. **Die Zeiteinheit von J3 ist Stunde** (Periode 24, Aufgang 6, Untergang 20). Das Szenario nennt
+     keine Einheit; das ist eine Lesart.
+  7. **Solardruck ist die Geschichte von J3**, ausgedacht, nicht aus der Quelle. Dauer und Ausgaben
+     von `t_druck` sind unverändert.
+  8. **FA-31 gilt nur noch für `metrics` und `variants`.**
+  9. **Die Schemata und der erwartete Strom `druckerei-daten.scenario.jsonl` ändern sich mit Absicht**
+     (Sonne bei 6, 30, … an, bei 20, 44, … ab; kein `t_druck` außerhalb von 6 bis 20 je Tag). Die
+     Ausgabe wurde gelesen; die anderen erwarteten Dateien sind unverändert.
+  10. **Annahmen für Aufgang und Untergang** werden auf 0 <= Aufgang < Untergang <= Periode begrenzt
+      statt abgelehnt. Es gibt keinen Wert „zurück“: Der Wert steht nur im Szenario (`own` gleich `value`).
+      Aufgang 0 und Untergang gleich der Periode ist ein Tag ohne Nacht: Der Geber wechselt dann nie
+      (`next` ist unendlich); der Vertrag prüft auch diesen Fall.
+  11. **Eine von Hand geschaltete Transition** (`step(choice)`) wartet nicht auf einen fälligen Wechsel,
+      wie bei fälligen Ankünften. Zwischen dem Zeitpunkt des Untergangs und dem Bündel des Wechsels
+      könnte sie so noch beginnen; ungeprüft, ob die Oberfläche diesen Weg vor dem Wechsel nimmt.
+  12. **Ohne Szenario (geladener Strom)** zeigt die Fachsicht immer Tag. Im Code als `shortcut:` vermerkt.
+
+  Geprüft: `npm run check` (675 Tests; neu: Vertrag des Gebers, Szenario, vier Läufe mit Geber
+  (Start nur bei Sonne, zwei Drucke zugleich, Wiedergabe des Stroms, Rückschritt über Aufgang und Untergang,
+  `dead` bei anderem Stillstand, drei Fehler), Annahmen und Kennzahlen), `npm run test:browser` (25
+  bestanden, 2 übersprungen; neu: Tag und Nacht in der Halle, Aufgang und Untergang in den Annahmen),
+  Bildschirmfotos `docs/screens/37` bis `40` in hell und dunkel, breit und schmal angesehen (Sonne und
+  Mond waren zuerst zu klein und wurden größer gezeichnet).
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

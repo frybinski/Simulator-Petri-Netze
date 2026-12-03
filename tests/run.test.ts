@@ -487,3 +487,88 @@ describe('a run of a JSON net (order B, FB-30 to FB-53)', () => {
     expect(run.step()).toMatchObject({ time: 0, events: [{ transition: 't_druck', until: 1 }] });
   });
 });
+
+describe('a provider fills a place of the environment', () => {
+  const shop = loadExample('druckerei-daten.json');
+  const sun = { name: 'daylight', place: 'u_sonne', period: 24, from: 6, until: 20 };
+  const scenarioOf = (changes = {}) =>
+    checkScenario({
+      ...JSON.parse(readExample('druckerei-daten.scenario.json')),
+      ...changes,
+    });
+  const ended = (changes = {}) => runToEnd(createRun(shop, scenarioOf(changes)));
+  const starts = (stream: ReturnType<typeof ended>, transition: string) =>
+    stream.bundles.flatMap((b) =>
+      b.events.flatMap((e) => (e.type === 'start' && e.transition === transition ? [b.time] : [])),
+    );
+
+  it('starts a print only while the sun shines, and two prints can run at once', () => {
+    const stream = ended();
+    const times = starts(stream, 't_druck');
+    expect(times).toHaveLength(10);
+    for (const time of times) expect(time % 24).toBeGreaterThanOrEqual(6);
+    for (const time of times) expect(time % 24).toBeLessThan(20);
+    expect(times.filter((time) => time === 6)).toHaveLength(2);
+    // The sun comes and goes by events of its own, and the stream replays to the marking of the run.
+    const sunEvents = stream.bundles.flatMap((b) =>
+      b.events.flatMap((e) =>
+        (e.type === 'arrival' || e.type === 'departure') && e.place === 'u_sonne'
+          ? [`${b.time} ${e.type}`]
+          : [],
+      ),
+    );
+    expect(sunEvents.slice(0, 3)).toEqual(['6 arrival', '20 departure', '30 arrival']);
+    expect(stream.header.initialMarking).not.toHaveProperty('u_sonne');
+    const run = createRun(shop, scenarioOf());
+    const replayed = runToEnd(run);
+    expect(markingAfter(replayed)).toEqual(nonEmpty(run.marking()));
+    expect(stream.end.reason).toBe('completed');
+  });
+
+  it('takes a step back over a sunset and over a sunrise', () => {
+    const run = createRun(shop, scenarioOf());
+    const seen: { marking: unknown; time: number }[] = [];
+    const bundles = [];
+    while (run.step()) {
+      bundles.push(run.bundles.at(-1));
+    }
+    for (let i = bundles.length - 1; i >= 0; i--) {
+      expect(run.back()).toEqual(bundles[i]);
+      seen.push({ marking: run.marking(), time: run.bundles.at(-1)?.time ?? 0 });
+    }
+    expect(nonEmpty(run.marking())).toEqual(nonEmpty(createRun(shop, scenarioOf()).marking()));
+    expect(run.bundles).toHaveLength(0);
+    // Forward again after all steps back: the same stream.
+    expect(runToEnd(run)).toEqual(ended());
+  });
+
+  it('ends dead after at most one period if the cases are stuck for another reason', () => {
+    // No printer: the orders wait for ever, the sun goes on.
+    const stream = ended({
+      initialMarking: {
+        p_eingang: [],
+        p_wartet: [{ auftrag: 'A-1', teil: 'H', fehldrucke: 0, druckzeit: 3, drucke: 0 }],
+        u_sonne: [{ name: 'Sonne' }],
+      },
+    });
+    expect(stream.end.reason).toBe('dead');
+    // The last work is the arrival at 6: the run ends within a period of it.
+    expect(stream.bundles.at(-1)?.time).toBeLessThanOrEqual(6 + 24);
+  });
+
+  it('refuses an untimed run, an unknown place and a place without tokens', () => {
+    const plain = loadExample('druckfertigung.wfn');
+    expect(() =>
+      createRun(plain, { ...defaultScenario(plain), providers: [{ ...sun, place: 'p_gut' }] }),
+    ).toThrow("scenario: 'providers' needs a run that counts time");
+    expect(() => createRun(shop, scenarioOf({ providers: [{ ...sun, place: 'x' }] }))).toThrow(
+      "scenario: unknown place 'x' in 'providers'",
+    );
+    expect(() => createRun(shop, scenarioOf({ providers: [{ ...sun, place: 'p_gut' }] }))).toThrow(
+      "scenario: the place 'p_gut' of a provider needs tokens in the initial marking",
+    );
+    expect(() => createRun(shop, scenarioOf({ providers: [{ ...sun, from: 20 }] }))).toThrow(
+      '0 <= from < until',
+    );
+  });
+});

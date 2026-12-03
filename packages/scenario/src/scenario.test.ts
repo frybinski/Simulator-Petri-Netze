@@ -24,14 +24,17 @@ it('accepts the example scenario and options of the policy', () => {
   ).not.toThrow();
 });
 
-it.each(['providers', 'metrics', 'variants'])(
-  'rejects a scenario with a filled field %s (FA-31)',
-  (field) => {
-    expect(() => checkScenario({ ...example, [field]: [{ name: 'clock' }] })).toThrow(
-      `the field '${field}' must be empty`,
-    );
-  },
-);
+it.each(['metrics', 'variants'])('rejects a scenario with a filled field %s (FA-31)', (field) => {
+  expect(() => checkScenario({ ...example, [field]: [{ name: 'clock' }] })).toThrow(
+    `the field '${field}' must be empty`,
+  );
+});
+
+it('accepts providers with their own options', () => {
+  const providers = [{ name: 'daylight', place: 'p_sun', period: 24, from: 6, until: 20 }];
+  expect(checkScenario({ ...example, providers }).providers).toEqual(providers);
+  expect(() => checkScenario({ ...example, providers: [{ name: 'daylight' }] })).toThrow('place');
+});
 
 it('rejects unknown fields, wrong values and an unclear initial marking', () => {
   expect(() => checkScenario({ ...example, speed: 2 })).toThrow("unsupported field 'speed'");

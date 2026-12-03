@@ -12,6 +12,7 @@ import {
 import { analyzeRoles, assertValid, isJsonNet, type Net, netHash } from '@petri/model';
 import { type Scenario, scenarioHash } from '@petri/scenario';
 import { policies } from './policies.ts';
+import { providers } from './providers.ts';
 import { createRng } from './rng.ts';
 import type { Bundle, End, EndReason, EventStream, Header, StreamEvent } from './stream.ts';
 
@@ -34,8 +35,9 @@ export const isTimed = (net: Net, scenario: Scenario): boolean =>
 export interface RunOptions {
   clock?: Clock;
   /**
-   * Seam for providers of a later stage: called after a firing and before the clock is asked for the time
-   * of its bundle. A provider appends the events for whatever it changed in the kernel.
+   * Seam for steps after a firing: called after a firing and before the clock is asked for the time
+   * of its bundle. It appends the events for whatever it changed in the kernel. The providers of the
+   * scenario do not use it: they react to time and change their place when it is due.
    */
   afterFiring?: (kernel: Kernel, events: StreamEvent[]) => void;
 }
@@ -56,7 +58,8 @@ export interface Run {
    * `bindings(choice)`, the first if not given. Returns undefined if the run has ended or the policy
    * leaves the choice to the caller.
    *
-   * In a run that counts time, what is due comes first: tokens that become available, before an arrival.
+   * In a run that counts time, what is due comes first: tokens that become available, then a change of
+   * an environment place by its provider, then an arrival.
    * Then the policy fires what is enabled; if nothing can happen now, time passes to the next of the two.
    */
   step(choice?: string, binding?: number): Bundle | undefined;
@@ -129,6 +132,31 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
   /** The tokens that are not yet available, in the order of their times, then of their firings. */
   let pending: { until: number; transition: string; produced: Marking }[] = [];
 
+  // An environment place is filled by a provider: it holds what the initial marking gives it while the
+  // provider is on, and nothing while it is off. Firings only read it (see `fire`).
+  const entries = scenario.providers ?? [];
+  if (entries.length > 0 && !timed) throw new Error("scenario: 'providers' needs a run that counts time");
+  const provided = entries.map(({ name, place, ...options }) => {
+    const block = providers.get(name);
+    assertValid(block.optionsSchema, options, `provider '${name}'`);
+    if (!places.includes(place)) throw new Error(`scenario: unknown place '${place}' in 'providers'`);
+    const full = kernel.marking()[place];
+    if (tokenCount(full) === 0)
+      throw new Error(`scenario: the place '${place}' of a provider needs tokens in the initial marking`);
+    const provider = block.create(options as never);
+    // The header shows the state at time 0.
+    if (!provider.on(0)) kernel.setMarking(place, noTokens(full));
+    return { place, provider, full };
+  });
+  const isProvided = (place: string) => provided.some((p) => p.place === place);
+  const holds = (place: string) => tokenCount(kernel.marking()[place]) > 0;
+  /** The first provider whose place is not as it is at the current time. */
+  const changing = () => provided.find((p) => p.provider.on(now) !== holds(p.place));
+  const period = Math.max(0, ...provided.map((p) => p.provider.period));
+  /** When a provider changes its place next: now if a change is due. */
+  const nextChange = () =>
+    changing() ? now : Math.min(Infinity, ...provided.map((p) => p.provider.next(now)));
+
   const header: Header = {
     record: 'header',
     format: 'event-stream',
@@ -149,16 +177,28 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
     fired: number;
     now: number;
     pending: typeof pending;
+    lastWork: number;
   }[] = [];
   let nextArrival = 0;
   let fired = 0;
+  /** The time of the last bundle that was not a change of a provider. */
+  let lastWork = 0;
 
   const enabled = () => kernel.transitions().filter((t) => kernel.isEnabled(t));
   // `rngState` is the state before the policy drew, so that a step back repeats the same choice. `from`
   // is the time before the bundle, so that a step back also takes back the time that passed to reach it.
   const remember = (rngState = rng.state, from = now) =>
-    history.push({ kernel: kernel.snapshot(), rng: rngState, nextArrival, fired, now: from, pending });
-  const emit = (events: StreamEvent[]) => {
+    history.push({
+      kernel: kernel.snapshot(),
+      rng: rngState,
+      nextArrival,
+      fired,
+      now: from,
+      pending,
+      lastWork,
+    });
+  const emit = (events: StreamEvent[], work = true) => {
+    if (work) lastWork = now;
     const seq = bundles.length + 1;
     const bundle: Bundle = { record: 'bundle', seq, time: timed ? now : clock.timeOf(seq), events };
     bundles.push(bundle);
@@ -186,6 +226,25 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
     return emit([{ type: 'arrival', place, produced: { [place]: arriving } }]);
   }
 
+  /** The provider puts its tokens in (sunrise, an arrival from outside) or takes them out (sunset, a departure). */
+  function change({ place, provider, full }: (typeof provided)[number], from: number): Bundle {
+    const held = kernel.marking()[place];
+    remember(undefined, from);
+    if (provider.on(now)) {
+      kernel.setMarking(place, full);
+      const produced = Array.isArray(full)
+        ? { insert: full.map((value) => ({ path: '', key: '-', value })) }
+        : full;
+      return emit([{ type: 'arrival', place, produced: { [place]: produced } }], false);
+    }
+    kernel.setMarking(place, noTokens(held));
+    // Last token first, so that every index is still valid when it is removed.
+    const consumed = Array.isArray(held)
+      ? { remove: held.map((value, i) => ({ path: `/${i}`, value })).reverse() }
+      : held;
+    return emit([{ type: 'departure', place, consumed: { [place]: consumed } }], false);
+  }
+
   /** The tokens that are due first become available: they come into the net. */
   function finish(from: number): Bundle {
     remember(undefined, from);
@@ -207,9 +266,16 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
     if (index !== undefined && !(Number.isInteger(index) && index >= 0 && index < bindings.length))
       throw new Error(`transition '${transition}' has no binding with the index ${index}`);
     remember(rngState);
+    // A provider place is read-only: a firing needs its tokens but neither holds nor changes them.
+    const held = provided.map((p) => kernel.marking()[p.place]);
     const drawn =
       (name === 'random' || name === 'weighted') && bindings.length > 1 ? rng.int(bindings.length) : 0;
     const { consumed, produced, delay = 0, binding } = kernel.fire(transition, bindings[index ?? drawn]);
+    provided.forEach(({ place }, i) => {
+      kernel.setMarking(place, held[i]);
+      delete consumed[place];
+      delete produced[place];
+    });
     const start = { type: 'start' as const, transition, consumed, ...(binding ? { binding } : {}) };
     fired++;
     if (timed && delay > 0) {
@@ -232,11 +298,13 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
     if (enabled().length > 0) return fired >= scenario.end.maxSteps ? 'maxSteps' : undefined;
     if (nextArrival < arrivals.length) return undefined;
     const marking = kernel.marking();
-    const isResource = (p: string) => roles.kinds[p] === 'capacity' || roles.kinds[p] === 'carrier';
-    const completed =
-      roles.isWorkflowNet &&
-      places.every((p) => p === roles.end || isResource(p) || tokenCount(marking[p]) === 0);
-    return completed ? 'completed' : 'dead';
+    const isResource = (p: string) =>
+      roles.kinds[p] === 'capacity' || roles.kinds[p] === 'carrier' || isProvided(p);
+    const open = places.some((p) => p !== roles.end && !isResource(p) && tokenCount(marking[p]) > 0);
+    // Cases wait for a change of a provider if one comes within a period of the last work; one that is
+    // stuck for another reason would wait for ever.
+    if (open && nextChange() <= lastWork + period) return undefined;
+    return roles.isWorkflowNet && !open ? 'completed' : 'dead';
   }
 
   return {
@@ -257,6 +325,8 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
       if (timed) {
         const due = (from: number) => {
           if (pending[0]?.until <= now) return finish(from);
+          const provider = changing();
+          if (provider) return change(provider, from);
           if (!arrival || arrival.atTime > now) return undefined;
           // Counted after the bundle, so that a step back brings the arrival back with it.
           const bundle = arrive(arrival.place, arrival.documents ?? (arrival.count as number), from);
@@ -265,15 +335,21 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
         };
         const rngState = rng.state;
         const transition =
-          pending[0]?.until <= now || (arrival && arrival.atTime <= now) || fired >= scenario.end.maxSteps
+          pending[0]?.until <= now ||
+          changing() ||
+          (arrival && arrival.atTime <= now) ||
+          fired >= scenario.end.maxSteps
             ? undefined
             : candidates.length > 0
               ? choose(candidates, rng)
               : undefined;
         if (transition !== undefined) return fire(transition, rngState);
         const from = now;
-        // Nothing fires now: time passes to the next tokens or arrival, if there is one.
-        now = Math.max(now, Math.min(pending[0]?.until ?? Infinity, arrival?.atTime ?? Infinity));
+        // Nothing fires now: time passes to the next tokens, change of a provider or arrival, if there is one.
+        now = Math.max(
+          now,
+          Math.min(pending[0]?.until ?? Infinity, arrival?.atTime ?? Infinity, nextChange()),
+        );
         if (now === Infinity) now = from;
         return due(from);
       }
@@ -297,6 +373,7 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
       fired = state.fired;
       now = state.now;
       pending = state.pending;
+      lastWork = state.lastWork;
       return bundles.pop();
     },
   };

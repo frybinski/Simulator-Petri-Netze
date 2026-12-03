@@ -162,18 +162,19 @@ net.
 Everything that determines a run and is not in the net, version 1. Schema:
 `docs/schemas/scenario.schema.json`.
 
-| Field                              | Content                                                                                                                                           |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `net`                              | file name of the net, relative to the scenario file                                                                                               |
-| `kernel`                           | id of a registered kernel (`pt`)                                                                                                                  |
-| `cases`                            | number of tokens in the start place; all other places keep the initial tokens of the net. For simple nets only                                    |
-| `initialMarking`                   | instead of `cases`: the complete marking, per place a number of tokens or, for a JSON net, the array of its documents; a place not named is empty |
-| `policy`                           | `{ "name": … }` with the options of the policy next to the name                                                                                   |
-| `seed`                             | whole number from 0 to 4294967295                                                                                                                 |
-| `end`                              | `{ "maxSteps": n }`: the run ends when n transitions have fired and one more could                                                                |
-| `arrivals`                         | optional list of `{ "atTime", "place", "count" }` or, for a JSON net, `{ "atTime", "place", "documents" }`                                        |
-| `delays`                           | optional: whole units of time per transition that replace the delays of the net                                                                   |
-| `providers`, `metrics`, `variants` | reserved for later stages; optional, must be empty                                                                                                |
+| Field                 | Content                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `net`                 | file name of the net, relative to the scenario file                                                                                                                                                                                                                                                                                                      |
+| `kernel`              | id of a registered kernel (`pt`)                                                                                                                                                                                                                                                                                                                         |
+| `cases`               | number of tokens in the start place; all other places keep the initial tokens of the net. For simple nets only                                                                                                                                                                                                                                           |
+| `initialMarking`      | instead of `cases`: the complete marking, per place a number of tokens or, for a JSON net, the array of its documents; a place not named is empty                                                                                                                                                                                                        |
+| `policy`              | `{ "name": … }` with the options of the policy next to the name                                                                                                                                                                                                                                                                                          |
+| `seed`                | whole number from 0 to 4294967295                                                                                                                                                                                                                                                                                                                        |
+| `end`                 | `{ "maxSteps": n }`: the run ends when n transitions have fired and one more could                                                                                                                                                                                                                                                                       |
+| `arrivals`            | optional list of `{ "atTime", "place", "count" }` or, for a JSON net, `{ "atTime", "place", "documents" }`                                                                                                                                                                                                                                               |
+| `delays`              | optional: whole units of time per transition that replace the delays of the net                                                                                                                                                                                                                                                                          |
+| `providers`           | optional list of `{ "name", "place", … }` with the options of the provider next to them, e.g. `{ "name": "daylight", "place": "u_sonne", "period": 24, "from": 6, "until": 20 }`: the place is on from `from` until `until` of every `period` (0 <= from < until <= period). Needs a run that counts time and tokens in the place in the initial marking |
+| `metrics`, `variants` | reserved for later stages; optional, must be empty                                                                                                                                                                                                                                                                                                       |
 
 At most one of `cases` and `initialMarking` is given; without both the net starts in its own initial
 marking. `cases` needs a net with exactly one start place. Without a scenario the default applies: `cases`
@@ -223,6 +224,9 @@ tokens are numbers, 2 for a JSON net (see below).
 {"record":"end","reason":"completed","bundles":17}
 ```
 
+A provider takes tokens out of its place with a `departure` event, the mirror of an `arrival`:
+`{"type":"departure","place":"u_sonne","consumed":{"u_sonne":[…]}}` (a number of tokens in version 1,
+`remove` of the documents in version 2). It has no transition and is no firing.
 The serialization is fixed, so that equal runs are equal files:
 
 - UTF-8, one JSON object per line, `\n` after every line including the last, no other white space.
@@ -240,7 +244,7 @@ The serialization is fixed, so that equal runs are equal files:
 In this stage the tokens of a place are a whole number. Start and end of a firing are in the same
 bundle if it has no delay. Otherwise the `start` is the firing, and the `end` is a bundle of its own at the
 time `until` names: the moment at which what was produced becomes available. Every marking of the run follows from the header and the bundles
-alone: start with `initialMarking`, subtract `consumed` at a `start`, add `produced` at an `end` or
+alone: start with `initialMarking`, subtract `consumed` at a `start` or `departure`, add `produced` at an `end` or
 `arrival` (`markingAfter` in `@petri/engine`).
 
 Version 2, the run of a JSON net (kernel `json`):

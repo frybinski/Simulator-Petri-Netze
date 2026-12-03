@@ -23,6 +23,11 @@ export const StreamEvent = Type.Union([
     },
     closed,
   ),
+  /** The mirror of an arrival: the environment takes tokens out of a place (a provider is off). */
+  Type.Object(
+    { type: Type.Literal('departure'), place: Type.String(), consumed: Tokens, case: Case },
+    closed,
+  ),
   Type.Object({ type: Type.Literal('end'), transition: Type.String(), produced: Tokens, case: Case }, closed),
 ]);
 export type StreamEvent = Static<typeof StreamEvent>;
@@ -87,16 +92,18 @@ export function serializeStream({ header: h, bundles, end }: EventStream): strin
   const event = (e: StreamEvent) =>
     e.type === 'arrival'
       ? { type: e.type, place: e.place, produced: tokens(e.produced), case: e.case }
-      : e.type === 'start'
-        ? {
-            type: e.type,
-            transition: e.transition,
-            consumed: tokens(e.consumed),
-            binding: e.binding,
-            until: e.until,
-            case: e.case,
-          }
-        : { type: e.type, transition: e.transition, produced: tokens(e.produced), case: e.case };
+      : e.type === 'departure'
+        ? { type: e.type, place: e.place, consumed: tokens(e.consumed), case: e.case }
+        : e.type === 'start'
+          ? {
+              type: e.type,
+              transition: e.transition,
+              consumed: tokens(e.consumed),
+              binding: e.binding,
+              until: e.until,
+              case: e.case,
+            }
+          : { type: e.type, transition: e.transition, produced: tokens(e.produced), case: e.case };
   const records = [
     {
       record: h.record,
@@ -146,7 +153,7 @@ export function parseStream(text: string): EventStream {
 /** Applies one bundle to a marking. Between a start and its end the consumed tokens are in the transition. */
 export function applyBundle(marking: Marking, bundle: Bundle): void {
   for (const event of bundle.events) {
-    if (event.type === 'start')
+    if (event.type === 'start' || event.type === 'departure')
       for (const [place, tokens] of Object.entries(event.consumed))
         marking[place] = removeTokens(marking[place], tokens);
     else

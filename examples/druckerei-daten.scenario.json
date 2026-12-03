@@ -31,5 +31,14 @@
         }
       ]
     }
+  ],
+  "providers": [
+    {
+      "name": "daylight",
+      "place": "u_sonne",
+      "period": 24,
+      "from": 6,
+      "until": 20
+    }
   ]
 }

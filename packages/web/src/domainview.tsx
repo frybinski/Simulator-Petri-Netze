@@ -13,7 +13,7 @@ import {
   slots,
   view,
 } from '@petri/domainview';
-import type { Marking } from '@petri/kernel-api';
+import { type Marking, tokenCount } from '@petri/kernel-api';
 import type { Net } from '@petri/model';
 import { IDIOMS } from '@petri/structure';
 import { type CSSProperties, createElement, type ReactNode } from 'react';
@@ -433,9 +433,14 @@ function draw(props: ViewProps) {
     );
   }
 
+  // The places a provider fills ("Geber") are the environment, not a capacity of a station: the sun is
+  // drawn in the window. It is night while one of them is empty.
+  // shortcut: without a scenario (a loaded event stream) it is always day, until a stream names its providers.
+  const environment = new Set((state.scenario?.providers ?? []).map((p) => p.place));
+  const night = [...environment].some((place) => tokenCount(shown.marking[place]) === 0);
   /** The fields of the capacities of a station, by station. */
   const cellsAt: Record<string, { capacity: string; cells: Point[] }[]> = {};
-  for (const [capacity, stations] of Object.entries(layout.fields))
+  for (const [capacity, stations] of Object.entries(layout.fields).filter(([c]) => !environment.has(c)))
     for (const { station, cells } of stations)
       cellsAt[station] = [...(cellsAt[station] ?? []), { capacity, cells }];
   const used = (capacity: string) => (byKey[capacity]?.total ?? 0) - (byKey[capacity]?.available ?? 0);
@@ -698,6 +703,29 @@ function draw(props: ViewProps) {
       <rect className="wall-face" x={x - 3} y={y - 40} width={18} height={40} rx={2} />
     </g>
   );
+  /** The sun by day, with its rays, or the moon by night, in a window. */
+  const sky = (cx: number, cy: number, dark: boolean) => (
+    <g className={`sky ${dark ? 'night' : 'day'}`}>
+      <title>{dark ? t.night : t.day}</title>
+      {dark ? (
+        <path
+          className="moon"
+          d={`M${cx + 1} ${cy - 8}A8 8 0 0 0 ${cx + 1} ${cy + 8}A22 22 0 0 1 ${cx + 1} ${cy - 8}Z`}
+        />
+      ) : (
+        <>
+          <circle className="sun" cx={cx} cy={cy} r={5.5} />
+          <path
+            className="rays"
+            d={Array.from({ length: 8 }, (_, i) => {
+              const [dx, dy] = [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)];
+              return `M${cx + 8 * dx} ${cy + 8 * dy}L${cx + 11 * dx} ${cy + 11 * dy}`;
+            }).join('')}
+          />
+        </>
+      )}
+    </g>
+  );
   /** A turntable where ways part or meet, at the height of the belts. */
   const turntable = ([x, y]: Point) => (
     <g key={`${x} ${y}`} className="switch">
@@ -709,7 +737,7 @@ function draw(props: ViewProps) {
   );
 
   const content = (
-    <g className="plan" transform={`translate(${-bounds.x} ${-bounds.y})`}>
+    <g className={`plan${night ? ' night' : ''}`} transform={`translate(${-bounds.x} ${-bounds.y})`}>
       <rect className="shadow" x={wall.x + 6} y={floor + 10} width={wall.w} height={bottom - floor} rx={6} />
       <rect className="floor" x={wall.x} y={floor} width={wall.w} height={bottom - floor - 12} />
       <path
@@ -734,6 +762,7 @@ function draw(props: ViewProps) {
           // biome-ignore lint/suspicious/noArrayIndexKey: the windows of a wall are alike; their place is their identity
           <g key={i}>
             <rect className="window" x={x} y={wall.y + 22} width={92} height={24} rx={3} />
+            {i === 0 && environment.size > 0 && sky(x + 22, wall.y + 34, night)}
             <rect className="wall-face" x={x + 45} y={wall.y + 22} width={2} height={24} />
           </g>
         );
@@ -799,7 +828,7 @@ function draw(props: ViewProps) {
                   ? station(p)
                   : belt(p),
         )}
-      {pictures.filter((p) => p.idiom === 'occupancy').flatMap(fields)}
+      {pictures.filter((p) => p.idiom === 'occupancy' && !environment.has(p.key)).flatMap(fields)}
       {pictures.map(work)}
       {flights}
       {gates.map(({ x, line }) => pillar(x, line + 52, `front ${x}`))}

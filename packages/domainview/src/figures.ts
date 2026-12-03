@@ -113,10 +113,22 @@ export interface RunFigures {
   waiting: Record<string, { mean: number; most: number }>;
 }
 
-export function runFigures(stream: Stream & { end: End }, net: Net): RunFigures {
+/**
+ * `provided` are the places of the environment that a provider fills, if the scenario is known: they are
+ * neither a resource that is used nor a place where cases wait. A place with a departure is one as well.
+ */
+export function runFigures(
+  stream: Stream & { end: End },
+  net: Net,
+  provided: readonly string[] = [],
+): RunFigures {
   const { kinds, start, end, ends } = analyzeRoles(net);
   const marking = { ...stream.header.initialMarking };
   const places = net.places.map((place) => place.id);
+  const environment = new Set([
+    ...provided,
+    ...stream.bundles.flatMap((b) => b.events.flatMap((e) => (e.type === 'departure' ? [e.place] : []))),
+  ]);
   const initial = Object.fromEntries(places.map((place) => [place, tokenCount(marking[place])]));
   const held = Object.fromEntries(places.map((place) => [place, 0]));
   const most = { ...initial };
@@ -126,7 +138,7 @@ export function runFigures(stream: Stream & { end: End }, net: Net): RunFigures 
     for (const place of places) held[place] += tokenCount(marking[place]) * (bundle.time - time);
     time = bundle.time;
     for (const event of bundle.events) {
-      if (event.type === 'start') continue;
+      if (event.type === 'start' || event.type === 'departure') continue;
       const produced = event.produced as Record<string, unknown>;
       if (event.type === 'arrival' && start !== undefined) {
         arrived += tokenCount(produced[start]);
@@ -139,6 +151,7 @@ export function runFigures(stream: Stream & { end: End }, net: Net): RunFigures 
   }
   const mean = (place: string) => (time > 0 ? held[place] / time : initial[place]);
   const resource = (place: string) => kinds[place] === 'capacity' || kinds[place] === 'carrier';
+  const own = (place: string) => !environment.has(place);
   const counted = start !== undefined && end !== undefined && initial[end] === 0;
   const entered = counted ? initial[start] + arrived : undefined;
   const left = counted ? tokenCount(marking[end]) : undefined;
@@ -150,12 +163,12 @@ export function runFigures(stream: Stream & { end: End }, net: Net): RunFigures 
     cycle: left !== undefined && left > 0 && left === entered ? (leftAt - enteredAt) / left : undefined,
     use: Object.fromEntries(
       places
-        .filter((place) => resource(place) && initial[place] > 0)
+        .filter((place) => own(place) && resource(place) && initial[place] > 0)
         .map((place) => [place, 1 - mean(place) / initial[place]]),
     ),
     waiting: Object.fromEntries(
       places
-        .filter((place) => !resource(place) && !ends.includes(place))
+        .filter((place) => own(place) && !resource(place) && !ends.includes(place))
         .map((place) => [place, { mean: mean(place), most: most[place] }]),
     ),
   };
