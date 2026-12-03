@@ -1,12 +1,13 @@
 import type { Net } from '@petri/model';
 import { describe, expect, it } from 'vitest';
-import { addTokens, type KernelBlock, nonEmpty, removeTokens } from './index.ts';
+import { addTokens, type KernelBlock, nonEmpty, removeTokens, type Tokens } from './index.ts';
 
 /**
  * Contract test of the extension point "kernel". Every kernel block passes it.
- * `net` is a net the kernel can run in which at least one transition is enabled initially.
+ * `net` is a net the kernel can run in which at least one transition is enabled initially. `empty` is a
+ * place without tokens as the kernel represents it.
  */
-export function kernelContract(block: KernelBlock, net: Net): void {
+export function kernelContract(block: KernelBlock, net: Net, empty: Tokens = 0): void {
   describe(`kernel contract: ${block.id}`, () => {
     const enabled = () => {
       const kernel = block.create(net);
@@ -45,7 +46,7 @@ export function kernelContract(block: KernelBlock, net: Net): void {
 
     it('refuses to fire a transition that is not enabled', () => {
       const kernel = block.create(net);
-      for (const p of kernel.places()) kernel.setMarking(p, 0);
+      for (const p of kernel.places()) kernel.setMarking(p, empty);
       const blocked = kernel.transitions().find((t) => !kernel.isEnabled(t));
       if (blocked !== undefined) expect(() => kernel.fire(blocked, undefined)).toThrow();
     });
@@ -53,9 +54,9 @@ export function kernelContract(block: KernelBlock, net: Net): void {
     it('sets the marking of a place from outside', () => {
       const kernel = block.create(net);
       const place = kernel.places()[0];
-      kernel.setMarking(place, 0);
+      kernel.setMarking(place, empty);
       expect(nonEmpty(kernel.marking())[place]).toBeUndefined();
-      expect(() => kernel.setMarking('no such place', 0)).toThrow();
+      expect(() => kernel.setMarking('no such place', empty)).toThrow();
     });
 
     it('restores a snapshot', () => {

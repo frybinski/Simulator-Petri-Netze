@@ -1,4 +1,5 @@
 import '@petri/kernel-pt';
+import { readFileSync } from 'node:fs';
 import { checks } from '@petri/checks';
 import { checkContract } from '@petri/checks/contract';
 import { createRun, markingAfter, policies, runToEnd } from '@petri/engine';
@@ -7,6 +8,7 @@ import { formats } from '@petri/formats';
 import { formatContract } from '@petri/formats/contract';
 import { type Kernel, kernels, tokenCount } from '@petri/kernel-api';
 import { kernelContract } from '@petri/kernel-api/contract';
+import { prepareJsonKernel } from '@petri/kernel-json';
 import type { Net } from '@petri/model';
 import { defaultScenario } from '@petri/scenario';
 import Type from 'typebox';
@@ -49,7 +51,11 @@ const marked = {
 };
 
 // Every block of every extension point passes the contract test of its point.
-for (const block of kernels.all()) kernelContract(block, marked);
+// The kernel for JSON nets needs Jsonnet before it is created, runs a JSON net, and has arrays as markings.
+await prepareJsonKernel(readFileSync(new URL('../packages/jsonnet/wasm/jsonnet.wasm', import.meta.url)));
+for (const block of kernels.all())
+  if (block.id === 'json') kernelContract(block, loadExample('lieferung.json'), []);
+  else kernelContract(block, marked);
 // The format for JSON nets carries no simple net unchanged: it passes the contract on a JSON net.
 for (const block of formats.all())
   formatContract(block, block.id === 'json-net' ? loadExample('lieferung.json') : undefined);
@@ -65,7 +71,7 @@ for (const block of checks.all()) {
 }
 
 it('knows the blocks of this stage and the kernel of the test', () => {
-  expect(kernels.all().map((b) => b.id)).toEqual(['pt', 'safe']);
+  expect(kernels.all().map((b) => b.id)).toEqual(['json', 'pt', 'safe']);
   expect(formats.all().map((b) => b.id)).toEqual(['json', 'json-net', 'pnml', 'wfn']);
   expect(checks.all().map((b) => b.id)).toEqual([
     'boundedness',
@@ -118,6 +124,6 @@ it('runs a scenario on the second kernel, selected by its name', () => {
 
 it('names the registered blocks when an unknown one is asked for', () => {
   expect(() => createRun(net, { ...defaultScenario(net), kernel: 'json-net' })).toThrow(
-    "unknown kernel 'json-net' (registered: pt, safe)",
+    "unknown kernel 'json-net' (registered: json, pt, safe)",
   );
 });

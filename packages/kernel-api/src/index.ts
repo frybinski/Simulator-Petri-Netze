@@ -1,3 +1,4 @@
+import { deepInsert, deepRemove, type Json, parent } from '@petri/json-data';
 import { type Block, createRegistry, type Net } from '@petri/model';
 
 /**
@@ -5,10 +6,25 @@ import { type Block, createRegistry, type Net } from '@petri/model';
  * except through `tokenCount`, `addTokens` and `removeTokens` below. These are the single place that
  * knows the representation used in markings and in the event stream.
  *
- * Version 1 knows one representation: a non-negative integer, the number of indistinguishable tokens.
- * A later kernel with data at tokens adds its representation there.
+ * There are two representations. For a simple net: a non-negative integer, the number of
+ * indistinguishable tokens, in a marking and in what a firing moves. For a JSON net (Fritsch 2025, Def.
+ * 8.5.1): in a marking the array of the place, whose children are its tokens; in what a firing moves a
+ * `Removal` or an `Insertion`, the values it took out of that array or put into it.
  */
 export type Tokens = unknown;
+
+/** What a firing of a JSON net removes from the marking of a place: values at their path expressions. */
+export interface Removal {
+  remove: { path: string; value: Json }[];
+}
+/** What a firing of a JSON net inserts: values under a key or index at the node of a path expression. */
+export interface Insertion {
+  insert: { path: string; key: string | number; value: Json }[];
+}
+const isRemoval = (tokens: Tokens): tokens is Removal =>
+  typeof tokens === 'object' && tokens !== null && 'remove' in tokens;
+const isInsertion = (tokens: Tokens): tokens is Insertion =>
+  typeof tokens === 'object' && tokens !== null && 'insert' in tokens;
 
 /** Tokens per place. A place that is not named is empty. */
 export type Marking = Record<string, Tokens>;
@@ -24,6 +40,8 @@ export interface Firing {
    * so that a kernel with data at tokens can compute it from the binding.
    */
   delay?: number;
+  /** The values of the variables under which the transition fired, if the kernel has variables. */
+  binding?: Record<string, unknown>;
 }
 
 /** The interface of a net kernel (FA-10). Ids are listed in ascending order. */
@@ -52,18 +70,55 @@ export interface KernelBlock extends Block {
 /** Extension point for net kernels. A scenario selects the kernel by id. */
 export const kernels = createRegistry<KernelBlock>('kernel');
 
+/**
+ * The number of tokens: in a marking those of the place, in what a firing moves the whole tokens among
+ * it. A value taken out of a token or put into one is no token.
+ */
 export function tokenCount(tokens: Tokens): number {
   if (tokens === undefined) return 0;
   if (typeof tokens === 'number' && Number.isInteger(tokens) && tokens >= 0) return tokens;
+  if (Array.isArray(tokens)) return tokens.length;
+  if (isRemoval(tokens)) return tokens.remove.filter(({ path }) => path !== '' && parent(path) === '').length;
+  if (isInsertion(tokens)) return tokens.insert.filter(({ path }) => path === '').length;
   throw new Error(`unsupported token representation: ${JSON.stringify(tokens)}`);
 }
 
-export const addTokens = (a: Tokens, b: Tokens): Tokens => tokenCount(a) + tokenCount(b);
+/** The tokens `a` of a place with `b` added: a number of tokens, or what a firing of a JSON net inserts. */
+export function addTokens(a: Tokens, b: Tokens): Tokens {
+  if (isInsertion(b))
+    return b.insert.reduce<Json>(
+      (array, { path, key, value }) => deepInsert(value, path, key, array),
+      marked(a),
+    );
+  return tokenCount(a) + tokenCount(b);
+}
 
+/**
+ * The tokens `a` of a place without `b`: a number of tokens, or what a firing of a JSON net removes. An
+ * insertion is taken back: the engine holds what a firing with a delay produced until it is available.
+ * That is defined for whole tokens only, which is all such a firing may insert.
+ */
 export function removeTokens(a: Tokens, b: Tokens): Tokens {
+  if (isRemoval(b)) return b.remove.reduce<Json>((array, { path }) => deepRemove(path, array), marked(a));
+  if (isInsertion(b))
+    return b.insert.reduceRight<Json>((array, { path, key }) => {
+      if (path !== '') throw new Error(`cannot take back a value inserted into a token at '${path}'`);
+      // Where the key was no index the value was appended: it is the last.
+      const length = (array as Json[]).length;
+      const at = typeof key === 'number' || /^(0|[1-9][0-9]*)$/.test(key) ? Number(key) : -1;
+      const index = Number.isInteger(at) && at >= 0 && at < length ? at : length - 1;
+      return deepRemove(`/${index}`, array);
+    }, marked(a));
   const rest = tokenCount(a) - tokenCount(b);
   if (rest < 0) throw new Error(`cannot remove ${tokenCount(b)} tokens from ${tokenCount(a)}`);
   return rest;
+}
+
+/** The marking of a place of a JSON net: its array, empty if the place is not named. */
+function marked(tokens: Tokens): Json {
+  if (tokens === undefined) return [];
+  if (Array.isArray(tokens)) return tokens as Json[];
+  throw new Error(`the marking of a place of a JSON net is an array, found ${JSON.stringify(tokens)}`);
 }
 
 /** The marking without empty places, in ascending order of the places. */

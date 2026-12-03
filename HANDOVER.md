@@ -1,7 +1,7 @@
 # HANDOVER
 
-Stand: 01.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP2 ·
-Nächster Schritt: BP3 (Netzkern für JSON-Netze). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Stand: 01.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP3 ·
+Nächster Schritt: BP4 (Ablaufsteuerung, Szenario, Zeit, Ereignisstrom, Kommandozeile für JSON-Netze). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: BP3 (Netzkern für JSON-Netze). Zu bestätigen: die eigene Au
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 575 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 597 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -869,6 +869,46 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   ausführen. Das Standardszenario verlangt den Kern `json`, den es noch nicht gibt; die Meldung lautet
   „unknown kernel“. Die Beispiele J1 bis J3 stehen noch nicht im Menü der Seite. Nicht angesehen: die
   Oberfläche mit einem JSON-Netz, weil es dort noch nichts zu sehen gibt.
+
+- **H130 BP3: Netzkern für JSON-Netze.** Das Paket `kernel-json` setzt FB-20 bis FB-26 um. Abnahme
+  erfüllt: Der Kern besteht den Vertragstest des Erweiterungspunkts, und am Beispiel der Quelle (J1)
+  findet er genau die drei Belegungen der Tabellen 8.2 und 8.3, in ihrer Reihenfolge und mit ihren
+  Variablenwerten, und schaltet unter der ersten zur Markierung der Abbildung 8.11. Geprüft: 14 Tests
+  des Kerns, `npm run check` (597 Tests), Bau der Anwendung, `npm run test:browser`. Weitere Tests:
+  Lauf bis zum Stillstand (zwei Schaltungen), die Beschriftung wie gedruckt ergibt eine Belegung (L-1),
+  ein strengeres Schema schließt Belegungen aus (Def. 8.5.2 (7)), Substrukturen entfernen und einfügen
+  (J2), die Druckerei mit Daten (J3): Druckzeit und Drucker aus den Daten, „Teil in Ordnung“ und
+  „Fehldruck“ nach den Daten des Teils.
+  1. **Darstellung der Marken, Abweichung von FB-30.** Der Auftrag wollte Zählen, Hinzufügen und
+     Entfernen in den Kern verlegen. Gebaut ist, was Stufe A vorgesehen hatte: Die Funktionen in
+     `kernel-api` kennen jetzt zwei Darstellungen. Grund: Markierungen müssen allein aus dem
+     Ereignisstrom folgen (FA-44), also ohne Kern. In einer Markierung steht je Stelle ihr Array; was
+     eine Schaltung bewegt, ist ein Entfernen oder Einfügen von Werten an Pfadausdrücken. Als Marke
+     zählt dabei nur ein ganzes Kind des Wurzel-Arrays.
+  2. **Reihenfolge der Aufzeichnung.** Gemeldet wird immer „erst entfernen, dann einfügen“. Wo Def.
+     8.5.3 erst einfügt, schreibt der Kern den Pfad des Einfügens so um, wie er nach dem Entfernen
+     gilt, und lehnt die Belegung ab, falls das nicht dieselbe Markierung ergäbe.
+  3. **L-7 ist so gebaut wie im Auftrag als Standard genannt.** Weiter unbestätigt.
+  4. **Gleicher Name, gleicher Wert** (FB-12) heißt: gleiche JSON-Werte. Zwei gleiche Dokumente an
+     verschiedenen Positionen sind dabei nicht zu unterscheiden.
+  5. **Dokumentvariable einer Kante mit Filterausdruck `$`**: nach dem Wortlaut von Def. 8.5.2 (5) das
+     ganze Array der Stelle.
+  6. **Suche nach Belegungen.** Reihenfolge: Kanten im Vorbereich nach Stelle, dann Kanten im
+     Nachbereich nach Stelle, die letzte läuft am schnellsten. Grenze 10 000 Kombinationen (EB-6); wird
+     sie erreicht, nennt der Kern das (`failures()`). Die Beschriftungen aller Kombinationen einer
+     Transition wertet ein einziger Aufruf von Jsonnet aus; scheitert er, wird einzeln ausgewertet,
+     damit eine scheiternde Belegung für sich zählt (FB-25). Gemessen: 10 000 Kombinationen in 0,6
+     Sekunden (einzeln ausgewertet waren es 5,5), die Beispiele in wenigen Millisekunden. Neu berechnet
+     wird eine Transition nur, wenn sich eine ihrer Stellen geändert hat.
+  7. **Nicht übersetzbarer Ausdruck (FB-14)**: Der Kern lehnt das Netz beim Anlegen ab und nennt die
+     Transition (`checkInscriptions`). Als Prüfung in der Oberfläche fehlt das noch, weil Jsonnet dort
+     erst geladen werden muss (BP5).
+  8. **Jsonnet wird vor dem Anlegen eines Kerns geladen** (`prepareJsonKernel`). Ohne das meldet der
+     Kern einen Fehler.
+
+  Offen: NB-02 (50 Knoten, 200 Marken je Stelle, kein spürbares Warten) ist nicht an einem solchen Netz
+  gemessen. Ein Einfügen zurückzunehmen ist nur für ganze Marken definiert; mehr braucht die
+  Ablaufsteuerung nach FB-45 nicht. Oberfläche und `run` führen ein JSON-Netz weiter nicht aus (BP4).
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

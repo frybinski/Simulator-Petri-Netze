@@ -1,0 +1,16 @@
+{
+  "name": "@petri/kernel-json",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@petri/json-data": "*",
+    "@petri/jsonnet": "*",
+    "@petri/kernel-api": "*",
+    "@petri/model": "*",
+    "typebox": "^1.4.7"
+  }
+}
