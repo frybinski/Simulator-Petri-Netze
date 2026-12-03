@@ -40,5 +40,14 @@
       "from": 6,
       "until": 20
     }
+  ],
+  "metrics": [
+    {
+      "name": "energy",
+      "power": {
+        "t_druck": 250
+      },
+      "supply": "u_sonne"
+    }
   ]
 }

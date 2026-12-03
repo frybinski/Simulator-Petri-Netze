@@ -766,6 +766,21 @@ describe('assumptions of a run, set from the domain view', () => {
     expect(outcomeOf(state())?.time).toBeGreaterThan(before);
   });
 
+  it('offers the power of a print, and a later sunset or a higher power changes the energy', () => {
+    const { state, of, set } = opened('druckerei-daten', 'json-net');
+    expect(of('power', 't_druck')).toMatchObject({ value: 250, own: 250, at: ['t_druck'] });
+    // 50 hours of printing at 250 W, 3 of them at night.
+    expect(outcomeOf(state())?.energy).toEqual({ total: 12500, grid: 750 });
+    set('sunset', 'u_sonne', 23);
+    // A later sunset lets more prints begin in the evening, and they end at night.
+    expect(outcomeOf(state())?.energy).toEqual({ total: 12500, grid: 1750 });
+    set('power', 't_druck', 500);
+    expect(of('power', 't_druck').value).toBe(500);
+    expect(outcomeOf(state())?.energy).toEqual({ total: 25000, grid: 3500 });
+    set('power', 't_druck', -5);
+    expect(of('power', 't_druck').value).toBe(0);
+  });
+
   it('lets the cases of a JSON net be set: more of them are copies of its orders in turn, numbered on', () => {
     const { state, run, of, set } = opened('druckerei-daten', 'json-net');
     const orders = (documents: unknown) =>

@@ -111,6 +111,18 @@ export interface RunFigures {
   use: Record<string, number>;
   /** Per place of the case flow before the end the tokens it held on average and at most: what waits there. */
   waiting: Record<string, { mean: number; most: number }>;
+  /**
+   * With the metric `energy` of the scenario: the energy of all firings, in watt hours if the unit of
+   * time is read as hours, and the part of it used while the supply place held no tokens. Without a
+   * supply place there is no `grid`; a run that does not count time has no delays and uses 0.
+   */
+  energy?: { total: number; grid?: number };
+}
+
+/** The metric `energy` of a scenario: the watts of a transition while it fires, and the place of the cheap supply. */
+export interface EnergyMetric {
+  power: Record<string, number>;
+  supply?: string;
 }
 
 /**
@@ -121,6 +133,7 @@ export function runFigures(
   stream: Stream & { end: End },
   net: Net,
   provided: readonly string[] = [],
+  metric?: EnergyMetric,
 ): RunFigures {
   const { kinds, start, end, ends } = analyzeRoles(net);
   const marking = { ...stream.header.initialMarking };
@@ -134,10 +147,17 @@ export function runFigures(
   const most = { ...initial };
   // The sum of the times at which cases entered and left: their difference is the time all cases spent.
   let [time, arrived, enteredAt, leftAt] = [0, 0, 0, 0];
+  // The firings that use power, and the spans of time in which the supply place holds no tokens.
+  const prints: { power: number; from: number; until: number }[] = [];
+  const empty: [from: number, until: number][] = [];
+  const supply = metric?.supply;
+  let emptySince = supply !== undefined && tokenCount(marking[supply]) === 0 ? 0 : undefined;
   for (const bundle of stream.bundles) {
     for (const place of places) held[place] += tokenCount(marking[place]) * (bundle.time - time);
     time = bundle.time;
     for (const event of bundle.events) {
+      if (event.type === 'start' && event.until !== undefined && metric && event.transition in metric.power)
+        prints.push({ power: metric.power[event.transition], from: bundle.time, until: event.until });
       if (event.type === 'start' || event.type === 'departure') continue;
       const produced = event.produced as Record<string, unknown>;
       if (event.type === 'arrival' && start !== undefined) {
@@ -148,7 +168,29 @@ export function runFigures(
     }
     applyBundle(marking, bundle);
     for (const place of places) most[place] = Math.max(most[place], tokenCount(marking[place]));
+    if (supply !== undefined) {
+      const none = tokenCount(marking[supply]) === 0;
+      if (none && emptySince === undefined) emptySince = bundle.time;
+      if (!none && emptySince !== undefined) {
+        empty.push([emptySince, bundle.time]);
+        emptySince = undefined;
+      }
+    }
   }
+  if (emptySince !== undefined) empty.push([emptySince, Infinity]);
+  const sum = (part: (p: (typeof prints)[number]) => number) => prints.reduce((n, p) => n + part(p), 0);
+  const energy = metric && {
+    total: sum((p) => p.power * (p.until - p.from)),
+    ...(supply === undefined
+      ? {}
+      : {
+          grid: sum(
+            (p) =>
+              p.power *
+              empty.reduce((n, [a, b]) => n + Math.max(0, Math.min(p.until, b) - Math.max(p.from, a)), 0),
+          ),
+        }),
+  };
   const mean = (place: string) => (time > 0 ? held[place] / time : initial[place]);
   const resource = (place: string) => kinds[place] === 'capacity' || kinds[place] === 'carrier';
   const own = (place: string) => !environment.has(place);
@@ -160,6 +202,7 @@ export function runFigures(
     time,
     entered,
     left,
+    energy,
     cycle: left !== undefined && left > 0 && left === entered ? (leftAt - enteredAt) / left : undefined,
     use: Object.fromEntries(
       places

@@ -24,9 +24,18 @@ it('accepts the example scenario and options of the policy', () => {
   ).not.toThrow();
 });
 
-it.each(['metrics', 'variants'])('rejects a scenario with a filled field %s (FA-31)', (field) => {
-  expect(() => checkScenario({ ...example, [field]: [{ name: 'clock' }] })).toThrow(
-    `the field '${field}' must be empty`,
+it('rejects a scenario with a filled field variants (FA-31)', () => {
+  expect(() => checkScenario({ ...example, variants: [{ name: 'clock' }] })).toThrow(
+    "the field 'variants' must be empty",
+  );
+});
+
+it('accepts the metric energy and rejects any other', () => {
+  const energy = { name: 'energy', power: { t_druck: 250 }, supply: 'p_sun' };
+  expect(checkScenario({ ...example, metrics: [energy] }).metrics).toEqual([energy]);
+  expect(() => checkScenario({ ...example, metrics: [{ name: 'clock' }] })).toThrow('/metrics/0');
+  expect(() => checkScenario({ ...example, metrics: [{ ...energy, power: { t_druck: -1 } }] })).toThrow(
+    '/metrics/0/power',
   );
 });
 

@@ -142,8 +142,33 @@
     },
     "metrics": {
       "type": "array",
-      "items": {},
-      "maxItems": 0
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "power"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "const": "energy"
+          },
+          "power": {
+            "type": "object",
+            "patternProperties": {
+              "^.*$": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "supply": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
     },
     "variants": {
       "type": "array",

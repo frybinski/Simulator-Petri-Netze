@@ -406,6 +406,22 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await steps(page, count);
     },
   ]),
+  // The energy of the print shop with data: a later sunset, and the figures with what they were before.
+  ...(['41-energie', '42-energie-schmal'] as const).map((name, narrow): (typeof shots)[number] => [
+    name,
+    narrow ? 400 : 1440,
+    narrow ? 1400 : 1000,
+    async (page) => {
+      await example(page, /^J3 /);
+      await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
+      await page.getByLabel('Sonnenuntergang').fill('23');
+      await page.locator('.figures div', { hasText: 'Netzstrom' }).waitFor({ timeout: 15_000 });
+      await page.locator('.figures .before').first().waitFor();
+      await page.locator('.figures div', { hasText: 'Energie' }).scrollIntoViewIfNeeded();
+      if (narrow)
+        await page.locator('.figures div', { hasText: 'Energie' }).evaluate((e) => e.scrollIntoView());
+    },
+  ]),
   // A definition changed in the column, before it is applied.
   [
     '22-json-anpassen',

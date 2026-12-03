@@ -804,6 +804,21 @@ describe('the application in the browser', () => {
     await page.close();
   });
 
+  it('shows the energy of the print shop with data in kWh, and what it was before the sunset moved', async () => {
+    const page = await open({}, /^J3 /);
+    await button(page, 'Annahmen des Laufs zeigen').click();
+    const column = page.getByRole('complementary', { name: 'Annahmen' });
+    const figure = (name: string) =>
+      column.locator('.figures div', { hasText: name }).locator('dd').textContent();
+    await expect.poll(() => figure('Energie'), { timeout: 15_000 }).toBe('12,5 kWh');
+    expect(await figure('davon Netzstrom')).toBe('0,8 kWh');
+    await column.getByLabel('Sonnenuntergang').fill('23');
+    await expect.poll(() => figure('davon Netzstrom')).toBe('1,8 kWhvorher 0,8 kWh');
+    await column.getByLabel('Leistung Drucken (W)').fill('500');
+    await expect.poll(() => figure('Energie')).toBe('25,0 kWhvorher 12,5 kWh');
+    await page.close();
+  }, 60_000);
+
   it('shows the outcome of the whole run, and next to it what it was before an assumption changed', async () => {
     const page = await open({}, false);
     await button(page, 'Annahmen des Laufs zeigen').click();

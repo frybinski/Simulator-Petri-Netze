@@ -78,6 +78,12 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
   const delays = scenario.delays ?? {};
   const lost = Object.keys(delays).find((t) => !net.transitions.some((transition) => transition.id === t));
   if (lost !== undefined) throw new Error(`scenario: unknown transition '${lost}' in 'delays'`);
+  for (const { power, supply } of scenario.metrics ?? []) {
+    const gone = Object.keys(power).find((t) => !net.transitions.some((transition) => transition.id === t));
+    if (gone !== undefined) throw new Error(`scenario: unknown transition '${gone}' in 'metrics'`);
+    if (supply !== undefined && !net.places.some((place) => place.id === supply))
+      throw new Error(`scenario: unknown place '${supply}' in 'metrics'`);
+  }
   const kernel = kernels.get(scenario.kernel).create({
     ...net,
     transitions: net.transitions.map((t) =>

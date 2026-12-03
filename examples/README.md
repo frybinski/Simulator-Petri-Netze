@@ -43,7 +43,7 @@ small nets remove a part from a token and insert one into a token. `druckerei-da
 shop with data: an order says how long its part prints and how often it fails, and the check decides by
 that; `druckerei-daten.mapping.json` gives it the names and pictures of the print shop. Each has a scenario; `druckerei-daten.scenario.json` lets two more orders arrive at time 6, as
 documents. It also has a sun, an environment place filled by the provider `daylight` (from 6 until 20 of
-every 24, read as hours): a print starts only while the sun shines.
+every 24, read as hours): a print starts only while the sun shines. Its scenario also says that a print uses 250 W (an assumption of ours), so the key figures show the energy and how much of it is grid power, used while the sun does not shine.
 
 `sortierung.json` is not part of the acceptance: a sorting hall with a scanner of two places and a choice of
 three lanes, each with a buffer and a gate. `sortierung.language.json` brings a parcel as an emoji and four

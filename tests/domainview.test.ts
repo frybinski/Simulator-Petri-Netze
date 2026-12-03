@@ -12,6 +12,7 @@ import {
   placeFigures,
   readLanguage,
   resolveMapping,
+  runFigures,
   SIZE,
   SYMBOLS,
   slots,
@@ -1053,5 +1054,29 @@ describe('figures of a run, from the event stream alone', () => {
       [undefined, false],
     ]);
     expect(placeFigures(steps, steps.bundles.length, 'p_c')).toMatchObject({ now: 2, most: 2 });
+  });
+
+  it('counts the energy of the prints and the part used while the supply holds no tokens', () => {
+    // The sun shines from 6 to 20 (a place that is empty at 0). A print from 4 to 10 begins at night, one
+    // from 18 to 22 ends at night: 10 units of printing at 250 W, 4 of them without the sun.
+    const at = (seq: number, time: number, event: object) =>
+      ({ record: 'bundle', seq, time, events: [event] }) as never;
+    const hand = {
+      header: { initialMarking: { p_sun: 0 } } as never,
+      bundles: [
+        at(1, 4, { type: 'start', transition: 't_druck', consumed: {}, until: 10 }),
+        at(2, 6, { type: 'arrival', place: 'p_sun', produced: { p_sun: 1 } }),
+        at(3, 18, { type: 'start', transition: 't_druck', consumed: {}, until: 22 }),
+        at(4, 20, { type: 'departure', place: 'p_sun', consumed: { p_sun: 1 } }),
+      ],
+      end: { record: 'end', reason: 'completed', bundles: 4 } as const,
+    };
+    const power = { t_druck: 250 };
+    expect(runFigures(hand, b1, ['p_sun'], { power, supply: 'p_sun' }).energy).toEqual({
+      total: 2500,
+      grid: 1000,
+    });
+    expect(runFigures(hand, b1, ['p_sun'], { power }).energy).toEqual({ total: 2500 });
+    expect(runFigures(hand, b1).energy).toBeUndefined();
   });
 });

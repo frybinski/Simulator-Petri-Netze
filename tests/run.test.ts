@@ -155,6 +155,8 @@ describe('what a scenario can ask for', () => {
     [{ arrivals: [{ atTime: 1, place: 'p_nope', count: 1 }] }, "unknown place 'p_nope' in 'arrivals'"],
     [{ cases: undefined, initialMarking: { p_nope: 1 } }, "unknown place 'p_nope' in 'initialMarking'"],
     [{ cases: undefined, initialMarking: { p_wartet: -1 } }, "at least 0 for place 'p_wartet'"],
+    [{ metrics: [{ name: 'energy', power: { t_nope: 1 } }] }, "unknown transition 't_nope' in 'metrics'"],
+    [{ metrics: [{ name: 'energy', power: {}, supply: 'p_nope' }] }, "unknown place 'p_nope' in 'metrics'"],
   ])('rejects %j', (changes, message) => {
     expect(() => createRun(b1, scenarioOf(b1, changes))).toThrow(message);
   });

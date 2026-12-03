@@ -29,6 +29,7 @@ export function outcomeFor(net: Net, scenario: Scenario): RunFigures | undefined
       { header: run.header, bundles: run.bundles, end },
       net,
       (scenario.providers ?? []).map((p) => p.place),
+      scenario.metrics?.[0],
     );
   known.set(scenario, { net, figures });
   return figures;

@@ -17,9 +17,20 @@ export interface Assumption {
    * arrive during a run that counts time, said as a rate: how many per period on average (`arrivals`),
    * how many units of time a period has (`period`), for how many periods they arrive (`periods`), and
    * whether their times are drawn at random (`random`, 1 or 0). For the provider `daylight` of a place of the
-   * environment, when it is on in a period: `sunrise` and `sunset`.
+   * environment, when it is on in a period: `sunrise` and `sunset`. For the metric `energy`, the power
+   * of a transition in watts: `power`.
    */
-  kind: 'cases' | 'arrivals' | 'period' | 'periods' | 'random' | 'count' | 'delay' | 'sunrise' | 'sunset';
+  kind:
+    | 'cases'
+    | 'arrivals'
+    | 'period'
+    | 'periods'
+    | 'random'
+    | 'count'
+    | 'delay'
+    | 'sunrise'
+    | 'sunset'
+    | 'power';
   /** The place or transition it is about, and its name as the domain view says it. */
   element: string;
   name: string;
@@ -181,6 +192,16 @@ export function assumptionsOf(
           return { kind, element: entry.place, name: named(entry.place), at, value, own: value };
         });
       }),
+    ...Object.entries(scenario.metrics?.[0]?.power ?? {})
+      .filter(([transition]) => domain.entries[transition] !== undefined)
+      .map(([transition, watts]) => ({
+        kind: 'power' as const,
+        element: transition,
+        name: named(transition),
+        at: [transition],
+        value: watts,
+        own: watts,
+      })),
     ...net.transitions
       .filter((transition) => timed && domain.entries[transition.id] !== undefined)
       .map((transition) => {
@@ -306,6 +327,14 @@ function changed(
         : { ...entry, until: Math.min(Math.max(value, from + 1), period) };
     });
     return { ...scenario, providers };
+  }
+  if (kind === 'power') {
+    if (value === undefined) return scenario;
+    const metrics = (scenario.metrics ?? []).map((metric) => ({
+      ...metric,
+      power: { ...metric.power, [element]: Math.max(0, Math.round(value)) },
+    }));
+    return { ...scenario, metrics };
   }
   if (kind === 'delay') {
     const { [element]: _, ...others } = scenario.delays ?? {};

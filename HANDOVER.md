@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 03.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 675 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 679 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -30,7 +30,7 @@ Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), 
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 41 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 43 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -1552,6 +1552,48 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   bestanden, 2 übersprungen; neu: Tag und Nacht in der Halle, Aufgang und Untergang in den Annahmen),
   Bildschirmfotos `docs/screens/37` bis `40` in hell und dunkel, breit und schmal angesehen (Sonne und
   Mond waren zuerst zu klein und wurden größer gezeichnet).
+
+- **H146 Die Energie der Druckerei mit Daten (Auftrag an den Agenten, 03.12.2026). Kennzahl „Energie“ mit
+  „davon Netzstrom“ in den Kennzahlen des Laufs, Leistung als Annahme.** Gebaut:
+  - **Szenario:** `metrics` ist keine Sperre mehr, `variants` bleibt gesperrt. Ein Eintrag ist ein
+    geschlossenes Objekt `{ name: "energy", power: { Transition: Watt }, supply?: Stelle }`; jeder andere
+    Name wird vom Schema abgelehnt. `createRun` prüft Transitionen und Stelle gegen das Netz. Die Ablaufsteuerung
+    rechnet sonst nichts.
+  - **Kennzahlen:** `RunFigures.energy = { total, grid? }` in Wattstunden (`runFigures` bekommt den Eintrag als
+    vierten Parameter). `total` ist die Summe über die `start`-Ereignisse der genannten Transitionen mit
+    `until`: Leistung mal (`until` minus Zeit des Bündels). `grid` gibt es nur mit `supply`: der Teil dieser
+    Zeit, in der die Stelle aus der nachgespielten Markierung keine Marken hat.
+  - **Annahme** `power` („Leistung Drucken (W)“) je Transition des Eintrags, an der Transition; `own` gleich
+    `value`; `changed()` schreibt ganze Watt >= 0 (kleinere Werte werden auf 0 begrenzt).
+  - **Kennzahlen-Leiste:** Kacheln „Energie“ und „davon Netzstrom“ in kWh mit einer Nachkommastelle, mit „vorher“
+    wie die anderen; nach der Durchlaufzeit eingereiht, damit beide nebeneinander stehen. Symbol: das vorhandene
+    Blitzsymbol (es steht auch bei den fertigen Fällen je Zeiteinheit).
+  - **J3:** `"metrics": [{ "name": "energy", "power": { "t_druck": 250 }, "supply": "u_sonne" }]`.
+
+  Eigene Festlegungen, zu bestätigen:
+  1. **FA-31 gilt nur noch für `variants`.** Nur `energy` ist bekannt; es gibt noch keine Registratur. Im Code als
+     `shortcut:` vermerkt (Registratur wie bei `providers`, sobald eine zweite Kennzahl kommt).
+  2. **Die Leistung steht je Transition in Watt im Szenario,** nicht in den Daten des Netzes.
+  3. **Energie ist Leistung mal Dauer einer Schaltung,** im Leerlauf nichts. Eine Schaltung ohne Dauer braucht nichts;
+     ein Lauf ohne Zeit hat keine `until` und damit Energie 0 (`energy` bleibt gesetzt, wenn der Eintrag da ist).
+  4. **Die Zeiteinheit wird als Stunde gelesen** (wie H145, Festlegung 6), also Watt mal Zeiteinheit gleich Wattstunden.
+  5. **Netzstrom ist, was verbraucht wird, solange die Geberstelle leer ist.** Scheint die Sonne, deckt sie alles ab:
+     keine Größe der Solaranlage, kein Speicher.
+  6. **250 W in J3** sind eine eigene Annahme für einen 3D-Drucker.
+  7. **Keine Kosten und kein CO₂.**
+  8. **Der Strom `druckerei-daten.scenario.jsonl` ändert sich nur im `scenarioHash` des Kopfes** (mit `-u` erzeugt,
+     der Unterschied gelesen); die Schemata in `docs/schemas` ändern sich mit Absicht.
+  9. **Nur der erste Eintrag** von `metrics` zählt in Kennzahlen und Annahmen (es gibt nur `energy`).
+
+  Werte von J3 (Standardlauf, 50 Stunden Druck bei 250 W): Energie 12,5 kWh, davon Netzstrom 0,75 kWh. Sonnenuntergang 16:
+  12,5 kWh, Netz 1,25 kWh; Sonnenuntergang 23: 12,5 kWh, Netz 1,75 kWh. Die Gesamtenergie bleibt gleich, denn die Drucke
+  sind dieselben; der Netzstrom folgt der Lage der Drucke zur Nacht, nicht der Länge des Tages (vermutet, nicht
+  einzeln nachgeprüft: bei 23 beginnen mehr Drucke abends und enden nachts).
+
+  Geprüft: `npm run check` (679 Tests; neu: Energie auf einem Strom von Hand mit genauen Werten, Szenario, Fehler im
+  Lauf, Annahme und Wirkung von Untergang und Leistung), `npm run test:browser` (26 bestanden, 2 übersprungen; neu:
+  Kacheln in kWh mit „vorher“), Bildschirmfotos `docs/screens/41` und `42` in hell und dunkel, breit und schmal
+  angesehen (die Kacheln standen zuerst nicht nebeneinander und auf dem schmalen Foto außerhalb des Bildes).
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

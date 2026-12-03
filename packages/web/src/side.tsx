@@ -191,7 +191,12 @@ function Setting({
   const ofNet = kind === 'count' || kind === 'delay';
   const changed = value !== own && (ofNet || own !== undefined);
   return (
-    <Given kind={t.assumptionKinds[kind]} name={ofNet ? name : ''} id={id} changed={changed}>
+    <Given
+      kind={t.assumptionKinds[kind]}
+      name={kind === 'power' ? `${name} ${t.watts}` : ofNet ? name : ''}
+      id={id}
+      changed={changed}
+    >
       {changed && (
         <IconButton
           icon="reset"
@@ -415,6 +420,8 @@ function Outcome({
     );
   const timed = countsTime(state);
   const number = (value: number) => new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(value);
+  const kilowattHours = (wattHours: number) =>
+    `${new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(wattHours / 1000)} kWh`;
   const share = (value: number) =>
     new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0 }).format(value);
   /** A figure as a text, and where it has one a note in small print under it. */
@@ -429,6 +436,24 @@ function Outcome({
     ...(timed
       ? ([
           ['hourglass', t.cycleTime, (f) => (f.cycle === undefined ? undefined : [number(f.cycle)])],
+          ...(now.energy
+            ? ([
+                [
+                  'bolt',
+                  t.energy,
+                  (f) => (f.energy === undefined ? undefined : [kilowattHours(f.energy.total)]),
+                ],
+                ...(now.energy.grid === undefined
+                  ? []
+                  : [
+                      [
+                        'bolt',
+                        t.gridEnergy,
+                        (f) => (f.energy?.grid === undefined ? undefined : [kilowattHours(f.energy.grid)]),
+                      ] as [IconName, string, Of],
+                    ]),
+              ] as [IconName, string, Of][])
+            : []),
           [
             'bolt',
             t.throughput,

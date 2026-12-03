@@ -58,7 +58,25 @@ export const Scenario = Type.Object(
         ),
       ),
     ),
-    metrics: reserved(),
+    /**
+     * What to measure besides the figures every run has. Only `energy` is known: `power` is the power of
+     * a transition in watts while it fires, `supply` the place of the environment that stands for the
+     * cheap source; what is used while it holds no tokens counts as grid power.
+     * shortcut: the name is resolved here, by the schema; add a registry like `providers` once a second
+     * metric comes.
+     */
+    metrics: Type.Optional(
+      Type.Array(
+        Type.Object(
+          {
+            name: Type.Literal('energy'),
+            power: Type.Record(Type.String(), Type.Integer({ minimum: 0 })),
+            supply: Type.Optional(Type.String({ minLength: 1 })),
+          },
+          closed,
+        ),
+      ),
+    ),
     variants: reserved(),
   },
   { ...closed, not: { required: ['cases', 'initialMarking'] } },
@@ -70,7 +88,7 @@ const hasField = (value: unknown, field: string) =>
 
 /** Checks a parsed scenario file. Throws with the reason if it is rejected. */
 export function checkScenario(value: unknown): Scenario {
-  for (const field of ['metrics', 'variants']) {
+  for (const field of ['variants']) {
     const content = (value as Record<string, unknown> | null)?.[field];
     if (Array.isArray(content) && content.length > 0)
       throw new Error(
