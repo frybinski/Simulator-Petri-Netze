@@ -14,10 +14,11 @@ import { type Enrichment, isEnrichment } from './enrichment.ts';
 export interface Assumption {
   /**
    * Cases at the start, how many of a capacity or carrier, how long a step. And for the cases that
-   * arrive during a run that counts time: how many (`arrivals`), until which time (`until`), and
+   * arrive during a run that counts time, said as a rate: how many per period on average (`arrivals`),
+   * how many units of time a period has (`period`), for how many periods they arrive (`periods`), and
    * whether their times are drawn at random (`random`, 1 or 0).
    */
-  kind: 'cases' | 'arrivals' | 'until' | 'random' | 'count' | 'delay';
+  kind: 'cases' | 'arrivals' | 'period' | 'periods' | 'random' | 'count' | 'delay';
   /** The place or transition it is about, and its name as the domain view says it. */
   element: string;
   name: string;
@@ -50,15 +51,31 @@ function arrivalTimes(count: number, until: number, seed?: number): number[] {
   return [...Array.from({ length: count - 1 }, () => 1 + rng.int(until - 1)), until].sort((a, b) => a - b);
 }
 
-/** What the scenario says about the cases that arrive at a place during the run, each as a number. */
+/**
+ * The period a rate of arrivals was said per, for the scenario it was said in. A scenario says each
+ * arrival with its time and no rate, so the period is kept beside it.
+ * shortcut: a scenario that is loaded or changed as text says its arrivals per one period again;
+ * store the period once arrivals are a provider of the scenario (field `providers`).
+ */
+const periodOf = new WeakMap<Scenario, number>();
+
+/**
+ * What the scenario says about the cases that arrive at a place during the run: how many, until when,
+ * and read as a rate, how many per period of which length for how many periods.
+ */
 function arrivalsAt(scenario: Scenario, place: string) {
-  const mine = (scenario.arrivals ?? []).filter((a) => a.place === place && a.count !== undefined);
-  const count = mine.reduce((sum, a) => sum + (a.count as number), 0);
+  const mine = (scenario.arrivals ?? []).filter((a) => a.place === place);
+  const size = (a: (typeof mine)[number]) => a.count ?? a.documents?.length ?? 0;
+  const count = mine.reduce((sum, a) => sum + size(a), 0);
   const until = count > 0 ? Math.max(...mine.map((a) => a.atTime)) : undefined;
   const times =
     count <= ARRIVALS_LIMIT
-      ? mine.flatMap((a) => Array<number>(a.count as number).fill(a.atTime)).sort((a, b) => a - b)
+      ? mine.flatMap((a) => Array<number>(size(a)).fill(a.atTime)).sort((a, b) => a - b)
       : undefined;
+  // The period that was said, if the arrivals still end with one; otherwise all of them are one period.
+  const said = periodOf.get(scenario);
+  const period = said && until && until % said === 0 ? said : until;
+  const periods = period && until ? until / period : 1;
   const same = (other: number[]) => times?.join() === other.join();
   // At random: the times are those the seed of the scenario gives, and not the even ones.
   // shortcut: the mode is read from the times, so a list written by hand that happens to equal the drawn
@@ -68,7 +85,15 @@ function arrivalsAt(scenario: Scenario, place: string) {
     until !== undefined &&
     !same(arrivalTimes(count, until)) &&
     same(arrivalTimes(count, until, scenario.seed));
-  return { count, until, times, random };
+  return { count, until, times, random, period, periods };
+}
+
+/** The documents a case of a JSON net is copied from: those of the start place in the net, else those that arrive. */
+function templates(net: Net, scenario: Scenario, start: string): unknown[] {
+  const own = (net.places.find((p) => p.id === start) as { marking?: unknown[] } | undefined)?.marking ?? [];
+  return own.length > 0
+    ? own
+    : (scenario.arrivals ?? []).flatMap((a) => (a.place === start ? (a.documents ?? []) : []));
 }
 
 /** The enrichment that was confirmed last: where the values of an interview come from. */
@@ -89,7 +114,11 @@ export function assumptionsOf(
   if (!net || !scenario || !run || state.replay || !domain) return [];
   const initial = run.header.initialMarking;
   const named = (id: string) => domain.entries[id]?.name ?? id;
-  const start = isJsonNet(net) ? undefined : analyzeRoles(net).start;
+  // The cases of a JSON net are documents: more of them are copies, so there has to be one to copy.
+  const entry = analyzeRoles(net).start;
+  const json = isJsonNet(net);
+  const start =
+    entry !== undefined && json && templates(net, scenario, entry).length === 0 ? undefined : entry;
   const timed = isTimed(net, scenario);
   // What the enrichment that was confirmed last says about a value: its source, and whether it is an estimate.
   const given = givenOf(state);
@@ -110,7 +139,8 @@ export function assumptionsOf(
             name: named(start),
             at: [start],
             value: tokenCount(initial[start]),
-            own: given?.cases?.value,
+            // A simple net says nothing about its cases; a JSON net says them as documents.
+            own: json ? net.places.find((place) => place.id === start)?.initialTokens : given?.cases?.value,
             ...from(given?.cases),
           },
         ]),
@@ -154,8 +184,9 @@ export function assumptionsOf(
 }
 
 /**
- * The assumptions about the cases that arrive at the start place during the run: how many, and where
- * there are some, until when and whether at random. What the enrichment said is where they go back to.
+ * The assumptions about the cases that arrive at the start place during the run: how many per period,
+ * and where there are some, how long a period is, how many periods there are and whether the times are
+ * drawn at random. What the enrichment said is where they go back to, as one period.
  */
 function arriving(
   scenario: Scenario,
@@ -164,13 +195,13 @@ function arriving(
   said: Enrichment['arrivals'],
   from: (entry?: { source?: string; estimated?: boolean }) => object,
 ): Assumption[] {
-  const { count, until, times, random } = arrivalsAt(scenario, start);
+  const { count, times, random, period, periods } = arrivalsAt(scenario, start);
   const about = { element: start, name, at: [start] };
   return [
     {
       kind: 'arrivals',
       ...about,
-      value: count,
+      value: count / periods,
       own: said?.reduce((sum, a) => sum + a.count, 0),
       times,
       ...from({
@@ -182,11 +213,12 @@ function arriving(
       ? []
       : [
           {
-            kind: 'until' as const,
+            kind: 'period' as const,
             ...about,
-            value: until,
+            value: period,
             own: said && Math.max(...said.map((a) => a.atTime)),
           },
+          { kind: 'periods' as const, ...about, value: periods, own: said && 1 },
           { kind: 'random' as const, ...about, value: random ? 1 : 0 },
         ]),
   ];
@@ -209,54 +241,87 @@ const numbered = (template: unknown, position: number): unknown =>
  * then, as the tokens of the start place.
  *
  * The tokens of a JSON net are documents. Fewer of them are the first ones; more are those the run has,
- * then those of the net, then copies of the last one, numbered on.
+ * then those of the net, then copies, numbered on: of a resource copies of the last one, of the cases
+ * copies of those of the net in turn, so that more cases are the same mix of cases.
  */
 export function withAssumption(
+  state: AppState,
+  assumption: Pick<Assumption, 'kind' | 'element'>,
+  value?: number,
+): Scenario {
+  const before = state.scenario as Scenario;
+  const after = changed(state, assumption, value);
+  // The period arrivals were said per stays with the scenario; a new length of the period replaces it.
+  const period = assumption.kind === 'period' ? value && Math.max(1, value) : periodOf.get(before);
+  if (period !== undefined && (value !== undefined || !ARRIVING.includes(assumption.kind)))
+    periodOf.set(after, period);
+  return after;
+}
+
+const ARRIVING: Assumption['kind'][] = ['arrivals', 'period', 'periods', 'random'];
+
+function changed(
   state: AppState,
   { kind, element }: Pick<Assumption, 'kind' | 'element'>,
   value?: number,
 ): Scenario {
   const scenario = state.scenario as Scenario;
+  const net = state.net as Net;
+  const initial = (state.run?.header.initialMarking ?? {}) as Marking;
   if (kind === 'delay') {
     const { [element]: _, ...others } = scenario.delays ?? {};
     return { ...scenario, delays: value === undefined ? others : { ...others, [element]: value } };
   }
-  if (kind === 'cases' && scenario.initialMarking === undefined) return { ...scenario, cases: value };
-  if (kind === 'arrivals' || kind === 'until' || kind === 'random') {
+  const place = net.places.find((p) => p.id === element);
+  const own = (place as { marking?: unknown[] } | undefined)?.marking;
+  if (kind === 'cases' && scenario.initialMarking === undefined && own === undefined)
+    return { ...scenario, cases: value };
+  if (ARRIVING.includes(kind)) {
     const now = arrivalsAt(scenario, element);
     // Without a value back to what the enrichment said, time by time. Other arrivals stay as they are.
-    let mine = (givenOf(state)?.arrivals ?? []).map(({ atTime, count }) => ({
-      atTime,
-      place: element,
-      count,
-    }));
+    let mine: NonNullable<Scenario['arrivals']> = (givenOf(state)?.arrivals ?? []).map(
+      ({ atTime, count }) => ({ atTime, place: element, count }),
+    );
     if (value !== undefined) {
-      const count = Math.min(kind === 'arrivals' ? value : now.count, ARRIVALS_LIMIT);
+      const periods = Math.max(1, kind === 'periods' ? value : now.periods);
+      const rate = kind === 'arrivals' ? value : now.count / now.periods;
+      const count = Math.min(Math.round(rate * periods), ARRIVALS_LIMIT);
       // Without a time yet, one case per unit of time.
-      const until = Math.max(1, kind === 'until' ? value : (now.until ?? count));
+      const period = Math.max(1, kind === 'period' ? value : (now.period ?? periodOf.get(scenario) ?? count));
       const random = kind === 'random' ? value > 0 : now.random;
-      const counts = new Map<number, number>();
-      for (const time of arrivalTimes(count, until, random ? scenario.seed : undefined))
-        counts.set(time, (counts.get(time) ?? 0) + 1);
-      mine = [...counts].map(([atTime, count]) => ({ atTime, place: element, count }));
+      const times = arrivalTimes(count, period * periods, random ? scenario.seed : undefined);
+      // The cases of a JSON net arrive as documents: those that arrive already, then copies of those of
+      // the net in turn, numbered on after the cases at the start.
+      const has = (scenario.arrivals ?? []).flatMap((a) => (a.place === element ? (a.documents ?? []) : []));
+      const pool = isJsonNet(net) ? templates(net, scenario, element) : [];
+      const first = tokenCount(initial[element]) + 1;
+      const at = new Map<number, number[]>();
+      for (const [i, time] of times.entries()) at.set(time, [...(at.get(time) ?? []), i]);
+      mine = [...at].map(([atTime, cases]) =>
+        pool.length > 0
+          ? {
+              atTime,
+              place: element,
+              documents: cases.map((i) => has[i] ?? numbered(pool[i % pool.length], first + i)),
+            }
+          : { atTime, place: element, count: cases.length },
+      );
     }
     const { arrivals = [], ...rest } = scenario;
-    const all = [...arrivals.filter((a) => a.place !== element || a.count === undefined), ...mine];
+    const all = [...arrivals.filter((a) => a.place !== element), ...mine];
     return all.length > 0 ? { ...rest, arrivals: all } : rest;
   }
 
-  const place = (state.net as Net).places.find((p) => p.id === element);
-  const initial = (state.run?.header.initialMarking ?? {}) as Marking;
-  const own = (place as { marking?: unknown[] } | undefined)?.marking;
   const count = value ?? place?.initialTokens ?? 0;
   let tokens: number | unknown[] = count;
   if (own !== undefined) {
     const has = (initial[element] as unknown[] | undefined) ?? [];
-    const template = own.at(-1) ?? has.at(-1) ?? {};
+    const pool = own.length > 0 ? own : has;
+    const like = (i: number) => (kind === 'cases' ? pool[i % pool.length] : pool.at(-1)) ?? {};
     tokens =
       value === undefined
         ? own
-        : Array.from({ length: count }, (_, i) => has[i] ?? own[i] ?? numbered(template, i + 1));
+        : Array.from({ length: count }, (_, i) => has[i] ?? own[i] ?? numbered(like(i), i + 1));
   }
   const { cases: _, ...rest } = scenario;
   return { ...rest, initialMarking: { ...initial, [element]: tokens } as Scenario['initialMarking'] };
@@ -268,6 +333,8 @@ export function withAssumption(
  */
 export function withSeed(state: AppState, seed: number): Scenario {
   const scenario = { ...(state.scenario as Scenario), seed };
+  const period = periodOf.get(state.scenario as Scenario);
+  if (period !== undefined) periodOf.set(scenario, period);
   const random = assumptionsOf(state).find((a) => a.kind === 'random' && a.value === 1);
   return random ? withAssumption({ ...state, scenario }, random, 1) : scenario;
 }

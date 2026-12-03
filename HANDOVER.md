@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 03.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141) und des Basis- und Expertenmodus (H142) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) und der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 663 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 664 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -1427,6 +1427,56 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   beiden Sichten), alle Bildschirmfotos neu aufgenommen, weil der Kopf einen Knopf mehr hat;
   `docs/screens/34` und `35` (Basismodus breit und schmal, hell und dunkel), `2` und `10` (Kopf im
   Expertenmodus breit und bei 400 Pixeln) angesehen.
+
+- **H143 Ankünfte als Rate, und Fälle und Ankünfte auch im JSON-Netz (Fabian, 03.12.2026: „beim
+  3D-Druck Beispiel Json Netz kann ich die eingehenden Aufträge nicht verändern … nicht direkt sage,
+  es kommen 40 Aufträge rein, sondern im Schnitt 6 Aufträge am Tag, aber zufällig verteilt“; kein
+  Auftrag). Ersetzt die Felder aus H140 Punkt 1 und hebt H139 für Fälle und Ankünfte in der Spalte auf.**
+  1. **Vier Felder statt drei.** „Ankünfte je Zeitraum“, „Länge des Zeitraums“ (in Zeiteinheiten),
+     „Zeiträume“ und „zufällig verteilt“. „6 am Tag, fünf Tage, zufällig“ heißt bei Stunden als
+     Zeiteinheit: 6, 24, 5, Häkchen. Die Felder „Ankünfte im Lauf“ und „verteilt bis Zeit“ aus H140
+     gibt es nicht mehr; unter der Rate steht die Gesamtzahl mit den ersten zwölf Zeiten („30 im Lauf,
+     zur Zeit 4, 6, 11 …“).
+  2. **Gerechnet wird wie in H140.** Rate mal Zeiträume ist die Anzahl, Länge mal Zeiträume die Zeit
+     der letzten Ankunft. Die Regeln für gleichmäßig und zufällig (H140, Festlegungen 1 bis 4) gelten
+     unverändert, es entsteht dieselbe Liste `arrivals`. Ablaufsteuerung, Formate, Schemata und
+     erwartete Läufe sind unverändert, `providers` bleibt leer.
+  3. **JSON-Netz.** Die Startstelle eines JSON-Netzes hat jetzt „Fälle zu Beginn“ und die vier Felder
+     der Ankünfte, wenn es ein Dokument zum Kopieren gibt. Geprüft am Beispiel J3 (druckerei-daten):
+     3 je Zeitraum von 24, zwei Zeiträume, zufällig, ergibt sechs Aufträge A-5 bis A-10; zehn
+     verlassen den Ablauf.
+  4. **Das Ergebnis des Laufs (H141) wartet beim JSON-Netz**, bis die Annahmen 0,4 Sekunden ruhen,
+     und zeigt solange „Wird berechnet …“. Sonst würde jede getippte Ziffer einen ganzen Lauf rechnen.
+
+  Eigene Festlegungen, zu bestätigen:
+  1. **„Im Schnitt“ heißt: Die Gesamtzahl steht fest, die Zeiten sind gezogen.** 6 je Zeitraum über 5
+     Zeiträume sind genau 30 Ankünfte; wie viele in einen einzelnen Zeitraum fallen, schwankt. Eine
+     gezogene Gesamtzahl (Poisson) ist nicht gebaut.
+  2. **Die Länge des Zeitraums steht nicht in der Szenariodatei.** Das Szenario nennt weiter jede
+     Ankunft einzeln und hat kein Feld für eine Rate. Die Länge wird neben dem Szenario gemerkt und
+     bleibt über andere Annahmen und über Rückgängig erhalten. Nach dem Laden einer Szenariodatei,
+     nach einer Änderung im Reiter „Szenario“ und nach dem Neuladen der Seite stehen dieselben
+     Ankünfte als ein Zeitraum da (30, Länge 120, 1 Zeitraum). Im Code als `shortcut:` vermerkt; die
+     saubere Lösung ist ein Geber im Feld `providers` und braucht einen Auftrag.
+  3. **Ganze Zahlen.** Eine Rate unter 1 je Zeitraum sagt man über einen längeren Zeitraum.
+  4. **Weitere Fälle eines JSON-Netzes sind Kopien der Dokumente, die das Netz an der Startstelle hat,
+     reihum, mit hochgezählter Nummer am Ende eines Textes** („A-7“ wie „A-3“, „A-8“ wie „A-4“). So
+     bleibt die Mischung der Aufträge (Druckzeit, Fehldrucke) erhalten. Ressourcen bleiben bei der
+     Regel aus H137 (Kopie des letzten). Dokumente, die das Szenario schon ankommen lässt, bleiben
+     die ersten.
+  5. **Nummern können doppelt vorkommen**, wenn erst Ankünfte gesetzt und danach die Fälle zu Beginn
+     erhöht werden: Die Ankünfte werden nicht neu nummeriert.
+  6. **Grenze der Rechenzeit.** Der Lauf eines JSON-Netzes für das Ergebnis blockiert die Seite,
+     solange er rechnet: gemessen 0,6 Sekunden bei 34 Aufträgen, 1,7 bei 64, 4 bei 124. Im Code als
+     `shortcut:` vermerkt; die Lösung wäre ein Worker wie bei den Prüfungen.
+
+  Nicht gebaut: Abstände aus einer Verteilung, Ankünfte ohne Ende, Raten je Auftragsart.
+
+  Geprüft: `npm run check` (664 Tests; neu einer im Befehlspaket für Fälle und Ankünfte eines
+  JSON-Netzes als Dokumente, die Tests zu H140 auf die Rate umgestellt, dazu Zeitraum über andere
+  Annahmen und Rückgängig, Szenario als Datei), `npm run test:browser` (23 bestanden, 2 übersprungen;
+  der Test der Ankünfte um Zeiträume und das JSON-Netz J3 erweitert), Bildschirmfotos
+  `docs/screens/26`, `30` und `31` in hell und dunkel, breit und schmal angesehen.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

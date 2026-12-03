@@ -251,15 +251,16 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await steps(page, 9);
     },
   ]),
-  // The load of the run: six orders arrive until time 24, at times drawn at random.
+  // The load of the run, said as a rate: six orders per period of 24, for five periods, at random.
   ...(['30-ankuenfte', '31-ankuenfte-schmal'] as const).map((name, narrow): (typeof shots)[number] => [
     name,
     narrow ? 400 : 1440,
     900,
     async (page) => {
       await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
-      await page.getByLabel('Ankünfte im Lauf').fill('6');
-      await page.getByLabel('verteilt bis Zeit').fill('24');
+      await page.getByLabel('Ankünfte je Zeitraum').fill('6');
+      await page.getByLabel('Länge des Zeitraums').fill('24');
+      await page.getByLabel('Zeiträume').fill('5');
       await page.getByLabel('zufällig verteilt').check();
       await page.locator('.side').evaluate((side) => side.scrollTo(0, 0));
       await steps(page, 9);
@@ -300,15 +301,21 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     },
   ],
   // A JSON net: one printer more is one document more, and printing takes as long as the order says.
+  // Its orders are documents too: six per period of 24, for five periods, at random.
   [
     '26-annahmen-json',
     1440,
-    1000,
+    1300,
     async (page) => {
       await example(page, /^J3 /);
       await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
+      await page.getByLabel('Länge des Zeitraums').fill('24');
+      await page.getByLabel('Ankünfte je Zeitraum').fill('6');
+      await page.getByLabel('Zeiträume').fill('5');
+      await page.getByLabel('zufällig verteilt').check();
       await page.getByLabel('Anzahl Drucker').fill('3');
       await steps(page, 14);
+      await page.locator('.figures').waitFor();
     },
   ],
   // The input of the method: a simple net, and what an interview adds to it. Proposed, with the net it

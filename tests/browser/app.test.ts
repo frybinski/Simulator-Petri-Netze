@@ -675,7 +675,7 @@ describe('the application in the browser', () => {
     // The button of the header lists the assumptions in the column; a number typed there applies at once.
     await button(page, 'Annahmen des Laufs zeigen').click();
     const column = page.getByRole('complementary', { name: 'Annahmen' });
-    expect(await column.locator('.setting').count()).toBe(13);
+    expect(await column.locator('.setting').count()).toBe(14);
     await column.getByLabel('Anzahl Drucker').fill('3');
     await expect.poll(printers).toContain('3 von 3 frei');
     expect(await page.locator('.plan .slot').count()).toBe(7);
@@ -706,32 +706,38 @@ describe('the application in the browser', () => {
     await expect.poll(() => chosen.locator('h2').textContent()).toBe('Stelle Drucker frei');
     expect(await chosen.locator('.setting').count()).toBe(0);
     await button(page, 'Auswahl aufheben').click();
-    await expect.poll(() => column.locator('.setting').count()).toBe(13);
+    await expect.poll(() => column.locator('.setting').count()).toBe(14);
     await button(page, 'Annahmen schließen').click();
     await expect.poll(() => page.locator('.side').count()).toBe(0);
     await page.close();
   }, 90_000);
 
-  it('lets a user say how many cases arrive during the run, until when, and whether at random', async () => {
+  it('lets a user say how many cases arrive per period, for how long, and whether at random', async () => {
     const page = await open({}, false);
     await button(page, 'Annahmen des Laufs zeigen').click();
     const column = page.getByRole('complementary', { name: 'Annahmen' });
     const times = () =>
-      column.locator('.setting', { hasText: 'Ankünfte im Lauf' }).locator('.origin').textContent();
+      column.locator('.setting', { hasText: 'Ankünfte je Zeitraum' }).locator('.origin').textContent();
     // What the scenario of the print shop says: two more orders, both at time 6.
-    expect(await times()).toBe('Zur Zeit 6, 6');
-    // Six until time 24 arrive at even distances.
-    await column.getByLabel('Ankünfte im Lauf').fill('6');
-    await column.getByLabel('verteilt bis Zeit').fill('24');
-    await expect.poll(times).toBe('Zur Zeit 4, 8, 12, 16, 20, 24');
+    expect(await times()).toBe('2 im Lauf, zur Zeit 6, 6');
+    // Six per period of 24 units of time arrive at even distances.
+    await column.getByLabel('Ankünfte je Zeitraum').fill('6');
+    await column.getByLabel('Länge des Zeitraums').fill('24');
+    await expect.poll(times).toBe('6 im Lauf, zur Zeit 4, 8, 12, 16, 20, 24');
+    // For two periods the rate stays: twelve arrive until time 48.
+    await column.getByLabel('Zeiträume').fill('2');
+    await expect.poll(times).toBe('12 im Lauf, zur Zeit 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48');
+    expect(await column.getByLabel('Ankünfte je Zeitraum').inputValue()).toBe('6');
+    await column.getByLabel('Zeiträume').fill('1');
+    await expect.poll(times).toBe('6 im Lauf, zur Zeit 4, 8, 12, 16, 20, 24');
     // At random the last one still arrives at 24; another seed draws other times.
     await column.getByLabel('zufällig verteilt').check();
-    await expect.poll(times).not.toBe('Zur Zeit 4, 8, 12, 16, 20, 24');
+    await expect.poll(times).not.toBe('6 im Lauf, zur Zeit 4, 8, 12, 16, 20, 24');
     const drawn = await times();
-    expect(drawn).toMatch(/^Zur Zeit (\d+, ){5}24$/);
+    expect(drawn).toMatch(/^6 im Lauf, zur Zeit (\d+, ){5}24$/);
     await page.getByLabel('Startwert').fill('7');
     await expect.poll(times).not.toBe(drawn);
-    expect(await times()).toMatch(/^Zur Zeit (\d+, ){5}24$/);
+    expect(await times()).toMatch(/^6 im Lauf, zur Zeit (\d+, ){5}24$/);
     expect(await column.getByLabel('zufällig verteilt').isChecked()).toBe(true);
     // The run takes them: four orders at the start and six that arrive leave the process.
     await page.getByLabel('Tempo').selectOption('8');
@@ -741,8 +747,25 @@ describe('the application in the browser', () => {
       .toContain('beendet');
     expect((await lines(page, 'Fachsicht')).join('\n')).toContain(': 10 haben den Ablauf verlassen');
     // No arrival: nothing is left to spread.
-    await column.getByLabel('Ankünfte im Lauf').fill('0');
-    await expect.poll(() => column.getByLabel('verteilt bis Zeit').count()).toBe(0);
+    await column.getByLabel('Ankünfte je Zeitraum').fill('0');
+    await expect.poll(() => column.getByLabel('Länge des Zeitraums').count()).toBe(0);
+
+    // The orders of a JSON net are documents: more of them are copies of those of the net. Three a
+    // period for two periods of 24, at random: six orders arrive, ten leave.
+    await button(page, 'Beispiele').click();
+    await button(page, /^J3 /).click();
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckerei-daten');
+    expect(await times()).toBe('2 im Lauf, zur Zeit 6, 6');
+    expect(await column.getByLabel('Fälle zu Beginn').inputValue()).toBe('4');
+    await column.getByLabel('Länge des Zeitraums').fill('24');
+    await column.getByLabel('Ankünfte je Zeitraum').fill('3');
+    await column.getByLabel('Zeiträume').fill('2');
+    await column.getByLabel('zufällig verteilt').check();
+    await expect.poll(times).toMatch(/^6 im Lauf, zur Zeit (\d+, ){5}48$/);
+    // The outcome of the run follows once the assumptions rest.
+    const done = column.locator('.figures div', { hasText: 'Durchlaufzeit' });
+    await expect.poll(() => done.count(), { timeout: 15_000 }).toBe(1);
+    expect(await column.locator('.figures dd').first().textContent()).toBe('10 von 10vorher 6 von 6');
     await page.close();
   }, 120_000);
 
@@ -784,7 +807,7 @@ describe('the application in the browser', () => {
     // can be set, each with its source.
     await proposal.getByRole('button', { name: 'Bestätigen' }).click();
     const column = page.getByRole('complementary', { name: 'Annahmen' });
-    await expect.poll(() => column.locator('.setting').count()).toBe(13);
+    await expect.poll(() => column.locator('.setting').count()).toBe(14);
     expect(await column.locator('.tag').allTextContents()).toEqual(['geschätzt', 'geschätzt', 'geschätzt']);
     expect(await column.locator('.origin q').first().textContent()).toContain('vier Aufträge');
     expect(await page.getByRole('alert').count()).toBe(0);

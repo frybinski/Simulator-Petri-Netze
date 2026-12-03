@@ -359,14 +359,24 @@ the typeface and the worker are part of the build, and the page asks no other se
   stays that of the net, so a mapping still belongs to it. In the column the assumptions of the selected
   element stand above what happened at it, unless it was chosen in the net view; the button "Annahmen" of
   the header lists all of them while nothing is selected. A whole number that is typed applies at once.
-  Where the run counts time, the load has three more assumptions, about the cases that arrive at the
-  start place during the run: how many, until which time, and whether at random. They are no generator
-  inside the run: `withAssumption` computes the times and writes them as the `arrivals` of the scenario,
-  so the scenario still says every arrival and the engine is as it was. At even distances case i of n
-  arrives at ceil(i * until / n). At random the last case arrives at `until` and the others at times
-  drawn from those before it, with the seed of the scenario (R-4). Which of the two holds is read from
-  the times. `withSeed` returns the scenario with another seed and draws such arrivals anew; the field
-  for the seed in the bar of the run uses it. Arrivals at other places and arrivals of documents stay.
+  Where the run counts time, the load has four more assumptions, about the cases that arrive at the
+  start place during the run, said as a rate: how many per period, how many units of time a period has,
+  for how many periods they arrive, and whether at random. They are no generator inside the run:
+  `withAssumption` computes the times and writes them as the `arrivals` of the scenario, so the scenario
+  still says every arrival and the engine is as it was. Rate times periods is the number of cases, period
+  times periods the time of the last one. At even distances case i of n arrives at ceil(i * until / n).
+  At random the last case arrives at `until` and the others at times drawn from those before it, with
+  the seed of the scenario (R-4): the number is fixed, how many fall into each period varies. Which of
+  the two holds is read from the times. The scenario has no field for the period, so it is kept beside
+  the scenario object (`periodOf` in `assumptions.ts`) and follows it through other assumptions and
+  through undo; a scenario that is loaded or changed as text says its arrivals as one period. `withSeed`
+  returns the scenario with another seed and draws such arrivals anew; the field for the seed in the
+  bar of the run uses it. Arrivals at other places stay.
+  The cases of a JSON net are documents. Its start place has the same assumptions if there is a
+  document to copy: more cases at the start, and the cases that arrive, are those the run has already
+  and then copies of the documents the net has at its start place, in turn, with a number at the end of
+  a text counted on. The run of a JSON net takes its time, so the outcome below waits until the
+  assumptions have rested for a moment, and says so.
   Where a confirmed enrichment gave a value, the column shows the words of the interview or "geschätzt"
   under its field, and the cases go back to the number of the interview. While an enrichment is proposed
   and nothing is selected, the column shows it instead, to read and to confirm or reject as a whole.

@@ -15,7 +15,7 @@ import { placeFigures, transitionFigures } from '@petri/domainview';
 import { formats } from '@petri/formats';
 import { isJsonNet, type Net } from '@petri/model';
 import type { Scenario } from '@petri/scenario';
-import { type ReactNode, useId, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useId, useMemo, useState } from 'react';
 import { domainShown } from './domainview.tsx';
 import { Icon, IconButton, type IconName } from './icons.tsx';
 import type { ViewProps } from './views.ts';
@@ -226,7 +226,10 @@ function Setting({
       {/* When the cases arrive, so that even and random can be told apart without a run. */}
       {times && times.length > 0 && (
         <p className="origin">
-          {t.arrivalTimes(times.slice(0, TIMES_SHOWN).join(', ') + (times.length > TIMES_SHOWN ? ' …' : ''))}
+          {t.arrivalTimes(
+            times.length,
+            times.slice(0, TIMES_SHOWN).join(', ') + (times.length > TIMES_SHOWN ? ' …' : ''),
+          )}
         </p>
       )}
     </Given>
@@ -366,6 +369,9 @@ const Assumptions = ({
 /** Of the places where cases wait, the outcome names those with the most on average. */
 const WAITING_SHOWN = 3;
 
+/** How long the assumptions of a JSON net rest before the outcome of its run is computed. */
+const OUTCOME_REST_MS = 400;
+
 /**
  * The figures of the whole run under the assumptions as they stand, computed ahead to its end. Next to a
  * figure stands what it was under the scenario to compare with (`base`), where the two differ.
@@ -382,16 +388,29 @@ function Outcome({
   setBase?: (scenario?: Scenario) => void;
   names: (element: string) => string;
 }) {
+  // A run of a JSON net takes its time, so its outcome waits until the assumptions rest for a moment.
+  // shortcut: the run blocks the page while it is computed, seconds for a JSON net with a hundred
+  // cases; compute it in a worker, as the checks are, once such runs are usual.
+  const slow = state.net !== undefined && isJsonNet(state.net) && !state.replay;
+  const [rested, setRested] = useState<Scenario>();
+  useEffect(() => {
+    const timer = setTimeout(() => setRested(state.scenario), OUTCOME_REST_MS);
+    return () => clearTimeout(timer);
+  }, [state.scenario]);
+  const pending = slow && rested !== state.scenario;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the outcome follows net and scenario, not the position
-  const now = useMemo(() => outcomeOf(state), [state.net, state.scenario, state.replay, state.run]);
+  const now = useMemo(
+    () => (pending ? undefined : outcomeOf(state)),
+    [state.net, state.scenario, state.replay, state.run, pending],
+  );
   const before = useMemo(
-    () => (base && state.net && !state.replay ? outcomeFor(state.net, base) : undefined),
-    [base, state.net, state.replay],
+    () => (base && state.net && !state.replay && !pending ? outcomeFor(state.net, base) : undefined),
+    [base, state.net, state.replay, pending],
   );
   if (!now)
     return (
       <div className="settings">
-        <p className="hint">{t.noOutcome}</p>
+        <p className="hint">{pending ? t.outcomePending : t.noOutcome}</p>
       </div>
     );
   const timed = countsTime(state);

@@ -551,17 +551,19 @@ describe('the column for the selected element', () => {
     // With nothing selected the column lists all of them, if that is asked for.
     const all = columnFor(undefined, 0, { overview: true });
     expect(all).toContain('aria-label="Annahmen"');
-    expect(settings(all)).toHaveLength(13);
-    // The load comes first: the cases at the start, then those that arrive, with the times they arrive at.
-    expect(settings(all).slice(0, 4)).toEqual([
+    expect(settings(all)).toHaveLength(14);
+    // The load comes first: the cases at the start, then those that arrive, said as a rate, with the
+    // times they arrive at.
+    expect(settings(all).slice(0, 5)).toEqual([
       'Fälle zu Beginn: 4',
-      'Ankünfte im Lauf: 2',
-      'verteilt bis Zeit: 6',
+      'Ankünfte je Zeitraum: 2',
+      'Länge des Zeitraums: 6',
+      'Zeiträume: 1',
       'zufällig verteilt: nein',
     ]);
-    expect(all).toContain('<p class="origin">Zur Zeit 6, 6</p>');
+    expect(all).toContain('<p class="origin">2 im Lauf, zur Zeit 6, 6</p>');
     // They are assumptions about the place the cases arrive at.
-    expect(settings(columnFor('p_eingang', 0, { origin: 'domain' }))).toHaveLength(4);
+    expect(settings(columnFor('p_eingang', 0, { origin: 'domain' }))).toHaveLength(5);
   });
 
   it('marks an assumption that is not the one of the net, with the way back to it', () => {
@@ -689,7 +691,7 @@ describe('the column for the selected element', () => {
     app.dispatch({ name: 'change.confirm', args: { id: 'c1' } });
     expect(column()).toBe('');
     const assumptions = column({ overview: true });
-    expect(assumptions.match(/<input/g)).toHaveLength(13);
+    expect(assumptions.match(/<input/g)).toHaveLength(14);
     expect(assumptions.match(/aria-describedby="[^"]*-source"/g)).toHaveLength(8);
     expect(assumptions.match(/<span class="tag">geschätzt<\/span>/g)).toHaveLength(3);
   });

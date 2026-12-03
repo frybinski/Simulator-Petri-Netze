@@ -556,7 +556,9 @@ describe('assumptions of a run, set from the domain view', () => {
       ['cases', 'Auftrag eingegangen', 4, undefined, 'p_eingang'],
       // The run counts time: the cases that arrive during it, here two at time 6 as the scenario says.
       ['arrivals', 'Auftrag eingegangen', 2, undefined, 'p_eingang'],
-      ['until', 'Auftrag eingegangen', 6, undefined, 'p_eingang'],
+      // Said as a rate: two per period, a period of 6 units of time, one period.
+      ['period', 'Auftrag eingegangen', 6, undefined, 'p_eingang'],
+      ['periods', 'Auftrag eingegangen', 1, undefined, 'p_eingang'],
       ['random', 'Auftrag eingegangen', 0, undefined, 'p_eingang'],
       // In the order of the picture, from left to right.
       ['count', 'Annahme', 1, 1, 'r_annahme t_eingang'],
@@ -571,20 +573,38 @@ describe('assumptions of a run, set from the domain view', () => {
     ]);
   });
 
-  it('sets how many cases arrive during the run and until when, at even distances or at random', () => {
+  it('sets how many cases arrive per period, how long a period is and how many there are, even or at random', () => {
     const { state, run, of, set } = opened('druckerei', 'json');
     const times = () => of('arrivals', 'p_eingang').times;
     const arrivals = () => state().scenario?.arrivals;
-    // What the scenario says by hand is shown as it is: two cases, both at time 6.
+    const rate = () => ['arrivals', 'period', 'periods'].map((kind) => of(kind, 'p_eingang').value);
+    // What the scenario says by hand is shown as it is: two cases, both at time 6. That is one period.
     expect(times()).toEqual([6, 6]);
-    // Six cases until time 6 is one per unit of time; until time 24 one every four.
+    expect(rate()).toEqual([2, 6, 1]);
+    // Six cases in a period of 6 is one per unit of time; in a period of 24 one every four.
     set('arrivals', 'p_eingang', 6);
     expect(times()).toEqual([1, 2, 3, 4, 5, 6]);
-    set('until', 'p_eingang', 24);
+    set('period', 'p_eingang', 24);
     expect(arrivals()).toEqual(
       [4, 8, 12, 16, 20, 24].map((atTime) => ({ atTime, place: 'p_eingang', count: 1 })),
     );
+    // Three periods: the same rate for three times as long. Another rate keeps period and periods.
+    set('periods', 'p_eingang', 3);
+    expect(rate()).toEqual([6, 24, 3]);
+    expect(times()).toHaveLength(18);
+    expect(times()?.at(-1)).toBe(72);
+    set('arrivals', 'p_eingang', 2);
+    expect(times()).toEqual([12, 24, 36, 48, 60, 72]);
+    // The period stays with the scenario through other assumptions and through undo.
+    set('count', 'r_drucker', 3);
+    expect(rate()).toEqual([2, 24, 3]);
+    run('undo');
+    expect(rate()).toEqual([2, 24, 3]);
+    // A scenario names each arrival and no rate: set as a file, its arrivals are one period again.
+    run('scenario.set', { scenario: { ...state().scenario } });
+    expect(rate()).toEqual([6, 72, 1]);
     // More cases than units of time arrive together.
+    set('period', 'p_eingang', 24);
     set('arrivals', 'p_eingang', 48);
     expect(arrivals()).toHaveLength(24);
     expect(arrivals()?.every((a) => a.count === 2)).toBe(true);
@@ -622,7 +642,7 @@ describe('assumptions of a run, set from the domain view', () => {
     // No case arrives: the scenario names no arrival, and there is nothing to spread.
     set('arrivals', 'p_eingang', 0);
     expect(arrivals()).toBeUndefined();
-    expect(assumptionsOf(state()).map((a) => a.kind)).not.toContain('until');
+    expect(assumptionsOf(state()).map((a) => a.kind)).not.toContain('period');
     // The first ones arrive one per unit of time, until a time is said. An arrival elsewhere stays.
     run('scenario.set', {
       scenario: { ...state().scenario, arrivals: [{ atTime: 3, place: 'p_wartet', count: 1 }] },
@@ -646,11 +666,12 @@ describe('assumptions of a run, set from the domain view', () => {
     run('change.confirm', { id: run('change.propose', { target: 'net', content }) });
     const of = (kind: string) => assumptionsOf(state()).find((a) => a.kind === kind) as Assumption;
     run('scenario.set', { scenario: withAssumption(state(), of('arrivals'), 5) });
-    run('scenario.set', { scenario: withAssumption(state(), of('until'), 20) });
+    run('scenario.set', { scenario: withAssumption(state(), of('period'), 20) });
     expect(of('arrivals')).toMatchObject({ value: 5, own: 2, times: [4, 8, 12, 16, 20] });
-    expect(of('until')).toMatchObject({ value: 20, own: 6 });
+    expect(of('period')).toMatchObject({ value: 20, own: 6 });
+    expect(of('periods')).toMatchObject({ value: 1, own: 1 });
     // Back to the interview: two cases, both at time 6, which is no even spread.
-    run('scenario.set', { scenario: withAssumption(state(), of('until')) });
+    run('scenario.set', { scenario: withAssumption(state(), of('period')) });
     expect(state().scenario?.arrivals).toEqual([{ atTime: 6, place: 'p_eingang', count: 2 }]);
   });
 
@@ -700,8 +721,7 @@ describe('assumptions of a run, set from the domain view', () => {
 
   it('adds documents to a place of a JSON net as copies of the last one, numbered on', () => {
     const { state, of, set } = opened('druckerei-daten', 'json-net');
-    // A JSON net has no cases; the duration of printing comes from the data of the order.
-    expect(assumptionsOf(state()).some((a) => a.kind === 'cases')).toBe(false);
+    // The duration of printing comes from the data of the order.
     expect(of('delay', 't_druck')).toMatchObject({ value: undefined, own: undefined });
     const printers = () =>
       (markingOf(state()).r_drucker as { name: string }[]).map((document) => document.name);
@@ -725,6 +745,66 @@ describe('assumptions of a run, set from the domain view', () => {
     expect(of('delay', 't_druck')).toMatchObject({ value: 1, own: undefined });
     set('delay', 't_druck');
     expect(of('delay', 't_druck').value).toBeUndefined();
+  });
+
+  it('lets the cases of a JSON net be set: more of them are copies of its orders in turn, numbered on', () => {
+    const { state, run, of, set } = opened('druckerei-daten', 'json-net');
+    const orders = (documents: unknown) =>
+      (documents as { auftrag: string; teil: string }[]).map((order) => `${order.auftrag} ${order.teil}`);
+    const arriving = () => (state().scenario?.arrivals ?? []).map((a) => [a.atTime, ...orders(a.documents)]);
+    const rate = () => ['arrivals', 'period', 'periods', 'random'].map((kind) => of(kind, 'p_eingang').value);
+    // The net says four orders; the scenario lets two more arrive at time 6.
+    expect(of('cases', 'p_eingang')).toMatchObject({ value: 4, own: 4 });
+    expect(rate()).toEqual([2, 6, 1, 0]);
+    expect(arriving()).toEqual([[6, 'A-5 Hebel', 'A-6 Klammer']]);
+    // Six orders at the start: the fifth and the sixth are like the first and the second.
+    set('cases', 'p_eingang', 6);
+    expect(orders(markingOf(state()).p_eingang)).toEqual([
+      'A-1 Halter',
+      'A-2 Gehäuse',
+      'A-3 Zahnrad',
+      'A-4 Deckel',
+      'A-5 Halter',
+      'A-6 Gehäuse',
+    ]);
+    expect(state().scenario?.cases).toBeUndefined();
+    set('cases', 'p_eingang', 4);
+    expect(of('cases', 'p_eingang')).toMatchObject({ value: 4, own: 4 });
+
+    // "Three a day for two days": the orders that arrived before come first, then copies of those of
+    // the net in turn, numbered on after the four at the start.
+    set('period', 'p_eingang', 24);
+    set('arrivals', 'p_eingang', 3);
+    set('periods', 'p_eingang', 2);
+    expect(rate()).toEqual([3, 24, 2, 0]);
+    expect(arriving()).toEqual([
+      [8, 'A-5 Hebel'],
+      [16, 'A-6 Klammer'],
+      [24, 'A-7 Zahnrad'],
+      [32, 'A-8 Deckel'],
+      [40, 'A-9 Halter'],
+      [48, 'A-10 Gehäuse'],
+    ]);
+    // At random the same orders arrive at times that are drawn; another seed draws other times.
+    set('random', 'p_eingang', 1);
+    const drawn = arriving();
+    expect(drawn.flatMap(([, ...names]) => names)).toEqual([
+      'A-5 Hebel',
+      'A-6 Klammer',
+      'A-7 Zahnrad',
+      'A-8 Deckel',
+      'A-9 Halter',
+      'A-10 Gehäuse',
+    ]);
+    expect(drawn.at(-1)?.[0]).toBe(48);
+    run('scenario.set', { scenario: withSeed(state(), 7) });
+    expect(rate()).toEqual([3, 24, 2, 1]);
+    expect(arriving()).not.toEqual(drawn);
+    // The run takes them: ten orders leave, and the outcome counts them.
+    expect(outcomeOf(state())).toMatchObject({ reason: 'completed', entered: 10, left: 10 });
+    // No arrival: the scenario names none.
+    set('arrivals', 'p_eingang', 0);
+    expect(state().scenario?.arrivals).toBeUndefined();
   });
 
   it('has none for a loaded event stream, without a domain view, and no duration where no time counts', () => {
@@ -910,8 +990,9 @@ describe('an enrichment: what an interview adds to a simple net', () => {
       undefined,
       'Gegen Mittag kommen noch einmal zwei dazu.',
     ]);
-    expect(short).toContainEqual(['until', 'p_eingang', 6, 6, undefined, undefined]);
-    expect(short).toHaveLength(13);
+    expect(short).toContainEqual(['period', 'p_eingang', 6, 6, undefined, undefined]);
+    expect(short).toContainEqual(['periods', 'p_eingang', 1, 1, undefined, undefined]);
+    expect(short).toHaveLength(14);
     // A rejected proposal says nothing about the assumptions.
     const other = proposedOn();
     other.run('change.reject', { id: other.id });
