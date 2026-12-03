@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 03.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135) und des Vorschlags zu den Annahmen (H136) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135) und des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -1123,7 +1123,8 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   1. **Abgeleitet, nicht erklärt.** Die Annahmen kommen aus dem Netz und der Fachsicht, niemand muss sie
      anlegen: „Fälle zu Beginn“ (einfaches Netz mit Startstelle), „Anzahl“ je Kapazität und Träger
      (Drucker, Roboter, Paletten), „Dauer“ je Schritt mit Bild, wenn der Lauf Zeit zählt. Sie tragen die
-     Namen der Fachsicht und stehen in der Reihenfolge des Bildes, von links nach rechts.
+     Namen der Fachsicht und stehen in der Reihenfolge des Bildes, von links nach rechts. Das setzt
+     voraus, dass das Netz Ressourcenstellen und Dauern schon enthält; siehe H137.
   2. **Sie landen im Szenario, das Netz bleibt.** Jede Änderung ist ein `scenario.set`: Der Lauf beginnt
      neu, der Schritt lässt sich rückgängig machen, die Abbildung passt weiter zum Netz, und das
      Szenario lässt sich wie bisher speichern. Kein neues Kommando, kein neues Feld im Szenario.
@@ -1165,6 +1166,24 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   an der Druckerei mit Daten, zwei für die Leiste), `npm run test:browser` (19 bestanden, 2
   übersprungen; neu der Weg über Knopf, Feld, Lauf, Station und zurück), Bildschirmfotos
   `docs/screens/23` bis `26` in hell und dunkel, breit und schmal angesehen.
+
+- **H137 Berichtigung zu H136: Die Eingabe ist ein einfaches Petri-Netz plus Interview (Fabian,
+  03.12.2026).** In meinem Bericht zu H136 stand, Anzahl, Dauer und Fälle ergäben sich aus dem Netz und
+  bräuchten kein Interview. Das stimmt nur für die von Hand angereicherten Beispiele (`druckerei.json`,
+  `druckerei-daten.json`, `ressourcen.pnml`), die Ressourcenstellen mit Marken und Dauern enthalten.
+  Die vorgesehene Eingabe hat das nicht: Ein einfaches Petri-Netz wie B1 (`druckfertigung.wfn`) kennt
+  keine Ressourcenstellen und keine Dauern. Die Leiste zeigt dort nur „Fälle zu Beginn“.
+
+  Folge: Anzahl je Ressource, Dauer je Schritt und Last (Fälle, Ankünfte) kommen aus dem Interview.
+  H136 baut den Ort, an dem diese Werte danach stehen und sich ändern lassen, nicht ihre Herkunft. Der
+  Schritt dazwischen fehlt:
+  1. Dauern und Last brauchen keine Änderung am Netz; sie können ins Szenario (`delays`, `cases`,
+     `arrivals`). Die Leiste bietet „Dauer“ aber erst an, wenn der Lauf schon Zeit zählt.
+  2. Eine Ressource braucht eine Stelle mit Marken und Kanten, also eine Änderung am Netz. Der Dialekt
+     der Änderungen für einfache Netze (wfn) kennt keine Ressourcenstellen.
+
+  Nicht gebaut, Entscheidung offen: ob dieser Schritt von Hand in der Fachsicht geschieht, als Vorschlag
+  der LLM-Stufe (H120, mit Fundstelle im Interview nach H102) oder beides.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
