@@ -11,7 +11,8 @@ import {
 import { stateAfter, stateWithin } from '@petri/domainview';
 import type { Bundle } from '@petri/engine';
 import { tokenCount } from '@petri/kernel-api';
-import { type Finding, isJsonNet } from '@petri/model';
+import { type Finding, isJsonNet, type Net } from '@petri/model';
+import type { Scenario } from '@petri/scenario';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, type CanvasHandle } from './Canvas.tsx';
 import { domainFor } from './domainview.tsx';
@@ -87,6 +88,8 @@ export function App() {
   const [origin, setOrigin] = useState<string>();
   /** Whether the column lists the assumptions of the run while nothing is selected. */
   const [overview, setOverview] = useState(false);
+  /** The scenario the outcome of the run is compared with. It belongs to the net it was kept for. */
+  const [base, setBase] = useState<{ net: Net; scenario: Scenario }>();
   const t = TEXTS[prefs.lang];
 
   useEffect(() => {
@@ -261,7 +264,14 @@ export function App() {
       {/* The workspace: the views, and to their right the column for the selected element (UI-07). */}
       <div className="workspace">
         <Views props={props} prefs={prefs} setPrefs={setPrefs} origin={origin} setOrigin={setOrigin} />
-        <Side {...props} origin={origin} overview={overview} setOverview={setOverview} />
+        <Side
+          {...props}
+          origin={origin}
+          overview={overview}
+          setOverview={setOverview}
+          base={base && base.net === state.net ? base.scenario : undefined}
+          setBase={(scenario) => setBase(scenario && state.net ? { net: state.net, scenario } : undefined)}
+        />
       </div>
       <RunBar state={state} t={t} send={send} speed={speed} setSpeed={setSpeed} time={time} />
       <Drawer {...props} fail={(detail) => setMessage({ kind: 'rejected', detail })} />

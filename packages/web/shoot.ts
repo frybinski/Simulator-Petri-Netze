@@ -265,6 +265,18 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await steps(page, 9);
     },
   ]),
+  // What a change brings: the outcome of the whole run with a third printer, next to what it was before.
+  ...(['32-ergebnis', '33-ergebnis-schmal'] as const).map((name, narrow): (typeof shots)[number] => [
+    name,
+    narrow ? 400 : 1440,
+    narrow ? 1400 : 1000,
+    async (page) => {
+      await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
+      await page.getByLabel('Anzahl Drucker').fill('3');
+      await page.getByText('Ergebnis des Laufs').scrollIntoViewIfNeeded();
+      await page.locator('.side').evaluate((side) => side.scrollTo(0, side.scrollHeight));
+    },
+  ]),
   // The same at a station: what the run assumes about printing, above what happened there.
   [
     '25-annahmen-station',

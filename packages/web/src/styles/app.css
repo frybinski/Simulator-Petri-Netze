@@ -552,6 +552,14 @@ details:not([open]) .fold {
   line-height: 1.2;
 }
 
+/* What a figure was under the scenario it is compared with. */
+.figures .before {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+
 /*
  * The domain view: a hall seen from the front and a little from above. Stations stand on footprints,
  * objects wait on conveyor belts, a lane holds a branch, walls with two gates hold the net. What stands is

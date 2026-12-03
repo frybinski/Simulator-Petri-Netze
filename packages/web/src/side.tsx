@@ -6,12 +6,15 @@ import {
   type Enrichment,
   isEnrichment,
   markingOf,
+  outcomeFor,
+  outcomeOf,
   streamOf,
   withAssumption,
 } from '@petri/commands';
 import { placeFigures, transitionFigures } from '@petri/domainview';
 import { formats } from '@petri/formats';
 import { isJsonNet, type Net } from '@petri/model';
+import type { Scenario } from '@petri/scenario';
 import { type ReactNode, useId, useMemo, useState } from 'react';
 import { domainShown } from './domainview.tsx';
 import { Icon, IconButton, type IconName } from './icons.tsx';
@@ -360,6 +363,108 @@ const Assumptions = ({
   </div>
 );
 
+/** Of the places where cases wait, the outcome names those with the most on average. */
+const WAITING_SHOWN = 3;
+
+/**
+ * The figures of the whole run under the assumptions as they stand, computed ahead to its end. Next to a
+ * figure stands what it was under the scenario to compare with (`base`), where the two differ.
+ */
+function Outcome({
+  state,
+  lang,
+  t,
+  base,
+  setBase,
+  names,
+}: Pick<ViewProps, 'state' | 'lang' | 't'> & {
+  base?: Scenario;
+  setBase?: (scenario?: Scenario) => void;
+  names: (element: string) => string;
+}) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the outcome follows net and scenario, not the position
+  const now = useMemo(() => outcomeOf(state), [state.net, state.scenario, state.replay, state.run]);
+  const before = useMemo(
+    () => (base && state.net && !state.replay ? outcomeFor(state.net, base) : undefined),
+    [base, state.net, state.replay],
+  );
+  if (!now)
+    return (
+      <div className="settings">
+        <p className="hint">{t.noOutcome}</p>
+      </div>
+    );
+  const timed = countsTime(state);
+  const number = (value: number) => new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(value);
+  const share = (value: number) =>
+    new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0 }).format(value);
+  /** A figure as a text, and where it has one a note in small print under it. */
+  type Of = (figures: NonNullable<typeof now>) => [value: string, note?: string] | undefined;
+  const waiting = Object.entries(now.waiting)
+    .filter(([, { mean }]) => mean > 0)
+    .sort((a, b) => b[1].mean - a[1].mean)
+    .slice(0, WAITING_SHOWN);
+  const rows: [IconName, string, Of][] = [
+    ['tokens', t.casesDone, (f) => (f.left === undefined ? undefined : [t.ofCases(f.left, f.entered ?? 0)])],
+    ['clock', timed ? t.timeToEnd : t.stepsToEnd, (f) => [number(f.time)]],
+    ...(timed
+      ? ([
+          ['hourglass', t.cycleTime, (f) => (f.cycle === undefined ? undefined : [number(f.cycle)])],
+          [
+            'bolt',
+            t.throughput,
+            (f) => (f.left === undefined || f.time === 0 ? undefined : [number(f.left / f.time)]),
+          ],
+          ...Object.keys(now.use).map((place): [IconName, string, Of] => [
+            'chart',
+            `${t.utilisation} ${names(place)}`,
+            (f) => (f.use[place] === undefined ? undefined : [share(f.use[place])]),
+          ]),
+          ...waiting.map(([place]): [IconName, string, Of] => [
+            'peak',
+            `${t.waitingAt} ${names(place)}`,
+            (f) => f.waiting[place] && [number(f.waiting[place].mean), t.atMost(f.waiting[place].most)],
+          ]),
+        ] as [IconName, string, Of][])
+      : []),
+  ];
+  return (
+    <>
+      <dl className="figures">
+        {rows.map(([icon, name, of]) => {
+          const [value, note] = of(now) ?? [];
+          const is = [value, note].filter(Boolean).join(', ');
+          const was = before && of(before)?.filter(Boolean).join(', ');
+          return value === undefined ? null : (
+            <div key={name}>
+              <dt>
+                <Icon name={icon} />
+                {name}
+              </dt>
+              <dd>
+                {value}
+                {note && <span className="before">{note}</span>}
+                {was !== undefined && was !== is && <span className="before">{t.before(was)}</span>}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      <div className="settings">
+        {now.reason !== 'completed' && <p className="hint">{t.ended[now.reason]}</p>}
+        <p className="hint">{before ? t.outcomeCompared : t.outcomeHint}</p>
+        {!state.replay && base && base !== state.scenario && (
+          <div className="actions">
+            <button type="button" className="button outlined" onClick={() => setBase?.(state.scenario)}>
+              {t.keepBase}
+            </button>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
 /**
  * The column to the right of the views (UI-07), for the selected element. What happened at it in the run,
  * up to the position shown: for a transition its firings, for a place its tokens over the run. At the end
@@ -373,9 +478,21 @@ const Assumptions = ({
  * there are of it, how long it takes. With `overview` and nothing selected, the column lists all of them.
  */
 export function Side(
-  props: ViewProps & { origin?: string; overview?: boolean; setOverview?: (on: boolean) => void },
+  props: ViewProps & {
+    origin?: string;
+    overview?: boolean;
+    setOverview?: (on: boolean) => void;
+    /** The scenario the outcome is compared with, and the way to keep one. */
+    base?: Scenario;
+    setBase?: (scenario?: Scenario) => void;
+  },
 ) {
-  const { state, lang, t, send, origin, overview, setOverview } = props;
+  const { state, lang, t, origin, overview, setOverview, base, setBase } = props;
+  // The first assumption that is changed keeps what the run assumed before it, to compare with.
+  const send: ViewProps['send'] = (name, args) => {
+    if (name === 'scenario.set' && !base) setBase?.(state.scenario);
+    return props.send(name, args);
+  };
   const stream = streamOf(state);
   const domain = state.net && domainShown(state).domain;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the assumptions follow net, scenario and run, not the position
@@ -422,6 +539,20 @@ export function Side(
           <IconButton icon="close" label={t.assumptionsClose} onClick={() => setOverview?.(false)} />
         </div>
         <Assumptions list={assumptions} state={state} t={t} send={send} />
+        <Part icon="chart" name={t.outcome}>
+          <Outcome
+            state={state}
+            lang={lang}
+            t={t}
+            base={base}
+            setBase={setBase}
+            names={(element) =>
+              domain?.entries[element]?.name ??
+              state.net?.places.find((p) => p.id === element)?.label ??
+              element
+            }
+          />
+        </Part>
       </aside>
     ) : null;
   const here = origin === 'net' ? [] : assumptions.filter((assumption) => assumption.at.includes(node.id));

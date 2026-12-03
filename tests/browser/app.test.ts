@@ -692,6 +692,31 @@ describe('the application in the browser', () => {
     await page.close();
   }, 120_000);
 
+  it('shows the outcome of the whole run, and next to it what it was before an assumption changed', async () => {
+    const page = await open({}, false);
+    await button(page, 'Annahmen des Laufs zeigen').click();
+    const column = page.getByRole('complementary', { name: 'Annahmen' });
+    const figure = (name: string) =>
+      column.locator('.figures div', { hasText: name }).locator('dd').textContent();
+    const keep = button(page, 'Diesen Stand als Vergleich merken');
+    // Computed ahead: the run has not begun, and its end is known.
+    expect(await step(page).textContent()).toBe('0');
+    expect(await figure('Zeit bis zum Ende')).toBe('55');
+    expect(await figure('Durchlaufzeit im Mittel')).toBe('35,17');
+    expect(await keep.count()).toBe(0);
+    // A third printer: the figures that changed say what they were with two.
+    await column.getByLabel('Anzahl Drucker').fill('3');
+    await expect.poll(() => figure('Zeit bis zum Ende')).toBe('49vorher 55');
+    expect(await figure('Auslastung Drucker')).toMatch(/^60\s%vorher 80\s%$/);
+    expect(await figure('Durchlaufzeit im Mittel')).toBe('32vorher 35,17');
+    // Kept as the comparison, the next change is measured by the three printers.
+    await keep.click();
+    await expect.poll(() => figure('Zeit bis zum Ende')).toBe('49');
+    await column.getByLabel('Dauer Drucken').fill('4');
+    await expect.poll(() => figure('Zeit bis zum Ende')).toMatch(/^\d+vorher 49$/);
+    await page.close();
+  });
+
   it('proposes what an interview adds to a simple net, and applies it when it is confirmed', async () => {
     const page = await open({}, /Vorschlag aus dem Interview/);
     // The simple net is loaded; what the interview says stands in the column, and the views show the

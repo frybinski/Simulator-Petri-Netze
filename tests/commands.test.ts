@@ -13,6 +13,9 @@ import {
   endOf,
   markingOf,
   nextTime,
+  OUTCOME_LIMIT,
+  outcomeFor,
+  outcomeOf,
   previewChange,
   withAssumption,
   withSeed,
@@ -21,6 +24,8 @@ import { stateAfter, view } from '@petri/domainview';
 import { parseStream } from '@petri/engine';
 import { formats } from '@petri/formats';
 import { prepareJsonKernel } from '@petri/kernel-json';
+import type { Net } from '@petri/model';
+import { defaultScenario, type Scenario } from '@petri/scenario';
 import { describe, expect, it } from 'vitest';
 import { jsonnetWasm, loadExample, readExample, readFixture } from './examples.ts';
 
@@ -738,6 +743,74 @@ describe('assumptions of a run, set from the domain view', () => {
       text: 'start p_a "A"\nend p_b "B"\nend p_c "C"\nt_x "X" : p_a -> p_b, p_c\n',
     });
     expect(assumptionsOf(plain.state())).toEqual([]);
+  });
+
+  it('gives the figures of the whole run, whatever position is shown, to compare two assumptions by', () => {
+    const { state, run, set } = opened('druckerei', 'json');
+    const before = outcomeOf(state());
+    // Six cases, four at the beginning and two at time 6; the last one leaves at time 55.
+    expect(before).toMatchObject({ reason: 'completed', time: 55, entered: 6, left: 6 });
+    expect(before?.cycle).toBeCloseTo(211 / 6);
+    // Two printers that take 8 units for each of the prints: 88 of the 110 units they have.
+    expect(before?.use.r_drucker).toBeCloseTo(0.8);
+    expect(Object.keys(before?.use ?? {})).toEqual(['r_annahme', 'r_drucker', 'r_pruefung', 'r_roboter']);
+    // What waits: no resource and not the end place. Most wait for a printer.
+    expect(Object.keys(before?.waiting ?? {})).toEqual([
+      'p_eingang',
+      'p_entnommen',
+      'p_gedruckt',
+      'p_wartet',
+    ]);
+    expect(before?.waiting.p_wartet.most).toBe(3);
+    // The position does not change them, and the same scenario is not run twice.
+    run('run.step');
+    expect(outcomeOf(state())).toBe(before);
+
+    // A third printer: the run ends earlier, each printer is used less, less waits for one.
+    const base = state().scenario as Scenario;
+    set('count', 'r_drucker', 3);
+    const after = outcomeOf(state());
+    expect(after).toMatchObject({ time: 49, entered: 6, left: 6, cycle: 32 });
+    expect(after?.use.r_drucker).toBeCloseTo(0.6);
+    expect(after?.waiting.p_wartet.most).toBe(2);
+    expect(outcomeFor(state().net as Net, base)).toBe(before);
+
+    // Of a loaded event stream the figures are its own. Chosen by hand, a run has no end by itself.
+    while (!endOf(state())) run('run.step');
+    const events = run('export', { artifact: 'events' }) as { text: string };
+    run('events.load', { text: events.text });
+    expect(outcomeOf(state())).toEqual(after);
+    run('scenario.set', { scenario: { ...base, policy: { name: 'manual' } } });
+    expect(outcomeOf(state())).toBeUndefined();
+    expect(outcomeOf(createApp().getState())).toBeUndefined();
+  });
+
+  it('counts cases only where they enter at one place and leave at another that is empty at first', () => {
+    const figures = (file: string, scenario?: string) => {
+      const net = loadExample(file);
+      return outcomeFor(net, scenario ? JSON.parse(readExample(scenario)) : defaultScenario(net));
+    };
+    // A deadlock: the case entered and did not leave. Two tokens at the end are two, of one case.
+    expect(figures('verklemmung.wfn')).toMatchObject({ reason: 'dead', entered: 1, left: 0 });
+    expect(figures('verklemmung.wfn')?.cycle).toBeUndefined();
+    expect(figures('doppelte-endmarke.wfn')).toMatchObject({ entered: 1, left: 2, cycle: undefined });
+    // Where time is not counted, the time is the number of steps.
+    expect(figures('folge.wfn')).toMatchObject({
+      reason: 'completed',
+      time: 2,
+      entered: 1,
+      left: 1,
+      cycle: 2,
+    });
+    // J3 writes a note into an order that lies at the end from the beginning: no case left there.
+    const j3 = figures('substruktur-einfuegen.json', 'substruktur-einfuegen.scenario.json');
+    expect(j3).toMatchObject({ reason: 'completed', time: 1 });
+    expect(j3?.entered).toBeUndefined();
+    expect(j3?.left).toBeUndefined();
+    // A run is computed ahead up to a limit, whatever its scenario allows.
+    const loop = formats.get('wfn').read('start p_a "A"\nend p_b "B"\nt_x "X" : p_a -> p_a\n', 'kreis');
+    const long = { ...defaultScenario(loop), end: { maxSteps: OUTCOME_LIMIT + 5 } };
+    expect(outcomeFor(loop, long)).toMatchObject({ reason: 'maxSteps', time: OUTCOME_LIMIT });
   });
 });
 

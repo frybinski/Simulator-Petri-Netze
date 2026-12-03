@@ -588,6 +588,73 @@ describe('the column for the selected element', () => {
     expect(domainOf(app.getState()).domain?.layout.fields.r_drucker[0].cells).toHaveLength(3);
   });
 
+  it('shows the outcome of the whole run under the assumptions, next to what it was before a change', () => {
+    const app = createApp();
+    const open = (...names: string[]) => {
+      for (const file of names)
+        for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+    };
+    const outcome = (base?: unknown) => {
+      const props = {
+        state: app.getState(),
+        shown: { marking: {}, busy: {} },
+        lang: 'de',
+        t: TEXTS.de,
+        overview: true,
+        base,
+        send: () => undefined,
+      };
+      const markup = renderToStaticMarkup(createElement(Side, props as ViewProps)).replaceAll('\u00a0', ' ');
+      const tiles = [...markup.matchAll(/<dt><svg.*?<\/svg>([^<]*)<\/dt><dd>(.*?)<\/dd>/g)].map(
+        ([, name, value]) =>
+          `${name}: ${value.replaceAll('<span class="before">', ' | ').replaceAll('</span>', '')}`,
+      );
+      return { markup, tiles };
+    };
+    open('druckerei.json', 'druckerei.scenario.json');
+    const first = outcome();
+    expect(first.markup.indexOf('Ergebnis des Laufs')).toBeGreaterThan(first.markup.indexOf('Dauer'));
+    // Cases, time, and per resource its use; of the places where cases wait the three with the most.
+    expect(first.tiles).toEqual([
+      'Fertige Fälle: 6 von 6',
+      'Zeit bis zum Ende: 55',
+      'Durchlaufzeit im Mittel: 35,17',
+      'Fertige Fälle je Zeiteinheit: 0,11',
+      'Auslastung Annahme frei: 22 %',
+      'Auslastung Drucker frei: 80 %',
+      'Auslastung Prüfstation frei: 40 %',
+      'Auslastung Roboter frei: 60 %',
+      'Wartend in Auftrag wartet auf Druck: 0,62 | höchstens 3',
+      'Wartend in Auftrag eingegangen: 0,33 | höchstens 4',
+      'Wartend in Teil gedruckt: 0,07 | höchstens 1',
+    ]);
+    expect(first.markup).not.toContain(TEXTS.de.keepBase);
+
+    // With a third printer, next to each figure that changed what it was with two.
+    const base = app.getState().scenario;
+    const printers = withAssumption(app.getState(), { kind: 'count', element: 'r_drucker' }, 3);
+    app.dispatch({ name: 'scenario.set', args: { scenario: printers } });
+    const second = outcome(base);
+    expect(second.tiles.slice(0, 3)).toEqual([
+      'Fertige Fälle: 6 von 6',
+      'Zeit bis zum Ende: 49 | vorher 55',
+      'Durchlaufzeit im Mittel: 32 | vorher 35,17',
+    ]);
+    expect(second.tiles).toContain('Auslastung Drucker frei: 60 % | vorher 80 %');
+    expect(second.tiles).toContain(
+      'Wartend in Auftrag wartet auf Druck: 0,12 | höchstens 2 | vorher 0,62, höchstens 3',
+    );
+    expect(second.markup).toContain(TEXTS.de.keepBase);
+    // Compared with itself, nothing was different before.
+    expect(outcome(app.getState().scenario).markup).not.toContain('vorher');
+
+    // Where no time is counted: the cases and the steps. A deadlock is said.
+    open('verklemmung.wfn');
+    const dead = outcome();
+    expect(dead.tiles).toEqual(['Fertige Fälle: 0 von 1', 'Schritte bis zum Ende: 1']);
+    expect(dead.markup).toContain(TEXTS.de.ended.dead);
+  });
+
   it('shows an enrichment that is proposed with the source of each value, and confirms it as a whole', () => {
     const app = createApp();
     // The file of an enrichment is a proposal: loading it changes nothing yet.

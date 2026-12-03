@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 03.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“) und der Ankünfte als Annahme (H140) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140) und des Ergebnisses des Laufs mit Vergleich (H141) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,17 +18,17 @@ Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 660 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 663 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
 - Derselbe Lauf prüft die Abnahme von AP4 und der Fachsicht aus AP6 an der gebauten Webanwendung in
-  Chromium (`tests/browser/app.test.ts`, 15 Tests): öffnen, bedienen, eigene Dateien laden, Änderung mit
+  Chromium (`tests/browser/app.test.ts`, 22 Tests): öffnen, bedienen, eigene Dateien laden, Änderung mit
   Vorschau in beiden Sichten, Prüfungen im Worker mit Abbruch, 400 Pixel im dunklen Schema, Merken ohne
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
-  besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle zehn
+  besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
 - Angesehen: 30 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
@@ -1339,6 +1339,60 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Interview; die Spalte in `tests/web.test.ts` erweitert), `npm run test:browser` (21 bestanden, 2
   übersprungen; neu der Weg über die drei Felder, den Startwert und den Lauf), Bildschirmfotos
   `docs/screens/30` und `31` in hell und dunkel, breit und schmal angesehen.
+
+- **H141 Ergebnis des Laufs mit Vergleich vor und nach einer geänderten Annahme (Fabian, 03.12.2026:
+  „dann machen wir 1 und 2“, hier Punkt 1; kein Auftrag).** Wer eine Annahme stellt, sah bisher erst
+  nach dem Abspielen, was sie bewirkt, und musste sich den Stand davor merken. Jetzt steht in der
+  Spalte „Annahmen“ unter der Liste der Teil „Ergebnis des Laufs“:
+  1. **Kennzahlen des ganzen Laufs**, vorausgerechnet bis zum Ende, unabhängig von der Stelle im Lauf:
+     fertige Fälle („6 von 6“), Zeit bis zum Ende, und wo der Lauf Zeit zählt die Durchlaufzeit im
+     Mittel, fertige Fälle je Zeiteinheit, die Auslastung je Ressource und die drei Stellen, an denen
+     im Mittel am meisten wartet (Mittel und Höchststand). Ohne Zeit: fertige Fälle und Schritte.
+     Endet der Lauf in einer Verklemmung oder an der Höchstzahl der Schritte, steht das darunter.
+  2. **Vergleich.** Die erste Änderung einer Annahme in der Spalte merkt sich das Szenario davor. Neben
+     jeder Kennzahl, die sich geändert hat, steht klein „vorher …“. „Diesen Stand als Vergleich merken“
+     setzt den Vergleich auf den jetzigen Stand. Ein neues Netz vergisst ihn. Der Vergleich gehört
+     der Oberfläche, nicht dem Zustand der Anwendung, und steht in keiner Datei.
+  3. **Wie gerechnet wird.** `runFigures` (Paket `domainview`) rechnet aus dem Ereignisstrom allein,
+     wie die Kennzahlen je Element (H133). `outcomeFor` (Paket `commands`) lässt dafür einen zweiten
+     Lauf desselben Netzes unter demselben Szenario bis zum Ende laufen und merkt sich das Ergebnis je
+     Szenario. Ablaufsteuerung, Befehle, Formate, Schemata und erwartete Läufe sind unverändert. Die
+     Felder `metrics` und `variants` des Szenarios bleiben leer (FA-31). Ein geladener Ereignisstrom
+     zeigt seine eigenen Kennzahlen, ohne Vergleich.
+
+  Eigene Festlegungen, zu bestätigen (Abschnitt 4 von Auftrag A verlangt, keine eigene Semantik
+  abzuleiten; die Regeln betreffen nur, was aus einem fertigen Ereignisstrom gezählt wird):
+  1. **Fälle:** Eingetreten sind die Marken der Startstelle zu Beginn und ihre Ankünfte, fertig die
+     Marken der Endstelle am Ende. Gezählt wird nur bei genau einer Start- und einer Endstelle und
+     wenn die Endstelle zu Beginn leer ist. J1 bis J3 schreiben in Dokumente, die schon am Ende
+     liegen; dort stehen keine Fälle. B6 zeigt „2 von 1“, das ist sein Fehler.
+  2. **Durchlaufzeit im Mittel:** (Summe der Zeiten des Verlassens − Summe der Zeiten des Eintretens)
+     / Zahl der Fälle. Das braucht keine Identität der Marken. Nur wenn alle Fälle fertig sind.
+  3. **Auslastung:** 1 − mittlere freie Marken / Marken zu Beginn, je Kapazitäts- und Trägerstelle
+     (Knotenarten aus AP5), über die Zeit bis zum Ende.
+  4. **Wartend:** mittlere und höchste Zahl der Marken je Stelle, die keine Ressource und keine
+     Endstelle ist. Das schließt Marken ein, die auf den nächsten Schritt warten, weil seine Ressource
+     belegt ist; Marken in einer laufenden Schaltung liegen an keiner Stelle und zählen nicht.
+  5. **Ein Lauf je Szenario.** Bei einer Schaltpolitik mit Zufall kann eine Kennzahl allein durch die
+     Ziehung anders ausfallen: Im Beispiel „druckerei-daten“ endet der Lauf mit drei Druckern bei Zeit
+     43 statt 40, weil andere Fehldrucke gezogen werden. Mittelwerte über mehrere Startwerte sind
+     nicht gebaut (`batch` gäbe es dafür).
+  6. **Grenzen:** kein Ergebnis bei „Auswahl von Hand“ (der Lauf hat kein Ende von allein);
+     vorausgerechnet werden höchstens 20 000 Bündel; Eingriffe von Hand im gezeigten Lauf („Fall
+     einlegen“, Schalten von Hand) gehen nicht ein. Ein JSON-Netz rechnet je Änderung etwa 0,2
+     Sekunden (druckerei-daten), im Hauptfaden.
+
+  Zu Fabians Hinweis vom 03.12.2026 „so etwas sollten wir mitdenken“ (zu H140). Meine Lesart, nicht
+  sein Wortlaut: Was ein Fachanwender an Last und Zufall stellen will, wird bei den nächsten Schritten
+  von Anfang an eingeplant. Dazu gehören die Reste aus H140 (Rate als Kommazahl, Abstände aus einer
+  Verteilung, Ankünfte ohne Ende) und aus diesem Punkt die Mittelwerte über mehrere Startwerte. Nichts
+  davon ist gebaut.
+
+  Geprüft: `npm run check` (663 Tests; neu zwei im Befehlspaket: Kennzahlen der Druckerei von Hand
+  nachgerechnet, dritter Drucker, geladener Ereignisstrom, Auswahl von Hand, Verklemmung, B6, J3,
+  Grenze; einer für die Spalte in `tests/web.test.ts`), `npm run test:browser` (22 bestanden, 2
+  übersprungen; neu: dritter Drucker zeigt „vorher“, Stand merken, nächste Änderung), Bildschirmfotos
+  `docs/screens/32` und `33` in hell und dunkel, breit und schmal angesehen, dazu `23`, `26`, `30`.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

@@ -1,5 +1,6 @@
-import { applyBundle, type Bundle, type Header } from '@petri/engine';
+import { applyBundle, type Bundle, type End, type Header } from '@petri/engine';
 import { tokenCount } from '@petri/kernel-api';
+import { analyzeRoles, type Net } from '@petri/model';
 import { stateAfter } from './view.ts';
 
 /**
@@ -86,4 +87,76 @@ export function placeFigures(stream: Stream, count: number, place: string): Plac
     most = Math.max(most, now);
   }
   return { now, most, mean: time > 0 ? held / time : now, time };
+}
+
+/**
+ * The figures of a whole run, from its first bundle to its end: what a change of an assumption is
+ * measured by. Computed from the event stream alone. Tokens have no identity, so nothing is said about
+ * a single case; the mean over all cases needs none.
+ */
+export interface RunFigures {
+  reason: End['reason'];
+  /** The time of the last bundle; where time is not counted, the number of bundles. */
+  time: number;
+  /**
+   * The cases that entered at the start place, at the beginning and by arrival, and the tokens that
+   * reached the end place. Not known for a net without exactly one start and one end place, nor where
+   * the end place holds tokens from the beginning: what a firing writes into those is no case that left.
+   */
+  entered?: number;
+  left?: number;
+  /** The mean time from entering to leaving. Only if every case that entered has left. */
+  cycle?: number;
+  /** Per resource place the share of its tokens that was in use, over the time of the run. */
+  use: Record<string, number>;
+  /** Per place of the case flow before the end the tokens it held on average and at most: what waits there. */
+  waiting: Record<string, { mean: number; most: number }>;
+}
+
+export function runFigures(stream: Stream & { end: End }, net: Net): RunFigures {
+  const { kinds, start, end, ends } = analyzeRoles(net);
+  const marking = { ...stream.header.initialMarking };
+  const places = net.places.map((place) => place.id);
+  const initial = Object.fromEntries(places.map((place) => [place, tokenCount(marking[place])]));
+  const held = Object.fromEntries(places.map((place) => [place, 0]));
+  const most = { ...initial };
+  // The sum of the times at which cases entered and left: their difference is the time all cases spent.
+  let [time, arrived, enteredAt, leftAt] = [0, 0, 0, 0];
+  for (const bundle of stream.bundles) {
+    for (const place of places) held[place] += tokenCount(marking[place]) * (bundle.time - time);
+    time = bundle.time;
+    for (const event of bundle.events) {
+      if (event.type === 'start') continue;
+      const produced = event.produced as Record<string, unknown>;
+      if (event.type === 'arrival' && start !== undefined) {
+        arrived += tokenCount(produced[start]);
+        enteredAt += tokenCount(produced[start]) * time;
+      }
+      if (event.type === 'end' && end !== undefined) leftAt += tokenCount(produced[end]) * time;
+    }
+    applyBundle(marking, bundle);
+    for (const place of places) most[place] = Math.max(most[place], tokenCount(marking[place]));
+  }
+  const mean = (place: string) => (time > 0 ? held[place] / time : initial[place]);
+  const resource = (place: string) => kinds[place] === 'capacity' || kinds[place] === 'carrier';
+  const counted = start !== undefined && end !== undefined && initial[end] === 0;
+  const entered = counted ? initial[start] + arrived : undefined;
+  const left = counted ? tokenCount(marking[end]) : undefined;
+  return {
+    reason: stream.end.reason,
+    time,
+    entered,
+    left,
+    cycle: left !== undefined && left > 0 && left === entered ? (leftAt - enteredAt) / left : undefined,
+    use: Object.fromEntries(
+      places
+        .filter((place) => resource(place) && initial[place] > 0)
+        .map((place) => [place, 1 - mean(place) / initial[place]]),
+    ),
+    waiting: Object.fromEntries(
+      places
+        .filter((place) => !resource(place) && !ends.includes(place))
+        .map((place) => [place, { mean: mean(place), most: most[place] }]),
+    ),
+  };
 }
