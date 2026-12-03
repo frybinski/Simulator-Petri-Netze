@@ -16,7 +16,7 @@ import type { Scenario } from '@petri/scenario';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, type CanvasHandle } from './Canvas.tsx';
 import { domainFor } from './domainview.tsx';
-import { EXAMPLES, exampleText } from './examples.ts';
+import { type EXAMPLES, exampleText, offeredExamples } from './examples.ts';
 import { Brand, Icon, IconButton } from './icons.tsx';
 import { Side } from './side.tsx';
 import {
@@ -356,7 +356,7 @@ function Header({
           <span className="wide">{t.examples}</span>
         </button>
         <div ref={menu} id="examples" popover="auto" className="menu">
-          {EXAMPLES.map((example) => (
+          {offeredExamples().map((example) => (
             <button
               key={example.title ?? example.net}
               type="button"

@@ -37,7 +37,7 @@ describe('the application in the browser', () => {
   ): Promise<Page> {
     const page = await browser.newPage(options);
     page.on('request', (request) => requests.push(request.url()));
-    await page.goto(site.url);
+    await page.goto(`${site.url}?examples=all`);
     // The page opens with the domain view (UI-02); the tests of the net view switch that on as well.
     await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
     if (example) {
@@ -215,7 +215,7 @@ describe('the application in the browser', () => {
   it('remembers language, colour scheme and views on this computer, and sets no cookie (NF-06, R-3)', async () => {
     const context = await browser.newContext();
     const page = await context.newPage();
-    await page.goto(site.url);
+    await page.goto(`${site.url}?examples=all`);
     await button(page, 'EN').click();
     await button(page, 'Switch colour scheme').click();
     const theme = await page.evaluate(() => document.documentElement.dataset.theme);
@@ -456,10 +456,27 @@ describe('the application in the browser', () => {
     await page.close();
   }, 60_000);
 
+  it('offers and opens the print shop with data alone, unless the address asks for all examples', async () => {
+    const page = await browser.newPage();
+    await page.goto(site.url);
+    await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
+    expect(await page.locator('.netname b').textContent()).toBe('druckerei-daten');
+    // Chosen from the menu, it is loaded anew.
+    await button(page, 'Schritt vor').click();
+    await expect.poll(() => step(page).textContent()).toMatch(/^1/);
+    await button(page, 'Beispiele').click();
+    expect(await page.locator('#examples button').allTextContents()).toEqual([
+      'J3 Druckerei mit Daten (JSON-Netz)',
+    ]);
+    await page.locator('#examples button').click();
+    await expect.poll(() => step(page).textContent()).toMatch(/^0/);
+    await page.close();
+  }, 60_000);
+
   it('offers a basic mode for a user of the domain view, and remembers it (NF-06)', async () => {
     const context = await browser.newContext();
     const page = await context.newPage();
-    await page.goto(site.url);
+    await page.goto(`${site.url}?examples=all`);
     await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
     const expert = page.getByRole('button', { name: /^Expertenansicht/ });
     const shown = () => page.locator('section.view').evaluateAll((all) => all.map((view) => view.ariaLabel));

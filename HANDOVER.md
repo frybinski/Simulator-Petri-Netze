@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 03.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) und der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) und der Seite mit nur einem Beispiel (H144) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -25,12 +25,12 @@ Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), 
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
 - Derselbe Lauf prüft die Abnahme von AP4 und der Fachsicht aus AP6 an der gebauten Webanwendung in
-  Chromium (`tests/browser/app.test.ts`, 23 Tests): öffnen, bedienen, eigene Dateien laden, Änderung mit
+  Chromium (`tests/browser/app.test.ts`, 24 Tests): öffnen, bedienen, eigene Dateien laden, Änderung mit
   Vorschau in beiden Sichten, Prüfungen im Worker mit Abbruch, 400 Pixel im dunklen Schema, Merken ohne
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 36 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 37 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -1477,6 +1477,23 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Annahmen und Rückgängig, Szenario als Datei), `npm run test:browser` (23 bestanden, 2 übersprungen;
   der Test der Ankünfte um Zeiträume und das JSON-Netz J3 erweitert), Bildschirmfotos
   `docs/screens/26`, `30` und `31` in hell und dunkel, breit und schmal angesehen.
+
+- **H144 Die Seite bietet nur noch das Beispiel „Druckerei mit Daten“ an (Fabian, 03.12.2026: „kannst
+  du bitte noch alle Beispiele außer Druck Json Netz ausblenden“; kein Auftrag). Abweichung von der
+  Abnahme, die die Beispiele B1 bis B8 und J1 bis J3 auf der Seite vorsieht.** Das Menü „Beispiele“
+  hat einen Eintrag, J3 (`druckerei-daten.json`). Nichts ist gelöscht: Die anderen 14 Einträge stehen
+  weiter in `EXAMPLES`, ihre Dateien unter `examples/`.
+  1. **Die Seite öffnet jetzt mit J3** statt mit der Druckerei als einfachem Netz. Eigene Festlegung:
+     Sonst öffnete die Seite mit einem Beispiel, das im Menü nicht steht. J3 ist ein JSON-Netz, also
+     lädt die Seite beim Öffnen Jsonnet nach; bis dahin steht kurz „kein Netz“ da.
+  2. **Der Weg zurück:** `?examples=all` am Ende der Adresse zeigt alle 15 Einträge und öffnet wie
+     bisher mit der Druckerei. Die Browser-Tests und die Bildschirmfotos nutzen diese Adresse, damit
+     die Abnahme der übrigen Beispiele weiter geprüft wird. Ganz zurück ist eine Zeile
+     (`offeredExamples` in `packages/web/src/examples.ts`).
+
+  Geprüft: `npm run check` (664 Tests), `npm run test:browser` (24 bestanden, 2 übersprungen; neu ein
+  Test: Die Seite öffnet mit `druckerei-daten`, das Menü hat einen Eintrag, er lädt das Beispiel
+  neu), Bildschirmfoto `docs/screens/36` in hell und dunkel angesehen.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

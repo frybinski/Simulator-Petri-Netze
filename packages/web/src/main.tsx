@@ -7,10 +7,11 @@ import './netview.tsx';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App, openExample } from './App.tsx';
-import { EXAMPLES } from './examples.ts';
+import { offeredExamples } from './examples.ts';
 
-// The page opens with the first example (UI-02). It is a simple net: it is loaded before the first picture.
-void openExample(EXAMPLES[0]);
+// The page opens with the first example it offers (UI-02). A simple net is loaded before the first
+// picture; a JSON net follows as soon as Jsonnet is there.
+void openExample(offeredExamples()[0]);
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>

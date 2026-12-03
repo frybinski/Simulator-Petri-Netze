@@ -47,4 +47,13 @@ export const EXAMPLES: { net: string; with?: string[]; title?: string }[] = [
   { net: 'substruktur-einfuegen.json', with: ['substruktur-einfuegen.scenario.json'] },
 ];
 
+/**
+ * The examples the page offers and opens with. Fabian wants the print shop with data alone (H144). The
+ * others stay for the tests and the acceptance: `?examples=all` in the address offers all of them.
+ */
+export const offeredExamples = (search = globalThis.location?.search ?? ''): typeof EXAMPLES =>
+  new URLSearchParams(search).get('examples') === 'all'
+    ? EXAMPLES
+    : EXAMPLES.filter((example) => example.net === 'druckerei-daten.json');
+
 export const exampleText = (file: string): string => files[`../../../examples/${file}`];

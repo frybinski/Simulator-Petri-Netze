@@ -278,6 +278,17 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.locator('.side').evaluate((side) => side.scrollTo(0, side.scrollHeight));
     },
   ]),
+  // The page as it opens by itself: the print shop with data, and no other example in the menu.
+  [
+    '36-nur-druck',
+    1440,
+    900,
+    async (page) => {
+      await page.goto(page.url().split('?')[0]);
+      await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
+      await page.getByRole('button', { name: 'Beispiele' }).click();
+    },
+  ],
   // The basic mode, for a user of the domain view: one view, the assumptions and the run.
   ...(['34-basis', '35-basis-schmal'] as const).map((name, narrow): (typeof shots)[number] => [
     name,
@@ -405,7 +416,8 @@ if (import.meta.filename === process.argv[1]) {
         deviceScaleFactor: 2,
         colorScheme: theme === 'hell' ? 'light' : 'dark',
       });
-      await page.goto(url);
+      // The shots show all examples; the page by itself offers the print shop with data alone.
+      await page.goto(`${url}?examples=all`);
       await page.evaluate(() => document.fonts.ready);
       await act(page);
       await page.screenshot({ path: join(out, `${name}-${theme}.png`) });

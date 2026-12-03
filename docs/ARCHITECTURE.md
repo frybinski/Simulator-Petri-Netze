@@ -283,6 +283,10 @@ the typeface and the worker are part of the build, and the page asks no other se
   directory and that no component runs or changes a net by itself. What is not state of the application
   stays in the components: language, colour scheme, visible views and the mode (remembered in
   `localStorage`, NF-06), the open tab, the speed, zoom and position of a picture.
+- **Examples.** The menu offers, and the page opens with, what `offeredExamples` (`examples.ts`)
+  returns: the print shop with data alone, or with `?examples=all` in the address every entry of
+  `EXAMPLES`, the first of which is the print shop as a simple net. The tests in the browser and the
+  screenshots use the address with all of them.
 - **Basic and expert mode.** A button of the header switches between them (`basic` in `Prefs`). The
   expert mode is the page with everything and is what it opens with. The basic mode is for a user of
   the domain view: the workspace offers the first available view only (the domain view, or the net view
