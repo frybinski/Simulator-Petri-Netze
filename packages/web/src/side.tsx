@@ -168,6 +168,9 @@ function Data({ state, t, send, id }: ViewProps & { id: string }) {
   );
 }
 
+/** Of the times at which cases arrive, the column names the first ones. */
+const TIMES_SHOWN = 12;
+
 /** One assumption: its name and its number. A whole number that is typed applies at once, as a new scenario. */
 function Setting({
   assumption,
@@ -175,15 +178,17 @@ function Setting({
   t,
   send,
 }: Pick<ViewProps, 'state' | 't' | 'send'> & { assumption: Assumption }) {
-  const { kind, name, value, own, source, estimated } = assumption;
+  const { kind, name, value, own, source, estimated, times } = assumption;
   const id = useId();
   // What is typed, while it is typed: an empty field or half a number changes nothing yet.
   const [draft, setDraft] = useState<string>();
   const set = (next?: number) => send('scenario.set', { scenario: withAssumption(state, assumption, next) });
-  // Cases have a value to go back to only where an enrichment said one.
-  const changed = value !== own && (kind !== 'cases' || own !== undefined);
+  // The net says a number of resources and a duration. Cases have a value to go back to only where an
+  // enrichment said one.
+  const ofNet = kind === 'count' || kind === 'delay';
+  const changed = value !== own && (ofNet || own !== undefined);
   return (
-    <Given kind={t.assumptionKinds[kind]} name={kind === 'cases' ? '' : name} id={id} changed={changed}>
+    <Given kind={t.assumptionKinds[kind]} name={ofNet ? name : ''} id={id} changed={changed}>
       {changed && (
         <IconButton
           icon="reset"
@@ -191,21 +196,36 @@ function Setting({
           onClick={() => set(kind === 'cases' ? own : undefined)}
         />
       )}
-      <input
-        id={id}
-        type="number"
-        min={0}
-        step={1}
-        placeholder={t.fromData}
-        aria-describedby={source ? `${id}-source` : undefined}
-        value={draft ?? value ?? ''}
-        onChange={(event) => {
-          setDraft(event.target.value);
-          if (/^\d+$/.test(event.target.value)) set(Number(event.target.value));
-        }}
-        onBlur={() => setDraft(undefined)}
-      />
+      {kind === 'random' ? (
+        <input
+          id={id}
+          type="checkbox"
+          checked={value === 1}
+          onChange={(event) => set(event.target.checked ? 1 : 0)}
+        />
+      ) : (
+        <input
+          id={id}
+          type="number"
+          min={0}
+          step={1}
+          placeholder={t.fromData}
+          aria-describedby={source ? `${id}-source` : undefined}
+          value={draft ?? value ?? ''}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            if (/^\d+$/.test(event.target.value)) set(Number(event.target.value));
+          }}
+          onBlur={() => setDraft(undefined)}
+        />
+      )}
       {(source || estimated) && <Origin id={id} source={source} estimated={estimated} t={t} />}
+      {/* When the cases arrive, so that even and random can be told apart without a run. */}
+      {times && times.length > 0 && (
+        <p className="origin">
+          {t.arrivalTimes(times.slice(0, TIMES_SHOWN).join(', ') + (times.length > TIMES_SHOWN ? ' …' : ''))}
+        </p>
+      )}
     </Given>
   );
 }

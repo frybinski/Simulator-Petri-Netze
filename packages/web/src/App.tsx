@@ -6,6 +6,7 @@ import {
   nextTime,
   previewChange,
   streamOf,
+  withSeed,
 } from '@petri/commands';
 import { stateAfter, stateWithin } from '@petri/domainview';
 import type { Bundle } from '@petri/engine';
@@ -643,7 +644,7 @@ function RunBar({
             setDraft(event.target.value);
             const value = Number(event.target.value);
             if (event.target.value !== '' && Number.isInteger(value) && value >= 0 && value <= 0xffffffff)
-              send('scenario.set', { scenario: { ...state.scenario, seed: value } });
+              send('scenario.set', { scenario: withSeed(state, value) });
           }}
         />
       </label>

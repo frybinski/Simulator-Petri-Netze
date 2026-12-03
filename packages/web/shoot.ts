@@ -251,6 +251,20 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await steps(page, 9);
     },
   ]),
+  // The load of the run: six orders arrive until time 24, at times drawn at random.
+  ...(['30-ankuenfte', '31-ankuenfte-schmal'] as const).map((name, narrow): (typeof shots)[number] => [
+    name,
+    narrow ? 400 : 1440,
+    900,
+    async (page) => {
+      await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
+      await page.getByLabel('Ankünfte im Lauf').fill('6');
+      await page.getByLabel('verteilt bis Zeit').fill('24');
+      await page.getByLabel('zufällig verteilt').check();
+      await page.locator('.side').evaluate((side) => side.scrollTo(0, 0));
+      await steps(page, 9);
+    },
+  ]),
   // The same at a station: what the run assumes about printing, above what happened there.
   [
     '25-annahmen-station',

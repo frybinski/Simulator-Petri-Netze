@@ -621,7 +621,7 @@ describe('the application in the browser', () => {
     // The button of the header lists the assumptions in the column; a number typed there applies at once.
     await button(page, 'Annahmen des Laufs zeigen').click();
     const column = page.getByRole('complementary', { name: 'Annahmen' });
-    expect(await column.locator('.setting').count()).toBe(10);
+    expect(await column.locator('.setting').count()).toBe(13);
     await column.getByLabel('Anzahl Drucker').fill('3');
     await expect.poll(printers).toContain('3 von 3 frei');
     expect(await page.locator('.plan .slot').count()).toBe(7);
@@ -652,11 +652,45 @@ describe('the application in the browser', () => {
     await expect.poll(() => chosen.locator('h2').textContent()).toBe('Stelle Drucker frei');
     expect(await chosen.locator('.setting').count()).toBe(0);
     await button(page, 'Auswahl aufheben').click();
-    await expect.poll(() => column.locator('.setting').count()).toBe(10);
+    await expect.poll(() => column.locator('.setting').count()).toBe(13);
     await button(page, 'Annahmen schließen').click();
     await expect.poll(() => page.locator('.side').count()).toBe(0);
     await page.close();
   }, 90_000);
+
+  it('lets a user say how many cases arrive during the run, until when, and whether at random', async () => {
+    const page = await open({}, false);
+    await button(page, 'Annahmen des Laufs zeigen').click();
+    const column = page.getByRole('complementary', { name: 'Annahmen' });
+    const times = () =>
+      column.locator('.setting', { hasText: 'Ankünfte im Lauf' }).locator('.origin').textContent();
+    // What the scenario of the print shop says: two more orders, both at time 6.
+    expect(await times()).toBe('Zur Zeit 6, 6');
+    // Six until time 24 arrive at even distances.
+    await column.getByLabel('Ankünfte im Lauf').fill('6');
+    await column.getByLabel('verteilt bis Zeit').fill('24');
+    await expect.poll(times).toBe('Zur Zeit 4, 8, 12, 16, 20, 24');
+    // At random the last one still arrives at 24; another seed draws other times.
+    await column.getByLabel('zufällig verteilt').check();
+    await expect.poll(times).not.toBe('Zur Zeit 4, 8, 12, 16, 20, 24');
+    const drawn = await times();
+    expect(drawn).toMatch(/^Zur Zeit (\d+, ){5}24$/);
+    await page.getByLabel('Startwert').fill('7');
+    await expect.poll(times).not.toBe(drawn);
+    expect(await times()).toMatch(/^Zur Zeit (\d+, ){5}24$/);
+    expect(await column.getByLabel('zufällig verteilt').isChecked()).toBe(true);
+    // The run takes them: four orders at the start and six that arrive leave the process.
+    await page.getByLabel('Tempo').selectOption('8');
+    await button(page, 'Lauf').click();
+    await expect
+      .poll(() => page.locator('.runbar .status').textContent(), { timeout: 60_000 })
+      .toContain('beendet');
+    expect((await lines(page, 'Fachsicht')).join('\n')).toContain(': 10 haben den Ablauf verlassen');
+    // No arrival: nothing is left to spread.
+    await column.getByLabel('Ankünfte im Lauf').fill('0');
+    await expect.poll(() => column.getByLabel('verteilt bis Zeit').count()).toBe(0);
+    await page.close();
+  }, 120_000);
 
   it('proposes what an interview adds to a simple net, and applies it when it is confirmed', async () => {
     const page = await open({}, /Vorschlag aus dem Interview/);
@@ -671,7 +705,7 @@ describe('the application in the browser', () => {
     // can be set, each with its source.
     await proposal.getByRole('button', { name: 'Bestätigen' }).click();
     const column = page.getByRole('complementary', { name: 'Annahmen' });
-    await expect.poll(() => column.locator('.setting').count()).toBe(10);
+    await expect.poll(() => column.locator('.setting').count()).toBe(13);
     expect(await column.locator('.tag').allTextContents()).toEqual(['geschätzt', 'geschätzt', 'geschätzt']);
     expect(await column.locator('.origin q').first().textContent()).toContain('vier Aufträge');
     expect(await page.getByRole('alert').count()).toBe(0);

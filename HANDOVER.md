@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 03.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137) und der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“) und der Ankünfte als Annahme (H140) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 658 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 660 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -1292,6 +1292,53 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Browser als Probe außerhalb des Repositorys an J3 angesehen: Vorschlag mit Vorschau, Bestätigen,
   zwölf Schritte, Ablehnung einer Datei mit `cases` in der Meldungsleiste. Kein neuer Test im Browser,
   weil die Oberfläche unverändert ist.
+
+- **H140 Ankünfte im Lauf als Annahme: Anzahl, bis wann, gleichmäßig oder zufällig (Fabian,
+  03.12.2026: „irgendwo müsste ich in dem Druckerbeispiel doch auch steuern, wie viele Aufträge
+  reinkommen, wie viele pro Stunde, oder zufällig“; kein Auftrag).** Bisher ließ sich nur „Fälle zu
+  Beginn“ stellen; Ankünfte standen fest im Szenario. Gebaut in der engsten Lesart, ohne neue Semantik
+  im Lauf:
+  1. **Drei Annahmen an der Startstelle**, wo der Lauf Zeit zählt und das Netz ein einfaches mit genau
+     einer Startstelle ist: „Ankünfte im Lauf“ (Anzahl), „verteilt bis Zeit“, „zufällig verteilt“
+     (Häkchen). Unter der Anzahl stehen die Zeiten, zu denen die Fälle ankommen (die ersten zwölf).
+     Anzahl und Zeit zusammen sind die Rate: 6 bis Zeit 24 ist einer alle vier Zeiteinheiten, 48 bis
+     Zeit 24 sind zwei je Zeiteinheit.
+  2. **Kein Geber.** `withAssumption` rechnet die Zeiten aus und schreibt sie als `arrivals` ins
+     Szenario. Das Szenario nennt weiter jede Ankunft einzeln, Ablaufsteuerung, Formate, Schemata und
+     erwartete Läufe sind unverändert. Das Feld `providers` bleibt leer.
+  3. **Startwert.** Zufällige Zeiten hängen am Startwert des Szenarios. Das Feld „Startwert“ der
+     Laufleiste zieht sie neu (`withSeed`), sodass ein Startwert für einen ganzen Lauf steht.
+  4. **Zurück zum Interview.** Nach einer bestätigten Anreicherung (H138) haben Anzahl und Zeit einen
+     Ausgangswert; der Weg zurück stellt die Ankünfte des Interviews Zeit für Zeit wieder her.
+
+  Eigene Festlegungen, zu bestätigen (Abschnitt 4 von Auftrag A verlangt, keine eigene Semantik
+  abzuleiten; diese Regeln betreffen nur, welche Liste von Ankünften die Oberfläche ins Szenario
+  schreibt):
+  1. **Gleichmäßig:** Fall i von n kommt zur Zeit ceil(i · T / n). Der letzte kommt zur Zeit T.
+  2. **Zufällig:** Der letzte Fall kommt zur Zeit T, die übrigen zu Zeiten, die gleichverteilt aus 1
+     bis T − 1 gezogen sind. Die Zahl der Fälle steht also fest, nur die Zeiten streuen. Keine
+     Verteilung der Abstände (etwa exponentiell), keine schwankende Anzahl.
+  3. **Eigene Folge von Zufallszahlen:** Die Zeiten werden aus dem Startwert gezogen, aber nicht aus
+     derselben Folge wie die Entscheidungen der Schaltpolitik.
+  4. **Die Art steht nicht im Szenario, sie wird aus den Zeiten gelesen.** Stimmen die Zeiten mit den
+     gezogenen überein und nicht mit den gleichmäßigen, gilt „zufällig“. Eine von Hand geschriebene
+     Liste, die zufällig genau so aussieht, gälte ebenfalls als gezogen und würde bei einem neuen
+     Startwert neu gezogen. Bei den Beispielen kommt das nicht vor; im Code als `shortcut:` vermerkt.
+     Der Reiter „Szenario“ setzt den Startwert wörtlich und lässt die Ankünfte stehen.
+  5. **Ohne Zeit bisher:** Die ersten Ankünfte kommen eine je Zeiteinheit, bis eine Zeit genannt ist.
+  6. **Grenze:** höchstens 10 000 Ankünfte über diese Annahme; jede hat eine eigene Zeit.
+  7. **Nur wo der Lauf Zeit zählt.** In einem Lauf ohne Zeit (B1 ohne Anreicherung) bleibt „Fall
+     einlegen“. Bei einem JSON-Netz sind Ankünfte Dokumente (H139) und bleiben im Szenario.
+  8. Ankünfte an anderen Stellen bleiben unberührt.
+
+  Nicht gebaut: eine Rate als Kommazahl je Zeiteinheit, Abstände aus einer Verteilung, Ankünfte ohne
+  Ende (der Lauf endet, wenn alle Fälle am Ende sind), ein Geber nach Abschnitt 8 von Auftrag A.
+
+  Geprüft: `npm run check` (660 Tests; neu zwei im Befehlspaket: Anzahl, Zeit, Zufall, gleiche Zeiten
+  bei gleichem Startwert, anderer Startwert, Lauf bis zum Ende mit zehn Aufträgen, Grenze, zurück zum
+  Interview; die Spalte in `tests/web.test.ts` erweitert), `npm run test:browser` (21 bestanden, 2
+  übersprungen; neu der Weg über die drei Felder, den Startwert und den Lauf), Bildschirmfotos
+  `docs/screens/30` und `31` in hell und dunkel, breit und schmal angesehen.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

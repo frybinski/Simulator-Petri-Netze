@@ -1290,6 +1290,12 @@ code {
   width: 8rem;
 }
 
+.setting input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--mark);
+}
+
 /* The source of a value takes a line of its own under it. */
 .setting {
   flex-wrap: wrap;

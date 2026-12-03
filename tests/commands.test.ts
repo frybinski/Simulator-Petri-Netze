@@ -1,5 +1,7 @@
 import '@petri/kernel-pt';
 import {
+  ARRIVALS_LIMIT,
+  type Assumption,
   applyNetChange,
   assumptionsOf,
   bindingsOf,
@@ -13,6 +15,7 @@ import {
   nextTime,
   previewChange,
   withAssumption,
+  withSeed,
 } from '@petri/commands';
 import { stateAfter, view } from '@petri/domainview';
 import { parseStream } from '@petri/engine';
@@ -546,6 +549,10 @@ describe('assumptions of a run, set from the domain view', () => {
     const short = assumptionsOf(state()).map((a) => [a.kind, a.name, a.value, a.own, a.at.join(' ')]);
     expect(short).toEqual([
       ['cases', 'Auftrag eingegangen', 4, undefined, 'p_eingang'],
+      // The run counts time: the cases that arrive during it, here two at time 6 as the scenario says.
+      ['arrivals', 'Auftrag eingegangen', 2, undefined, 'p_eingang'],
+      ['until', 'Auftrag eingegangen', 6, undefined, 'p_eingang'],
+      ['random', 'Auftrag eingegangen', 0, undefined, 'p_eingang'],
       // In the order of the picture, from left to right.
       ['count', 'Annahme', 1, 1, 'r_annahme t_eingang'],
       ['count', 'Drucker', 2, 2, 'r_drucker t_druck'],
@@ -557,6 +564,89 @@ describe('assumptions of a run, set from the domain view', () => {
       ['delay', 'Teil entnehmen', 3, 3, 't_entnahme'],
       ['delay', 'Teil in Ordnung', 2, 2, 't_gut'],
     ]);
+  });
+
+  it('sets how many cases arrive during the run and until when, at even distances or at random', () => {
+    const { state, run, of, set } = opened('druckerei', 'json');
+    const times = () => of('arrivals', 'p_eingang').times;
+    const arrivals = () => state().scenario?.arrivals;
+    // What the scenario says by hand is shown as it is: two cases, both at time 6.
+    expect(times()).toEqual([6, 6]);
+    // Six cases until time 6 is one per unit of time; until time 24 one every four.
+    set('arrivals', 'p_eingang', 6);
+    expect(times()).toEqual([1, 2, 3, 4, 5, 6]);
+    set('until', 'p_eingang', 24);
+    expect(arrivals()).toEqual(
+      [4, 8, 12, 16, 20, 24].map((atTime) => ({ atTime, place: 'p_eingang', count: 1 })),
+    );
+    // More cases than units of time arrive together.
+    set('arrivals', 'p_eingang', 48);
+    expect(arrivals()).toHaveLength(24);
+    expect(arrivals()?.every((a) => a.count === 2)).toBe(true);
+
+    // At random: the same number until the same time, the times drawn with the seed of the scenario.
+    set('arrivals', 'p_eingang', 6);
+    set('random', 'p_eingang', 1);
+    const drawn = times() as number[];
+    expect(of('random', 'p_eingang').value).toBe(1);
+    expect(drawn).toHaveLength(6);
+    expect(drawn.at(-1)).toBe(24);
+    expect(drawn).toEqual([...drawn].sort((a, b) => a - b));
+    expect(drawn.every((time) => time >= 1 && time <= 24)).toBe(true);
+    expect(drawn).not.toEqual([4, 8, 12, 16, 20, 24]);
+    // The same assumptions give the same times (R-4); another seed draws them anew.
+    set('random', 'p_eingang', 0);
+    set('random', 'p_eingang', 1);
+    expect(times()).toEqual(drawn);
+    run('scenario.set', { scenario: withSeed(state(), 7) });
+    expect(state().scenario?.seed).toBe(7);
+    expect(of('random', 'p_eingang').value).toBe(1);
+    expect(times()).not.toEqual(drawn);
+    expect(times()?.at(-1)).toBe(24);
+    // A seed that is set in the scenario by hand leaves the arrivals as they are: they are its data.
+    const kept = times();
+    run('scenario.set', { scenario: { ...state().scenario, seed: 8 } });
+    expect(times()).toEqual(kept);
+    expect(of('random', 'p_eingang').value).toBe(0);
+
+    // The run takes them: four cases at the start and six that arrive leave the process.
+    while (!endOf(state())) run('run.step');
+    expect(endOf(state())).toMatchObject({ reason: 'completed' });
+    expect(markingOf(state()).p_gut).toBe(10);
+
+    // No case arrives: the scenario names no arrival, and there is nothing to spread.
+    set('arrivals', 'p_eingang', 0);
+    expect(arrivals()).toBeUndefined();
+    expect(assumptionsOf(state()).map((a) => a.kind)).not.toContain('until');
+    // The first ones arrive one per unit of time, until a time is said. An arrival elsewhere stays.
+    run('scenario.set', {
+      scenario: { ...state().scenario, arrivals: [{ atTime: 3, place: 'p_wartet', count: 1 }] },
+    });
+    set('arrivals', 'p_eingang', 3);
+    expect(arrivals()).toEqual([
+      { atTime: 3, place: 'p_wartet', count: 1 },
+      ...[1, 2, 3].map((atTime) => ({ atTime, place: 'p_eingang', count: 1 })),
+    ]);
+    // Every case has a time of its own, so their number has a limit.
+    set('arrivals', 'p_eingang', 1_000_000);
+    expect(of('arrivals', 'p_eingang').value).toBe(ARRIVALS_LIMIT);
+  });
+
+  it('offers arrivals only where the run counts time, and goes back to those of an interview', () => {
+    const { run, state } = app();
+    expect(assumptionsOf(state()).map((a) => a.kind)).toEqual(['cases']);
+    run('language.load', { text: readExample('druckfertigung.language.json') });
+    run('mapping.load', { text: readExample('druckfertigung.mapping.json') });
+    const content = JSON.parse(readExample('druckfertigung.enrichment.json'));
+    run('change.confirm', { id: run('change.propose', { target: 'net', content }) });
+    const of = (kind: string) => assumptionsOf(state()).find((a) => a.kind === kind) as Assumption;
+    run('scenario.set', { scenario: withAssumption(state(), of('arrivals'), 5) });
+    run('scenario.set', { scenario: withAssumption(state(), of('until'), 20) });
+    expect(of('arrivals')).toMatchObject({ value: 5, own: 2, times: [4, 8, 12, 16, 20] });
+    expect(of('until')).toMatchObject({ value: 20, own: 6 });
+    // Back to the interview: two cases, both at time 6, which is no even spread.
+    run('scenario.set', { scenario: withAssumption(state(), of('until')) });
+    expect(state().scenario?.arrivals).toEqual([{ atTime: 6, place: 'p_eingang', count: 2 }]);
   });
 
   it('sets a number of a capacity in the scenario, and the domain view draws that many', () => {
@@ -738,7 +828,17 @@ describe('an enrichment: what an interview adds to a simple net', () => {
       'Wir haben zwei Drucker, die laufen nebeneinander.',
     ]);
     expect(short).toContainEqual(['delay', 't_entnahme', 3, 3, true, undefined]);
-    expect(short).toHaveLength(10);
+    // The arrivals go back to what the interview said: two at time 6.
+    expect(short).toContainEqual([
+      'arrivals',
+      'p_eingang',
+      2,
+      2,
+      undefined,
+      'Gegen Mittag kommen noch einmal zwei dazu.',
+    ]);
+    expect(short).toContainEqual(['until', 'p_eingang', 6, 6, undefined, undefined]);
+    expect(short).toHaveLength(13);
     // A rejected proposal says nothing about the assumptions.
     const other = proposedOn();
     other.run('change.reject', { id: other.id });

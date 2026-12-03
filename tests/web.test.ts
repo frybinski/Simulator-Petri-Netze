@@ -535,9 +535,12 @@ describe('the column for the selected element', () => {
     const settings = (markup: string) =>
       [
         ...markup.matchAll(
-          /<label[^>]*><span class="kind">([^<]*)<\/span>([^<]*)<\/label>(<button)?.*?<input[^>]*value="([^"]*)"/g,
+          /<label[^>]*><span class="kind">([^<]*)<\/span>([^<]*)<\/label>(<button)?.*?<input[^>]*?(?:value="([^"]*)"|type="checkbox"([^>]*checked)?)/g,
         ),
-      ].map(([, kind, name, back, value]) => `${kind}${name}: ${value}${back ? ' (changed)' : ''}`);
+      ].map(
+        ([, kind, name, back, value, checked]) =>
+          `${kind}${name}: ${value ?? (checked ? 'ja' : 'nein')}${back ? ' (changed)' : ''}`,
+      );
     // At the station: how many printers there are and how long printing takes, above what happened there.
     const station = columnFor('t_druck', 0, { origin: 'domain' });
     // Without a mapping the capacity has the name of its place.
@@ -548,8 +551,17 @@ describe('the column for the selected element', () => {
     // With nothing selected the column lists all of them, if that is asked for.
     const all = columnFor(undefined, 0, { overview: true });
     expect(all).toContain('aria-label="Annahmen"');
-    expect(settings(all)).toHaveLength(10);
-    expect(settings(all)[0]).toBe('Fälle zu Beginn: 4');
+    expect(settings(all)).toHaveLength(13);
+    // The load comes first: the cases at the start, then those that arrive, with the times they arrive at.
+    expect(settings(all).slice(0, 4)).toEqual([
+      'Fälle zu Beginn: 4',
+      'Ankünfte im Lauf: 2',
+      'verteilt bis Zeit: 6',
+      'zufällig verteilt: nein',
+    ]);
+    expect(all).toContain('<p class="origin">Zur Zeit 6, 6</p>');
+    // They are assumptions about the place the cases arrive at.
+    expect(settings(columnFor('p_eingang', 0, { origin: 'domain' }))).toHaveLength(4);
   });
 
   it('marks an assumption that is not the one of the net, with the way back to it', () => {
@@ -610,8 +622,8 @@ describe('the column for the selected element', () => {
     app.dispatch({ name: 'change.confirm', args: { id: 'c1' } });
     expect(column()).toBe('');
     const assumptions = column({ overview: true });
-    expect(assumptions.match(/<input/g)).toHaveLength(10);
-    expect(assumptions.match(/aria-describedby="[^"]*-source"/g)).toHaveLength(7);
+    expect(assumptions.match(/<input/g)).toHaveLength(13);
+    expect(assumptions.match(/aria-describedby="[^"]*-source"/g)).toHaveLength(8);
     expect(assumptions.match(/<span class="tag">geschätzt<\/span>/g)).toHaveLength(3);
   });
 
