@@ -304,19 +304,37 @@ function Proposal({
   names: (element: string) => string;
   onConfirmed?: () => void;
 }) {
-  const { cases, arrivals = [], resources = [], durations = [] } = content;
-  const rows: [kind: string, name: string, value: number, from: { source?: string; estimated?: boolean }][] =
-    [
-      ...(cases ? [[t.assumptionKinds.cases, '', cases.value, cases] as (typeof rows)[number]] : []),
-      ...arrivals.map((a): (typeof rows)[number] => [t.arrivalAt(a.atTime), '', a.count, a]),
-      ...resources.map((r): (typeof rows)[number] => [t.assumptionKinds.count, r.name, r.count, r]),
-      ...durations.map((d): (typeof rows)[number] => [
-        t.assumptionKinds.delay,
-        names(d.transition),
-        d.value,
-        d,
+  const { cases, arrivals = [], resources = [], durations = [], providers = [], metrics = [] } = content;
+  const rows: [
+    kind: string,
+    name: string,
+    value: number | string,
+    from: { source?: string; estimated?: boolean },
+  ][] = [
+    ...(cases ? [[t.assumptionKinds.cases, '', cases.value, cases] as (typeof rows)[number]] : []),
+    ...arrivals.map((a): (typeof rows)[number] => [t.arrivalAt(a.atTime), '', a.count, a]),
+    ...resources.map((r): (typeof rows)[number] => [t.assumptionKinds.count, r.name, r.count, r]),
+    ...durations.map((d): (typeof rows)[number] => [
+      t.assumptionKinds.delay,
+      names(d.transition),
+      d.value,
+      d,
+    ]),
+    ...providers.map((p): (typeof rows)[number] => [
+      t.influence,
+      p.label,
+      t.influenceWhen(p.from, p.until, p.period, p.takenAt.map(names).join(', ')),
+      p,
+    ]),
+    ...metrics.flatMap((m) =>
+      Object.entries(m.power).map(([transition, watts]): (typeof rows)[number] => [
+        t.assumptionKinds.power,
+        names(transition),
+        `${watts} ${t.interviewWatts}`,
+        m,
       ]),
-    ];
+    ),
+  ];
   return (
     <aside className="side" aria-label={t.proposal}>
       <div className="side-head">

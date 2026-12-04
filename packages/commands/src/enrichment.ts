@@ -12,8 +12,9 @@ const origin = { source: Type.Optional(Name), estimated: Type.Optional(Type.Bool
  * What an interview adds to a simple net so that its runs say something (version 1): the resources with
  * their number, how long the steps take, and the load. A simple net has none of this. The file is
  * proposed as a change to the net and confirmed as a whole: resources become places with tokens,
- * durations the delays of the net, the load the cases and arrivals of the scenario.
- * A JSON net is not the input the method expects, but takes resources and durations as well.
+ * durations the delays of the net, the load the cases and arrivals of the scenario. An influence from
+ * outside is a provider and the place it fills, which its steps read; the power of steps is a metric.
+ * A JSON net is not the input the method expects, but takes resources, durations and metrics as well.
  */
 export const Enrichment = Type.Object(
   {
@@ -49,6 +50,39 @@ export const Enrichment = Type.Object(
       Type.Array(
         Type.Object(
           { atTime: Type.Integer({ minimum: 0 }), count: Type.Integer({ minimum: 1 }), ...origin },
+          closed,
+        ),
+      ),
+    ),
+    /** Environment places a provider fills, which the transitions named in `takenAt` read (a self-loop). */
+    providers: Type.Optional(
+      Type.Array(
+        Type.Object(
+          {
+            name: Type.Literal('daylight'),
+            /** Id of the new place; it holds one token while the provider is on. */
+            id: Name,
+            label: Name,
+            period: Type.Integer({ minimum: 1 }),
+            from: Type.Integer({ minimum: 0 }),
+            until: Type.Integer({ minimum: 1 }),
+            takenAt: Type.Array(Name, { minItems: 1 }),
+            ...origin,
+          },
+          closed,
+        ),
+      ),
+    ),
+    /** The metric `energy`: the power in watts of a transition while it fires, and the cheap supply. */
+    metrics: Type.Optional(
+      Type.Array(
+        Type.Object(
+          {
+            name: Type.Literal('energy'),
+            power: Type.Record(Name, Type.Integer({ minimum: 0 })),
+            supply: Type.Optional(Name),
+            ...origin,
+          },
           closed,
         ),
       ),
@@ -118,19 +152,33 @@ function enrichJsonNet(net: Net, resources: Resource[], delays: Map<string, numb
  */
 export function enrichNet(net: Net, content: unknown): Net {
   assertValid(Enrichment, content, 'enrichment');
-  const { resources = [], durations = [] } = content;
+  const { resources = [], durations = [], providers = [], metrics = [] } = content;
+  if (providers.length && isJsonNet(net))
+    throw new Error(
+      "enrichment: 'providers' are for a simple net; a JSON net says the influence in its own places and its scenario",
+    );
   const ids = new Set([...net.places, ...net.transitions].map((node) => node.id));
   const known = (transition: string) => {
     if (!net.transitions.some((t) => t.id === transition))
       throw new Error(`enrichment: unknown transition '${transition}'`);
     return transition;
   };
-  for (const { id } of resources) {
+  for (const { id } of [...resources, ...providers]) {
     if (ids.has(id)) throw new Error(`enrichment: '${id}' exists already`);
     ids.add(id);
   }
   const delays = new Map(durations.map(({ transition, value }) => [known(transition), value]));
   for (const r of resources) r.takenAt.concat(r.returnedAt ?? []).forEach(known);
+  for (const p of providers) {
+    p.takenAt.forEach(known);
+    if (!(p.from < p.until && p.until <= p.period))
+      throw new Error(`enrichment: '${p.id}' needs 0 <= from < until <= period`);
+  }
+  for (const m of metrics) {
+    Object.keys(m.power).forEach(known);
+    if (m.supply !== undefined && !ids.has(m.supply))
+      throw new Error(`enrichment: unknown supply place '${m.supply}'`);
+  }
   const enriched: Net = isJsonNet(net)
     ? enrichJsonNet(net, resources, delays)
     : {
@@ -138,6 +186,8 @@ export function enrichNet(net: Net, content: unknown): Net {
         places: [
           ...net.places,
           ...resources.map((r) => ({ id: r.id, label: r.name, initialTokens: r.count })),
+          // One token: the provider sets the real marking during the run (the place is read, never emptied).
+          ...providers.map((p) => ({ id: p.id, label: p.label, initialTokens: 1 })),
         ],
         transitions: net.transitions.map((t) => (delays.has(t.id) ? { ...t, delay: delays.get(t.id) } : t)),
         arcs: [
@@ -146,13 +196,22 @@ export function enrichNet(net: Net, content: unknown): Net {
             ...r.takenAt.map((t) => ({ source: r.id, target: known(t), weight: 1 })),
             ...(r.returnedAt ?? r.takenAt).map((t) => ({ source: known(t), target: r.id, weight: 1 })),
           ]),
+          // A step that reads the place of an influence: a self-loop, so that the place lies on the structure.
+          ...providers.flatMap((p) =>
+            p.takenAt.flatMap((t) => [
+              { source: p.id, target: t, weight: 1 },
+              { source: t, target: p.id, weight: 1 },
+            ]),
+          ),
         ],
       };
   const error = checkWellFormed(enriched).find((finding) => finding.severity === 'error');
   if (error) throw new Error(`enrichment: ${error.message.en}`);
   // A place that the structure does not take for a resource would lie in the way of the cases.
   const { kinds } = analyzeRoles(enriched);
-  const stray = resources.find((r) => kinds[r.id] !== 'capacity' && kinds[r.id] !== 'carrier');
+  const stray = [...resources, ...providers].find(
+    (r) => kinds[r.id] !== 'capacity' && kinds[r.id] !== 'carrier',
+  );
   if (stray)
     throw new Error(
       `enrichment: '${stray.id}' is no resource: it must be freed where it is taken, or at other transitions only`,
@@ -165,8 +224,11 @@ export function enrichNet(net: Net, content: unknown): Net {
  * marking gets the tokens of the new places there; otherwise the net says them.
  */
 export function enrichScenario(net: Net, scenario: Scenario, content: Enrichment): Scenario {
-  const { cases, arrivals, resources = [] } = content;
+  const { cases, arrivals, resources = [], providers = [], metrics = [] } = content;
   const json = isJsonNet(net);
+  if (json && providers.length) throw new Error("enrichment: 'providers' are for a simple net");
+  if ((providers.length && scenario.providers?.length) || (metrics.length && scenario.metrics?.length))
+    throw new Error('enrichment: the scenario has a provider or a metric already');
   if (json && (cases || arrivals))
     throw new Error(
       "enrichment: 'cases' and 'arrivals' say a number; the cases of a JSON net are documents and come with its scenario",
@@ -182,6 +244,7 @@ export function enrichScenario(net: Net, scenario: Scenario, content: Enrichment
           initialMarking: {
             ...scenario.initialMarking,
             ...Object.fromEntries(resources.map((r) => [r.id, tokensOf(json, r)])),
+            ...Object.fromEntries(providers.map((p) => [p.id, 1])),
             ...(cases ? { [place]: cases.value } : {}),
           },
         }
@@ -189,5 +252,25 @@ export function enrichScenario(net: Net, scenario: Scenario, content: Enrichment
         ? { cases: cases.value }
         : {}),
     ...(arrivals ? { arrivals: arrivals.map(({ atTime, count }) => ({ atTime, place, count })) } : {}),
+    ...(providers.length
+      ? {
+          providers: providers.map(({ id, period, from, until }) => ({
+            name: 'daylight',
+            place: id,
+            period,
+            from,
+            until,
+          })),
+        }
+      : {}),
+    ...(metrics.length
+      ? {
+          metrics: metrics.map(({ power, supply }) => ({
+            name: 'energy' as const,
+            power,
+            ...(supply === undefined ? {} : { supply }),
+          })),
+        }
+      : {}),
   };
 }

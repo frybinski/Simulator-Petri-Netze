@@ -55,7 +55,8 @@ export type QuestionKind =
   | 'yesno'
   | 'resource'
   | 'duration'
-  | 'rate';
+  | 'rate'
+  | 'influence';
 
 export interface Question {
   id: string;
@@ -72,13 +73,16 @@ export interface Question {
 /** The parts of a rate (3.2): each is an answer of its own, `"3.2:<part>"`. */
 export const RATE_PARTS = ['arrivals', 'period', 'periods', 'random'] as const;
 
+/** The parts of an influence from outside (1.5a): each is an answer of its own, `"1.5a:<part>"`. */
+export const INFLUENCE_PARTS = ['name', 'from', 'until', 'period', 'steps'] as const;
+
 export const QUESTIONS: readonly Question[] = [
   { id: '1.1', part: 1, kind: 'text' },
   { id: '1.2', part: 1, kind: 'text' },
   { id: '1.3', part: 1, kind: 'text' },
   { id: '1.4', part: 1, kind: 'choice', options: ['minutes', 'hours', 'days'] },
   { id: '1.5', part: 1, kind: 'yesno' },
-  { id: '1.5a', part: 1, kind: 'text', gate: '1.5' },
+  { id: '1.5a', part: 1, kind: 'influence', gate: '1.5' },
   { id: '2.1', part: 2, kind: 'yesno' },
   { id: '2.1a', part: 2, kind: 'text', gate: '2.1' },
   { id: '2.2', part: 2, kind: 'text', per: 'casePlace' },
@@ -94,7 +98,7 @@ export const QUESTIONS: readonly Question[] = [
   },
   { id: '3.2', part: 3, kind: 'rate' },
   { id: '3.3', part: 3, kind: 'yesno' },
-  { id: '3.3a', part: 3, kind: 'text', gate: '3.3' },
+  { id: '3.3a', part: 3, kind: 'number', per: 'transition', gate: '3.3' },
   { id: '3.4', part: 3, kind: 'yesno' },
   { id: '3.4a', part: 3, kind: 'text', gate: '3.4' },
   { id: '3.5', part: 3, kind: 'text' },
@@ -167,9 +171,9 @@ export function elementsOf(net: Net): {
   };
 }
 
-/** A place id for a resource name: ASCII, lower case, `r_` in front. */
-const slug = (name: string) =>
-  `r_${name
+/** A place id for a name: ASCII, lower case, `r_` (a resource) or `u_` (an influence) in front. */
+const slug = (name: string, prefix = 'r_') =>
+  `${prefix}${name
     .toLowerCase()
     .replace(/[äöüß]/g, (c) => ({ ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' })[c] as string)
     .normalize('NFD')
@@ -183,6 +187,9 @@ const slug = (name: string) =>
  *
  * - resources from 2.3, transitions of the same name grouped into one resource;
  * - durations from 2.4;
+ * - an influence from outside from 1.5a (a provider `daylight` and the place it fills, which the steps it is
+ *   named for read) and the power of steps from 3.3a (the metric `energy`, supplied by that place);
+ *   nothing of either if the scenario has a provider or a metric already; the influence for a simple net only;
  * - cases from 2.6 and arrivals from 3.2 (a rate per period, spread as the assumptions spread it), for a
  *   simple net only: the cases of a JSON net are documents, which the assumptions set.
  *
@@ -215,6 +222,44 @@ export function enrichmentFromInterview(interview: Interview, net: Net, scenario
     // taken: fewer would starve a transition that was said to have more of it.
     return { id, name, count: Math.max(...counts), takenAt, source: [...new Set(sources)].join(' ') };
   });
+
+  // shortcut: one influence only (the interview asks for one), a list of them once a guide asks for several.
+  const said1 = (part: (typeof INFLUENCE_PARTS)[number]) => answers[keyOf('1.5a', part)]?.value;
+  const name = answers[keyOf('1.5a', 'name')]?.text?.trim();
+  const [from, until, period] = (['from', 'until', 'period'] as const).map(said1);
+  const steps = (Array.isArray(said1('steps')) ? (said1('steps') as string[]) : []).filter((t) =>
+    transitions.includes(t),
+  );
+  const daylight = (() => {
+    if (answers['1.5']?.value !== true || isJsonNet(net) || scenario.providers?.length) return undefined;
+    if (!name || steps.length === 0) return undefined;
+    if (![from, until, period].every((n) => typeof n === 'number' && Number.isInteger(n))) return undefined;
+    const [f, u, p] = [from, until, period] as number[];
+    if (!(f >= 0 && f < u && u <= p)) return undefined;
+    let id = slug(name, 'u_');
+    for (let n = 2; ids.has(id); n++) id = `${slug(name, 'u_')}_${n}`;
+    ids.add(id);
+    return {
+      name: 'daylight' as const,
+      id,
+      label: name,
+      period: p,
+      from: f,
+      until: u,
+      takenAt: steps,
+      source: source(keyOf('1.5a', 'name'), '1.5'),
+    };
+  })();
+
+  const power = Object.fromEntries(
+    answers['3.3']?.value === true && !scenario.metrics?.length
+      ? transitions.flatMap((t) => {
+          const value = answers[keyOf('3.3a', t)]?.value;
+          return typeof value === 'number' ? [[t, Math.max(0, Math.round(value))]] : [];
+        })
+      : [],
+  );
+  const powered = Object.keys(power);
 
   const durations = transitions.flatMap((t) => {
     const answer = answers[keyOf('2.4', t)];
@@ -256,5 +301,18 @@ export function enrichmentFromInterview(interview: Interview, net: Net, scenario
       ? { cases: { value: Math.max(0, Math.round(cases)), source: source('2.6', '2.6') } }
       : {}),
     ...(arrivals.length ? { arrivals } : {}),
+    ...(daylight ? { providers: [daylight] } : {}),
+    ...(powered.length
+      ? {
+          metrics: [
+            {
+              name: 'energy' as const,
+              power,
+              ...(daylight ? { supply: daylight.id } : {}),
+              source: [...new Set(powered.map((t) => source(keyOf('3.3a', t), '3.3')))].join(' '),
+            },
+          ],
+        }
+      : {}),
   };
 }

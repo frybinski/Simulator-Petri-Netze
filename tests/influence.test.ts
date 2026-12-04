@@ -1,0 +1,102 @@
+import '@petri/kernel-pt';
+import { enrichmentFromInterview, enrichNet, enrichScenario, keyOf, withAnswer } from '@petri/commands';
+import { runFigures } from '@petri/domainview';
+import { createRun } from '@petri/engine';
+import { prepareJsonKernel } from '@petri/kernel-json';
+import { checkScenario, defaultScenario } from '@petri/scenario';
+import { analyzeStructure } from '@petri/structure';
+import { describe, expect, it } from 'vitest';
+import { jsonnetWasm, loadExample, readExample } from './examples.ts';
+
+await prepareJsonKernel(jsonnetWasm());
+
+const b1 = loadExample('druckfertigung.wfn');
+const scenario = checkScenario(JSON.parse(readExample('druckfertigung.scenario.json')));
+const c1 = JSON.parse(readExample('druckfertigung.interview.json'));
+
+describe('an influence from outside and the energy, from the interview (CP1)', () => {
+  it('turns the answers of C1 into a provider with its place and a metric supplied by it', () => {
+    const e = enrichmentFromInterview(c1, b1, scenario);
+    expect(e.providers).toEqual([
+      {
+        name: 'daylight',
+        id: 'u_sonne',
+        label: 'Sonne',
+        period: 24,
+        from: 6,
+        until: 20,
+        takenAt: ['t_druck'],
+        source: 'Die Dachanlage liefert Strom, solange die Sonne scheint.',
+      },
+    ]);
+    expect(e.metrics).toEqual([
+      {
+        name: 'energy',
+        power: { t_druck: 250 },
+        supply: 'u_sonne',
+        source: 'Ein Drucker nimmt beim Drucken 250 Watt.',
+      },
+    ]);
+  });
+
+  it('asks and proposes nothing the scenario says already; no steps, no provider; a JSON net takes the metric only', () => {
+    const j3 = loadExample('druckerei-daten.json');
+    const said = checkScenario(JSON.parse(readExample('druckerei-daten.scenario.json')));
+    const answers = {
+      ...c1.answers,
+      '3.3a:t_druck': { value: 100 },
+    };
+    const j3Interview = { ...c1, net: { id: j3.id, hash: c1.net.hash }, answers };
+    const known = enrichmentFromInterview(j3Interview, j3, said);
+    expect(known.providers ?? known.metrics).toBeUndefined();
+    const json = enrichmentFromInterview(j3Interview, j3, defaultScenario(j3, 'druckerei-daten'));
+    expect(json.providers).toBeUndefined();
+    expect(json.metrics).toEqual([{ name: 'energy', power: { t_druck: 100 }, source: 'Interview 3.3' }]);
+    const none = withAnswer(c1, keyOf('1.5a', 'steps'), { value: [] });
+    const e = enrichmentFromInterview(none, b1, scenario);
+    expect(e.providers).toBeUndefined();
+    expect(e.metrics?.[0].supply).toBeUndefined();
+  });
+
+  it('adds the place and a self-loop per step, keeps the structure report, and rejects what does not fit', () => {
+    const e = enrichmentFromInterview(c1, b1, scenario);
+    const net = enrichNet(b1, e);
+    expect(net.places.find((p) => p.id === 'u_sonne')).toMatchObject({ label: 'Sonne', initialTokens: 1 });
+    expect(net.arcs.filter((a) => a.source === 'u_sonne' || a.target === 'u_sonne')).toHaveLength(2);
+    expect(analyzeStructure(net).report).toBeDefined();
+    const provider = (changes: object) => ({ ...e, providers: [{ ...e.providers?.[0], ...changes }] });
+    expect(() => enrichNet(b1, provider({ takenAt: ['t_x'] }))).toThrow("unknown transition 't_x'");
+    expect(() => enrichNet(b1, provider({ id: 'p_wartet' }))).toThrow("'p_wartet' exists already");
+    expect(() => enrichNet(b1, provider({ from: 20, until: 6 }))).toThrow('0 <= from < until <= period');
+    expect(() => enrichNet(loadExample('druckerei-daten.json'), provider({}))).toThrow("'providers' are for");
+    expect(() => enrichScenario(b1, { ...scenario, providers: [] }, e)).not.toThrow();
+    expect(() =>
+      enrichScenario(b1, { ...scenario, providers: [{ name: 'daylight', place: 'x' }] }, e),
+    ).toThrow('has a provider or a metric already');
+  });
+
+  it('gives a run with the sun and the energy, as counted by hand from the event stream', () => {
+    const e = enrichmentFromInterview(c1, b1, scenario);
+    const net = enrichNet(b1, e);
+    const run = createRun(net, enrichScenario(b1, scenario, e));
+    while (run.step()) {
+      // to the end
+    }
+    const end = run.end() as NonNullable<ReturnType<typeof run.end>>;
+    const prints = run.bundles.flatMap((b) =>
+      b.events.flatMap((x) => (x.type === 'start' && x.transition === 't_druck' ? [[b.time, x.until]] : [])),
+    );
+    // Fourteen prints of 8 hours: 6-14 (2), 14-22 (2), 30-38 (2), 38-46 (2), 54-62 (2), 62-70, 78-86,
+    // 91-99, 104-112. The sun shines from 6 to 20 of each day (6-20, 30-44, 54-68, 78-92, 102-116).
+    expect(prints).toEqual([
+      ...[6, 6, 14, 14, 30, 30, 38, 38, 54, 54, 62, 78, 91, 104].map((from) => [from, from + 8]),
+    ]);
+    // Outside the sun: 14-22 twice 2 (20-22), 38-46 twice 2 (44-46), 62-70 2 (68-70), 91-99 7 (92-99):
+    // 4 + 4 + 2 + 7 = 17 hours at 250 W = 4250. Everything: 14 * 8 * 250 = 28000.
+    const { energy } = runFigures({ header: run.header, bundles: run.bundles, end }, net, ['u_sonne'], {
+      power: { t_druck: 250 },
+      supply: 'u_sonne',
+    });
+    expect(energy).toEqual({ total: 28000, grid: 4250 });
+  });
+});

@@ -1,7 +1,7 @@
 # HANDOVER
 
-Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md` · Fertig: AP0 bis AP6, BP0 bis BP6, CP0 ·
-Nächster Schritt: Stufe C weiterbauen (H151, Bericht zu CP0 in H152; zu entscheiden: L-C6). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md` · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1 ·
+Nächster Schritt: Stufe C weiterbauen (H151, Berichte: CP0 in H152, CP1 in H153; zu entscheiden: L-C6). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Stufe C weiterbauen (H151, Bericht zu CP0 in H152; zu entsche
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 683 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 687 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -30,7 +30,7 @@ Nächster Schritt: Stufe C weiterbauen (H151, Bericht zu CP0 in H152; zu entsche
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 49 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 51 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -1787,6 +1787,65 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Nicht geprüft: ob Ollama den `Origin`-Kopf der eigenen Seite annimmt oder `OLLAMA_ORIGINS` gesetzt bzw. der
   Kopf im Proxy entfernt werden muss. Weil Ollama keine Anmeldung hat, sollte der Proxy den Zugang begrenzen
   (Netz der Universität, VPN oder Anmeldung). Nicht geprüft insgesamt: ein echter Aufruf (kein Zugang, EC-14).
+
+- **H153 CP1: Umgebung und Energie aus dem Interview (Auftrag an den Agenten, 04.12.2026). FC-50 bis FC-52.**
+  Die Fragen 1.5 (Einfluss von außen) und 3.3 (Werte einer Kennzahl) sind nicht mehr freier Text. „Vorschlag
+  erzeugen“ macht daraus einen Geber `daylight` mit seiner Stelle und die Kennzahl `energy`, als Ganzes
+  vorgeschlagen und bestätigt wie der Rest der Anreicherung. Kein LLM.
+  **Gebaut.**
+  1. `interview.ts`: neue Art `influence` mit `INFLUENCE_PARTS` (`1.5a:name`, `:from`, `:until`, `:period`,
+     `:steps`); `3.3a` ist `number` je Transition (`3.3a:<transition>`, Watt). Format `interview` bleibt Version 1.
+  2. `enrichment.ts`: zwei optionale Felder `providers` und `metrics` (Version 1 bleibt). `enrichNet` legt die
+     Stelle des Gebers an und je Schritt zwei Kanten (Stelle zu Transition und zurück); `enrichScenario` hängt
+     `{ name: 'daylight', place, period, from, until }` an `providers` und setzt `metrics`.
+  3. `enrichmentFromInterview` erzeugt beides; die Seite zeigt es in Teil 1 und 3 und in der Spalte „Vorschlag“
+     (Einfluss mit Name, von bis, Periode, Schritten; Leistung je Schritt; je Wert Quelle).
+  4. Beispiel C1: `examples/druckfertigung.interview.json`, gebunden an den Hash von B1.
+  5. `docs/schemas/enrichment.schema.json` bewusst neu erzeugt (`npx vitest run -u tests/docs.test.ts`).
+
+  **Eigene Festlegungen und Abweichungen, zu bestätigen.**
+  1. **Abweichung von FC-50 (beim Planen gefunden und an B1 geprüft):** Eine Stelle ohne Kanten lässt die
+     Strukturanalyse scheitern („Not every node lies on a path from the start place to the end place“), B1
+     verlöre die Fachsicht. Die Stelle des Einflusses wird deshalb von den genannten Schritten gelesen wie
+     `u_sonne` in J3: je Schritt eine Kante Stelle zu Transition und eine zurück. Im einfachen Netz hat sie
+     `initialTokens: 1`; `analyzeRoles` nennt sie dann `capacity`. Den wirklichen Stand setzt der Geber im Lauf.
+     Folge: Ein genannter Schritt beginnt nur, solange der Einfluss an ist, wie das Drucken in J3. Ein Einfluss
+     ohne Schritt wird nicht vorgeschlagen, er bleibt Antwort.
+  2. Ein Einfluss je Interview (engste Lesart); im Code `// shortcut: one influence only`.
+  3. 1.5 und 3.3 bleiben Ja/Nein. Von, bis und Periode sind ganze Zahlen in der Einheit von 1.4, ohne
+     Umrechnung wie bei Dauern; es muss gelten `0 <= von < bis <= Periode`, sonst kein Vorschlag. Die Schritte
+     wählt man aus den Schritten des Netzes, benannt wie die Gruppen in Teil 2. Alte Entwürfe mit Text in `1.5a`
+     oder `3.3a` werden übergangen.
+  4. Was das Szenario schon sagt, wird nicht gefragt (wie H148 Festlegung 3): Hat es einen Geber, zeigt 1.5
+     „Im Szenario: Name der Stelle, von–bis“; hat es eine Kennzahl, zeigt 3.3 die Leistungen. Bei J3 wird nichts
+     Neues gefragt und nichts vorgeschlagen.
+  5. `providers` nur für einfache Netze (wie Fälle und Ankünfte, H148 Festlegung 4); ein JSON-Netz lehnt sie mit
+     Grund ab. `metrics` für beide Arten (nur Szenario). Hat das Szenario schon Geber oder Kennzahl, lehnt
+     `enrichScenario` mit Grund ab; das trifft nur Dateien von Hand. `supply` ist die Stelle des vorgeschlagenen
+     Gebers, sonst fehlt sie. Die Id der Stelle ist `u_` und der Name als Kürzel (Zähler bei Kollision). Quelle
+     ist der Wortlaut der Antwort, sonst `Interview 1.5` bzw. `Interview 3.3`.
+  6. `enrichNet` prüft auch die Schritte und die Versorgung der Kennzahl und lehnt `von >= bis` ab.
+  7. **C1** weicht in zwei Punkten von `druckfertigung.enrichment.json` ab: Die Ankünfte stehen als Rate (2 je
+     6 Stunden), das ergibt je einen Fall bei 3 und 6 statt zwei bei 6. Die Prüfstation heißt aus dem Interview
+     `r_pruefstation` statt `r_pruefung`. Alle Sätze in C1 sind erfunden (steht in `examples/README.md`).
+
+  **Nachgerechnet von Hand** (C1 auf B1, bestätigt, Startwert 1, Zufallspolitik, 4 Fälle, Ankünfte bei 3 und 6).
+  Aus dem Ereignisstrom: 14 Drucke zu je 8 Stunden mit 250 W, Starts 6, 6, 14, 14, 30, 30, 38, 38, 54, 54, 62, 78,
+  91, 104, alle im Sonnenfenster. Die Sonne scheint 6–20, 30–44, 54–68, 78–92, 102–116. Außerhalb liegen: 14–22
+  zweimal 2 Stunden, 38–46 zweimal 2, 62–70 2, 91–99 7, die übrigen 0. Netzstrom 17 Stunden · 250 W = 4250 Wh,
+  gesamt 14 · 8 · 250 = 28000 Wh. Die Seite zeigt „28,0 kWh“ und „4,3 kWh“. Bei der Durchsicht von mir
+  nachgezählt; der Test prüft die Starts aus dem Strom und beide Werte genau.
+
+  **Geprüft.** Ein Lauf eines einfachen Netzes (Kern `pt`) hält den Geber ein; H145 musste nicht geändert werden.
+  `npm run check`: 687 Tests (neu `tests/influence.test.ts`: C1 zu Geber und Kennzahl, J3 nichts, ohne Schritt
+  kein Geber, JSON-Netz nur Kennzahl, `enrichNet` mit Strukturbericht und Ablehnungen, Lauf mit Handrechnung).
+  `npm run test:browser`: 30 bestanden, 2 übersprungen (neu: C1 laden, vorschlagen, bestätigen, Kacheln
+  „Energie“ und „davon Netzstrom“; der Test der Interviewseite füllt 1.5 und 3.3). Bildschirmfotos
+  `docs/screens/49` und `50`, hell und dunkel, angesehen; ein Umbruch in der Spalte „Vorschlag“ war falsch und ist
+  behoben (`.setting .what` mit Mindestbreite).
+
+  **Nicht gebaut.** Mehrere Einflüsse, andere Kennzahlen als `energy`, `estimated` für Geber und Kennzahl in der
+  Seite (das Feld gibt es im Format), Ausbau der schmalen Ansicht (H149).
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

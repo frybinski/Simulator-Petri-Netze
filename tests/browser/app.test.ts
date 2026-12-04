@@ -914,6 +914,27 @@ describe('the application in the browser', () => {
     await page.getByRole('tab', { name: /Gewünschte Simulation/ }).click();
     await page.getByLabel('Ankünfte je Zeitraum').fill('3');
     await page.getByLabel(/Länge des Zeitraums/).fill('6');
+    // An influence from outside, and the power of the printing step (CP1).
+    await page.getByRole('tab', { name: /Kontext/ }).click();
+    await page
+      .getByRole('group', { name: /Wirkt etwas von außen/ })
+      .getByRole('button', { name: 'Ja' })
+      .click();
+    const sun = page.getByRole('group', { name: 'Was, und wann?' });
+    await sun.getByLabel('Name').fill('Sonne');
+    await sun.getByLabel(/^von/).fill('6');
+    await sun.getByLabel(/^bis/).fill('20');
+    await sun.getByLabel(/^Periode/).fill('24');
+    await sun.getByLabel('Drucker').check();
+    await page.getByRole('tab', { name: /Gewünschte Simulation/ }).click();
+    await page
+      .getByRole('group', { name: /Braucht eine gewählte Kennzahl/ })
+      .getByRole('button', { name: 'Ja' })
+      .click();
+    await page
+      .getByRole('group', { name: /Schritt Drucker/ })
+      .getByLabel('Welche Leistung hat der Schritt, in Watt?', { exact: true })
+      .fill('250');
 
     // The answers are still there after a reload, for the same net.
     await page.reload();
@@ -940,11 +961,38 @@ describe('the application in the browser', () => {
     await button(page, 'Vorschlag erzeugen').click();
     const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
     await proposal.waitFor();
-    expect(await proposal.locator('.setting').count()).toBe(7);
+    expect(await proposal.locator('.setting').count()).toBe(9);
+    expect(await proposal.textContent()).toContain('Sonne');
+    expect(await proposal.textContent()).toContain('von 6 bis 20, Periode 24, Schritte: Drucker');
+    expect(await proposal.textContent()).toContain('250 Watt');
     expect(await proposal.textContent()).toContain('drei Stunden');
     expect(await proposal.textContent()).toContain('Interview 2.3');
     await proposal.getByRole('button', { name: 'Bestätigen' }).click();
     await expect.poll(() => lines(page)).toContain('Stelle Drucker: 2 Marken');
+    const column = page.getByRole('complementary', { name: 'Annahmen' });
+    expect(await column.getByLabel('Sonnenaufgang').inputValue()).toBe('6');
+    expect(await column.getByLabel(/^Leistung Drucker/).inputValue()).toBe('250');
+    await page.close();
+  }, 60_000);
+
+  it('loads the interview C1, proposes the sun and the energy from it, and shows the energy of the run', async () => {
+    const page = await open();
+    await page
+      .locator('input[type=file]')
+      .setInputFiles(file('c1.interview.json', readExample('druckfertigung.interview.json')));
+    await button(page, 'Interview zum Netz öffnen').click();
+    // The scenario of B1 says no influence: it is asked, with the answers of the file.
+    expect(await page.getByLabel('Name').first().inputValue()).toBe('Sonne');
+    await button(page, 'Vorschlag erzeugen').click();
+    const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
+    await proposal.getByText('von 6 bis 20, Periode 24, Schritte: Drucker').waitFor();
+    await proposal.getByRole('button', { name: 'Bestätigen' }).click();
+    const column = page.getByRole('complementary', { name: 'Annahmen' });
+    const figure = (name: string) =>
+      column.locator('.figures div', { hasText: name }).locator('dd').textContent();
+    // 14 prints of 8 hours at 250 W, 17 hours of them outside the sun (tests/influence.test.ts).
+    await expect.poll(() => figure('Energie'), { timeout: 15_000 }).toBe('28,0 kWh');
+    expect(await figure('davon Netzstrom')).toBe('4,3 kWh');
     await page.close();
   }, 60_000);
 

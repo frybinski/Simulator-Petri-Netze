@@ -498,6 +498,34 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.waitForTimeout(300);
     },
   ],
+  // CP1: the interview C1 loaded on B1: the influence of part 1 filled; then the proposal with sun and energy.
+  ...(
+    [
+      ['49-interview-einfluss', false],
+      ['50-vorschlag-sonne-energie', true],
+    ] as const
+  ).map(([name, propose]): (typeof shots)[number] => [
+    name,
+    1440,
+    900,
+    async (page) => {
+      await example(page, /^B1 /);
+      await page
+        .locator('input[type=file]')
+        .setInputFiles(join(import.meta.dirname, '../../examples/druckfertigung.interview.json'));
+      await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
+      if (propose) {
+        await page.getByRole('button', { name: 'Vorschlag erzeugen' }).click();
+        const column = page.getByRole('complementary', { name: 'Vorschlag' });
+        await column.waitFor();
+        // The influence and the power come last: the column shows its end.
+        await column.evaluate((el) => {
+          for (const e of [el, ...el.querySelectorAll('*')]) e.scrollTop = e.scrollHeight;
+        });
+      } else await page.getByRole('group', { name: 'Was, und wann?' }).getByLabel('Name').focus();
+      await page.waitForTimeout(300);
+    },
+  ]),
   // A definition changed in the column, before it is applied.
   [
     '22-json-anpassen',

@@ -28,6 +28,11 @@ their number, how long the five steps take, four orders in the morning and two m
 with the sentence of the interview it comes from or marked as an estimate. The menu entry "Vorschlag aus
 dem Interview zu B1" loads B1 and proposes it. The format is described in `docs/FORMATS.md`.
 
+`druckfertigung.interview.json` (C1) holds the answers of an interview for B1, written by hand: the same
+resources and durations as the enrichment, the arrivals as a rate, the sun from 6 to 20 of every 24 hours
+for the printing step, and 250 W for it; all sentences are invented. Load it, open the interview and make
+a proposal.
+
 `druckerei.json` is B1 with one more place per resource, each with one token per server: "Annahme frei"
 (1), "Drucker frei" (2), "Roboter frei" (1) and "Prüfstation frei" (1, for both results of the check). A
 firing takes a token and gives it back with its delay, so two orders are printed at once and the others

@@ -75,12 +75,24 @@ Built (H148, `packages/commands/src/interview.ts`, `packages/web/src/interview.t
   can be saved as `<net>.interview.json` (format in `docs/FORMATS.md`) and loaded like a mapping.
 - "Make a proposal" turns the structured answers into an enrichment (`enrichmentFromInterview`) and proposes it
   with `change.propose`, as a loaded enrichment file is: it is confirmed or discarded as a whole (H138).
-  Values: resources (2.3), durations (2.4), cases (2.6), arrivals (3.2). For a JSON net only resources and
-  durations; its cases and arrivals are set in the assumptions.
-- Answers that no file takes yet (text answers, 1.4 beyond the label, 1.5, 2.1, 2.5, 3.1, 3.3, 3.4, 3.5) are
-  only stored, for the copilot.
+  Values: resources (2.3), durations (2.4), cases (2.6), arrivals (3.2), an influence from outside (1.5) and
+  the power of steps (3.3). For a JSON net only resources, durations and the power; its cases and arrivals
+  are set in the assumptions, its influence is a place of its own.
+- Question 1.5 is structured (H153). Its follow-up has a name, from, until, a period (whole numbers, in the
+  unit of 1.4, not converted) and the steps that depend on it, chosen from the steps of the net. It becomes a
+  provider `daylight` and a new place `u_<name>` that the named steps read. Deviation from FC-50: the place
+  is not left without arcs, because the structure analysis then finds no path from start to end and the
+  domain view is lost; each named step reads it with an arc in and an arc out (a self-loop), and the place
+  holds one token, so the structure takes it for a capacity. The provider sets the real marking in the run.
+  An influence without a step is not proposed. One influence per interview.
+- Question 3.3 is structured: its follow-up is the power in watts per step, in a group per step as in
+  part 2. It becomes the metric `energy`; if an influence is proposed, its place is the supply.
+- What the scenario says already is shown ("In the scenario: ...") and not asked: a provider for 1.5, a
+  metric for 3.3.
+- Answers that no file takes yet (text answers, 1.4 beyond the label, 2.1, 2.5, 3.1, 3.4, 3.5) are
+  only stored, for the copilot. Texts in `1.5a` and `3.3a` of older drafts are ignored.
 
-Not built: environment and key figures from 1.5, 3.1 and 3.3, variants, the schema of 2.2, any LLM.
+Not built: key figures other than energy, several influences, variants, the schema of 2.2, any LLM.
 
 The copilot comes once the LLM stage is built (H120: cloud with consent per call, or local). Its main place is
 a sidebar on the simulation page, next to assumptions and key figures: there a person says a change in words

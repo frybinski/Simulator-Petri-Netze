@@ -1,0 +1,119 @@
+{
+  "format": "interview",
+  "version": 1,
+  "net": {
+    "id": "druckfertigung",
+    "hash": "e9ddf5268ba15716c9232eea1a4eb73464a861afbe85f1244fefbcce1ecc8040"
+  },
+  "answers": {
+    "1.1": {
+      "text": "Wir drucken Teile im 3D-Druck auf Bestellung und versenden sie nach einer Prüfung."
+    },
+    "1.4": {
+      "value": "hours"
+    },
+    "1.5": {
+      "value": true
+    },
+    "1.5a:name": {
+      "text": "Sonne",
+      "note": "Die Dachanlage liefert Strom, solange die Sonne scheint."
+    },
+    "1.5a:from": {
+      "value": 6
+    },
+    "1.5a:until": {
+      "value": 20
+    },
+    "1.5a:period": {
+      "value": 24
+    },
+    "1.5a:steps": {
+      "value": ["t_druck"]
+    },
+    "2.2:p_eingang": {
+      "text": "Aufträge mit Teilenummer und Menge."
+    },
+    "2.2:p_wartet": {
+      "text": "Aufträge, die auf einen freien Drucker warten."
+    },
+    "2.2:p_gedruckt": {
+      "text": "Gedruckte Teile im Bauraum."
+    },
+    "2.2:p_entnommen": {
+      "text": "Entnommene Teile, die noch geprüft werden."
+    },
+    "2.3:t_eingang": {
+      "text": "Annahme",
+      "count": 1,
+      "note": "Die Aufträge nimmt bei uns eine Kollegin an."
+    },
+    "2.3:t_druck": {
+      "text": "Drucker",
+      "count": 2,
+      "note": "Wir haben zwei Drucker, die laufen nebeneinander."
+    },
+    "2.3:t_entnahme": {
+      "text": "Roboter",
+      "count": 1,
+      "note": "Die fertigen Teile holt der Roboterarm heraus."
+    },
+    "2.3:t_gut": {
+      "text": "Prüfstation",
+      "count": 1,
+      "note": "Geprüft wird an einem Platz, immer ein Teil nach dem anderen."
+    },
+    "2.3:t_fehl": {
+      "text": "Prüfstation",
+      "count": 1,
+      "note": "Geprüft wird an einem Platz, immer ein Teil nach dem anderen."
+    },
+    "2.4:t_eingang": {
+      "value": 2,
+      "note": "Bis ein Auftrag angelegt ist, vergehen so zwei Stunden."
+    },
+    "2.4:t_druck": {
+      "value": 8,
+      "note": "Ein Druck läuft im Schnitt acht Stunden."
+    },
+    "2.4:t_entnahme": {
+      "value": 3,
+      "estimated": true
+    },
+    "2.4:t_gut": {
+      "value": 2,
+      "estimated": true
+    },
+    "2.4:t_fehl": {
+      "value": 2,
+      "estimated": true
+    },
+    "2.5:p_entnommen": {
+      "text": "Etwa jedes fünfte Teil ist ein Fehldruck und wird neu gedruckt."
+    },
+    "2.6": {
+      "value": 4,
+      "note": "Morgens liegen meistens vier Aufträge da."
+    },
+    "3.1": {
+      "value": ["throughput", "energy"]
+    },
+    "3.2:arrivals": {
+      "value": 2,
+      "note": "Bis Mittag kommen noch zwei Aufträge dazu."
+    },
+    "3.2:period": {
+      "value": 6
+    },
+    "3.2:periods": {
+      "value": 1
+    },
+    "3.3": {
+      "value": true
+    },
+    "3.3a:t_druck": {
+      "value": 250,
+      "note": "Ein Drucker nimmt beim Drucken 250 Watt."
+    }
+  }
+}

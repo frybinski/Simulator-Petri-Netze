@@ -3,6 +3,7 @@ import {
   elementsOf,
   emptyInterview,
   enrichmentFromInterview,
+  INFLUENCE_PARTS,
   keyOf,
   QUESTIONS,
   type Question,
@@ -88,7 +89,9 @@ export function InterviewPage({
       enrichment.resources?.length ||
       enrichment.durations?.length ||
       enrichment.cases ||
-      enrichment.arrivals?.length
+      enrichment.arrivals?.length ||
+      enrichment.providers?.length ||
+      enrichment.metrics?.length
     );
 
   const field = (q: Question, element?: string): ReactNode => {
@@ -284,6 +287,59 @@ export function InterviewPage({
           </fieldset>
         );
       }
+      case 'influence': {
+        const said = state.scenario?.providers?.[0] as
+          | { place: string; from?: number; until?: number }
+          | undefined;
+        if (said)
+          return (
+            <fieldset className="iv-q" key={key}>
+              <legend className="iv-ask">{ask}</legend>
+              <p className="iv-known">
+                {t.interviewInScenario(`${nameOf(said.place)}, ${said.from}–${said.until}`)}
+              </p>
+            </fieldset>
+          );
+        const [name, from, until, period, steps] = INFLUENCE_PARTS.map((part) => keyOf(q.id, part));
+        const chosen = Array.isArray(get(steps).value) ? (get(steps).value as string[]) : [];
+        return (
+          <fieldset className="iv-q" key={key}>
+            <legend className="iv-ask">{ask}</legend>
+            <div className="iv-row">
+              <label className="iv-num">
+                <span>{t.interviewName}</span>
+                <input
+                  type="text"
+                  value={get(name).text ?? ''}
+                  onChange={(event) => patch(name, { text: event.target.value })}
+                />
+              </label>
+              {number(from, t.interviewFrom(unit))}
+              {number(until, t.interviewUntil(unit))}
+              {number(period, t.interviewPeriod(unit), 1)}
+            </div>
+            {/* biome-ignore lint/a11y/useSemanticElements: a row of checkboxes is no fieldset of its own */}
+            <div className="iv-row" role="group" aria-label={t.interviewInfluenceSteps}>
+              <span>{t.interviewInfluenceSteps}</span>
+              {elements.transitions.map((id) => (
+                <label className="iv-check" key={id}>
+                  <input
+                    type="checkbox"
+                    checked={chosen.includes(id)}
+                    onChange={(event) =>
+                      patch(steps, {
+                        value: event.target.checked ? [...chosen, id] : chosen.filter((o) => o !== id),
+                      })
+                    }
+                  />
+                  {nameOf(id)}
+                </label>
+              ))}
+            </div>
+            {note(name)}
+          </fieldset>
+        );
+      }
       case 'rate':
         return (
           <fieldset className="iv-q" key={key}>
@@ -312,7 +368,9 @@ export function InterviewPage({
     const q = QUESTIONS.find((candidate) => candidate.id === id) as Question;
     return [
       field(q),
-      ...QUESTIONS.filter((next) => next.gate === id && get(id).value === true).map((next) => field(next)),
+      ...QUESTIONS.filter((next) => next.gate === id && !next.per && get(id).value === true).map((next) =>
+        field(next),
+      ),
     ];
   };
   const withGates = (ids: string[]) => ids.flatMap(general);
@@ -327,7 +385,8 @@ export function InterviewPage({
     </fieldset>
   );
   const process = () => {
-    const per = (kind: NonNullable<Question['per']>) => QUESTIONS.filter((q) => q.per === kind);
+    const per = (kind: NonNullable<Question['per']>) =>
+      QUESTIONS.filter((q) => q.per === kind && q.part === 2);
     const x = (id: string) => domain?.layout.elements[id]?.x ?? Number.MAX_SAFE_INTEGER;
     const ids = [...new Set([...elements.casePlaces, ...elements.branches, ...elements.transitions])];
     return [
@@ -346,10 +405,28 @@ export function InterviewPage({
     ];
   };
 
+  /** Part 3: after 3.3 the power of each step, in a group like those of part 2; or what the scenario says. */
+  const powers = () => {
+    const metric = state.scenario?.metrics?.[0];
+    if (get('3.3').value !== true) return [];
+    if (metric)
+      return [
+        <p className="iv-known" key="3.3-known">
+          {t.interviewInScenario(
+            Object.entries(metric.power)
+              .map(([id, watts]) => `${nameOf(id)} ${watts} ${t.interviewWatts}`)
+              .join(', '),
+          )}
+        </p>,
+      ];
+    const q = QUESTIONS.find((candidate) => candidate.id === '3.3a') as Question;
+    return elements.transitions.map((id) => group(id, [q]));
+  };
+
   const content = {
     1: () => withGates(['1.1', '1.2', '1.3', '1.4', '1.5']),
     2: process,
-    3: () => withGates(['3.1', '3.2', '3.3', '3.4', '3.5']),
+    3: () => [...withGates(['3.1', '3.2', '3.3']), ...powers(), ...withGates(['3.4', '3.5'])],
   }[part]();
 
   return (

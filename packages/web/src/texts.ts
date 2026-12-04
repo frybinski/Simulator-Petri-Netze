@@ -242,7 +242,7 @@ const de = {
     '3.1': 'Was soll die Simulation beantworten?',
     '3.2': 'Wie viele Fälle kommen hinzu?',
     '3.3': 'Braucht eine gewählte Kennzahl eigene Werte, etwa die Leistung einer Maschine?',
-    '3.3a': 'Welche Werte?',
+    '3.3a': 'Welche Leistung hat der Schritt, in Watt?',
     '3.4': 'Gibt es Varianten, die verglichen werden sollen?',
     '3.4a': 'Welche?',
     '3.5': 'Welche Angaben sind unsicher und sollen variiert werden?',
@@ -267,13 +267,22 @@ const de = {
   interviewDuration: (unit: string) => `Dauer in ${unit}`,
   interviewNote: 'Wortlaut',
   interviewInNet: (what: string) => `Im Netz: ${what}`,
+  interviewInScenario: (what: string) => `Im Szenario: ${what}`,
+  interviewFrom: (unit: string) => `von (${unit})`,
+  interviewUntil: (unit: string) => `bis (${unit})`,
+  interviewPeriod: (unit: string) => `Periode (${unit})`,
+  interviewInfluenceSteps: 'Schritte, die davon abhängen',
+  interviewWatts: 'Watt',
+  influence: 'Einfluss',
+  influenceWhen: (from: number, until: number, period: number, steps: string) =>
+    `von ${from} bis ${until}, Periode ${period}, Schritte: ${steps}`,
   interviewSave: 'Speichern',
   interviewSaveHint: 'Die Antworten als Datei speichern',
   interviewPropose: 'Vorschlag erzeugen',
   interviewProposeHint:
     'Aus den Antworten einen Vorschlag für das Netz machen, der bestätigt oder verworfen wird',
   interviewNothing:
-    'Noch keine Antwort, aus der ein Vorschlag würde: Anzahl, Dauer, Fälle zu Beginn oder Ankünfte',
+    'Noch keine Antwort, aus der ein Vorschlag würde: Anzahl, Dauer, Fälle zu Beginn, Ankünfte, Einfluss von außen oder Leistung',
 };
 
 export type Texts = typeof de;
@@ -514,7 +523,7 @@ const en: Texts = {
     '3.1': 'What should the simulation answer?',
     '3.2': 'How many cases come in?',
     '3.3': 'Does a chosen key figure need values of its own, such as the power of a machine?',
-    '3.3a': 'Which values?',
+    '3.3a': 'How much power does the step use, in watts?',
     '3.4': 'Are there variants to compare?',
     '3.4a': 'Which ones?',
     '3.5': 'Which answers are uncertain and should be varied?',
@@ -536,12 +545,21 @@ const en: Texts = {
   interviewDuration: (unit) => `Duration in ${unit}`,
   interviewNote: 'Own words',
   interviewInNet: (what) => `In the net: ${what}`,
+  interviewInScenario: (what) => `In the scenario: ${what}`,
+  interviewFrom: (unit) => `from (${unit})`,
+  interviewUntil: (unit) => `until (${unit})`,
+  interviewPeriod: (unit) => `Period (${unit})`,
+  interviewInfluenceSteps: 'Steps that depend on it',
+  interviewWatts: 'Watts',
+  influence: 'Influence',
+  influenceWhen: (from, until, period, steps) =>
+    `from ${from} until ${until}, period ${period}, steps: ${steps}`,
   interviewSave: 'Save',
   interviewSaveHint: 'Save the answers as a file',
   interviewPropose: 'Make a proposal',
   interviewProposeHint: 'Turn the answers into a proposal for the net, to be confirmed or rejected',
   interviewNothing:
-    'No answer yet that a proposal could come from: number, duration, cases at the start or arrivals',
+    'No answer yet that a proposal could come from: number, duration, cases at the start, arrivals, influence from outside or power',
 };
 
 export type Lang = 'de' | 'en';

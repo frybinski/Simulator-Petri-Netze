@@ -461,7 +461,19 @@ said in the interview. Example: `examples/druckfertigung.enrichment.json`.
     { "transition": "t_entnahme", "value": 3, "estimated": true }
   ],
   "cases": { "value": 4, "source": "Morgens liegen meistens vier Aufträge da." },
-  "arrivals": [{ "atTime": 6, "count": 2, "source": "Gegen Mittag kommen noch einmal zwei dazu." }]
+  "arrivals": [{ "atTime": 6, "count": 2, "source": "Gegen Mittag kommen noch einmal zwei dazu." }],
+  "providers": [
+    {
+      "name": "daylight",
+      "id": "u_sonne",
+      "label": "Sonne",
+      "period": 24,
+      "from": 6,
+      "until": 20,
+      "takenAt": ["t_druck"]
+    }
+  ],
+  "metrics": [{ "name": "energy", "power": { "t_druck": 250 }, "supply": "u_sonne" }]
 }
 ```
 
@@ -475,6 +487,14 @@ said in the interview. Example: `examples/druckfertigung.enrichment.json`.
 - A duration becomes the delay of its transition, in units of time, so the run counts time.
 - `cases` are the cases at the start, `arrivals` those that come later; both go to the scenario, at the
   start place. A net without exactly one start place takes neither.
+- A provider (only `daylight`) becomes a place `id` with the label `label` and one token, with an arc in and
+  an arc out for every transition of `takenAt` (a self-loop, so the place lies on the structure and the
+  steps read it), and an entry of `providers` in the scenario (`place`, `period`, `from`, `until`).
+  It needs `0 <= from < until <= period`. The id must be new and the structure must take the place for a
+  capacity. A scenario that has a provider already refuses it.
+- A metric (only `energy`) becomes an entry of `metrics` in the scenario: `power` in watts per transition,
+  `supply` the place that stands for the cheap source (absent if no provider is proposed). A scenario that
+  has a metric already refuses it. Both kinds of net take it.
 - `source` holds the words of the interview a value comes from, `estimated` says that its number is an
   estimate. Neither changes a run. Both are shown next to the value, before and after it is confirmed.
 - `net` names the file the enrichment was made for. It is not compared with the loaded net: an
@@ -487,6 +507,7 @@ said in the interview. Example: `examples/druckfertigung.enrichment.json`.
     the transition does not use yet. `returnedAt` is refused: a document that is held over steps would
     have to travel with the case, and the file does not say how.
   - A duration is a whole number and stands in place of an expression the transition had as its delay.
+  - `providers` are refused: a JSON net says its influence in its own places and its scenario.
   - `cases` and `arrivals` are refused: they say a number, and the cases of a JSON net are documents,
     which come with its scenario.
 
@@ -510,7 +531,10 @@ The answers of the interview page (`docs/INTERVIEW.md`), bound to the net they w
 ```
 
 - The key of an answer is the id of its question; a question about an element has `"<id>:<element>"`. The
-  rate of question 3.2 is four answers: `3.2:arrivals`, `3.2:period`, `3.2:periods`, `3.2:random`.
+  rate of question 3.2 is four answers: `3.2:arrivals`, `3.2:period`, `3.2:periods`, `3.2:random`. The
+  influence of 1.5 is five: `1.5a:name` (`text`), `1.5a:from`, `1.5a:until`, `1.5a:period` (`value`, whole
+  numbers) and `1.5a:steps` (`value`, a list of transition ids). The power of 3.3 is `3.3a:<transition>`,
+  a number in watts. Example: `examples/druckfertigung.interview.json`.
 - An answer has only the fields its question uses: `text` (words, a resource name, the "other" of 3.1), `value`
   (number, yes/no, the id of an option, or a list of ids), `count`, `estimated`, and `note`, the person's own
   words, which become the `source` of a value proposed from the answer (else `Interview <id>`).
