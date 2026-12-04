@@ -56,4 +56,13 @@ export const offeredExamples = (search = globalThis.location?.search ?? ''): typ
     ? EXAMPLES
     : EXAMPLES.filter((example) => example.net === 'druckerei-daten.json');
 
+/**
+ * B1 before the interview: the simple net with the names and pictures of the print shop, and nothing an
+ * interview adds. The interview page offers it, not the menu of the simulation (H149).
+ */
+export const INTERVIEW_EXAMPLE: (typeof EXAMPLES)[number] = {
+  net: 'druckfertigung.wfn',
+  with: ['druckfertigung.language.json', 'druckfertigung.mapping.json'],
+};
+
 export const exampleText = (file: string): string => files[`../../../examples/${file}`];

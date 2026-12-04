@@ -36,10 +36,13 @@ export function InterviewPage({
   props,
   picture,
   close,
+  example,
 }: {
   props: ViewProps;
   picture?: ReactNode;
   close: () => void;
+  /** Loads the example of a net before its interview, if another net is open. */
+  example?: () => void;
 }) {
   const { state, t, send } = props;
   const net = state.net as Net;
@@ -373,6 +376,11 @@ export function InterviewPage({
             </button>
           ))}
         </div>
+        {example && (
+          <button type="button" className="button outlined" title={t.interviewExampleHint} onClick={example}>
+            {t.interviewExample}
+          </button>
+        )}
       </nav>
       <main className="iv-form" aria-label={t.interviewParts[part - 1]}>
         <h2>{t.interviewParts[part - 1]}</h2>

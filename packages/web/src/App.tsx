@@ -16,7 +16,7 @@ import type { Scenario } from '@petri/scenario';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, type CanvasHandle } from './Canvas.tsx';
 import { domainFor } from './domainview.tsx';
-import { type EXAMPLES, exampleText, offeredExamples } from './examples.ts';
+import { type EXAMPLES, exampleText, INTERVIEW_EXAMPLE, offeredExamples } from './examples.ts';
 import { Brand, Icon, IconButton } from './icons.tsx';
 import { InterviewPage } from './interview.tsx';
 import { Side } from './side.tsx';
@@ -208,6 +208,12 @@ export function App() {
   // Loading waits for Jsonnet where a JSON net needs it. What the page said meanwhile about the net that
   // was loaded stays: only the note that it is loading goes.
   const loaded = () => setMessage((current) => (current?.kind === 'loading' ? undefined : current));
+  const open = (example: (typeof EXAMPLES)[number]) => {
+    setMessage({ kind: 'loading', file: example.net });
+    openExample(example).then(loaded, (error) =>
+      setMessage({ kind: 'failed', file: example.net, detail: (error as Error).message }),
+    );
+  };
 
   async function loadFiles(files: File[]) {
     for (const file of files) {
@@ -238,12 +244,7 @@ export function App() {
           if (on && state.selection.length > 0) send('select', { elements: [] });
         }}
         onFiles={loadFiles}
-        onExample={(example) => {
-          setMessage({ kind: 'loading', file: example.net });
-          openExample(example).then(loaded, (error) =>
-            setMessage({ kind: 'failed', file: example.net, detail: (error as Error).message }),
-          );
-        }}
+        onExample={open}
       />
       {message && (
         <div className={`message ${message.kind}`} role={message.kind === 'loading' ? 'status' : 'alert'}>
@@ -268,7 +269,11 @@ export function App() {
       )}
       {/* The workspace: the views, and to their right the column for the selected element (UI-07). */}
       {interviewing && state.net ? (
-        <InterviewScreen props={props} close={() => setInterviewing(false)} />
+        <InterviewScreen
+          props={props}
+          close={() => setInterviewing(false)}
+          example={state.net.id === 'druckfertigung' ? undefined : () => open(INTERVIEW_EXAMPLE)}
+        />
       ) : (
         <>
           <div className="workspace">
@@ -470,7 +475,15 @@ function Header({
 }
 
 /** The interview page with the net view beside it. The picture is read-only: a click selects, it never fires. */
-function InterviewScreen({ props, close }: { props: ViewProps; close: () => void }) {
+function InterviewScreen({
+  props,
+  close,
+  example,
+}: {
+  props: ViewProps;
+  close: () => void;
+  example?: () => void;
+}) {
   const narrow = useMedia('(max-width: 720px)');
   const look: ViewProps['send'] = (name, args) =>
     name === 'select'
@@ -482,6 +495,7 @@ function InterviewScreen({ props, close }: { props: ViewProps; close: () => void
     <InterviewPage
       props={props}
       close={close}
+      example={example}
       picture={
         narrow ? undefined : (
           <ViewFrame view={views.get('net')} props={props} select={look}>

@@ -473,6 +473,22 @@ describe('the application in the browser', () => {
     await page.close();
   }, 60_000);
 
+  it('starts the interview on B1 from the interview page, not from the menu of the simulation (H149)', async () => {
+    const page = await browser.newPage();
+    await page.goto(site.url);
+    await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
+    await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
+    await page.getByRole('button', { name: 'Beispiel: Ist-Prozess der Druckerei' }).click();
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckfertigung');
+    // B1 has no resources and no durations: they are asked, not shown as known from the net.
+    await page.getByRole('tab', { name: /Ist-Prozess/ }).click();
+    await page.getByRole('group', { name: 'Schritt Drucker' }).getByLabel('Name').waitFor();
+    expect(await page.getByText(/^Im Netz:/).count()).toBe(0);
+    // Once B1 is open, the page does not offer it again.
+    expect(await page.getByRole('button', { name: 'Beispiel: Ist-Prozess der Druckerei' }).count()).toBe(0);
+    await page.close();
+  }, 60_000);
+
   it('offers a basic mode for a user of the domain view, and remembers it (NF-06)', async () => {
     const context = await browser.newContext();
     const page = await context.newPage();

@@ -64,7 +64,7 @@ transitions from the walk through the net.
 Built (H148, `packages/commands/src/interview.ts`, `packages/web/src/interview.tsx`):
 
 - A header button "Interview" opens a page in place of the views and the column, in the basic and the expert
-  mode. On the left the three parts as steps, in the middle the questions of the part, on the right the net
+  mode. While another net is open, the page offers B1 as the example of an as-is process (H149). On the left the three parts as steps, in the middle the questions of the part, on the right the net
   view, read-only. In part 2 the questions of each element stand in a group named after the element, and the
   element is marked in the net view while a field of its group has the focus. On a narrow screen the steps
   are tabs and the net view is left out.

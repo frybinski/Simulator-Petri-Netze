@@ -218,6 +218,9 @@ const de = {
   interview: 'Interview',
   interviewShow: 'Interview zum Netz öffnen',
   interviewBack: 'Zur Simulation',
+  interviewExample: 'Beispiel: Ist-Prozess der Druckerei',
+  interviewExampleHint:
+    'Das einfache Petri-Netz der Druckerei laden, ohne Ressourcen und Dauern, und das Interview darauf führen',
   interviewParts: ['Kontext', 'Ist-Prozess', 'Gewünschte Simulation'],
   interviewStepsLabel: 'Teile des Interviews',
   interviewHint: 'Jede Frage darf offen bleiben. Die Antworten bleiben auf diesem Rechner.',
@@ -487,6 +490,9 @@ const en: Texts = {
   interview: 'Interview',
   interviewShow: 'Open the interview for the net',
   interviewBack: 'Back to the simulation',
+  interviewExample: 'Example: as-is process of the print shop',
+  interviewExampleHint:
+    'Load the simple Petri net of the print shop, without resources and durations, and interview on it',
   interviewParts: ['Context', 'As-is process', 'Desired simulation'],
   interviewStepsLabel: 'Parts of the interview',
   interviewHint: 'Every question may stay open. The answers stay on this computer.',

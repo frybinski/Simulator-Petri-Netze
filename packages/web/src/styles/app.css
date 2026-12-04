@@ -1506,6 +1506,10 @@ code {
 
 .iv-side > .button {
   justify-content: flex-start;
+  /* The name of the example is longer than the column is wide. */
+  height: auto;
+  white-space: normal;
+  text-align: left;
 }
 
 .iv-steps {

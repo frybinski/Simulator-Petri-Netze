@@ -486,6 +486,18 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.waitForTimeout(300);
     },
   ]),
+  // The interview on J3: what the net says is shown, not asked; the page offers B1 to begin with (H149).
+  [
+    '48-interview-beispiel',
+    1440,
+    900,
+    async (page) => {
+      await example(page, /^J3 /);
+      await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
+      await page.getByRole('tab', { name: /Ist-Prozess/ }).click();
+      await page.waitForTimeout(300);
+    },
+  ],
   // A definition changed in the column, before it is applied.
   [
     '22-json-anpassen',

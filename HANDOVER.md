@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 03.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -30,7 +30,7 @@ Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), 
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 48 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 49 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -1699,6 +1699,23 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Nach der Durchsicht geändert: Der Knopf „Interview“ hatte dasselbe Zeichen wie „Über“ (Kreis mit i, auf
   schmalen Bildschirmen zweimal nebeneinander); er hat jetzt eine Sprechblase. Die Gruppen in Teil 2 heißen
   „Schritt …“ statt „Transition …“, weil die Seite sich an Fachanwender richtet. Geprüft wie oben, Fotos neu.
+
+- **H149 B1 als Beispiel auf der Interviewseite (Fabian, 04.12.2026).** Fabian: „J3 ist ja quasi schon ein
+  Beispiel für nach dem Interview.“ Mein Vorschlag, B1 als „vor dem Interview“ neben J3 ins Menü der
+  Beispiele zu stellen, beantwortete er mit „ja, aber das sehe ich nicht als einen Teil auf der Simulationsseite
+  direkt“ und bestätigte die Lesart, dass B1 zum Interview gehört: „ja, also es macht ja auch Sinn, wenn man
+  das Netz während dem Interview sehen würde“. Gebaut: Die Interviewseite bietet in der Spalte der Teile den
+  Knopf „Beispiel: Ist-Prozess der Druckerei“, solange ein anderes Netz offen ist. Er lädt B1 mit Sprache und
+  Abbildung der Druckfertigung, ohne Szenario und ohne die Anreicherung von Hand (`INTERVIEW_EXAMPLE` in
+  `packages/web/src/examples.ts`); das Interview geht auf B1 weiter, das Netz steht daneben. Das Menü der
+  Simulationsseite bleibt wie in H144 (nur J3).
+  Eigene Festlegungen: (1) B1 kommt ohne sein Szenario, also mit den drei Fällen des Netzes und ohne Ankunft;
+  was dazukommt, sagt das Interview. (2) Auf schmalen Bildschirmen zeigt die Interviewseite das Netz weiterhin
+  nicht (H148); dort fehlt der Platz. Ungeklärt, ob Fabian das Netz auch dort sehen will.
+  Geprüft: `npm run check` (683 Tests), `npm run test:browser` (29 bestanden, 2 übersprungen; neu: von J3 aus
+  das Interview öffnen, B1 laden, Teil 2 fragt ohne „Im Netz“, der Knopf verschwindet), Bildschirmfoto
+  `docs/screens/48` in hell und dunkel angesehen (der Name des Beispiels lief zuerst über den Knopf hinaus und
+  bricht jetzt um).
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

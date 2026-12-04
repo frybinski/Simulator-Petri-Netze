@@ -4,7 +4,8 @@ The example nets of the acceptance (section 9 of the order). Licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 The page offers and opens `druckerei-daten.json` alone. With `?examples=all` at the end of its address
-its menu offers all of them, and it opens with `druckerei.json`.
+its menu offers all of them, and it opens with `druckerei.json`. The interview page offers B1 without its
+scenario and enrichment, the as-is process before the interview (H149).
 
 | No. | File                    | Content                                                                                                    |
 | --- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
