@@ -1,4 +1,5 @@
 import '@petri/kernel-pt';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createRun, runToEnd, serializeStream } from '@petri/engine';
 import { defaultScenario } from '@petri/scenario';
@@ -1006,6 +1007,177 @@ describe('the application in the browser', () => {
     expect(await page.getByLabel(/Dauer in/).count()).toBe(0);
     // Nothing is proposed from an interview without an answer, and the button says why.
     expect(await button(page, 'Vorschlag erzeugen').isDisabled()).toBe(true);
+    await page.close();
+  }, 60_000);
+
+  /**
+   * A page for the copilot. Its requests are not recorded in `requests`: the cloud is another server on
+   * purpose, and what reaches it is counted here. `server` fakes the models of the server of the page.
+   */
+  async function copilotPage(server: string[] | undefined) {
+    const page = await browser.newPage();
+    const cloud: { method: string; url: string; authorization?: string }[] = [];
+    page.on('request', (request) => {
+      if (request.url().startsWith('https://api.anthropic.com') && request.method() !== 'OPTIONS')
+        cloud.push({
+          method: request.method(),
+          url: request.url(),
+          authorization: request.headers().authorization,
+        });
+    });
+    if (server)
+      await page.route('**/llm/v1/models', (route) =>
+        route.fulfill({ json: { data: server.map((id) => ({ id })) } }),
+      );
+    // The reply of the cloud: the models, or an error if the key is `bad`. The page is another origin, so
+    // the reply carries the headers of CORS and the preflight is answered.
+    const cors = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': '*',
+      'access-control-allow-methods': '*',
+    };
+    await page.route('https://api.anthropic.com/**', (route) => {
+      const request = route.request();
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      return request.headers().authorization === 'Bearer bad'
+        ? route.fulfill({
+            status: 401,
+            headers: cors,
+            json: { type: 'error', error: { type: 'authentication_error', message: 'invalid' } },
+          })
+        : route.fulfill({
+            headers: cors,
+            json: {
+              data: [
+                { id: 'claude-opus-5-5', type: 'model' },
+                { id: 'claude-haiku-5', type: 'model' },
+              ],
+              has_more: false,
+              first_id: 'claude-opus-5-5',
+              last_id: 'claude-haiku-5',
+            },
+          });
+    });
+    await page.goto(`${site.url}?examples=all`);
+    await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
+    await button(page, 'Copilot ein- oder ausblenden').click();
+    return { page, cloud };
+  }
+
+  it('lists the models of the server of the page without a dialog, and says why it cannot if there is none (FC-03)', async () => {
+    const { page } = await copilotPage(['gemma4:26b', 'other']);
+    const column = page.getByRole('complementary', { name: 'Copilot' });
+    const route = column.getByRole('radio', { name: 'Server dieser Seite' });
+    await expect.poll(() => route.isEnabled()).toBe(true);
+    expect(await route.isChecked()).toBe(true);
+    expect(await column.getByLabel('Modell').locator('option').allTextContents()).toEqual([
+      'gemma4:26b',
+      'other',
+    ]);
+    expect(await column.getByText(/^Aufrufe gehen an: .*\/llm\/v1$/).count()).toBe(1);
+    await column.getByRole('button', { name: 'Verbindung prüfen' }).click();
+    await column.getByText('2 Modelle gefunden').waitFor();
+    expect(await page.getByRole('dialog').count()).toBe(0);
+    await page.close();
+
+    // Without a server under /llm/v1 the route is not selectable, and the page says so.
+    const none = await copilotPage(undefined);
+    const text = none.page.getByRole('complementary', { name: 'Copilot' });
+    await text.getByText(/Nicht wählbar/).waitFor();
+    expect(await text.getByRole('radio', { name: 'Server dieser Seite' }).isDisabled()).toBe(true);
+    expect(await text.getByRole('radio', { name: /Eigene Adresse/ }).isChecked()).toBe(true);
+    expect(await text.getByRole('textbox', { name: 'Adresse' }).inputValue()).toBe(
+      'http://localhost:11434/v1',
+    );
+    await none.page.close();
+  }, 60_000);
+
+  it('asks before a call to the cloud, sends nothing on "Abbrechen" and one request on "Senden" (FC-04, RC-1)', async () => {
+    const { page, cloud } = await copilotPage(undefined);
+    const column = page.getByRole('complementary', { name: 'Copilot' });
+    await column.getByRole('radio', { name: /Anthropic/ }).check();
+    expect(await column.getByLabel('Modell').inputValue()).toBe('claude-opus-5-5');
+    expect(await column.getByText(/^Aufrufe gehen an: https:\/\/api\.anthropic\.com\/?$/).count()).toBe(1);
+    await column.getByLabel('Schlüssel').fill('sk-ant-secret-123');
+    const dialog = page.getByRole('dialog', { name: 'Diesen Aufruf senden?' });
+
+    await column.getByRole('button', { name: 'Verbindung prüfen' }).click();
+    await dialog.waitFor();
+    const shown = (await dialog.textContent()) ?? '';
+    expect(shown).toContain('Anthropic (Cloud)');
+    expect(shown).toContain('https://api.anthropic.com');
+    expect(shown).toContain('claude-opus-5-5');
+    expect(shown).toContain('GET https://api.anthropic.com/v1/models');
+    expect(shown).toMatch(/\d+ Zeichen/);
+    // The key is sent, not shown.
+    expect(shown).not.toContain('sk-ant-secret-123');
+    await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    await page.waitForTimeout(500);
+    expect(cloud).toEqual([]);
+
+    // Escape is "Cancel", too.
+    await column.getByRole('button', { name: 'Verbindung prüfen' }).click();
+    await dialog.waitFor();
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    await page.waitForTimeout(300);
+    expect(cloud).toEqual([]);
+
+    await column.getByRole('button', { name: 'Verbindung prüfen' }).click();
+    await dialog.getByRole('button', { name: 'Senden' }).click();
+    await column.getByText('2 Modelle gefunden').waitFor();
+    expect(cloud).toHaveLength(1);
+    expect(cloud[0]).toMatchObject({ method: 'GET', authorization: 'Bearer sk-ant-secret-123' });
+    expect(cloud[0].url).toContain('https://api.anthropic.com/v1/models');
+    expect(await column.getByLabel('Modell').locator('option').allTextContents()).toEqual([
+      'claude-opus-5-5',
+      'claude-haiku-5',
+    ]);
+
+    // A refusal by the provider is named in the message bar, and nothing else changes (FC-06).
+    await column.getByLabel('Schlüssel').fill('bad');
+    await column.getByRole('button', { name: 'Verbindung prüfen' }).click();
+    await dialog.getByRole('button', { name: 'Senden' }).click();
+    await page
+      .getByRole('alert')
+      .getByText(/lehnt die Anmeldung ab/)
+      .waitFor();
+    expect(cloud).toHaveLength(2);
+    await page.close();
+  }, 60_000);
+
+  it('keeps the key in the memory of the page: in no storage and in no saved file (RC-2, EC-2)', async () => {
+    const { page, cloud } = await copilotPage(undefined);
+    const column = page.getByRole('complementary', { name: 'Copilot' });
+    await column.getByRole('radio', { name: /Anthropic/ }).check();
+    await column.getByLabel('Schlüssel').fill('sk-ant-secret-123');
+    await column.getByRole('button', { name: 'Verbindung prüfen' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Senden' }).click();
+    await column.getByText('2 Modelle gefunden').waitFor();
+    expect(cloud).toHaveLength(1);
+
+    // What is stored: the route and the model, and nothing of the key.
+    const stored = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
+    expect(stored).toContain('cloud');
+    expect(stored).not.toMatch(/secret|sk-ant/);
+    expect(await page.context().cookies()).toEqual([]);
+    // The file the page saves: the interview with its answers.
+    await button(page, 'Interview zum Netz öffnen').click();
+    await page.getByRole('button', { name: 'Beispiel: Ist-Prozess der Druckerei' }).click();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Speichern', exact: true }).click(),
+    ]);
+    const saved = await readFile((await download.path()) as string, 'utf8');
+    expect(saved).toContain('"format"');
+    expect(saved).not.toMatch(/secret|sk-ant/);
+    // After a reload the key is gone, the choice of the route stays.
+    await page.reload();
+    await button(page, 'Copilot ein- oder ausblenden').click();
+    expect(
+      await page.getByRole('complementary', { name: 'Copilot' }).getByLabel('Schlüssel').inputValue(),
+    ).toBe('');
     await page.close();
   }, 60_000);
 

@@ -63,6 +63,10 @@ body {
   min-height: 0;
 }
 
+.workspace.with-copilot {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
 /* Header */
 .header {
   display: flex;
@@ -1851,6 +1855,11 @@ code {
     grid-template-rows: minmax(0, 1fr) auto;
   }
 
+  .workspace.with-copilot {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+
   .side,
   .side:has(.data) {
     width: auto;
@@ -1862,6 +1871,12 @@ code {
   .header {
     gap: var(--space-1);
     padding: 0 var(--space-2);
+  }
+
+  /* Without their words the buttons of the header are as wide as the buttons of a symbol. */
+  .header .button {
+    width: var(--control);
+    padding: 0;
   }
 
   .wide,
@@ -1947,4 +1962,143 @@ code {
   .icon-button {
     transition: none;
   }
+}
+
+/* The copilot: the way to a language model, and the consent before a call leaves the computer. */
+.copilot-form {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.copilot-form fieldset {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.copilot-form legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--ink-2);
+}
+
+.copilot-form label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--ink-2);
+}
+
+.copilot-form label.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+}
+
+.copilot-form input:disabled + * {
+  color: var(--ink-2);
+}
+
+.copilot-form input:not([type="radio"]),
+.copilot-form select {
+  width: 100%;
+  min-height: var(--control);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.copilot-form .mono,
+.consent .mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-s);
+}
+
+.fine {
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-s);
+}
+
+.copilot-form .where {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.copilot-form .actions,
+.consent .actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.consent {
+  width: min(40rem, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100vh - 2 * var(--space-4));
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.consent::backdrop {
+  background: color-mix(in oklch, var(--ink) 40%, transparent);
+}
+
+.consent h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-l);
+}
+
+.consent h3 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--text-m);
+}
+
+.consent p {
+  margin: 0 0 var(--space-3);
+  color: var(--ink-2);
+}
+
+.consent dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.consent dt {
+  color: var(--ink-2);
+}
+
+.consent dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.consent pre {
+  max-height: 40vh;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--chrome);
+  font-family: var(--font-mono);
+  font-size: var(--text-s);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.consent .actions .button.primary {
+  background: var(--mark);
+  color: var(--mark-ink);
 }

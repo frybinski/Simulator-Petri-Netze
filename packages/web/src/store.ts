@@ -33,6 +33,33 @@ export function prepareJsonnet(): Promise<void> {
 export const isJsonNetFile = (file: string, text: string): boolean =>
   formatFor(file, text)?.id === 'json-net';
 
+/** Where the copilot sends its calls: the server of the page, an address of the user's, or the cloud. */
+export type Route = 'server' | 'own' | 'cloud';
+const ROUTES: Route[] = ['server', 'own', 'cloud'];
+
+/** What is remembered of the settings of the copilot (NF-06). Never a key (EC-2). */
+export interface CopilotPrefs {
+  route?: Route;
+  /** The address of the own route. */
+  address?: string;
+  models?: Partial<Record<Route, string>>;
+}
+
+function readCopilot(stored: unknown): CopilotPrefs {
+  const value = (typeof stored === 'object' && stored !== null ? stored : {}) as Record<string, unknown>;
+  const models = (typeof value.models === 'object' && value.models !== null ? value.models : {}) as Record<
+    string,
+    unknown
+  >;
+  return {
+    route: ROUTES.find((route) => route === value.route),
+    address: typeof value.address === 'string' ? value.address : undefined,
+    models: Object.fromEntries(
+      ROUTES.flatMap((r) => (typeof models[r] === 'string' ? [[r, models[r]]] : [])),
+    ),
+  };
+}
+
 /** What the interface remembers on this computer (NF-06): language, colour scheme, visible views, mode. No nets. */
 export interface Prefs {
   lang: Lang;
@@ -45,6 +72,7 @@ export interface Prefs {
    * page shows everything: the net view, the tabs below, the data of an element, the seed.
    */
   basic?: boolean;
+  copilot?: CopilotPrefs;
 }
 
 const KEY = 'petri-simulator';
@@ -59,6 +87,7 @@ export function readPrefs(): Prefs {
         ? stored.views.filter((id: unknown) => typeof id === 'string')
         : undefined,
       basic: stored.basic === true,
+      copilot: readCopilot(stored.copilot),
     };
   } catch {
     return { lang: 'de' };

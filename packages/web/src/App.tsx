@@ -8,6 +8,7 @@ import {
   streamOf,
   withSeed,
 } from '@petri/commands';
+import type { LlmReason } from '@petri/copilot';
 import { stateAfter, stateWithin } from '@petri/domainview';
 import type { Bundle } from '@petri/engine';
 import { tokenCount } from '@petri/kernel-api';
@@ -15,6 +16,7 @@ import { type Finding, isJsonNet, type Net } from '@petri/model';
 import type { Scenario } from '@petri/scenario';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, type CanvasHandle } from './Canvas.tsx';
+import { CopilotColumn, useCopilot } from './copilot.tsx';
 import { domainFor } from './domainview.tsx';
 import { type EXAMPLES, exampleText, INTERVIEW_EXAMPLE, offeredExamples } from './examples.ts';
 import { Brand, Icon, IconButton } from './icons.tsx';
@@ -45,10 +47,12 @@ const JUMP = 200;
 
 /** What the message bar says (UI-10). It names texts by key, so that it follows the language. */
 interface Message {
-  kind: 'loading' | 'failed' | 'rejected' | 'noDomain' | 'finding';
+  kind: 'loading' | 'failed' | 'rejected' | 'noDomain' | 'finding' | 'llm';
   file?: string;
   /** The reason as the tool gave it; reasons are in English (H23). */
   detail?: string;
+  /** Why a call to the language model failed (FC-06). */
+  reason?: LlmReason;
   /** A finding about the domain view, and how many more there are. */
   finding?: Finding;
   more?: number;
@@ -91,9 +95,19 @@ export function App() {
   const [overview, setOverview] = useState(false);
   /** Whether the interview page takes the place of the views and the column. */
   const [interviewing, setInterviewing] = useState(false);
+  /** Whether the column of the copilot is open at the right edge of the simulation page (EC-15). */
+  const [copilotOpen, setCopilotOpen] = useState(false);
   /** The scenario the outcome of the run is compared with. It belongs to the net it was kept for. */
   const [base, setBase] = useState<{ net: Net; scenario: Scenario }>();
   const t = TEXTS[prefs.lang];
+  const copilot = useCopilot({
+    open: copilotOpen && !interviewing,
+    prefs,
+    setPrefs,
+    lang: prefs.lang,
+    t,
+    fail: (reason, detail) => setMessage({ kind: 'llm', reason, detail }),
+  });
 
   useEffect(() => {
     writePrefs(prefs);
@@ -238,6 +252,8 @@ export function App() {
         overview={overview}
         interviewing={interviewing && state.net !== undefined}
         setInterviewing={setInterviewing}
+        copilotOpen={copilotOpen}
+        setCopilotOpen={setCopilotOpen}
         setOverview={(on) => {
           setOverview(on);
           // The column is for the selected element first: the list takes its place.
@@ -258,7 +274,9 @@ export function App() {
                   ? t.noDomainView
                   : message.kind === 'finding'
                     ? t.domainFinding
-                    : t.rejected}
+                    : message.kind === 'llm' && message.reason
+                      ? t.llmReasons[message.reason]
+                      : t.rejected}
           </span>
           {message.detail && <code>{message.detail}</code>}
           {message.finding && <span>{message.finding.message[prefs.lang]}</span>}
@@ -276,7 +294,7 @@ export function App() {
         />
       ) : (
         <>
-          <div className="workspace">
+          <div className={`workspace${copilotOpen ? ' with-copilot' : ''}`}>
             <Views props={props} prefs={prefs} setPrefs={setPrefs} origin={origin} setOrigin={setOrigin} />
             {/* In the basic mode every element is seen as in the domain view: the run, and no data. */}
             <Side
@@ -289,6 +307,7 @@ export function App() {
                 setBase(scenario && state.net ? { net: state.net, scenario } : undefined)
               }
             />
+            {copilotOpen && <CopilotColumn c={copilot} t={t} close={() => setCopilotOpen(false)} />}
           </div>
           <RunBar
             state={state}
@@ -315,6 +334,8 @@ function Header({
   setOverview,
   interviewing,
   setInterviewing,
+  copilotOpen,
+  setCopilotOpen,
   onFiles,
   onExample,
 }: {
@@ -326,6 +347,8 @@ function Header({
   setOverview: (on: boolean) => void;
   interviewing: boolean;
   setInterviewing: (on: boolean) => void;
+  copilotOpen: boolean;
+  setCopilotOpen: (on: boolean) => void;
   onFiles: (files: File[]) => void;
   onExample: (example: (typeof EXAMPLES)[number]) => void;
 }) {
@@ -417,6 +440,19 @@ function Header({
       >
         <Icon name="interview" />
         <span className="wide">{t.interview}</span>
+      </button>
+      {/* The copilot: a column at the right edge, so far with the settings of the way to a language model. */}
+      <button
+        type="button"
+        className="button"
+        aria-label={t.copilotShow}
+        title={t.copilotShow}
+        aria-pressed={copilotOpen}
+        disabled={interviewing}
+        onClick={() => setCopilotOpen(!copilotOpen)}
+      >
+        <Icon name="copilot" />
+        <span className="wide">{t.copilot}</span>
       </button>
       {/* Basic or expert mode: what a user of the domain view does not need is shown on request. */}
       <button

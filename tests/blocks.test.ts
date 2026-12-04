@@ -2,6 +2,7 @@ import '@petri/kernel-pt';
 import { readFileSync } from 'node:fs';
 import { checks } from '@petri/checks';
 import { checkContract } from '@petri/checks/contract';
+import { llms } from '@petri/copilot';
 import { createRun, markingAfter, policies, providers, runToEnd } from '@petri/engine';
 import { policyContract, providerContract } from '@petri/engine/contract';
 import { formats } from '@petri/formats';
@@ -86,6 +87,8 @@ it('knows the blocks of this stage and the kernel of the test', () => {
     'workflow',
   ]);
   expect(policies.all().map((b) => b.id)).toEqual(['manual', 'priority', 'random', 'weighted']);
+  // `anthropic` joins them in the web package (tests/llm.test.ts), which brings the SDK.
+  expect(llms.all().map((b) => b.id)).toEqual(['openai', 'recorded']);
 });
 
 it('checks a JSON net for what can be said without evaluating it, and offers no check of behaviour', () => {

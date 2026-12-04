@@ -20,8 +20,10 @@ export async function serve() {
     try {
       const path = new URL(request.url ?? '/', 'http://x').pathname;
       const file = join(dist, path === '/' ? 'index.html' : decodeURIComponent(path));
+      // Read first: a file that is not there is a 404, and the head of a 200 is not sent yet.
+      const body = await readFile(file);
       response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
-      response.end(await readFile(file));
+      response.end(body);
     } catch {
       response.writeHead(404).end();
     }
@@ -526,6 +528,34 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.waitForTimeout(300);
     },
   ]),
+  // CP2: the column of the copilot with the server of the page and its models (faked), and the consent for the cloud.
+  [
+    '51-copilot-server',
+    1440,
+    900,
+    async (page) => {
+      await page.route('**/llm/v1/models', (route) =>
+        route.fulfill({ json: { data: [{ id: 'gemma4:26b' }, { id: 'llama3.3:70b' }] } }),
+      );
+      await page.getByRole('button', { name: 'Copilot ein- oder ausblenden' }).click();
+      await page.getByText('Aufrufe gehen an:').waitFor();
+      await page.waitForTimeout(300);
+    },
+  ],
+  [
+    '52-copilot-einwilligung',
+    1440,
+    900,
+    async (page) => {
+      await page.getByRole('button', { name: 'Copilot ein- oder ausblenden' }).click();
+      const column = page.getByRole('complementary', { name: 'Copilot' });
+      await column.getByRole('radio', { name: /Anthropic/ }).check();
+      await column.getByLabel('Schlüssel').fill('beispielschluessel');
+      await column.getByRole('button', { name: 'Verbindung prüfen' }).click();
+      await page.getByRole('dialog').waitFor();
+      await page.waitForTimeout(300);
+    },
+  ],
   // A definition changed in the column, before it is applied.
   [
     '22-json-anpassen',

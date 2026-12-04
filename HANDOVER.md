@@ -1,7 +1,7 @@
 # HANDOVER
 
-Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md` · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1 ·
-Nächster Schritt: Stufe C weiterbauen (H151, Berichte: CP0 in H152 und H154, CP1 in H153; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md` · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2 ·
+Nächster Schritt: Stufe C weiterbauen mit CP3 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Stufe C weiterbauen (H151, Berichte: CP0 in H152 und H154, CP
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 687 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 713 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -30,7 +30,7 @@ Nächster Schritt: Stufe C weiterbauen (H151, Berichte: CP0 in H152 und H154, CP
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 51 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 53 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -44,13 +44,14 @@ Nächster Schritt: Stufe C weiterbauen (H151, Berichte: CP0 in H152 und H154, CP
 
 Geprüft an der npm-Registry am 27.11.2026. Laufzeitabhängigkeiten gibt es sieben: zwei im Kern, fünf in der Oberfläche.
 
-| Bibliothek                                                        | Zweck                                   | Lizenz  | Pflegezustand                     | Größe                                                                                           | Begründung                                                                                                                                                                                                            |
-| ----------------------------------------------------------------- | --------------------------------------- | ------- | --------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `typebox` 1.4.7                                                   | JSON-Schemata, daraus Typen und Prüfung | MIT     | aktiv, letzte Änderung 12.11.2026 | 1,5 MB entpackt, keine Abhängigkeiten                                                           | Eine Definition liefert Schema, TypeScript-Typ und Prüfung. Das vermeidet doppelte Pflege bei Netz, Szenario, Ereignisstrom und Optionen der Bausteine. Alternative Ajv: nur Prüfung, Typen wären getrennt zu pflegen |
-| `@xmldom/xmldom` 0.9.12                                           | XML für PNML                            | MIT     | aktiv, letzte Änderung 23.08.2026 | 440 kB entpackt, keine Abhängigkeiten                                                           | Läuft ohne DOM und Node und liefert die Zeile je Element, die FA-05 verlangt. Alternativen: `saxes` (ISC, seit 2022 ohne Veröffentlichung), `fast-xml-parser` (MIT, 1,3 MB, sechs Abhängigkeiten, keine Zeilen)       |
-| `react`, `react-dom` 19.3.1                                       | Oberfläche                              | MIT     | aktiv, letzte Änderung 26.11.2026 | zusammen rund 8 MB entpackt, in der gebauten Seite rund 300 kB                                  | Vorgabe des Auftrags (R-7, E-3)                                                                                                                                                                                       |
-| `@dagrejs/dagre` 3.1.4                                            | Anordnung der Netzsicht in Schichten    | MIT     | aktiv, letzte Änderung 24.11.2026 | 1,4 MB entpackt, eine Abhängigkeit (`@dagrejs/graphlib`, MIT), in der gebauten Seite rund 60 kB | Legt lange Kanten über Zwischenpunkte und hält Kreuzungen klein, ohne Zufall. 500 Knoten in rund 200 ms. Alternative `elkjs`: EPL-2.0, 8 MB. Eine eigene Schichtung wäre kürzer, führt lange Kanten aber durch Knoten |
-| `@fontsource-variable/atkinson-hyperlegible-next`, `…-mono` 5.3.0 | Schrift, mitgebaut                      | OFL-1.1 | aktiv                             | 52 kB für die lateinischen Schnitte                                                             | siehe H49                                                                                                                                                                                                             |
+| Bibliothek                                                        | Zweck                                                     | Lizenz     | Pflegezustand                     | Größe                                                                                                                   | Begründung                                                                                                                                                                                                                                                   |
+| ----------------------------------------------------------------- | --------------------------------------------------------- | ---------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `typebox` 1.4.7                                                   | JSON-Schemata, daraus Typen und Prüfung                   | MIT        | aktiv, letzte Änderung 12.11.2026 | 1,5 MB entpackt, keine Abhängigkeiten                                                                                   | Eine Definition liefert Schema, TypeScript-Typ und Prüfung. Das vermeidet doppelte Pflege bei Netz, Szenario, Ereignisstrom und Optionen der Bausteine. Alternative Ajv: nur Prüfung, Typen wären getrennt zu pflegen                                        |
+| `@xmldom/xmldom` 0.9.12                                           | XML für PNML                                              | MIT        | aktiv, letzte Änderung 23.08.2026 | 440 kB entpackt, keine Abhängigkeiten                                                                                   | Läuft ohne DOM und Node und liefert die Zeile je Element, die FA-05 verlangt. Alternativen: `saxes` (ISC, seit 2022 ohne Veröffentlichung), `fast-xml-parser` (MIT, 1,3 MB, sechs Abhängigkeiten, keine Zeilen)                                              |
+| `react`, `react-dom` 19.3.1                                       | Oberfläche                                                | MIT        | aktiv, letzte Änderung 26.11.2026 | zusammen rund 8 MB entpackt, in der gebauten Seite rund 300 kB                                                          | Vorgabe des Auftrags (R-7, E-3)                                                                                                                                                                                                                              |
+| `@dagrejs/dagre` 3.1.4                                            | Anordnung der Netzsicht in Schichten                      | MIT        | aktiv, letzte Änderung 24.11.2026 | 1,4 MB entpackt, eine Abhängigkeit (`@dagrejs/graphlib`, MIT), in der gebauten Seite rund 60 kB                         | Legt lange Kanten über Zwischenpunkte und hält Kreuzungen klein, ohne Zufall. 500 Knoten in rund 200 ms. Alternative `elkjs`: EPL-2.0, 8 MB. Eine eigene Schichtung wäre kürzer, führt lange Kanten aber durch Knoten                                        |
+| `@fontsource-variable/atkinson-hyperlegible-next`, `…-mono` 5.3.0 | Schrift, mitgebaut                                        | OFL-1.1    | aktiv                             | 52 kB für die lateinischen Schnitte                                                                                     | siehe H49                                                                                                                                                                                                                                                    |
+| `@anthropic-ai/sdk` 1.17.0                                        | Aufruf der Messages API für den Weg über die Cloud (H155) | Apache-2.0 | aktiv (Anbieter selbst)           | 19,9 MB entpackt; als eigener Teil der gebauten Seite 410 kB (89 kB gepackt), geladen erst beim ersten Aufruf der Cloud | Setzt den Kopf `anthropic-dangerous-direct-browser-access` mit `dangerouslyAllowBrowser`, bildet Fehler als Klassen ab und prüft die Parameter. Das Skript der Seite wächst durch CP2 nur um den eigenen Code (836 kB auf 853 kB, gepackt 251 kB auf 257 kB) |
 
 Entwicklung: TypeScript 7.0.2 (Apache-2.0), Vite 8.4.0 (MIT), Vitest 5.1.2 (MIT), Biome 2.6.9 (MIT oder
 Apache-2.0), Playwright 1.63.0 (Apache-2.0, nur für den Browser-Test), `@types/node` 22, `@types/react`
@@ -1878,6 +1879,89 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      Nicht geprüft: ob Open WebUI `response_format` mit `json_schema` an Ollama weitergibt (die Reihenfolge in 2
      fängt das auf), ob Open WebUI Anfragen über die Schnittstelle speichert (betrifft R-3), wie gut `gemma4:26b`
      die Aufgaben löst (Proben nach Abschnitt 9). Der Server ist aus dieser Umgebung nicht erreichbar.
+
+- **H155 CP2: Anbindung an ein LLM (Auftrag an den Agenten, 04.12.2026). FC-01 bis FC-06, RC-1, RC-2.**
+  Gebaut:
+  1. **Paket `@petri/copilot`** (Kern, ohne DOM, Node und eigenes Netz): Typen für Anfrage und Ergebnis, die
+     Gründe `unreachable`, `unauthorized`, `notFound`, `busy`, `timeout`, `aborted`, `refused`, `truncated`,
+     `badResponse`, `httpError`, die Registratur `llms` (Erweiterungspunkt „LLM-Anbindung“), der Vertragstest
+     `llmContract`, die Bausteine `recorded` (feste Antworten, für Tests) und `openai`. Die Typen für `fetch`
+     und Signal sind im Paket als kleine Strukturtypen erklärt; `AbortController` und `setTimeout` dort wie
+     bei Jsonnet erklärt. Ein Aufruf wirft nie, er liefert einen Grund.
+  2. **`openai`** (Server der Gruppe unter `/llm/v1`, Ollama unter `http://localhost:11434/v1`):
+     `POST <Adresse>/chat/completions` mit `stream: false` und `GET <Adresse>/models`; der Kopf
+     `Authorization: Bearer` nur mit Schlüssel. Format der Antwort nach H154, Punkt 2: `json_schema` (strict),
+     bei 400 oder 422 `json_object`, bei 400 oder 422 ohne `response_format`. `params` nennt das Format, das
+     ging (`{ stream: false, response_format }`); `options.mode` lässt den nächsten Aufruf dort beginnen.
+     401 und 403 sind `unauthorized`, 404 `notFound`, 429 `busy`, anderes außer 2xx `httpError` mit Status,
+     `finish_reason: length` `truncated`, `content_filter` `refused`.
+  3. **`anthropic`** im Paket `web` (`anthropic.ts`), mit dem SDK `@anthropic-ai/sdk` 1.17.0 (Abschnitt 3), das
+     erst beim ersten Aufruf per `import()` geladen wird. `new Anthropic({ apiKey, baseURL, dangerouslyAllowBrowser:
+     true, fetch, timeout, maxRetries: 0 })`; `messages.create` mit `model`, `max_tokens: 16000`, `system`,
+     `messages` und `output_config: { format: { type: 'json_schema', schema } }`. Die Typen des SDK kennen
+     `output_config` auf `messages.create`, es war nichts anderes nötig. Abgebildet: `stop_reason: refusal` auf
+     `refused` (Detail `stop_details.category`), `max_tokens` auf `truncated`, die Fehlerklassen des SDK vom
+     besonderen zum allgemeinen (`APIUserAbortError`, `APIConnectionTimeoutError`, `APIConnectionError`,
+     `AuthenticationError` und `PermissionDeniedError`, `NotFoundError`, `RateLimitError`, `APIError`). Modelle:
+     `client.models.list({ limit: 100 })`, also nur die erste Seite. Standardmodell `claude-opus-5-5`. Kein
+     weiterer Parameter (EC-10); `params` nennt `max_tokens` und das Format.
+  4. **Oberfläche:** Knopf „Copilot“ im Kopf (neues Zeichen), eine eigene Spalte rechts neben der Spalte für
+     Auswahl und Vorschlag (EC-15), die nur auf der Simulationsseite steht. Drei Wege: „Server dieser Seite“
+     (`/llm/v1` auf dem eigenen Ursprung, kein Schlüsselfeld; die Modellliste wird beim Öffnen der Spalte
+     abgefragt, sonst ist der Weg nicht wählbar und die Spalte nennt den Grund), „Eigene Adresse
+     (OpenAI-kompatibel)“ (Vorgabe `http://localhost:11434/v1`, Schlüssel nur wenn nötig, Hinweis auf
+     `OLLAMA_ORIGINS`), „Anthropic (Cloud)“ (Schlüssel, Modell, Vorgabe `claude-opus-5-5`). Das Modell ist eine
+     Auswahl, sobald eine Liste da ist, sonst ein Feld. „Verbindung prüfen“ listet die Modelle. Die Spalte zeigt
+     immer „Aufrufe gehen an: …“ und ob die Seite vorher fragt.
+  5. **Einwilligung (FC-04, EC-3):** Jede Adresse außer dem Ursprung der Seite, `localhost`, `127.0.0.1` und
+     `[::1]` zeigt vor dem Aufruf einen Dialog mit Anbieter, Adresse, Modell, Länge und vollem Text, „Senden“
+     und „Abbrechen“ (Esc gilt als Abbrechen). Das gilt auch für „Verbindung prüfen“ bei der Cloud; sein Text ist
+     `GET https://api.anthropic.com/v1/models`, der Schlüssel steht nicht im Dialog. Kein „immer erlauben“.
+  6. **Schlüssel (EC-2):** nur im Zustand der Seite, je Weg einer, damit der Schlüssel der Cloud nie an eine
+     eingetippte Adresse geht. In `localStorage` stehen Weg, Adresse der eigenen Route und Modell je Weg (im
+     Eintrag `petri-simulator`), erst wenn der Nutzer etwas ändert.
+  7. **Aufruf (FC-05, FC-06):** läuft ohne die Seite zu sperren, „Abbrechen“ erscheint solange er läuft, Grenze
+     300 Sekunden (EC-9). Jeder Grund hat eine Meldung (Deutsch, Englisch) in der Meldungsleiste, sonst ändert
+     sich nichts.
+     Eigene Entscheidungen und Abweichungen:
+  - **Abweichung von FC-06 („kein zweiter Aufruf von selbst“):** Das Format der Antwort bei `openai` macht bis
+    zu zwei weitere Aufrufe ohne Rückfrage, aber nur nach einem 400 oder 422, das das Format ablehnt, so wie die
+    Gruppe es beim Petri Net Modeler macht (H154). Jeder andere Fehler, auch 500, löst keinen zweiten Aufruf
+    aus. `anthropic` hat `maxRetries: 0`. Weil beim Server der Gruppe der Proxy die Aufrufe zählt (zwei zugleich,
+    zehn in der Schlange), kostet ein abgelehntes Format Schlange.
+  - Ohne Schema im Format (`json_object`, ohne) hängt `openai` das Schema als Text an die Nachricht des Nutzers,
+    sonst wüsste das Modell es nicht. Das ist Inhalt, kein Parameter.
+  - Das SDK sendet den Schlüssel in dieser Fassung als `Authorization: Bearer` (am Code des SDK gelesen, der
+    Test prüft es), nicht als `x-api-key`.
+  - Der Aufruf selbst (`call`) hat in CP2 keine Oberfläche: Die Spalte hat nur die Einstellungen und
+    „Verbindung prüfen“. Das Merken des Formats je Adresse und Modell (`params`, `options.mode`) hat noch keinen
+    Aufrufer und kommt mit dem ersten Aufruf in CP3 oder CP4.
+  - Die Schaltflächen der Kopfzeile sind auf der schmalen Seite so breit wie ein Zeichenknopf, sonst läuft die
+    Kopfzeile mit dem neuen Knopf bei 400 Pixeln über.
+  - `shoot.ts` (`serve`) sendet für eine fehlende Datei jetzt ein 404; vorher warf es `ERR_HTTP_HEADERS_SENT`.
+    Geprüft: `llmContract` für `recorded`, `openai` und `anthropic` mit gefälschtem `fetch`; `openai`: Form der
+    Anfrage, Kopf mit und ohne Schlüssel, die Kette `json_schema`, `json_object`, ohne bei 400 und 422, kein
+    Wechsel bei 500, 401, 403, 404, 429, `length`, Abbruch und Zeitgrenze; `anthropic`: `output_config.format` und
+    kein `temperature`, Kopf `anthropic-dangerous-direct-browser-access: true`, Weigerung, abgeschnitten, die
+    Fehlerklassen, ein Aufruf je Anfrage (`tests/llm.test.ts`). Im Browser (drei Tests, Antworten mit
+    `page.route`): Modelle des Servers ohne Dialog und der Grund, wenn keiner da ist; Dialog mit Adresse und Text,
+    „Abbrechen“ und Esc senden nichts (am Netzverkehr geprüft), „Senden“ genau eine Anfrage mit dem Schlüssel,
+    401 in der Meldungsleiste; der Schlüssel steht nach dem Eingeben nicht in `localStorage`, `sessionStorage`,
+    Cookies und nicht in der gespeicherten Interviewdatei und ist nach dem Neuladen weg. Der Test „keine Anfrage an
+    einen anderen Server“ gilt weiter. Bildschirmfotos `docs/screens/51` und `52` hell und dunkel angesehen.
+    Prüflauf: 713 Tests, im Browser 33 bestanden, 2 übersprungen. Das Skript der Seite: 836 kB vorher, 853 kB
+    nachher (gepackt 251 kB, 257 kB); das SDK ist ein eigener Teil mit 410 kB (89 kB gepackt).
+    **Nicht geprüft:** ein echter Aufruf. Der Server der Gruppe ist nur aus dem Netz des KIT erreichbar, für die
+    Cloud gibt es hier keinen Schlüssel (EC-14). Ob `claude-opus-5-5` unter diesem Namen besteht und ob der
+    Anbieter den Kopf für den Browser mit Bearer-Schlüssel annimmt, ist nur am Code des SDK gelesen. Ob Open WebUI
+    `json_schema` weiterreicht, bleibt wie in H154 offen.
+    **Nicht gebaut:** alles aus CP3 und später: keine Vorlagen, kein Vorschlag, kein Satzfeld, keine Prüfung der
+    Antwort nach FC-10.
+    **Nach der Durchsicht geändert:** Der Hinweis, warum „Server dieser Seite“ nicht wählbar ist, stand unter allen
+    Wegen, auch wenn „Anthropic“ gewählt war, und hängte bei fehlendem Server einen Satz über ein unbekanntes Modell
+    an. Er steht jetzt direkt unter dem Server und nennt nur den Grund. Nachgesehen im Code des SDK 1.17.0
+    (`client.js`, `apiKeyAuth`): Es schickt den Schlüssel selbst als `Authorization: Bearer`. Geprüft wie oben, Foto
+    52 neu.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

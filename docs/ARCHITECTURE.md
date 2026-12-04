@@ -22,8 +22,9 @@ One repository, npm workspaces, TypeScript sources consumed directly (no build s
 | `structure`   | `analyzeStructure` (entry rule, kinds, decomposition, idioms, structure report), `IDIOMS`                                                                                                                                                                                                                                                                                                                                                                 | model                                                    |
 | `domainview`  | `domainView` (language, mapping, geometry for a net), `view` (state picture), `animate` (motions and record), `transitionFigures`, `placeFigures` and `runFigures` (figures of a run), `readLanguage`, `resolveMapping`, `checkPicture`, `layout`                                                                                                                                                                                                         | engine, kernel-api, model, structure, @xmldom/xmldom     |
 | `commands`    | `createApp` (state, `dispatch`, undo and redo), `commandDirectory`, `applyNetChange`, `previewChange`, selectors `markingOf`, `enabledOf`, `endOf`, `assumptionsOf`, `withAssumption` and `withSeed` (what a run assumes, set from the domain view), `enrichNet` and `enrichScenario` (what an interview adds to a simple net), `enrichmentFromInterview` (the interview file turned into one), `outcomeOf` and `outcomeFor` (the figures of a whole run) | domainview, engine, formats, kernel-api, model, scenario |
+| `copilot`     | extension point "LLM connection": registry `llms` with `openai` (OpenAI-compatible: the server of the page, Ollama) and `recorded` (fixed answers, for tests); request and result types, reason codes, `llmContract`. No DOM, no Node, no network of its own: the caller brings `fetch`                                                                                                                                                                   | model, typebox                                           |
 | `cli`         | `petri validate`, `analyze`, `run`, `batch`, `convert`                                                                                                                                                                                                                                                                                                                                                                                                    | all of the above, Node                                   |
-| `web`         | the application: registry `views` with the domain view and the net view, workspace, run bar, tabs, checks in a worker, all texts in `texts.ts`; contract test                                                                                                                                                                                                                                                                                             | all core packages, react, @dagrejs/dagre, the DOM        |
+| `web`         | the application: registry `views` with the domain view and the net view, the block `anthropic` of `llms` (the SDK `@anthropic-ai/sdk`, loaded as a chunk of its own when the cloud is used), the copilot column with settings and consent, workspace, run bar, tabs, checks in a worker, all texts in `texts.ts`; contract test                                                                                                                           | all core packages, react, @dagrejs/dagre, the DOM        |
 
 **Core packages** are all packages except `cli` and `web`. They run in the browser and under Node and
 depend on neither. This is enforced, not just intended:
@@ -56,8 +57,16 @@ passes; `tests/blocks.test.ts` runs it for everything that is registered.
 | Firing policy   | `policies` in `@petri/engine`    | `@petri/engine/contract`     | `priority`, `random`, `weighted`, `manual`           |
 | Check           | `checks` in `@petri/checks`      | `@petri/checks/contract`     | `wellformed`, `workflow`, `soundness`, `boundedness` |
 | View            | `views` in `@petri/web`          | `@petri/web/contract`        | `domain`, `net`                                      |
+| LLM connection  | `llms` in `@petri/copilot`       | `@petri/copilot/contract`    | `openai`, `recorded`; `anthropic` in `@petri/web`    |
 
 Provider and metric have no blocks in this stage.
+
+An LLM connection takes a request (`system`, `user`, the JSON Schema of the answer, `model`) and the options
+(address, optional key, an injected `fetch`, an abort signal, the time limit) and returns the text of the
+answer with the model and the parameters that were set, or a failure with a reason (`unreachable`,
+`unauthorized`, `notFound`, `busy`, `timeout`, `aborted`, `refused`, `truncated`, `badResponse`,
+`httpError`). It never throws. `openai` asks for JSON by `json_schema`, then `json_object`, then plain,
+and moves on only after a 400 or 422. `anthropic` is in `packages/web` because the SDK brings DOM types.
 
 Proof of the seam: `tests/blocks.test.ts` registers a second kernel (`safe`), passes the contract test
 with it and runs a scenario on it, without a change to any package. `tests/web.test.ts` does the same

@@ -5,5 +5,6 @@ export { commandsFor } from './store.ts';
 export { type Lang, TEXTS, type Texts } from './texts.ts';
 export { availableViews, type ViewBlock, type ViewProps, views } from './views.ts';
 
+import './anthropic.ts';
 import './domainview.tsx';
 import './netview.tsx';
