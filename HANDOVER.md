@@ -1963,6 +1963,21 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
     (`client.js`, `apiKeyAuth`): Es schickt den Schlüssel selbst als `Authorization: Bearer`. Geprüft wie oben, Foto
     52 neu.
 
+- **H156 Spiegel auf GitLab am KIT (Wunsch Fabian, 04.12.2026).** Fabian: „einen Spiegel in ein Git Repo auf
+  gitlab.kit einrichten, sodass ich dann einfach auf unserem Server deployen kann“. Gebaut:
+  `.github/workflows/mirror.yml` schiebt bei jedem Push alle Zweige und Tags in ein Projekt auf GitLab. Es tut
+  nichts, bis Fabian einmal einrichtet: das Projekt auf GitLab (leer), dort ein Zugangstoken des Projekts mit
+  `write_repository`, auf GitHub unter Settings › Secrets and variables › Actions die Variable `GITLAB_REPO`
+  (z. B. `gitlab.kit.edu/<gruppe>/<projekt>.git`) und das Secret `GITLAB_TOKEN`.
+  Eigene Festlegungen: (1) Ohne `--force` und ohne Löschen. Ein auf GitHub umgeschriebener Zweig lässt den Lauf
+  scheitern, statt GitLab zu überschreiben; ein gelöschter bleibt auf GitLab. (2) Der Zweig heißt auf GitLab wie
+  hier (`claude/jolly-planck-s7dkhl`, derzeit der Standardzweig).
+  Geprüft: die Refspecs an einem leeren Repository hier (der Zweig kommt an), das YAML. Nicht geprüft: ein Lauf
+  gegen GitLab. `gitlab.kit.edu` und `docs.gitlab.com` sind aus dieser Umgebung nicht erreichbar; ob die Läufer von
+  GitHub `gitlab.kit.edu` erreichen und ob die Instanz Zugangstoken für Projekte anbietet, ist offen. Sonst geht
+  auch ein persönliches Token mit `write_repository` oder das Holen auf dem Server direkt von GitHub (das
+  Repository ist öffentlich).
+
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
 - **H120** Der Weg zum LLM soll beides bieten, Cloud und lokal, der Nutzer wählt. Für den Weg über die

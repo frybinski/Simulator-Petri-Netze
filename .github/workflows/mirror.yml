@@ -1,0 +1,33 @@
+# Mirrors every branch and tag to a project on GitLab at KIT, for the deployment on the group's server.
+# Does nothing until it is set up once in Settings → Secrets and variables → Actions:
+#   variable GITLAB_REPO: host and path of the project, e.g. gitlab.kit.edu/<group>/<project>.git
+#   secret GITLAB_TOKEN: an access token of that project with the scope write_repository
+name: Mirror
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror
+
+jobs:
+  mirror:
+    if: vars.GITLAB_REPO != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # No --force and no deleting: a branch rewritten or deleted here makes the run fail or stays there.
+      - name: Push branches and tags
+        env:
+          GITLAB_REPO: ${{ vars.GITLAB_REPO }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          git update-ref -d refs/remotes/origin/HEAD || true
+          git push "https://oauth2:${GITLAB_TOKEN}@${GITLAB_REPO}" \
+            'refs/remotes/origin/*:refs/heads/*' 'refs/tags/*:refs/tags/*'
