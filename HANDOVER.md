@@ -1,7 +1,7 @@
 # HANDOVER
 
-Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, Entwurf `AUFTRAG_C.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
+Nächster Schritt: Freigabe des Entwurfs für Stufe C (H150, `AUFTRAG_C.md`) und Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -1718,6 +1718,27 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   das Interview öffnen, B1 laden, Teil 2 fragt ohne „Im Netz“, der Knopf verschwindet), Bildschirmfoto
   `docs/screens/48` in hell und dunkel angesehen (der Name des Beispiels lief zuerst über den Knopf hinaus und
   bricht jetzt um).
+
+- **H150 Entwurf des Auftrags für Stufe C (Fabian, 04.12.2026: „ja mach mal so weiter“).** Antwort auf meinen
+  Vorschlag, vor dem Bau des Copiloten erst einen Auftrag zu entwerfen, wie bei Stufe B (H125). Daraus ist
+  `AUFTRAG_C.md` entstanden, nach dem Muster von Auftrag B. Er ist ein Entwurf: Gebaut wird erst nach Fabians
+  Freigabe. Er führt H120, H102, H107, H137 bis H139 und H145 bis H149 zusammen. Was er festlegt und Fabian
+  prüfen sollte:
+  1. **R-3 wird für die Cloud eingeschränkt** (RC-1): ein Aufruf nur nach Einwilligung für genau diesen Aufruf,
+     mit dem vollständigen Text vor Augen. Der Schlüssel bleibt nur im Speicher der Seite (EC-2). Als lokal gilt
+     nur `localhost` (EC-3).
+  2. **Das LLM liefert Daten, keine Befehle** (RC-5): Inhalte der Formate, die das Werkzeug schon prüft. Jeder
+     Wert braucht eine Fundstelle, die wörtlich in Netz, Interview oder Satz steht (FC-11, EC-5).
+  3. **Vier Orte:** die Seitenleiste auf der Simulationsseite (5.3), zwei Hilfen und eingefügter Text auf der
+     Interviewseite (5.4), das JSON-Netz aus Netz und Interview als ganzes Netz mit Probelauf (5.5), Sprache und
+     Abbildung mit Glossar (5.7). Dazu ohne LLM: Umgebung und Energie aus den Fragen 1.5 und 3.3 (5.6).
+  4. **Abnahme mit aufgezeichneten Antworten.** Ob ein LLM die Aufgaben löst, zeigen Proben wie H107, ohne
+     Schwelle für Erfolg (Abschnitt 9). Für echte Aufrufe braucht der Agent einen Zugang von Fabian (EC-14).
+  5. **Fünf Lesarten** seiner Festlegungen (L-C1 bis L-C5), darunter „per Sprache“ als geschriebene Worte und
+     das eingefügte Interview aus H120 neben der Seite aus H147.
+
+  Nicht geprüft: welche Anbieter eine statische Seite unter GitHub Pages aufrufen kann und wie sie ein lokales
+  LLM erreicht. Das ist CP0. Der Standard „Cloud: Anthropic“ in EC-1 ist ein Vorschlag, keine geprüfte Wahl.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
