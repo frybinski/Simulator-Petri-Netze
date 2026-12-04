@@ -1711,7 +1711,9 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Simulationsseite bleibt wie in H144 (nur J3).
   Eigene Festlegungen: (1) B1 kommt ohne sein Szenario, also mit den drei Fällen des Netzes und ohne Ankunft;
   was dazukommt, sagt das Interview. (2) Auf schmalen Bildschirmen zeigt die Interviewseite das Netz weiterhin
-  nicht (H148); dort fehlt der Platz. Ungeklärt, ob Fabian das Netz auch dort sehen will.
+  nicht (H148); dort fehlt der Platz. Geklärt am selben Tag, Fabian: „die Handyansicht brauche ich aktuell
+  eigentlich eh nicht, von daher braucht es auch das Petri-Netz dort nicht wirklich“. Es bleibt so; die
+  schmale Ansicht wird gehalten, wie sie ist, aber nicht weiter ausgebaut.
   Geprüft: `npm run check` (683 Tests), `npm run test:browser` (29 bestanden, 2 übersprungen; neu: von J3 aus
   das Interview öffnen, B1 laden, Teil 2 fragt ohne „Im Netz“, der Knopf verschwindet), Bildschirmfoto
   `docs/screens/48` in hell und dunkel angesehen (der Name des Beispiels lief zuerst über den Knopf hinaus und
