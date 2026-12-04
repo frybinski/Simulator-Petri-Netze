@@ -1626,6 +1626,18 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Nicht geklärt: welche Fragen ein Fachanwender in welcher Reihenfolge wirklich beantworten kann; der Leitfaden
   ist aus den Dateien des Werkzeugs abgeleitet, nicht an einem Interview erprobt.
 
+  Fabian dazu am selben Tag:
+  3. Sonne und Leistung „können eine Rolle spielen, muss ja aber im konkreten Anwendungsfall auch keine Rolle
+  spielen, wenn jemand zum Beispiel etwas anderes als Produktion simulieren will“. Umgesetzt im Leitfaden: Er
+  ist nicht an die Produktion gebunden. Die Fragen nach Einflüssen von außen, nach Werten für Kennzahlen und
+  nach Varianten beginnen mit Ja oder Nein und entfallen bei Nein; jede unpassende Frage darf übersprungen
+  werden, der Lauf geht ohne sie.
+  4. „Copilot sehe ich auch eher auf der Simulationsseite in einer Sidebar, um Änderungen per Sprache zu
+  formulieren und ähnlich.“ Meine Lesart: Der Hauptort des Copiloten ist eine Seitenleiste neben Annahmen
+  und Kennzahlen. Dort sagt man eine Änderung in Worten und bekommt einen Vorschlag, der als Ganzes bestätigt
+  oder verworfen wird (H120). Die zwei Hilfen auf der Seite des Interviews bleiben (Textantworten lesen,
+  nachfragen). Im Leitfaden nachgetragen.
+
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
 - **H120** Der Weg zum LLM soll beides bieten, Cloud und lokal, der Nutzer wählt. Für den Weg über die

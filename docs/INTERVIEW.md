@@ -16,6 +16,12 @@ Answers are of four kinds: number with unit, choice, yes/no, and text. A structu
 directly. A text answer is kept as it is; the copilot of the LLM stage (H120) reads it later and proposes values
 with the words they come from.
 
+The guide is not tied to production. The examples come from the print shop; another case (an office, a
+service, logistics) has other influences and other key figures, or none. Questions 1.5, 3.3 and 3.4 start with
+a yes/no ("Does anything from outside affect the process?", "Does a chosen key figure need values of its
+own?", "Are there variants to compare?") and are skipped on a no. A question that does not fit the case can be
+skipped; nothing is filled then, and the run works without it.
+
 ## Part 1: Context
 
 | #   | Question                                                                                       | Answer                                   | Fills                                                           |
@@ -60,8 +66,11 @@ Answers are kept in the browser while typing and can be saved and loaded as a fi
 the hash of the net like a mapping. Nothing leaves the machine (R-3).
 
 "Make a proposal" turns the structured answers into an enrichment and opens the existing proposal with confirm
-and discard (H138). That works without an LLM for resources, durations, cases, arrivals, environment and power.
+and discard (H138). That works without an LLM for resources, durations, cases, arrivals, and, where they
+were asked, environment and the values of key figures.
 
-The copilot joins the same page at two points, once the LLM stage is built (H120: cloud with consent per call,
-or local): it reads text answers and proposes values with their source, and it asks follow-up questions where
-an answer is missing or contradicts the net.
+The copilot comes once the LLM stage is built (H120: cloud with consent per call, or local). Its main place is
+a sidebar on the simulation page, next to assumptions and key figures: there a person says a change in words
+("a third printer", "sunset at 22") and gets a proposal, confirmed or discarded as a whole like any other. On
+the interview page it helps at two points: it reads text answers and proposes values with their source, and it
+asks follow-up questions where an answer is missing or contradicts the net.
