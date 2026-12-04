@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 03.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -1605,6 +1605,26 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Lauf, Annahme und Wirkung von Untergang und Leistung), `npm run test:browser` (26 bestanden, 2 übersprungen; neu:
   Kacheln in kWh mit „vorher“), Bildschirmfotos `docs/screens/41` und `42` in hell und dunkel, breit und schmal
   angesehen (die Kacheln standen zuerst nicht nebeneinander und auf dem schmalen Foto außerhalb des Bildes).
+
+- **H147 Das Interview neu gedacht (Fabian, 04.12.2026). Nicht gebaut.** Anlass: Das Interview sei „noch etwas
+  eng angelegt“. Erst wird der Kontext festgelegt, dann der aktuelle Prozess aufgenommen, dann die gewünschte
+  Simulation; daraus entsteht das JSON-Netz für die Simulation und die Fachsicht für die Darstellung.
+  Entscheidungen von Fabian:
+  1. **Das Petri-Netz des Ist-Prozesses bleibt Teil der Eingabe.** Für die Dissertation wird angenommen, dass es
+     vorliegt. Das bestätigt H137: Der Teil zum Ist-Prozess prüft und ergänzt das Netz, er baut es nicht neu.
+  2. **Das Interview kommt ins Werkzeug.** Ob als eigene Seite oder im Copiloten, war offen; mein Vorschlag steht
+     in `docs/INTERVIEW.md`.
+
+  Vorschlag (zu bestätigen): ein Leitfaden in drei Teilen, Kontext, Ist-Prozess und gewünschte Simulation, je
+  Frage mit Art der Antwort und der Datei, die sie füllt (JSON-Netz, Szenario, Sprache und Abbildung). Dazu eine
+  eigene Seite „Interview“ mit den drei Teilen als Schritten, dem Netz daneben und dem Element der Frage
+  markiert. Die Antworten werden als Datei `*.interview.json` gesichert. „Vorschlag erzeugen“ macht aus den
+  festen Antworten eine Anreicherung nach H138, ohne LLM. Der Copilot kommt später an zwei Stellen auf dieselbe
+  Seite: Er liest die Textantworten und fragt nach, wo etwas fehlt oder dem Netz widerspricht (H120). Gründe
+  für die eigene Seite statt nur eines Chats: Sie geht ohne LLM. Die Antworten bleiben ein eigenes Dokument und
+  damit die Eingabe des Verfahrens, getrennt vom Vorschlag des LLM, und lassen sich wiederholt auswerten.
+  Nicht geklärt: welche Fragen ein Fachanwender in welcher Reihenfolge wirklich beantworten kann; der Leitfaden
+  ist aus den Dateien des Werkzeugs abgeleitet, nicht an einem Interview erprobt.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
