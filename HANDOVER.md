@@ -1980,6 +1980,24 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Stand: Fabian hat den Spiegel eingerichtet („jo das hat funktioniert“); der von Hand gestartete Lauf vom
   04.12.2026 ist grün. Damit erreichen die Läufer von GitHub `gitlab.kit.edu`.
 
+- **H157 Container für den Server der Gruppe (Wunsch Fabian, 04.12.2026).** Fabian: „auf unserem Server deployen,
+  sodass auch meine Kollegen bspw über eine url darauf kommen“. Gebaut: `Dockerfile` (Bau mit `node:22-slim`,
+  Auslieferung mit `nginx:1.29-alpine` auf Port 8080), `deploy/nginx.conf.template`, `deploy/compose.yml` (im
+  Netz `ingress-nginx_ingress` wie die übrigen Dienste), `.dockerignore`, Anleitung `docs/DEPLOY.md`, ein Satz in
+  der README. R-3 bleibt gewahrt: Der Container liefert nur Dateien aus, das Repository hat weiter kein Backend.
+  Eigene Festlegungen: (1) `/llm/v1` reicht nginx unverändert an `LLM_UPSTREAM` weiter, einen Proxy mit dem
+  Schlüssel wie den des Petri Net Modelers (H154); der Simulator hält keinen Schlüssel. Leer: 404, der Copilot
+  sagt dann, dass es keinen Server gibt. Nicht erreichbar: 502 nur für `/llm/v1`, die Seite startet trotzdem (der
+  Name wird erst beim Aufruf aufgelöst). (2) Dateien unter `assets/` tragen einen Hash und werden ein Jahr
+  zwischengespeichert; Text und Skripte gehen gepackt hinaus (gzip).
+  Geprüft hier mit Docker: Bau des Images (mit der Zertifikatskette dieser Umgebung nur für den Test, das
+  `Dockerfile` selbst ist unverändert), drei Läufe ohne, mit nachgestelltem und mit nicht erreichbarem Proxy (404,
+  der Pfad kommt unverändert an, 502), `Content-Type` für `wasm`, gzip, Cache; die Seite aus dem Container in
+  Chromium ohne Fehler, J3 geladen, der Copilot findet das Modell des nachgestellten Proxys.
+  Offen, braucht Angaben von Fabian: der Hostname, wie der Ingress einen Namen an den Container gibt, Name und
+  Port des Proxys für `LLM_UPSTREAM`, und ob der Proxy des Modelers Aufrufe einer anderen Seite annimmt. Nicht
+  geprüft: ein Lauf auf dem Server.
+
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
 - **H120** Der Weg zum LLM soll beides bieten, Cloud und lokal, der Nutzer wählt. Für den Weg über die

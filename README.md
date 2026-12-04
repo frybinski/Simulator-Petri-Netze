@@ -37,6 +37,8 @@ Every push to the default branch publishes that package with GitHub Pages
 (`.github/workflows/pages.yml`), once Pages is switched on in the settings of the repository with the
 source "GitHub Actions": <https://frybinski.github.io/Simulator-Petri-Netze/>
 
+On a server of your own it runs as a container behind your ingress; see `docs/DEPLOY.md`.
+
 ```bash
 node packages/cli/dist/petri.js validate examples/druckfertigung.wfn
 ```
