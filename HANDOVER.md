@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md` · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1 ·
-Nächster Schritt: Stufe C weiterbauen (H151, Berichte: CP0 in H152, CP1 in H153; zu entscheiden: L-C6). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Stufe C weiterbauen (H151, Berichte: CP0 in H152 und H154, CP1 in H153; zu entscheiden: L-C6). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -1846,6 +1846,36 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
 
   **Nicht gebaut.** Mehrere Einflüsse, andere Kennzahlen als `energy`, `estimated` für Geber und Kennzahl in der
   Seite (das Feld gibt es im Format), Ausbau der schmalen Ansicht (H149).
+
+- **H154 Anbindung über den Server der Gruppe, wie beim Petri Net Modeler (Fabian, 04.12.2026).** Fabian hat
+  beschrieben, wie der Petri Net Modeler auf `aifb-bis-gpu01` an Ollama hängt: Der Browser ruft nur
+  `/llm/v1/chat/completions` und `/llm/v1/models` auf dem eigenen Server auf. Ein Proxy dort setzt den Schlüssel
+  eines Dienstkontos ein, lässt nur Modelle einer Liste zu (heute `gemma4:26b`), begrenzt auf zwei Anfragen
+  zugleich und zehn in der Schlange (danach 429), bricht nach 180 Sekunden ab und protokolliert keine Prompts und
+  Antworten. Dahinter liegen Open WebUI (OpenAI-kompatibel) und Ollama. Der Server ist nur aus dem Netz des KIT
+  erreichbar. R-9 gilt: Übernommen wird die Beschreibung der Schnittstelle, kein Code.
+  Folgen für Stufe C:
+  1. **Ersetzt die Empfehlung aus H152 für lokal.** Ein Baustein „OpenAI-kompatibel“ (`POST <Adresse>/chat/completions`,
+     `GET <Adresse>/models`) bedient beide Fälle: den Server (`/llm/v1`) und ein Ollama auf dem eigenen Rechner
+     (`http://localhost:11434/v1`, mit `OLLAMA_ORIGINS`). Die native Schnittstelle von Ollama (`/api/chat`) ist
+     hinter dem Proxy nicht erreichbar. Die Cloud bleibt ein eigener Baustein für Anthropic.
+  2. **Antwort als JSON wie dort:** zuerst `response_format` mit `json_schema`, dann `json_object`, dann Text;
+     was ging, merkt sich die Seite je Adresse und Modell. Geprüft wird die Antwort in jedem Fall nach FC-10.
+  3. **Beim Server kein Schlüssel im Browser.** Den Schlüssel hält der Proxy; die Einstellung „Server“ hat kein
+     Feld dafür. RC-2 bleibt für die übrigen Wege.
+  4. **Der Proxy gehört nicht in dieses Repository** (Auftrag C, Abschnitt 10: kein Backend). Der Simulator
+     spricht die Schnittstelle des Proxys. Liegt er unter derselben Adresse wie ein solcher Proxy, ruft er
+     `/llm/v1` auf seinem eigenen Ursprung auf. Unter einer anderen Adresse müsste der Proxy Aufrufe von dort
+     erlauben (CORS); das ist eine Frage der Bereitstellung.
+  5. **Erkennen des Servers:** Die Einstellungen bieten „Server“ mit `/llm/v1` an und fragen beim Öffnen die
+     Modellliste ab. Kommt keine, ist die Wahl nicht bedienbar und sagt warum. Das Merkmal der Seite des Modelers
+     (`<meta name="pnm-server">`) braucht der Simulator nicht, weil er seine Seite selbst baut.
+  6. **Grenzen des Proxys:** 429 und Abbruch nach 180 Sekunden nennt die Meldungsleiste (FC-06). EC-9 (300
+     Sekunden) bleibt als Grenze der Seite.
+  7. **L-C6 ist weiter offen;** der Aufbau spricht dafür, den eigenen Server ohne Dialog anzusprechen.
+     Nicht geprüft: ob Open WebUI `response_format` mit `json_schema` an Ollama weitergibt (die Reihenfolge in 2
+     fängt das auf), ob Open WebUI Anfragen über die Schnittstelle speichert (betrifft R-3), wie gut `gemma4:26b`
+     die Aufgaben löst (Proben nach Abschnitt 9). Der Server ist aus dieser Umgebung nicht erreichbar.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
