@@ -1587,8 +1587,19 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
 
   Werte von J3 (Standardlauf, 50 Stunden Druck bei 250 W): Energie 12,5 kWh, davon Netzstrom 0,75 kWh. Sonnenuntergang 16:
   12,5 kWh, Netz 1,25 kWh; Sonnenuntergang 23: 12,5 kWh, Netz 1,75 kWh. Die Gesamtenergie bleibt gleich, denn die Drucke
-  sind dieselben; der Netzstrom folgt der Lage der Drucke zur Nacht, nicht der Länge des Tages (vermutet, nicht
-  einzeln nachgeprüft: bei 23 beginnen mehr Drucke abends und enden nachts).
+  sind dieselben; der Netzstrom folgt der Lage der Drucke zur Nacht, nicht der Länge des Tages. Druck für Druck
+  nachgezählt: bei 20 laufen die Drucke von 16 bis 21 und von 17 bis 22 in die Nacht (3 Stunden), bei 23 die von
+  21 bis 25 und von 22 bis 28 (7 Stunden), bei 16 die von 14 bis 17, 35 bis 41 und 39 bis 43 (5 Stunden).
+
+  Zu Fabians Hinweis vom 04.12.2026: „das sind ja auch alles Parameter, die für unterschiedliche Szenarien
+  genutzt werden könnten. Und das wäre auch meiner Meinung nach etwas, das man entweder im Interview
+  herauskriegen könnte oder dann später über den Copilot anpassen lassen könnte.“ Stand: Leistung,
+  Sonnenaufgang und Sonnenuntergang stehen im Szenario, nicht im Netz; jedes Szenario hat eigene Werte, und die
+  Annahmen ändern sie. Die Anreicherung aus dem Interview (H138, `packages/commands/src/enrichment.ts`) trägt
+  heute Fälle, Ankünfte, Ressourcen und Dauern mit Quelle und Schätzung, aber keine Werte für Geber und
+  Kennzahlen. Meine Lesart, nicht sein Wortlaut: Die Werte der Umgebung und der Kennzahlen kommen auf demselben
+  Weg wie die übrigen Annahmen, aus dem Interview mit Quelle oder später als Vorschlag des Copiloten, den der
+  Mensch bestätigt (H120). Nichts davon ist gebaut.
 
   Geprüft: `npm run check` (679 Tests; neu: Energie auf einem Strom von Hand mit genauen Werten, Szenario, Fehler im
   Lauf, Annahme und Wirkung von Untergang und Leistung), `npm run test:browser` (26 bestanden, 2 übersprungen; neu:
