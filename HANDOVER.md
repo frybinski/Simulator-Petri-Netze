@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md` · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1 ·
-Nächster Schritt: Stufe C weiterbauen (H151, Berichte: CP0 in H152 und H154, CP1 in H153; zu entscheiden: L-C6). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Stufe C weiterbauen (H151, Berichte: CP0 in H152 und H154, CP1 in H153; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -1872,7 +1872,9 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      (`<meta name="pnm-server">`) braucht der Simulator nicht, weil er seine Seite selbst baut.
   6. **Grenzen des Proxys:** 429 und Abbruch nach 180 Sekunden nennt die Meldungsleiste (FC-06). EC-9 (300
      Sekunden) bleibt als Grenze der Seite.
-  7. **L-C6 ist weiter offen;** der Aufbau spricht dafür, den eigenen Server ohne Dialog anzusprechen.
+  7. **L-C6 entschieden (Fabian, 04.12.2026):** „Eigener Server ohne Dialog“. Aufrufe an `/llm/v1` auf dem
+     Ursprung der Seite brauchen keine Einwilligung; die Seite zeigt sichtbar, wohin der Aufruf geht. Jede andere
+     Adresse außer `localhost`, `127.0.0.1` und `[::1]` braucht sie weiter je Aufruf (EC-3).
      Nicht geprüft: ob Open WebUI `response_format` mit `json_schema` an Ollama weitergibt (die Reihenfolge in 2
      fängt das auf), ob Open WebUI Anfragen über die Schnittstelle speichert (betrifft R-3), wie gut `gemma4:26b`
      die Aufgaben löst (Proben nach Abschnitt 9). Der Server ist aus dieser Umgebung nicht erreichbar.
