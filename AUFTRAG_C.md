@@ -1,6 +1,6 @@
 # Auftrag: Petri-Netz-Simulator, Ausbaustufe C (Copilot: Vorschläge aus Netz, Interview und Worten)
 
-**Stand:** 04.12.2026 · **Status:** vom Agenten entworfen, zur Freigabe durch Fabian. Gebaut wird erst nach der Freigabe · **Zielgruppe:** ein Coding-Agent, der das Werkzeug weiterbaut.
+**Stand:** 04.12.2026 · **Status:** vom Agenten entworfen, von Fabian am 04.12.2026 ohne Änderung freigegeben. Es gelten die Standards aus den Abschnitten 11 und 12 · **Zielgruppe:** ein Coding-Agent, der das Werkzeug weiterbaut.
 
 Der Auftrag folgt dem Aufbau von Auftrag B (`AUFTRAG_B.md`).
 

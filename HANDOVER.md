@@ -1,7 +1,7 @@
 # HANDOVER
 
-Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, Entwurf `AUFTRAG_C.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Freigabe des Entwurfs für Stufe C (H150, `AUFTRAG_C.md`) und Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md` · Fertig: AP0 bis AP6, BP0 bis BP6, CP0 ·
+Nächster Schritt: Stufe C weiterbauen (H151, Bericht zu CP0 in H152; zu entscheiden: L-C6). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -1739,6 +1739,54 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
 
   Nicht geprüft: welche Anbieter eine statische Seite unter GitHub Pages aufrufen kann und wie sie ein lokales
   LLM erreicht. Das ist CP0. Der Standard „Cloud: Anthropic“ in EC-1 ist ein Vorschlag, keine geprüfte Wahl.
+
+- **H151 Auftrag C freigegeben (Fabian, 04.12.2026).** „ok das passt so“: freigegeben ohne Änderung. Es gelten die
+  Standards aus den Abschnitten 11 und 12 von `AUFTRAG_C.md`; ausdrücklich bestätigt ist keiner. Dazu Fabian: „Ich
+  werde das Tool dann eh demnächst auf unserem Server hosten und dort dann an Ollama anschließen.“ Folgen:
+  1. **EC-1, lokal: Ollama.** Für die Cloud bleibt der Standard (Anthropic), unbestätigt.
+  2. **Neue Frage L-C6, zu entscheiden.** Ollama auf dem Server der Gruppe ist nicht `localhost`. Nach EC-3
+     bräuchte jeder Aufruf dorthin eine Einwilligung. Mein Vorschlag: Eine Adresse derselben Herkunft wie die
+     Seite (Ollama hinter dem Server, der die Seite ausliefert) gilt wie lokal, ohne Dialog, mit sichtbarem
+     Hinweis, wohin der Aufruf geht; jede andere Adresse braucht die Einwilligung. Bis Fabian entscheidet, gilt
+     EC-3 unverändert. Betroffen ist erst CP2.
+  3. GitHub Pages bleibt, bis die Seite umzieht. Für Pages gilt der Weg zum Ollama auf dem eigenen Rechner.
+
+- **H152 Bericht zu CP0: Wege zum LLM.** Geprüft am 04.12.2026 an der Dokumentation. `docs.ollama.com`,
+  `developer.chrome.com`, `developer.mozilla.org` und `w3c.github.io` sind aus der Umgebung nicht erreichbar;
+  gelesen sind deshalb die Quellen dieser Seiten auf GitHub (`ollama/ollama` `docs/faq.mdx`, `docs/api.md`,
+  `docs/api/openai-compatibility.mdx`, `docs/capabilities/structured-outputs.mdx`; `mdn/content`, Seiten zu
+  Mixed Content, Secure Contexts und Local Network Access; `WICG/local-network-access`, `explainer.md`) und
+  `platform.claude.com/docs` (Authentication, Structured outputs).
+  1. **Ollama.** Bindet `127.0.0.1:11434`, `OLLAMA_HOST` ändert das. Aufrufe aus anderen Ursprüngen erlaubt es
+     ohne Einstellung nur von `127.0.0.1` und `0.0.0.0`; weitere nennt `OLLAMA_ORIGINS`. Für die Seite auf
+     GitHub Pages hieße das `OLLAMA_ORIGINS=https://frybinski.github.io` beim Nutzer (aus dem Muster der
+     Dokumentation abgeleitet, dort steht nur ein Beispiel für Erweiterungen). Ollama hat keine eigene
+     Anmeldung; die Dokumentation nennt einen Proxy wie Nginx, um es im Netz freizugeben. Antwort nach Schema:
+     `POST /api/chat` mit `format` als JSON Schema und `stream: false`. Die OpenAI-kompatible Schnittstelle
+     `/v1/chat/completions` nennt `response_format`, aber nicht ausdrücklich `json_schema`; deshalb die native.
+     Modelle listet `/v1/models` (und `/api/tags`, nur aus einer Zusammenfassung von `api.md`).
+  2. **Browser.** Eine Seite unter `https` darf `http://localhost` und `http://127.0.0.1` aufrufen: Loopback gilt
+     als vertrauenswürdig und ist kein gemischter Inhalt (MDN). Der Entwurf „Local Network Access“ stellt solche
+     Aufrufe hinter eine Erlaubnis mit Dialog; der Explainer sagt „It has not been approved to ship in Chrome“.
+     Ob Chrome heute fragt, war nicht zu klären. Zu Firefox und Safari sagen die gelesenen Seiten nichts.
+  3. **Anthropic.** Aus dem Browser nur mit dem Kopf `anthropic-dangerous-direct-browser-access: true`. Die
+     Dokumentation rät zu einem eigenen Backend, weil ein Schlüssel im Code einer Seite lesbar ist; hier gibt der
+     Nutzer seinen eigenen Schlüssel ein (RC-2). Organisationen mit Zero Data Retention oder eigenem Schlüssel
+     für die Verschlüsselung erhalten bei Aufrufen aus dem Browser 401. Antwort nach Schema: `output_config.format`
+     mit `type: "json_schema"`. Das Schema darf weniger als die Schemata des Werkzeugs: Objekte brauchen
+     `additionalProperties: false` und `required`, kein `oneOf`, keine Grenzen für Zahlen und Längen (aus einer
+     Zusammenfassung der Seite, nicht wörtlich gelesen). Folge für CP3: Das Schema an das LLM ist schlichter,
+     die volle Prüfung macht danach das Werkzeug (FC-10).
+  4. **Bibliothek.** Keine nötig: Beide Schnittstellen sind HTTP mit JSON. Ob das SDK von Anthropic (es setzt den
+     Kopf mit `dangerouslyAllowBrowser`) den Zuwachs wert ist, misst CP2 (NC-04).
+
+  **Empfehlung zu EC-1:** lokal Ollama über `/api/chat` mit `format`, Cloud Anthropic über die Messages API mit
+  `output_config.format`. Beide Wege gehen aus einer statischen Seite.
+  **Für den Server der Gruppe (Vorschlag, nicht erprobt):** Seite und Ollama vom selben Server, Ollama bleibt auf
+  `127.0.0.1`, der Proxy reicht einen Pfad wie `/ollama/` weiter; dann ruft die Seite ihren eigenen Ursprung auf.
+  Nicht geprüft: ob Ollama den `Origin`-Kopf der eigenen Seite annimmt oder `OLLAMA_ORIGINS` gesetzt bzw. der
+  Kopf im Proxy entfernt werden muss. Weil Ollama keine Anmeldung hat, sollte der Proxy den Zugang begrenzen
+  (Netz der Universität, VPN oder Anmeldung). Nicht geprüft insgesamt: ein echter Aufruf (kein Zugang, EC-14).
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
