@@ -1,6 +1,7 @@
-# Interview guide (draft, not built)
+# Interview guide
 
-Status: proposal after HANDOVER H147. Nothing here is built.
+Status: the guide is a proposal after HANDOVER H147; the page and the proposal from the structured answers are
+built (H148, see the end). The copilot is not.
 
 **Input.** The Petri net of the as-is process is given (assumption of the method), and an interview adds what the net
 does not say. **Output.** Proposals for the three files that simulation and domain view run on:
@@ -58,16 +59,28 @@ Part 2 walks through the given net, element by element; the tool shows the eleme
 The domain view comes from parts 1 and 2 together: the language from the context, the mapping of places and
 transitions from the walk through the net.
 
-## Where it lives in the tool (proposal)
+## Where it lives in the tool
 
-A page of its own, "Interview", reached from the header once a net is loaded. On the left the three parts as
-steps, in the middle the questions, on the right the net, with the element of the current question marked.
-Answers are kept in the browser while typing and can be saved and loaded as a file `*.interview.json`, bound to
-the hash of the net like a mapping. Nothing leaves the machine (R-3).
+Built (H148, `packages/commands/src/interview.ts`, `packages/web/src/interview.tsx`):
 
-"Make a proposal" turns the structured answers into an enrichment and opens the existing proposal with confirm
-and discard (H138). That works without an LLM for resources, durations, cases, arrivals, and, where they
-were asked, environment and the values of key figures.
+- A header button "Interview" opens a page in place of the views and the column, in the basic and the expert
+  mode. On the left the three parts as steps, in the middle the questions of the part, on the right the net
+  view, read-only. In part 2 the questions of each element stand in a group named after the element, and the
+  element is marked in the net view while a field of its group has the focus. On a narrow screen the steps
+  are tabs and the net view is left out.
+- Questions 1.5, 2.1, 3.3 and 3.4 start with yes/no; the follow-up shows on yes. What the net says already
+  (a resource, a delay) is shown as "In the net: ..." and not asked. A duration is labelled with the unit of
+  1.4; nothing is converted. Every structured answer has a small field for the person's own words.
+- The answers are kept in the application state (`interview.set`), in a draft in the browser per net hash, and
+  can be saved as `<net>.interview.json` (format in `docs/FORMATS.md`) and loaded like a mapping.
+- "Make a proposal" turns the structured answers into an enrichment (`enrichmentFromInterview`) and proposes it
+  with `change.propose`, as a loaded enrichment file is: it is confirmed or discarded as a whole (H138).
+  Values: resources (2.3), durations (2.4), cases (2.6), arrivals (3.2). For a JSON net only resources and
+  durations; its cases and arrivals are set in the assumptions.
+- Answers that no file takes yet (text answers, 1.4 beyond the label, 1.5, 2.1, 2.5, 3.1, 3.3, 3.4, 3.5) are
+  only stored, for the copilot.
+
+Not built: environment and key figures from 1.5, 3.1 and 3.3, variants, the schema of 2.2, any LLM.
 
 The copilot comes once the LLM stage is built (H120: cloud with consent per call, or local). Its main place is
 a sidebar on the simulation page, next to assumptions and key figures: there a person says a change in words

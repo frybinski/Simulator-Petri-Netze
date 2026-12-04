@@ -26,6 +26,7 @@ import { checkScenario, defaultScenario, Scenario } from '@petri/scenario';
 import Type, { type Static, type TSchema } from 'typebox';
 import { applyNetChange, diffNets, type NetDiff } from './changes.ts';
 import { enrichScenario, isEnrichment } from './enrichment.ts';
+import { Interview } from './interview.ts';
 
 /** The state of the application. It changes only through commands (FA-100). */
 export interface AppState {
@@ -45,6 +46,8 @@ export interface AppState {
   languageFindings?: Finding[];
   /** The mapping file as loaded; its entries are checked against the net by `domainOf`. */
   mapping?: unknown;
+  /** The answers of the interview for the loaded net, as set by `interview.set`. */
+  interview?: Interview;
   /** How many commands can be undone and redone. */
   history: { undo: number; redo: number };
 }
@@ -218,6 +221,7 @@ define({
         language,
         languageFindings,
         mapping: undefined,
+        interview: undefined,
         net,
         scenario,
         ...freshRun(net, scenario),
@@ -457,6 +461,11 @@ define({
         net,
         scenario,
         mapping,
+        // An interview made for the net before its enrichment follows the net, like the mapping.
+        interview:
+          isEnrichment(change.content) && state.interview?.net.hash === netHash(current.net)
+            ? { ...state.interview, net: { id: net.id, hash: netHash(net) } }
+            : state.interview,
         ...freshRun(net, scenario),
         selection: state.selection.filter((element) => ids.has(element)),
         changeSets: withStatus(state, id, 'confirmed'),
@@ -473,6 +482,24 @@ define({
   args: Type.Object({ id: Type.String({ minLength: 1 }) }, closed),
   undoable: true,
   run: (state, { id }) => ({ state: { changeSets: withStatus(state, proposed(state, id).id, 'rejected') } }),
+});
+
+define({
+  name: 'interview.set',
+  description: {
+    de: 'Setzt die Antworten des Interviews zum geladenen Netz. Sie müssen zu diesem Netz gehören.',
+    en: 'Sets the answers of the interview for the loaded net. They must belong to this net.',
+  },
+  args: Type.Object({ interview: Interview }, closed),
+  // Typing sets it often; it is no step of the work that undo should take back.
+  undoable: false,
+  run(state, { interview }) {
+    if (interview.net.hash !== netHash(loaded(state).net))
+      throw new Error(
+        `the interview belongs to another net or another version of it ('${interview.net.id}')`,
+      );
+    return { state: { interview } };
+  },
 });
 
 define({

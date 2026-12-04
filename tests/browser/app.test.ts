@@ -878,6 +878,73 @@ describe('the application in the browser', () => {
     await page.close();
   }, 90_000);
 
+  it('asks the questions of the interview beside the net, keeps the answers, and proposes what they say', async () => {
+    const page = await open();
+    await button(page, 'Interview zum Netz öffnen').click();
+    await page.getByRole('tab', { name: /Ist-Prozess/ }).click();
+    // The element of a group is marked in the net view while one of its fields has the focus.
+    const printing = page.getByRole('group', { name: /Schritt Drucker/ });
+    await printing.getByLabel('Name').fill('Drucker');
+    await expect
+      .poll(() => page.locator('.iv-net .net .transition.selected').getAttribute('aria-label'))
+      .toMatch(/Transition Drucken/);
+    await printing.getByLabel('Anzahl').fill('2');
+    await printing.getByLabel('Dauer in Zeiteinheiten').fill('8');
+    await printing.getByLabel('geschätzt').check();
+    const picking = page.getByRole('group', { name: /Schritt Teil entnehmen/ });
+    await picking.getByLabel('Dauer in Zeiteinheiten').fill('3');
+    await picking.getByLabel('Wie lange dauert der Schritt?: Wortlaut').fill('drei Stunden');
+    await page.getByLabel('Wie viele Fälle sind zu Beginn im Prozess?', { exact: true }).fill('5');
+    await page.getByRole('tab', { name: /Gewünschte Simulation/ }).click();
+    await page.getByLabel('Ankünfte je Zeitraum').fill('3');
+    await page.getByLabel(/Länge des Zeitraums/).fill('6');
+
+    // The answers are still there after a reload, for the same net.
+    await page.reload();
+    await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
+    await button(page, 'Beispiele').click();
+    await button(page, /^B1 /).click();
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckfertigung');
+    await button(page, 'Interview zum Netz öffnen').click();
+    await page.getByRole('tab', { name: /Ist-Prozess/ }).click();
+    await expect
+      .poll(() =>
+        page
+          .getByRole('group', { name: /Schritt Drucker/ })
+          .first()
+          .getByLabel('Name')
+          .inputValue(),
+      )
+      .toBe('Drucker');
+    expect(
+      await page.getByLabel('Wie viele Fälle sind zu Beginn im Prozess?', { exact: true }).inputValue(),
+    ).toBe('5');
+
+    // A proposal like a loaded enrichment, with the words of the answers as sources.
+    await button(page, 'Vorschlag erzeugen').click();
+    const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
+    await proposal.waitFor();
+    expect(await proposal.locator('.setting').count()).toBe(7);
+    expect(await proposal.textContent()).toContain('drei Stunden');
+    expect(await proposal.textContent()).toContain('Interview 2.3');
+    await proposal.getByRole('button', { name: 'Bestätigen' }).click();
+    await expect.poll(() => lines(page)).toContain('Stelle Drucker: 2 Marken');
+    await page.close();
+  }, 60_000);
+
+  it('shows what the net says already as known, and does not ask it', async () => {
+    const page = await open({}, /^J3 /);
+    await button(page, 'Interview zum Netz öffnen').click();
+    await page.getByRole('tab', { name: /Ist-Prozess/ }).click();
+    expect(await page.getByText('Im Netz: Drucker, 2').count()).toBe(1);
+    expect(await page.getByText('Im Netz: aus den Daten').count()).toBe(1);
+    expect(await page.getByLabel('Anzahl').count()).toBe(0);
+    expect(await page.getByLabel(/Dauer in/).count()).toBe(0);
+    // Nothing is proposed from an interview without an answer, and the button says why.
+    expect(await button(page, 'Vorschlag erzeugen').isDisabled()).toBe(true);
+    await page.close();
+  }, 60_000);
+
   it('asks no other server for anything (R-3)', () => {
     expect(requests.length).toBeGreaterThan(5);
     for (const url of requests) expect(url.startsWith(site.url) || url.startsWith('data:'), url).toBe(true);

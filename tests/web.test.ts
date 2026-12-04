@@ -459,6 +459,7 @@ describe('the interface uses commands only (FA-100, acceptance of AP4)', () => {
     expect(commandsFor('a.json', '{"format":"scenario"}').map((c) => c.name)).toEqual(['scenario.set']);
     expect(commandsFor('a.json', '{"format":"language"}').map((c) => c.name)).toEqual(['language.load']);
     expect(commandsFor('a.json', '{"format":"mapping"}').map((c) => c.name)).toEqual(['mapping.load']);
+    expect(commandsFor('a.json', '{"format":"interview"}').map((c) => c.name)).toEqual(['interview.set']);
     expect(commandsFor('a.jsonl', '').map((c) => c.name)).toEqual(['events.load']);
     expect(() => commandsFor('a.txt', '')).toThrow(/no format for '.txt'/);
   });

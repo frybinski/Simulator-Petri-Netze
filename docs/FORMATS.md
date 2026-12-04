@@ -489,3 +489,31 @@ said in the interview. Example: `examples/druckfertigung.enrichment.json`.
   - A duration is a whole number and stands in place of an expression the transition had as its delay.
   - `cases` and `arrivals` are refused: they say a number, and the cases of a JSON net are documents,
     which come with its scenario.
+
+## Interview (`"format": "interview"`)
+
+The answers of the interview page (`docs/INTERVIEW.md`), bound to the net they were given for. Schema:
+`docs/schemas/interview.schema.json`.
+
+```json
+{
+  "format": "interview",
+  "version": 1,
+  "net": { "id": "druckfertigung", "hash": "..." },
+  "answers": {
+    "1.4": { "value": "hours" },
+    "2.3:t_druck": { "text": "Drucker", "count": 2, "note": "Wir haben zwei Drucker." },
+    "2.4:t_druck": { "value": 8, "estimated": true },
+    "3.2:arrivals": { "value": 6 }
+  }
+}
+```
+
+- The key of an answer is the id of its question; a question about an element has `"<id>:<element>"`. The
+  rate of question 3.2 is four answers: `3.2:arrivals`, `3.2:period`, `3.2:periods`, `3.2:random`.
+- An answer has only the fields its question uses: `text` (words, a resource name, the "other" of 3.1), `value`
+  (number, yes/no, the id of an option, or a list of ids), `count`, `estimated`, and `note`, the person's own
+  words, which become the `source` of a value proposed from the answer (else `Interview <id>`).
+- `net.hash` is the hash of the net. The command `interview.set` refuses an interview of another net or
+  another version of it. Loading a net clears the interview; confirming an enrichment moves it to the new net.
+- Questions of text and choice kinds are not turned into values; they are kept for the copilot.

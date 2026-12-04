@@ -18,6 +18,7 @@ import { Canvas, type CanvasHandle } from './Canvas.tsx';
 import { domainFor } from './domainview.tsx';
 import { type EXAMPLES, exampleText, offeredExamples } from './examples.ts';
 import { Brand, Icon, IconButton } from './icons.tsx';
+import { InterviewPage } from './interview.tsx';
 import { Side } from './side.tsx';
 import {
   app,
@@ -31,7 +32,7 @@ import {
 } from './store.ts';
 import { Drawer } from './tabs.tsx';
 import { type Lang, TEXTS, type Texts } from './texts.ts';
-import { availableViews, type ViewBlock, type ViewProps } from './views.ts';
+import { availableViews, type ViewBlock, type ViewProps, views } from './views.ts';
 
 /** One step of a run at speed 1, and the part of it in which the bundle is animated, in milliseconds. */
 const STEP_MS = 700;
@@ -88,6 +89,8 @@ export function App() {
   const [origin, setOrigin] = useState<string>();
   /** Whether the column lists the assumptions of the run while nothing is selected. */
   const [overview, setOverview] = useState(false);
+  /** Whether the interview page takes the place of the views and the column. */
+  const [interviewing, setInterviewing] = useState(false);
   /** The scenario the outcome of the run is compared with. It belongs to the net it was kept for. */
   const [base, setBase] = useState<{ net: Net; scenario: Scenario }>();
   const t = TEXTS[prefs.lang];
@@ -227,6 +230,8 @@ export function App() {
         setPrefs={setPrefs}
         t={t}
         overview={overview}
+        interviewing={interviewing && state.net !== undefined}
+        setInterviewing={setInterviewing}
         setOverview={(on) => {
           setOverview(on);
           // The column is for the selected element first: the list takes its place.
@@ -262,28 +267,36 @@ export function App() {
         </div>
       )}
       {/* The workspace: the views, and to their right the column for the selected element (UI-07). */}
-      <div className="workspace">
-        <Views props={props} prefs={prefs} setPrefs={setPrefs} origin={origin} setOrigin={setOrigin} />
-        {/* In the basic mode every element is seen as in the domain view: the run, and no data. */}
-        <Side
-          {...props}
-          origin={prefs.basic ? 'domain' : origin}
-          overview={overview}
-          setOverview={setOverview}
-          base={base && base.net === state.net ? base.scenario : undefined}
-          setBase={(scenario) => setBase(scenario && state.net ? { net: state.net, scenario } : undefined)}
-        />
-      </div>
-      <RunBar
-        state={state}
-        t={t}
-        send={send}
-        speed={speed}
-        setSpeed={setSpeed}
-        time={time}
-        basic={prefs.basic}
-      />
-      {!prefs.basic && <Drawer {...props} fail={(detail) => setMessage({ kind: 'rejected', detail })} />}
+      {interviewing && state.net ? (
+        <InterviewScreen props={props} close={() => setInterviewing(false)} />
+      ) : (
+        <>
+          <div className="workspace">
+            <Views props={props} prefs={prefs} setPrefs={setPrefs} origin={origin} setOrigin={setOrigin} />
+            {/* In the basic mode every element is seen as in the domain view: the run, and no data. */}
+            <Side
+              {...props}
+              origin={prefs.basic ? 'domain' : origin}
+              overview={overview}
+              setOverview={setOverview}
+              base={base && base.net === state.net ? base.scenario : undefined}
+              setBase={(scenario) =>
+                setBase(scenario && state.net ? { net: state.net, scenario } : undefined)
+              }
+            />
+          </div>
+          <RunBar
+            state={state}
+            t={t}
+            send={send}
+            speed={speed}
+            setSpeed={setSpeed}
+            time={time}
+            basic={prefs.basic}
+          />
+          {!prefs.basic && <Drawer {...props} fail={(detail) => setMessage({ kind: 'rejected', detail })} />}
+        </>
+      )}
     </div>
   );
 }
@@ -295,6 +308,8 @@ function Header({
   t,
   overview,
   setOverview,
+  interviewing,
+  setInterviewing,
   onFiles,
   onExample,
 }: {
@@ -304,6 +319,8 @@ function Header({
   t: Texts;
   overview: boolean;
   setOverview: (on: boolean) => void;
+  interviewing: boolean;
+  setInterviewing: (on: boolean) => void;
   onFiles: (files: File[]) => void;
   onExample: (example: (typeof EXAMPLES)[number]) => void;
 }) {
@@ -383,6 +400,19 @@ function Header({
         <Icon name="sliders" />
         <span className="wide">{t.assumptions}</span>
       </button>
+      {/* The questions of the guide, beside the net: their answers become a proposal for the net. */}
+      <button
+        type="button"
+        className="button"
+        aria-label={t.interviewShow}
+        title={t.interviewShow}
+        aria-pressed={interviewing}
+        disabled={!state.net}
+        onClick={() => setInterviewing(!interviewing)}
+      >
+        <Icon name="interview" />
+        <span className="wide">{t.interview}</span>
+      </button>
       {/* Basic or expert mode: what a user of the domain view does not need is shown on request. */}
       <button
         type="button"
@@ -436,6 +466,30 @@ function Header({
         <p>{t.licence}</p>
       </div>
     </header>
+  );
+}
+
+/** The interview page with the net view beside it. The picture is read-only: a click selects, it never fires. */
+function InterviewScreen({ props, close }: { props: ViewProps; close: () => void }) {
+  const narrow = useMedia('(max-width: 720px)');
+  const look: ViewProps['send'] = (name, args) =>
+    name === 'select'
+      ? props.send(name, args)
+      : name === 'run.fire'
+        ? props.send('select', { elements: [(args as { transition: string }).transition] })
+        : undefined;
+  return (
+    <InterviewPage
+      props={props}
+      close={close}
+      picture={
+        narrow ? undefined : (
+          <ViewFrame view={views.get('net')} props={props} select={look}>
+            {null}
+          </ViewFrame>
+        )
+      }
+    />
   );
 }
 

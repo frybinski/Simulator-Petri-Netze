@@ -484,6 +484,104 @@
     "undoable": true
   },
   {
+    "name": "interview.set",
+    "description": {
+      "de": "Setzt die Antworten des Interviews zum geladenen Netz. Sie müssen zu diesem Netz gehören.",
+      "en": "Sets the answers of the interview for the loaded net. They must belong to this net."
+    },
+    "args": {
+      "type": "object",
+      "required": [
+        "interview"
+      ],
+      "properties": {
+        "interview": {
+          "type": "object",
+          "required": [
+            "format",
+            "version",
+            "net",
+            "answers"
+          ],
+          "properties": {
+            "format": {
+              "type": "string",
+              "const": "interview"
+            },
+            "version": {
+              "type": "number",
+              "const": 1
+            },
+            "net": {
+              "type": "object",
+              "required": [
+                "id",
+                "hash"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "hash": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            },
+            "answers": {
+              "type": "object",
+              "patternProperties": {
+                "^.*$": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "estimated": {
+                      "type": "boolean"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": false
+  },
+  {
     "name": "undo",
     "description": {
       "de": "Nimmt den letzten Befehl zurück, der Netz, Szenario, Änderungen, Sprache oder Abbildung betrifft.",

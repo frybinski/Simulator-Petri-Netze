@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 03.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md` · Fertig: AP0 bis AP6, BP0 bis BP6 ·
-Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 679 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 683 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -30,7 +30,7 @@ Nächster Schritt: Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), 
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 43 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 48 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -1637,6 +1637,68 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   und Kennzahlen. Dort sagt man eine Änderung in Worten und bekommt einen Vorschlag, der als Ganzes bestätigt
   oder verworfen wird (H120). Die zwei Hilfen auf der Seite des Interviews bleiben (Textantworten lesen,
   nachfragen). Im Leitfaden nachgetragen.
+
+- **H148 Die Interviewseite (Auftrag an den Agenten, 04.12.2026). Baut den Vorschlag aus H147 ohne Copilot und ohne LLM.**
+  Gebaut:
+  1. **Kern** (`packages/commands/src/interview.ts`, ohne DOM): die Fragen als Daten (`QUESTIONS`), das Format
+     `interview` Version 1 (TypeBox, `docs/schemas/interview.schema.json`, beschrieben in `docs/FORMATS.md`),
+     `isInterview`, `elementsOf` (Fallstellen, Verzweigungen, was das Netz schon sagt) und die reine Funktion
+     `enrichmentFromInterview(interview, net, szenario)`. `arrivalTimes` aus `assumptions.ts` ist dafür exportiert.
+  2. **Zustand.** `state.interview` und der Befehl `interview.set { interview }` (prüft Form und Hash des Netzes,
+     sonst Fehler). `net.load` löscht das Interview. `commandsFor` kennt `format: 'interview'`.
+     `docs/schemas/commands.json` ist bewusst neu erzeugt.
+  3. **Seite** (`packages/web/src/interview.tsx`, Stil in `app.css`, Texte in `texts.ts`): Knopf „Interview“ im Kopf
+     (Basis- und Expertenmodus), Schritte links, Fragen in der Mitte, Netzsicht rechts (nur lesend), schmal Reiter
+     ohne Netzsicht. Fragen 1.5, 2.1, 3.3, 3.4 mit Ja/Nein und Folgefrage nur bei Ja. Im Teil 2 eine Gruppe je
+     Element; hat ein Feld der Gruppe den Fokus, wählt die Seite das Element mit `select`, und die Netzsicht
+     markiert es. „Speichern“ lädt `<netz>.interview.json` herunter (Blob und Anker). „Vorschlag erzeugen“
+     schickt `change.propose` wie bei einer geladenen Anreicherung und geht zur Simulation zurück.
+  4. **Erkenntnis aus dem Ansehen.** In der Netzsicht der Interviewseite sah „aktiviert“ (rosa Füllung) aus wie
+     „gewählt“. Dort ist die Füllung für aktivierte Transitionen aufgehoben und die Wahl stärker gezeichnet.
+
+  Eigene Festlegungen, zu bestätigen:
+  1. **Welche Antworten Werte werden.** Ressourcen (2.3), Dauern (2.4), Fälle (2.6) und Ankünfte (3.2). Alles
+     andere (Text, Wahl, Ja/Nein, 3.1, 3.5, Einheit 1.4 über die Beschriftung hinaus) wird nur gespeichert; der
+     Copilot liest es später.
+  2. **Quelle.** Der `note` („Wortlaut“) der Antwort, sonst `Interview <Fragennummer>`. Bei einer gruppierten
+     Ressource die verschiedenen Quellen, mit Leerzeichen verbunden.
+  3. **Was das Netz sagt, wird nicht gefragt.** Liest eine Transition schon eine Kapazitäts- oder Trägerstelle,
+     steht dort „Im Netz: Drucker, 2“ (Name aus der Fachsicht); hat sie eine Dauer, „Im Netz: 8“ oder „aus den
+     Daten“. Dafür gibt es keine Ressource und keine Dauer im Vorschlag, auch nicht aus einer alten Antwort.
+  4. **JSON-Netz:** nur Ressourcen und Dauern. Fälle und Ankünfte bleiben Antworten; die Annahmen setzen sie (H143).
+  5. **Entwurf im Browser** je Hash des Netzes (`petri-simulator.interview.<hash>`, alles in try/catch), geschrieben
+     bei jeder Änderung, gelesen beim Öffnen der Seite, wenn der Zustand kein Interview hat (Neuladen, Rückgängig).
+     Entwürfe von Netzen, die nicht wieder geöffnet werden, bleiben (im Code als `shortcut:`).
+  6. **Die Datei ist an den Hash des Netzes gebunden** wie eine Abbildung. Bestätigt jemand eine Anreicherung, folgt
+     das Interview dem neuen Netz (wie die Abbildung, H138 Festlegung 1); sonst stünden die Antworten danach nicht mehr da.
+  7. **`interview.set` ist nicht rückgängig zu machen.** Sonst füllte jede getippte Ziffer die Liste. Folge: Ein
+     `undo` baut den Zustand ohne Interview neu auf, die Seite holt es aus dem Entwurf zurück.
+  8. **Einheiten sind nur Beschriftung.** „Dauer in Stunden“ nach 1.4, ohne Umrechnung; ohne Antwort „Zeiteinheiten“.
+  9. **Ressourcen werden nach Namen gruppiert:** `{ id: 'r_<name>', name, count, takenAt }`; bei verschiedenen
+     Anzahlen zu einem Namen gilt die größte (Kommentar im Code). Fehlt die Anzahl, gilt 1. Id aus dem Namen
+     (ä, ö, ü, ß umgeschrieben), bei Kollision mit einer Id des Netzes mit Zähler.
+  10. **Kein Copilot,** kein LLM, kein Netzzugriff.
+  11. **Abweichungen vom Auftrag:** (a) Frage 3.1 hat die Art `multi` (mehrere Optionen) statt `choice`, mit dem
+      Text „Sonstiges“ im Feld `text`. (b) Die Rate aus 3.2 sind vier Antworten `3.2:arrivals|period|periods|random`,
+      damit `Answer` klein bleibt; der Wortlaut hängt an `3.2:arrivals`. (c) Folgefragen haben eigene Ids
+      (`1.5a`, `2.1a`, `3.3a`, `3.4a`). (d) Läufeleiste und Reiter unten sind auf der Interviewseite ausgeblendet.
+      (e) Zahlen sind ganze Zahlen (wie H143, Festlegung 3). (f) Die Reihenfolge der Gruppen im Teil 2 folgt der
+      Lage in der Fachsicht, sonst der Liste des Netzes. (g) Ein Klick auf eine aktivierte Transition in der
+      Netzsicht der Interviewseite wählt sie, er schaltet nicht.
+
+  Nicht gebaut: Umwelt und Kennzahlen aus 1.5, 3.1, 3.3, Varianten, das Schema aus 2.2, jede Hilfe durch ein LLM.
+
+  Geprüft: `npm run check` (683 Tests; neu: Kern auf B1 mit Gruppierung, Schätzung, Quelle, Fällen und Ankünften
+  wie in H143 mit Startwert, auf J3 ohne Ressource und Dauer, `interview.set` mit falschem Hash und falscher Form,
+  der bestätigte Vorschlag gibt einen Lauf, der startet, `commandsFor`, Schema, Befehlsverzeichnis),
+  `npm run test:browser` (28 bestanden, 2 übersprungen; neu: B1 beantworten, Fokus markiert das Element in der
+  Netzsicht, Neuladen behält die Antworten, „Vorschlag erzeugen“ zeigt den Vorschlag mit den Werten und den Sätzen;
+  J3 zeigt „Im Netz“ und fragt nicht), Bildschirmfotos `docs/screens/43` bis `47` in hell und dunkel angesehen
+  (Teil 1, 2 mit markiertem Element, 3, der Vorschlag, Teil 2 schmal).
+
+  Nach der Durchsicht geändert: Der Knopf „Interview“ hatte dasselbe Zeichen wie „Über“ (Kreis mit i, auf
+  schmalen Bildschirmen zweimal nebeneinander); er hat jetzt eine Sprechblase. Die Gruppen in Teil 2 heißen
+  „Schritt …“ statt „Transition …“, weil die Seite sich an Fachanwender richtet. Geprüft wie oben, Fotos neu.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

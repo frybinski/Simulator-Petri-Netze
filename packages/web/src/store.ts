@@ -1,5 +1,5 @@
 import '@petri/kernel-pt';
-import { type AppState, type Command, createApp } from '@petri/commands';
+import { type AppState, type Command, createApp, type Interview, isInterview } from '@petri/commands';
 import { formatFor, formats } from '@petri/formats';
 import wasm from '@petri/jsonnet/jsonnet.wasm?url';
 import { prepareJsonKernel } from '@petri/kernel-json';
@@ -73,9 +73,33 @@ export function writePrefs(prefs: Prefs): void {
   }
 }
 
+const DRAFT = 'petri-simulator.interview.';
+
+/**
+ * The answers typed so far for a net, kept on this computer by the hash of the net, so that a reload does
+ * not lose them. shortcut: drafts of nets that are not opened again stay, a few kilobytes each; clean up
+ * once someone works with many nets.
+ */
+export function readDraft(hash: string): Interview | undefined {
+  try {
+    const draft = JSON.parse(localStorage.getItem(DRAFT + hash) ?? 'null');
+    return isInterview(draft) && draft.net.hash === hash ? draft : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeDraft(interview: Interview): void {
+  try {
+    localStorage.setItem(DRAFT + interview.net.hash, JSON.stringify(interview));
+  } catch {
+    // Without storage the answers live in the page only; they can still be saved as a file.
+  }
+}
+
 /**
  * The commands that load a file, by what the file is: a net in one of the registered formats, a scenario,
- * an event stream, a language or a mapping. Throws if the file is none of them.
+ * an event stream, a language, a mapping or an interview. Throws if the file is none of them.
  */
 export function commandsFor(file: string, text: string): Command[] {
   const dot = file.lastIndexOf('.');
@@ -87,6 +111,7 @@ export function commandsFor(file: string, text: string): Command[] {
     if (kind === 'language') return [{ name: 'language.load', args: { text } }];
     if (kind === 'mapping') return [{ name: 'mapping.load', args: { text } }];
     // What an interview adds to the net is proposed: it changes the net only when it is confirmed.
+    if (kind === 'interview') return [{ name: 'interview.set', args: { interview: JSON.parse(text) } }];
     if (kind === 'enrichment')
       return [{ name: 'change.propose', args: { target: 'net', content: JSON.parse(text), note: file } }];
   }

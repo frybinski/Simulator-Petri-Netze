@@ -422,6 +422,70 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
         await page.locator('.figures div', { hasText: 'Energie' }).evaluate((e) => e.scrollIntoView());
     },
   ]),
+  // The interview page for the simple net B1: the three parts, the element of a question marked in the net,
+  // the proposal on the simulation page, and part 2 on a narrow screen.
+  ...(
+    [
+      ['43-interview-kontext', 1440, 1, false],
+      ['44-interview-ist', 1440, 2, false],
+      ['45-interview-simulation', 1440, 3, false],
+      ['46-interview-vorschlag', 1440, 0, true],
+      ['47-interview-ist-schmal', 400, 2, false],
+    ] as const
+  ).map(([name, width, part, propose]): (typeof shots)[number] => [
+    name,
+    width,
+    width > 500 ? 900 : 800,
+    async (page) => {
+      await example(page, /^B1 /);
+      await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
+      const pick = (label: RegExp) => page.getByRole('tab', { name: label });
+      const say = (group: string) => page.getByRole('group', { name: group });
+      await pick(/Kontext/).click();
+      await page
+        .getByLabel('Was macht der Betrieb, und wozu dient der Prozess?')
+        .fill('Eine Druckerei für Ersatzteile aus dem 3D-Drucker.');
+      await page
+        .getByRole('combobox', { name: 'In welcher Zeiteinheit denken Sie über den Prozess?' })
+        .selectOption('hours');
+      await page
+        .getByRole('group', { name: /Wirkt etwas von außen/ })
+        .getByRole('button', { name: 'Nein' })
+        .click();
+      await pick(/Ist-Prozess/).click();
+      await say('Schritt Drucker').getByLabel('Name').fill('Drucker');
+      await say('Schritt Drucker').getByLabel('Anzahl').fill('2');
+      await say('Schritt Drucker').getByLabel('Dauer in Stunden').fill('8');
+      await say('Schritt Drucker')
+        .getByLabel('Wie lange dauert der Schritt?: Wortlaut')
+        .fill('Ein Druck läuft im Schnitt acht Stunden.');
+      await say('Schritt Teil entnehmen').getByLabel('Dauer in Stunden').fill('3');
+      await say('Schritt Teil entnehmen').getByLabel('geschätzt').check();
+      await page.getByLabel('Wie viele Fälle sind zu Beginn im Prozess?', { exact: true }).fill('4');
+      await pick(/Gewünschte Simulation/).click();
+      await page
+        .getByRole('group', { name: 'Was soll die Simulation beantworten?' })
+        .getByLabel('Durchsatz')
+        .check();
+      await page
+        .getByRole('group', { name: 'Was soll die Simulation beantworten?' })
+        .getByLabel('Wartezeiten')
+        .check();
+      await page.getByLabel('Ankünfte je Zeitraum').fill('6');
+      await page.getByLabel(/Länge des Zeitraums/).fill('24');
+      await page.getByLabel('Zeiträume').fill('2');
+      await page.getByLabel('zufällig verteilt').check();
+      if (propose) {
+        await page.getByRole('button', { name: 'Vorschlag erzeugen' }).click();
+        await page.getByRole('complementary', { name: 'Vorschlag' }).waitFor();
+        return;
+      }
+      await pick(part === 1 ? /Kontext/ : part === 2 ? /Ist-Prozess/ : /Gewünschte Simulation/).click();
+      // The focus is in the group of the printing: its element is marked in the net view.
+      if (part === 2) await say('Schritt Drucker').getByLabel('Name').focus();
+      await page.waitForTimeout(300);
+    },
+  ]),
   // A definition changed in the column, before it is applied.
   [
     '22-json-anpassen',

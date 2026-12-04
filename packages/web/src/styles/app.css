@@ -1481,6 +1481,290 @@ code {
   }
 }
 
+/* The interview page: the parts as steps, the questions of one part, and beside them the net (docs/INTERVIEW.md). */
+.interview {
+  display: grid;
+  flex: 1;
+  grid-template-areas:
+    "side form net"
+    "side actions net";
+  grid-template-columns: 14rem minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  background: var(--canvas);
+}
+
+.iv-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  grid-area: side;
+  padding: var(--space-3);
+  border-right: 1px solid var(--line);
+  background: var(--chrome);
+}
+
+.iv-side > .button {
+  justify-content: flex-start;
+}
+
+.iv-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.iv-steps .tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+.iv-steps .tab[aria-selected="true"] {
+  background: var(--hover);
+}
+
+.iv-steps .tab[aria-selected="true"]::after {
+  top: var(--space-2);
+  right: auto;
+  bottom: var(--space-2);
+  left: 0;
+  width: 3px;
+  height: auto;
+  border-radius: 2px;
+}
+
+.iv-number {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: var(--text-s);
+}
+
+.iv-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  grid-area: form;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow-y: auto;
+}
+
+.iv-form h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.iv-hint {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.iv-actions {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  grid-area: actions;
+  padding: var(--space-2) var(--space-5);
+  border-top: 1px solid var(--line);
+  background: var(--chrome);
+}
+
+.iv-actions .button.primary {
+  background: var(--mark);
+  color: var(--mark-ink);
+}
+
+.iv-net {
+  grid-area: net;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+}
+
+.iv-net .net .enabled .shape {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.iv-net .net .selected .shape {
+  fill: var(--mark-soft);
+  stroke: var(--mark);
+  stroke-width: 3;
+}
+
+.iv-net .view {
+  height: 100%;
+}
+
+/* A question: its words, and under them what answers it. */
+.iv-q,
+.iv-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.iv-ask {
+  padding: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.iv-q textarea,
+.iv-q select,
+.iv-q input[type="text"],
+.iv-q input[type="number"] {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.iv-q textarea {
+  resize: vertical;
+}
+
+.iv-q select,
+.iv-q .segmented {
+  align-self: flex-start;
+  height: var(--control);
+}
+
+.iv-q input[type="number"] {
+  width: 7rem;
+  height: var(--control);
+}
+
+.iv-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: flex-end;
+}
+
+.iv-num {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--ink-2);
+  font-size: var(--text-m);
+}
+
+.iv-num input[type="text"] {
+  height: var(--control);
+}
+
+.iv-check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--control);
+}
+
+.iv-check input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--mark);
+}
+
+.iv-note {
+  max-width: 24rem;
+  height: calc(var(--control) - 4px);
+  font-size: var(--text-m);
+}
+
+.iv-known {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* The questions of one element of the net, which is marked in the net view while one of them has the focus. */
+.iv-group {
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.iv-group:focus-within {
+  border-color: var(--mark);
+  box-shadow: inset 3px 0 0 var(--mark);
+}
+
+.iv-group legend {
+  padding: 0 var(--space-2);
+  font-weight: 600;
+}
+
+.iv-group legend .kind {
+  margin-right: var(--space-1);
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+@media (max-width: 720px) {
+  .interview {
+    grid-template-areas:
+      "side"
+      "form"
+      "actions";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .iv-side {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .iv-steps {
+    flex-flow: row wrap;
+  }
+
+  .iv-steps .tab {
+    flex: none;
+    padding: 0 var(--space-2);
+  }
+
+  .iv-steps .tab[aria-selected="true"]::after {
+    top: auto;
+    right: var(--space-2);
+    bottom: 0;
+    left: var(--space-2);
+    width: auto;
+    height: 2px;
+  }
+
+  .iv-form {
+    padding: var(--space-3);
+  }
+
+  .iv-actions {
+    padding: var(--space-2);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .canvas .bar-fill {
     transform: scaleX(var(--from));

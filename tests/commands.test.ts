@@ -3,20 +3,28 @@ import {
   ARRIVALS_LIMIT,
   type Assumption,
   applyNetChange,
+  arrivalTimes,
   assumptionsOf,
   bindingsOf,
   commandDirectory,
   countsTime,
   createApp,
   domainOf,
+  type Enrichment,
+  elementsOf,
+  emptyInterview,
   enabledOf,
   endOf,
+  enrichmentFromInterview,
+  type Interview,
+  keyOf,
   markingOf,
   nextTime,
   OUTCOME_LIMIT,
   outcomeFor,
   outcomeOf,
   previewChange,
+  withAnswer,
   withAssumption,
   withSeed,
 } from '@petri/commands';
@@ -82,6 +90,7 @@ describe('directory of commands (FA-100, FA-101)', () => {
       'change.propose',
       'change.confirm',
       'change.reject',
+      'interview.set',
       'undo',
       'redo',
       'language.load',
@@ -1183,5 +1192,105 @@ describe('an enrichment: what an interview adds to a simple net', () => {
     expect(() => run('change.propose', { target: 'net', content })).toThrow(
       'need a net with exactly one start place',
     );
+  });
+});
+
+describe('an interview: its answers become an enrichment, proposed like a loaded one', () => {
+  const answer = (interview: Interview, key: string, a: object) => withAnswer(interview, key, a);
+  const b1net = loadExample('druckfertigung.wfn');
+  const scenario = defaultScenario(b1net, 'druckfertigung');
+  const said = (...entries: [string, object][]) =>
+    entries.reduce((i, [key, a]) => answer(i, key, a), emptyInterview(b1net));
+
+  it('groups transitions of one name, keeps estimates, cases and sources, and spreads arrivals as the assumptions do', () => {
+    const interview = said(
+      [keyOf('2.3', 't_druck'), { text: 'Drucker', count: 2, note: 'zwei Drucker' }],
+      [keyOf('2.3', 't_gut'), { text: 'Prüfung', count: 1 }],
+      [keyOf('2.3', 't_fehl'), { text: 'Prüfung', count: 3 }],
+      [keyOf('2.4', 't_druck'), { value: 8 }],
+      [keyOf('2.4', 't_entnahme'), { value: 3, estimated: true, note: 'schätze ich' }],
+      ['2.6', { value: 4 }],
+      [keyOf('3.2', 'arrivals'), { value: 3 }],
+      [keyOf('3.2', 'period'), { value: 6 }],
+      [keyOf('3.2', 'periods'), { value: 2 }],
+      [keyOf('3.2', 'random'), { value: true }],
+    );
+    const e = enrichmentFromInterview(interview, b1net, scenario);
+    expect(e.resources).toEqual([
+      { id: 'r_drucker', name: 'Drucker', count: 2, takenAt: ['t_druck'], source: 'zwei Drucker' },
+      // The counts differ for one name: the largest is taken.
+      { id: 'r_pruefung', name: 'Prüfung', count: 3, takenAt: ['t_fehl', 't_gut'], source: 'Interview 2.3' },
+    ]);
+    expect(e.durations).toEqual([
+      { transition: 't_druck', value: 8, source: 'Interview 2.4' },
+      { transition: 't_entnahme', value: 3, estimated: true, source: 'schätze ich' },
+    ]);
+    expect(e.cases).toEqual({ value: 4, source: 'Interview 2.6' });
+    // Six arrivals over twelve units, as the assumptions spread them: even, or drawn with the seed.
+    const times = (a: Enrichment['arrivals']) =>
+      (a ?? []).flatMap(({ atTime, count }) => Array(count).fill(atTime));
+    expect(times(e.arrivals)).toEqual(arrivalTimes(6, 12, scenario.seed));
+    expect(times(e.arrivals)).not.toEqual(arrivalTimes(6, 12));
+    expect(e.arrivals?.every((a) => a.source === 'Interview 3.2')).toBe(true);
+    const even = enrichmentFromInterview(
+      withAnswer(interview, keyOf('3.2', 'random'), { value: false }),
+      b1net,
+      scenario,
+    );
+    expect(even.arrivals?.map((a) => a.atTime)).toEqual([2, 4, 6, 8, 10, 12]);
+    const other = enrichmentFromInterview(interview, b1net, { ...scenario, seed: 99 });
+    expect(times(other.arrivals)).toEqual(arrivalTimes(6, 12, 99));
+  });
+
+  it('proposes nothing for what the net says already, and for a JSON net no cases or arrivals', () => {
+    const j3 = loadExample('druckerei-daten.json');
+    const sc = defaultScenario(j3, 'druckerei-daten');
+    const { known, transitions } = elementsOf(j3);
+    expect(transitions.every((t) => known[t]?.resource && known[t]?.delay !== undefined)).toBe(true);
+    let interview = emptyInterview(j3);
+    for (const t of transitions) {
+      interview = withAnswer(interview, keyOf('2.3', t), { text: 'Hand', count: 1 });
+      interview = withAnswer(interview, keyOf('2.4', t), { value: 5 });
+    }
+    interview = withAnswer(interview, '2.6', { value: 4 });
+    interview = withAnswer(interview, keyOf('3.2', 'arrivals'), { value: 3 });
+    interview = withAnswer(interview, keyOf('3.2', 'period'), { value: 6 });
+    const e = enrichmentFromInterview(interview, j3, sc);
+    // The net says every resource and every duration: nothing is added.
+    expect(e.resources).toBeUndefined();
+    expect(e.durations).toBeUndefined();
+    expect(e.cases).toBeUndefined();
+    expect(e.arrivals).toBeUndefined();
+  });
+
+  it('is set only for the net it was made for, in the right form, and follows a confirmed enrichment', () => {
+    const { run, state } = app();
+    const interview = said(
+      [keyOf('2.3', 't_druck'), { text: 'Drucker', count: 2 }],
+      [keyOf('2.4', 't_druck'), { value: 8 }],
+    );
+    run('interview.set', { interview });
+    expect(state().interview).toEqual(interview);
+    expect(() =>
+      run('interview.set', { interview: { ...interview, net: { id: 'x', hash: 'sha256:0' } } }),
+    ).toThrow('belongs to another net');
+    expect(() => run('interview.set', { interview: { ...interview, version: 2 } })).toThrow(
+      "command 'interview.set'",
+    );
+    expect(() =>
+      run('interview.set', { interview: { ...interview, answers: { a: { count: -1 } } } }),
+    ).toThrow("command 'interview.set'");
+    // The proposal is confirmed as a whole and gives a run that starts; the interview follows the net.
+    const id = run('change.propose', {
+      target: 'net',
+      content: enrichmentFromInterview(interview, state().net as Net, state().scenario as Scenario),
+      note: 'Interview',
+    }) as string;
+    run('change.confirm', { id });
+    expect(state().net?.places.map((p) => p.id)).toContain('r_drucker');
+    expect(state().interview?.net.hash).not.toBe(interview.net.hash);
+    expect(() => run('run.step')).not.toThrow();
+    run('net.load', { name: 'druckfertigung', format: 'wfn', text: readExample('druckfertigung.wfn') });
+    expect(state().interview).toBeUndefined();
   });
 });

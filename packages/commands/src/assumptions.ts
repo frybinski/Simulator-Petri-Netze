@@ -57,7 +57,7 @@ export const ARRIVALS_LIMIT = 10_000;
  * The times at which `count` cases arrive, the last one at `until`: at even distances, or with a seed
  * the others at times drawn from those before `until`. The same numbers give the same times (R-4).
  */
-function arrivalTimes(count: number, until: number, seed?: number): number[] {
+export function arrivalTimes(count: number, until: number, seed?: number): number[] {
   if (count === 0) return [];
   if (seed === undefined || until < 2)
     return Array.from({ length: count }, (_, i) => Math.ceil(((i + 1) * until) / count));

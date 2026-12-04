@@ -1,0 +1,413 @@
+import {
+  type Answer,
+  elementsOf,
+  emptyInterview,
+  enrichmentFromInterview,
+  keyOf,
+  QUESTIONS,
+  type Question,
+  RATE_PARTS,
+  withAnswer,
+} from '@petri/commands';
+import { type Net, netHash } from '@petri/model';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { domainShown } from './domainview.tsx';
+import { Icon } from './icons.tsx';
+import { readDraft, writeDraft } from './store.ts';
+import type { ViewProps } from './views.ts';
+
+/** The file of the answers, offered for download: a Blob and an anchor, nothing leaves the machine (R-3). */
+function download(name: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = name;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+/**
+ * The interview page: the questions of the guide in three parts, next to the net (docs/INTERVIEW.md). It
+ * keeps the answers in the application (`interview.set`) and in a draft on this computer, and turns them
+ * into a proposal for the net with `change.propose`, as a loaded enrichment is.
+ * `picture` is the net view, read-only; without it (a narrow screen) the page is the questions alone.
+ */
+export function InterviewPage({
+  props,
+  picture,
+  close,
+}: {
+  props: ViewProps;
+  picture?: ReactNode;
+  close: () => void;
+}) {
+  const { state, t, send } = props;
+  const net = state.net as Net;
+  const [part, setPart] = useState<1 | 2 | 3>(1);
+  const hash = useMemo(() => netHash(net), [net]);
+  const stored = state.interview?.net.hash === hash ? state.interview : undefined;
+  const interview = stored ?? emptyInterview(net);
+
+  // Typed answers must not be lost: a draft per net is read back when the net has no interview in the
+  // application (after a reload, or an undo), and written whenever the interview changes.
+  useEffect(() => {
+    const draft = stored ? undefined : readDraft(hash);
+    if (draft) send('interview.set', { interview: draft });
+  }, [stored, hash, send]);
+  useEffect(() => {
+    if (stored) writeDraft(stored);
+  }, [stored]);
+  // The element of a question is marked in the net view; none stays marked when the page is left.
+  useEffect(() => () => void send('select', { elements: [] }), [send]);
+
+  const get = (key: string): Answer => interview.answers[key] ?? {};
+  const patch = (key: string, change: Answer) =>
+    send('interview.set', { interview: withAnswer(interview, key, { ...get(key), ...change }) });
+
+  const unit = t.interviewUnits[String(get('1.4').value ?? 'none')] ?? t.interviewUnits.none;
+  const elements = useMemo(() => elementsOf(net), [net]);
+  const domain = domainShown(state).domain;
+  const nameOf = (id: string) =>
+    domain?.entries[id]?.name ??
+    [...net.places, ...net.transitions].find((node) => node.id === id)?.label ??
+    id;
+
+  const enrichment = useMemo(() => {
+    try {
+      return enrichmentFromInterview(interview, net, state.scenario as NonNullable<typeof state.scenario>);
+    } catch {
+      return undefined;
+    }
+  }, [interview, net, state.scenario]);
+  const nothing =
+    !enrichment ||
+    !(
+      enrichment.resources?.length ||
+      enrichment.durations?.length ||
+      enrichment.cases ||
+      enrichment.arrivals?.length
+    );
+
+  const field = (q: Question, element?: string): ReactNode => {
+    const key = keyOf(q.id, element);
+    const answer = get(key);
+    const ask = t.interviewQuestions[q.id];
+    const note = (target = key) => (
+      <input
+        className="iv-note"
+        type="text"
+        aria-label={`${ask}: ${t.interviewNote}`}
+        placeholder={t.interviewNote}
+        value={get(target).note ?? ''}
+        onChange={(event) => patch(target, { note: event.target.value })}
+      />
+    );
+    const number = (target: string, label: string, min = 0, shown = true) => (
+      <label className="iv-num">
+        {shown && <span>{label}</span>}
+        <input
+          type="number"
+          aria-label={shown ? undefined : label}
+          min={min}
+          step={1}
+          value={typeof get(target).value === 'number' ? (get(target).value as number) : ''}
+          onChange={(event) =>
+            patch(target, { value: event.target.value === '' ? undefined : Number(event.target.value) })
+          }
+        />
+      </label>
+    );
+    const yesno = (
+      // biome-ignore lint/a11y/useSemanticElements: a group of two buttons is no fieldset of a form
+      <span className="segmented" role="group" aria-label={ask}>
+        {([true, false] as const).map((yes) => (
+          <button
+            key={String(yes)}
+            type="button"
+            aria-pressed={answer.value === yes}
+            onClick={() => patch(key, { value: answer.value === yes ? undefined : yes })}
+          >
+            {yes ? t.yes : t.no}
+          </button>
+        ))}
+      </span>
+    );
+    switch (q.kind) {
+      case 'text':
+        return (
+          <label className="iv-q" key={key}>
+            <span className="iv-ask">{ask}</span>
+            <textarea
+              rows={2}
+              value={answer.text ?? ''}
+              onChange={(event) => patch(key, { text: event.target.value })}
+            />
+          </label>
+        );
+      case 'yesno':
+        return (
+          <div className="iv-q" key={key}>
+            <span className="iv-ask">{ask}</span>
+            {yesno}
+            {note()}
+          </div>
+        );
+      case 'choice':
+        return (
+          <fieldset className="iv-q" key={key}>
+            <legend className="iv-ask">{ask}</legend>
+            <select
+              aria-label={ask}
+              value={String(answer.value ?? '')}
+              onChange={(event) => patch(key, { value: event.target.value })}
+            >
+              <option value="">{t.interviewChoose}</option>
+              {q.options?.map((option) => (
+                <option key={option} value={option}>
+                  {t.interviewUnits[option]}
+                </option>
+              ))}
+            </select>
+            {note()}
+          </fieldset>
+        );
+      case 'multi': {
+        const chosen = Array.isArray(answer.value) ? answer.value : [];
+        return (
+          <fieldset className="iv-q" key={key}>
+            <legend className="iv-ask">{ask}</legend>
+            <div className="iv-row">
+              {q.options?.map((option) => (
+                <label className="iv-check" key={option}>
+                  <input
+                    type="checkbox"
+                    checked={chosen.includes(option)}
+                    onChange={(event) =>
+                      patch(key, {
+                        value: event.target.checked
+                          ? [...chosen, option]
+                          : chosen.filter((o) => o !== option),
+                      })
+                    }
+                  />
+                  {t.interviewGoals[option]}
+                </label>
+              ))}
+            </div>
+            <label className="iv-num">
+              <span>{t.interviewOther}</span>
+              <input
+                type="text"
+                value={answer.text ?? ''}
+                onChange={(event) => patch(key, { text: event.target.value })}
+              />
+            </label>
+            {note()}
+          </fieldset>
+        );
+      }
+      case 'number':
+        return (
+          <fieldset className="iv-q" key={key}>
+            <legend className="iv-ask">{ask}</legend>
+            {number(key, ask, 0, false)}
+            {note()}
+          </fieldset>
+        );
+      case 'resource': {
+        const known = element === undefined ? undefined : elements.known[element]?.resource;
+        return (
+          <fieldset className="iv-q" key={key}>
+            <legend className="iv-ask">{ask}</legend>
+            {known ? (
+              <p className="iv-known">
+                {t.interviewInNet(`${domain?.entries[known.place]?.name ?? known.name}, ${known.count}`)}
+              </p>
+            ) : (
+              <>
+                <div className="iv-row">
+                  <label className="iv-num">
+                    <span>{t.interviewName}</span>
+                    <input
+                      type="text"
+                      value={answer.text ?? ''}
+                      onChange={(event) => patch(key, { text: event.target.value })}
+                    />
+                  </label>
+                  <label className="iv-num">
+                    <span>{t.interviewCount}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={answer.count ?? ''}
+                      onChange={(event) =>
+                        patch(key, {
+                          count: event.target.value === '' ? undefined : Number(event.target.value),
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+                {note()}
+              </>
+            )}
+          </fieldset>
+        );
+      }
+      case 'duration': {
+        const known = element === undefined ? undefined : elements.known[element]?.delay;
+        return (
+          <fieldset className="iv-q" key={key}>
+            <legend className="iv-ask">{ask}</legend>
+            {known !== undefined ? (
+              <p className="iv-known">{t.interviewInNet(known === 'data' ? t.fromData : String(known))}</p>
+            ) : (
+              <>
+                <div className="iv-row">
+                  {number(key, t.interviewDuration(unit))}
+                  <label className="iv-check">
+                    <input
+                      type="checkbox"
+                      checked={answer.estimated === true}
+                      onChange={(event) => patch(key, { estimated: event.target.checked })}
+                    />
+                    {t.estimated}
+                  </label>
+                </div>
+                {note()}
+              </>
+            )}
+          </fieldset>
+        );
+      }
+      case 'rate':
+        return (
+          <fieldset className="iv-q" key={key}>
+            <legend className="iv-ask">{ask}</legend>
+            <div className="iv-row">
+              {number(keyOf(q.id, RATE_PARTS[0]), t.assumptionKinds.arrivals)}
+              {number(keyOf(q.id, RATE_PARTS[1]), `${t.assumptionKinds.period} (${unit})`, 1)}
+              {number(keyOf(q.id, RATE_PARTS[2]), t.assumptionKinds.periods, 1)}
+              <label className="iv-check">
+                <input
+                  type="checkbox"
+                  checked={get(keyOf(q.id, RATE_PARTS[3])).value === true}
+                  onChange={(event) => patch(keyOf(q.id, RATE_PARTS[3]), { value: event.target.checked })}
+                />
+                {t.assumptionKinds.random}
+              </label>
+            </div>
+            {note(keyOf(q.id, RATE_PARTS[0]))}
+          </fieldset>
+        );
+    }
+  };
+
+  /** The questions of a part without an element; a follow-up shows after its gate, on a yes. */
+  const general = (id: string) => {
+    const q = QUESTIONS.find((candidate) => candidate.id === id) as Question;
+    return [
+      field(q),
+      ...QUESTIONS.filter((next) => next.gate === id && get(id).value === true).map((next) => field(next)),
+    ];
+  };
+  const withGates = (ids: string[]) => ids.flatMap(general);
+
+  /** Part 2: the questions of each element in a group of its own; the element is marked in the net view. */
+  const group = (id: string, questions: Question[]) => (
+    <fieldset className="iv-group" key={id} onFocus={() => send('select', { elements: [id] })}>
+      <legend>
+        <span className="kind">{net.places.some((p) => p.id === id) ? t.place : t.step}</span> {nameOf(id)}
+      </legend>
+      {questions.map((q) => field(q, id))}
+    </fieldset>
+  );
+  const process = () => {
+    const per = (kind: NonNullable<Question['per']>) => QUESTIONS.filter((q) => q.per === kind);
+    const x = (id: string) => domain?.layout.elements[id]?.x ?? Number.MAX_SAFE_INTEGER;
+    const ids = [...new Set([...elements.casePlaces, ...elements.branches, ...elements.transitions])];
+    return [
+      ...withGates(['2.1']),
+      ...ids
+        .map((id, index) => ({ id, index }))
+        .sort((a, b) => x(a.id) - x(b.id) || a.index - b.index)
+        .map(({ id }) =>
+          group(id, [
+            ...(elements.casePlaces.includes(id) ? per('casePlace') : []),
+            ...(elements.branches.includes(id) ? per('branch') : []),
+            ...(elements.transitions.includes(id) ? per('transition') : []),
+          ]),
+        ),
+      ...withGates(['2.6']),
+    ];
+  };
+
+  const content = {
+    1: () => withGates(['1.1', '1.2', '1.3', '1.4', '1.5']),
+    2: process,
+    3: () => withGates(['3.1', '3.2', '3.3', '3.4', '3.5']),
+  }[part]();
+
+  return (
+    <div className="interview">
+      <nav className="iv-side">
+        <button type="button" className="button" onClick={close}>
+          <Icon name="back" />
+          {t.interviewBack}
+        </button>
+        <div className="iv-steps" role="tablist" aria-label={t.interviewStepsLabel}>
+          {t.interviewParts.map((name, index) => (
+            <button
+              key={name}
+              type="button"
+              className="tab"
+              role="tab"
+              aria-selected={part === index + 1}
+              onClick={() => {
+                send('select', { elements: [] });
+                setPart((index + 1) as 1 | 2 | 3);
+              }}
+            >
+              <span className="iv-number">{index + 1}</span> {name}
+            </button>
+          ))}
+        </div>
+      </nav>
+      <main className="iv-form" aria-label={t.interviewParts[part - 1]}>
+        <h2>{t.interviewParts[part - 1]}</h2>
+        <p className="iv-hint">{t.interviewHint}</p>
+        {content}
+      </main>
+      <div className="iv-actions">
+        <button
+          type="button"
+          className="button outlined"
+          title={t.interviewSaveHint}
+          onClick={() => download(`${net.id}.interview.json`, `${JSON.stringify(interview, null, 2)}\n`)}
+        >
+          <Icon name="load" />
+          {t.interviewSave}
+        </button>
+        <button
+          type="button"
+          className="button primary"
+          disabled={nothing}
+          title={nothing ? t.interviewNothing : t.interviewProposeHint}
+          onClick={() => {
+            send('select', { elements: [] });
+            if (
+              enrichment &&
+              send('change.propose', { target: 'net', content: enrichment, note: 'Interview' })
+            )
+              close();
+          }}
+        >
+          <Icon name="check" />
+          {t.interviewPropose}
+        </button>
+      </div>
+      {picture && <aside className="iv-net">{picture}</aside>}
+    </div>
+  );
+}

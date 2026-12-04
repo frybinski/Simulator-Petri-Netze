@@ -75,6 +75,8 @@ const ICONS = {
       <path d="M8 5.1v.1" strokeWidth="1.9" />
     </>
   ),
+  /** A speech bubble with two lines: the interview. */
+  interview: <path d="M2.75 3.25h10.5v7.5H7.5L4.5 13.25v-2.5H2.75zM5.25 6h5.5M5.25 8.25h3.5" />,
   // The column for the selected element: what it is, and what its figures count.
   place: (
     <>
