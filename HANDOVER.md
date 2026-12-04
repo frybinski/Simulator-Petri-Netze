@@ -1977,6 +1977,8 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   GitHub `gitlab.kit.edu` erreichen und ob die Instanz Zugangstoken für Projekte anbietet, ist offen. Sonst geht
   auch ein persönliches Token mit `write_repository` oder das Holen auf dem Server direkt von GitHub (das
   Repository ist öffentlich).
+  Stand: Fabian hat den Spiegel eingerichtet („jo das hat funktioniert“); der von Hand gestartete Lauf vom
+  04.12.2026 ist grün. Damit erreichen die Läufer von GitHub `gitlab.kit.edu`.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
