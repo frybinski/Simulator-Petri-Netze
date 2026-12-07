@@ -12,8 +12,7 @@ import type { LlmReason } from '@petri/copilot';
 import { stateAfter, stateWithin } from '@petri/domainview';
 import type { Bundle } from '@petri/engine';
 import { tokenCount } from '@petri/kernel-api';
-import { type Finding, isJsonNet, type Net } from '@petri/model';
-import type { Scenario } from '@petri/scenario';
+import { type Finding, isJsonNet } from '@petri/model';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, type CanvasHandle } from './Canvas.tsx';
 import { CopilotColumn, useCopilot } from './copilot.tsx';
@@ -21,6 +20,7 @@ import { domainFor } from './domainview.tsx';
 import { type EXAMPLES, exampleText, INTERVIEW_EXAMPLE, offeredExamples } from './examples.ts';
 import { Brand, Icon, IconButton } from './icons.tsx';
 import { InterviewPage } from './interview.tsx';
+import { Result, useFinished } from './result.tsx';
 import { Side } from './side.tsx';
 import {
   app,
@@ -99,9 +99,9 @@ export function App() {
   const [interviewing, setInterviewing] = useState(false);
   /** Whether the column of the copilot is open at the right edge of the simulation page (EC-15). */
   const [copilotOpen, setCopilotOpen] = useState(false);
-  /** The scenario the outcome of the run is compared with. It belongs to the net it was kept for. */
-  const [base, setBase] = useState<{ net: Net; scenario: Scenario }>();
   const t = TEXTS[prefs.lang];
+  /** The runs that reached their end, to compare the one shown with (H168). */
+  const finished = useFinished(state);
 
   useEffect(() => {
     writePrefs(prefs);
@@ -305,17 +305,23 @@ export function App() {
       ) : (
         <>
           <div className={`workspace${copilotOpen ? ' with-copilot' : ''}`}>
-            <Views props={props} prefs={prefs} setPrefs={setPrefs} origin={origin} setOrigin={setOrigin} />
+            <div className="stage">
+              <Result
+                state={state}
+                lang={prefs.lang}
+                t={t}
+                finished={finished}
+                folded={prefs.resultFolded === true}
+                setFolded={(resultFolded) => setPrefs({ ...prefs, resultFolded })}
+              />
+              <Views props={props} prefs={prefs} setPrefs={setPrefs} origin={origin} setOrigin={setOrigin} />
+            </div>
             {/* In the basic mode every element is seen as in the domain view: the run, and no data. */}
             <Side
               {...props}
               origin={prefs.basic ? 'domain' : origin}
               overview={overview}
               setOverview={setOverview}
-              base={base && base.net === state.net ? base.scenario : undefined}
-              setBase={(scenario) =>
-                setBase(scenario && state.net ? { net: state.net, scenario } : undefined)
-              }
             />
             {copilotOpen && (
               <CopilotColumn
@@ -767,6 +773,17 @@ function RunBar({
           label={t.forward}
           disabled={!state.net || end !== undefined}
           onClick={() => send('run.step')}
+        />
+        <IconButton
+          icon="toEnd"
+          label={t.finishRun}
+          disabled={
+            !state.net ||
+            end !== undefined ||
+            state.replay !== undefined ||
+            state.scenario?.policy.name === 'manual'
+          }
+          onClick={() => send('run.finish')}
         />
       </div>
       <div className="field">

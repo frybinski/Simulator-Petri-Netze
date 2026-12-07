@@ -1,22 +1,29 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  assumptionsOf,
   commandDirectory,
   createApp,
   domainOf,
   endOf,
+  outcomeOf,
   previewChange,
   streamOf,
   withAssumption,
 } from '@petri/commands';
 import { stateAfter, stateWithin } from '@petri/domainview';
 import { prepareJsonKernel } from '@petri/kernel-json';
+import type { Scenario } from '@petri/scenario';
 import {
   availableViews,
   commandsFor,
+  finishedOf,
   // Under its own name a linter takes `fit(` for a focused test.
   fit as fitWhole,
   layoutNet,
+  nothingKept,
+  Result,
+  remember,
   Side,
   start,
   TEXTS,
@@ -601,39 +608,44 @@ describe('the column for the selected element', () => {
     expect(domainOf(app.getState()).domain?.layout.fields.r_drucker[0].cells).toHaveLength(3);
   });
 
-  it('shows the outcome of the whole run under the assumptions, next to what it was before a change', () => {
+  it('shows the outcome as a band above the views at the end of the run, and the change from a run before (H168)', () => {
     const app = createApp();
     const open = (...names: string[]) => {
       for (const file of names)
         for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
     };
-    const outcome = (base?: unknown) => {
-      const props = {
-        state: app.getState(),
-        shown: { marking: {}, busy: {} },
-        lang: 'de',
-        t: TEXTS.de,
-        overview: true,
-        base,
-        send: () => undefined,
+    let kept = nothingKept;
+    let chosen: string | undefined;
+    /** The band as the interface would draw it: what the remembered runs and the run shown give. */
+    const band = () => {
+      const state = app.getState();
+      const figures = endOf(state) ? outcomeOf(state) : undefined;
+      kept = remember(kept, state, figures, assumptionsOf(state));
+      const finished = {
+        ...finishedOf(kept, state, figures, chosen),
+        choose: (key: string) => (chosen = key),
       };
-      const markup = renderToStaticMarkup(createElement(Side, props as ViewProps)).replaceAll('\u00a0', ' ');
+      const props = { state, lang: 'de' as const, t: TEXTS.de, finished, folded: false, setFolded: () => {} };
+      const markup = renderToStaticMarkup(createElement(Result, props)).replaceAll('\u00a0', ' ');
+      const text = (html: string) =>
+        html
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
       const tiles = [...markup.matchAll(/<dt><svg.*?<\/svg>([^<]*)<\/dt><dd>(.*?)<\/dd>/g)].map(
-        ([, name, value]) =>
-          `${name}: ${value.replaceAll('<span class="before">', ' | ').replaceAll('</span>', '')}`,
+        ([, name, value]) => `${name}: ${text(value)}`,
       );
-      return { markup, tiles };
+      const rows = [...markup.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)].map(([, row]) =>
+        text(row.replaceAll('</t', ' </t')),
+      );
+      return { markup, tiles, rows };
     };
     open('druckerei.json', 'druckerei.scenario.json');
-    // Before the run shown is at its end there is no outcome yet, only the way there (H163).
-    const ahead = outcome();
-    expect(ahead.tiles).toEqual([]);
-    expect(ahead.markup).toContain(TEXTS.de.outcomeAtEnd);
-    expect(ahead.markup).toContain(TEXTS.de.finishRun);
+    // Not before the run is at its end.
+    expect(band().markup).toBe('');
     app.dispatch({ name: 'run.finish', args: {} });
     expect(endOf(app.getState())).toBeDefined();
-    const first = outcome();
-    expect(first.markup.indexOf('Ergebnis des Laufs')).toBeGreaterThan(first.markup.indexOf('Dauer'));
+    const first = band();
     // Cases, time, and per resource its use; of the places where cases wait the three with the most.
     expect(first.tiles).toEqual([
       'Fertige Fälle: 6 von 6',
@@ -644,37 +656,81 @@ describe('the column for the selected element', () => {
       'Auslastung Drucker frei: 80 %',
       'Auslastung Prüfstation frei: 40 %',
       'Auslastung Roboter frei: 60 %',
-      'Wartend in Auftrag wartet auf Druck: 0,62 | höchstens 3',
-      'Wartend in Auftrag eingegangen: 0,33 | höchstens 4',
-      'Wartend in Teil gedruckt: 0,07 | höchstens 1',
+      'Wartend in Auftrag wartet auf Druck: 0,62 höchstens 3',
+      'Wartend in Auftrag eingegangen: 0,33 höchstens 4',
+      'Wartend in Teil gedruckt: 0,07 höchstens 1',
     ]);
-    expect(first.markup).not.toContain(TEXTS.de.keepBase);
+    // One run: nothing to compare with, no table.
+    expect(first.markup).not.toContain('Vergleich');
+    expect(first.markup).not.toContain('<table');
 
-    // With a third printer, next to each figure that changed what it was with two.
-    const base = app.getState().scenario;
+    // With a third printer: the change from the run before, and the two runs in a table.
     const printers = withAssumption(app.getState(), { kind: 'count', element: 'r_drucker' }, 3);
     app.dispatch({ name: 'scenario.set', args: { scenario: printers } });
+    expect(band().markup).toBe('');
     app.dispatch({ name: 'run.finish', args: {} });
-    const second = outcome(base);
+    const second = band();
     expect(second.tiles.slice(0, 3)).toEqual([
-      'Fertige Fälle: 6 von 6',
-      'Zeit bis zum Ende: 2 Tage 1 h | vorher 2 Tage 7 h',
-      'Durchlaufzeit im Mittel: 1 Tag 8 h | vorher 1 Tag 11,2 h',
+      'Fertige Fälle: 6 von 6 Vergleich: 6 von 6',
+      'Zeit bis zum Ende: 2 Tage 1 h ↓ 6 h besser Vergleich: 2 Tage 7 h',
+      'Durchlaufzeit im Mittel: 1 Tag 8 h ↓ 3,2 h besser Vergleich: 1 Tag 11,2 h',
     ]);
-    expect(second.tiles).toContain('Auslastung Drucker frei: 60 % | vorher 80 %');
-    expect(second.tiles).toContain(
-      'Wartend in Auftrag wartet auf Druck: 0,12 | höchstens 2 | vorher 0,62, höchstens 3',
-    );
-    expect(second.markup).toContain(TEXTS.de.keepBase);
-    // Compared with itself, nothing was different before.
-    expect(outcome(app.getState().scenario).markup).not.toContain('vorher');
+    // Use is neither better nor worse: the arrow says which way, a screen reader which way in words.
+    expect(second.tiles).toContain('Auslastung Drucker frei: 60 % ↓ 20 % niedriger Vergleich: 80 %');
+    expect(second.markup).toContain('class="chip better"');
+    expect(second.markup).toContain('class="chip neutral"');
+    expect(second.markup).toContain('<caption>Läufe im Vergleich</caption>');
+    expect(second.rows.slice(1)).toEqual([
+      expect.stringMatching(/^Lauf 1 6 von 6 2 Tage 7 h /),
+      expect.stringMatching(/^Anzahl Drucker frei 3 dieser Lauf 6 von 6 2 Tage 1 h /),
+    ]);
+    // The run before is the default; another is chosen in the table.
+    expect(second.markup).toMatch(/aria-label="Vergleich: Lauf 1"[^>]*checked/);
 
-    // Where no time is counted: the cases and the steps. A deadlock is said.
+    // The same scenario finished again replaces its entry: two rows still. A case put in by hand counts.
+    app.dispatch({ name: 'run.arrive', args: {} });
+    app.dispatch({ name: 'run.finish', args: {} });
+    const third = band();
+    expect(third.rows).toHaveLength(3);
+    expect(third.tiles[0]).toMatch(/^Fertige Fälle: 7 von 7 /);
+    // A third scenario is compared with the run before it; the first one is chosen instead.
+    app.dispatch({
+      name: 'scenario.set',
+      args: { scenario: withAssumption(app.getState(), { kind: 'count', element: 'r_drucker' }, 4) },
+    });
+    app.dispatch({ name: 'run.finish', args: {} });
+    expect(band().tiles[1]).toMatch(/Vergleich: 3 Tage 5 h$/);
+    chosen = kept.list[0].key;
+    const fourth = band();
+    expect(fourth.tiles[1]).toMatch(/Vergleich: 2 Tage 7 h$/);
+    expect(fourth.rows.slice(1).map((row) => row.split(' ').slice(0, 2).join(' '))).toEqual([
+      'Lauf 1',
+      'Anzahl Drucker',
+      'Anzahl Drucker',
+    ]);
+    // Named by what differs from the first run.
+    expect(fourth.markup).toContain('Anzahl Drucker frei 4');
+
+    // A new net forgets the runs.
     open('verklemmung.wfn');
     app.dispatch({ name: 'run.finish', args: {} });
-    const dead = outcome();
+    const dead = band();
+    expect(kept.list).toHaveLength(1);
+    // Where no time is counted: the cases and the steps. A deadlock is said.
     expect(dead.tiles).toEqual(['Fertige Fälle: 0 von 1', 'Schritte bis zum Ende: 1']);
     expect(dead.markup).toContain(TEXTS.de.ended.dead);
+  });
+
+  it('shows no band for a run where someone chooses by hand, and none before the end', () => {
+    const app = createApp();
+    for (const file of ['druckerei.json', 'druckerei.scenario.json'])
+      for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+    const scenario = app.getState().scenario as Scenario;
+    app.dispatch({ name: 'scenario.set', args: { scenario: { ...scenario, policy: { name: 'manual' } } } });
+    app.dispatch({ name: 'run.finish', args: {} });
+    const state = app.getState();
+    expect(endOf(state)).toBeUndefined();
+    expect(outcomeOf(state)).toBeUndefined();
   });
 
   it('shows an enrichment that is proposed with the source of each value, and confirms it as a whole', () => {

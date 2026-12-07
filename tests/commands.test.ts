@@ -1,5 +1,6 @@
 import '@petri/kernel-pt';
 import {
+  type AppState,
   ARRIVALS_LIMIT,
   type Assumption,
   applyNetChange,
@@ -21,7 +22,6 @@ import {
   markingOf,
   nextTime,
   OUTCOME_LIMIT,
-  outcomeFor,
   outcomeOf,
   previewChange,
   withAnswer,
@@ -43,6 +43,12 @@ await prepareJsonKernel(jsonnetWasm());
 const b1 = loadExample('druckfertigung.wfn');
 
 /** An application with B1 loaded. */
+/** The figures of the run shown, once it has gone to its end. */
+const outcomeAfter = (run: (name: string, args?: unknown) => unknown, state: () => AppState) => {
+  run('run.finish');
+  return outcomeOf(state());
+};
+
 function app() {
   const instance = createApp();
   const run = (name: string, args?: unknown) => instance.dispatch({ name, args });
@@ -758,13 +764,13 @@ describe('assumptions of a run, set from the domain view', () => {
   });
 
   it('offers sunrise and sunset for the sun of a JSON net, none for its tokens, and a later sunset changes the outcome', () => {
-    const { state, of, set } = opened('druckerei-daten', 'json-net');
+    const { state, run, of, set } = opened('druckerei-daten', 'json-net');
     expect(assumptionsOf(state()).some((a) => a.kind === 'count' && a.element === 'u_sonne')).toBe(false);
     expect(of('sunrise', 'u_sonne')).toMatchObject({ value: 6, own: 6 });
     expect(of('sunset', 'u_sonne')).toMatchObject({ value: 20, own: 20 });
-    expect(outcomeOf(state())?.use).not.toHaveProperty('u_sonne');
-    expect(outcomeOf(state())?.waiting).not.toHaveProperty('u_sonne');
-    const before = outcomeOf(state())?.time as number;
+    expect(outcomeAfter(run, state)?.use).not.toHaveProperty('u_sonne');
+    expect(outcomeAfter(run, state)?.waiting).not.toHaveProperty('u_sonne');
+    const before = outcomeAfter(run, state)?.time as number;
     // Clamped: the sunset is after the sunrise, and the sun stays within the day. A count of the
     // printers writes the sun into the marking, although it is off at time 0.
     set('sunset', 'u_sonne', 7);
@@ -773,20 +779,20 @@ describe('assumptions of a run, set from the domain view', () => {
     expect(of('sunrise', 'u_sonne').value).toBe(6);
     set('count', 'r_drucker', 3);
     expect(state().scenario?.initialMarking?.u_sonne).toEqual([{ name: 'Sonne' }]);
-    expect(outcomeOf(state())?.time).toBeGreaterThan(before);
+    expect(outcomeAfter(run, state)?.time).toBeGreaterThan(before);
   });
 
   it('offers the power of a print, and a later sunset or a higher power changes the energy', () => {
-    const { state, of, set } = opened('druckerei-daten', 'json-net');
+    const { state, run, of, set } = opened('druckerei-daten', 'json-net');
     expect(of('power', 't_druck')).toMatchObject({ value: 250, own: 250, at: ['t_druck'] });
     // 50 hours of printing at 250 W, 3 of them at night.
-    expect(outcomeOf(state())?.energy).toEqual({ total: 12500, grid: 750 });
+    expect(outcomeAfter(run, state)?.energy).toEqual({ total: 12500, grid: 750 });
     set('sunset', 'u_sonne', 23);
     // A later sunset lets more prints begin in the evening, and they end at night.
-    expect(outcomeOf(state())?.energy).toEqual({ total: 12500, grid: 1750 });
+    expect(outcomeAfter(run, state)?.energy).toEqual({ total: 12500, grid: 1750 });
     set('power', 't_druck', 500);
     expect(of('power', 't_druck').value).toBe(500);
-    expect(outcomeOf(state())?.energy).toEqual({ total: 25000, grid: 3500 });
+    expect(outcomeAfter(run, state)?.energy).toEqual({ total: 25000, grid: 3500 });
     set('power', 't_druck', -5);
     expect(of('power', 't_druck').value).toBe(0);
   });
@@ -845,7 +851,7 @@ describe('assumptions of a run, set from the domain view', () => {
     expect(rate()).toEqual([3, 24, 2, 1]);
     expect(arriving()).not.toEqual(drawn);
     // The run takes them: ten orders leave, and the outcome counts them.
-    expect(outcomeOf(state())).toMatchObject({ reason: 'completed', entered: 10, left: 10 });
+    expect(outcomeAfter(run, state)).toMatchObject({ reason: 'completed', entered: 10, left: 10 });
     // No arrival: the scenario names none.
     set('arrivals', 'p_eingang', 0);
     expect(state().scenario?.arrivals).toBeUndefined();
@@ -869,9 +875,11 @@ describe('assumptions of a run, set from the domain view', () => {
     expect(assumptionsOf(plain.state())).toEqual([]);
   });
 
-  it('gives the figures of the whole run, whatever position is shown, to compare two assumptions by', () => {
+  it('gives the figures of the run shown, counted from its own event stream once it is at its end', () => {
     const { state, run, set } = opened('druckerei', 'json');
-    const before = outcomeOf(state());
+    // Not before the run has an end.
+    expect(outcomeOf(state())).toBeUndefined();
+    const before = outcomeAfter(run, state);
     // Six cases, four at the beginning and two at time 6; the last one leaves at time 55.
     expect(before).toMatchObject({ reason: 'completed', time: 55, entered: 6, left: 6 });
     expect(before?.cycle).toBeCloseTo(211 / 6);
@@ -886,33 +894,44 @@ describe('assumptions of a run, set from the domain view', () => {
       'p_wartet',
     ]);
     expect(before?.waiting.p_wartet.most).toBe(3);
-    // The position does not change them, and the same scenario is not run twice.
-    run('run.step');
-    expect(outcomeOf(state())).toBe(before);
+    // The position does not change them.
+    run('run.back');
+    expect(outcomeOf(state())).toEqual(before);
 
     // A third printer: the run ends earlier, each printer is used less, less waits for one.
     const base = state().scenario as Scenario;
     set('count', 'r_drucker', 3);
-    const after = outcomeOf(state());
+    const after = outcomeAfter(run, state);
     expect(after).toMatchObject({ time: 49, entered: 6, left: 6, cycle: 32 });
     expect(after?.use.r_drucker).toBeCloseTo(0.6);
     expect(after?.waiting.p_wartet.most).toBe(2);
-    expect(outcomeFor(state().net as Net, base)).toBe(before);
 
     // Of a loaded event stream the figures are its own. Chosen by hand, a run has no end by itself.
-    while (!endOf(state())) run('run.step');
     const events = run('export', { artifact: 'events' }) as { text: string };
     run('events.load', { text: events.text });
     expect(outcomeOf(state())).toEqual(after);
     run('scenario.set', { scenario: { ...base, policy: { name: 'manual' } } });
-    expect(outcomeOf(state())).toBeUndefined();
+    expect(outcomeAfter(run, state)).toBeUndefined();
     expect(outcomeOf(createApp().getState())).toBeUndefined();
+  });
+
+  it('counts a case put in by hand and a firing by hand, which a run ahead could not', () => {
+    const { state, run } = opened('druckerei', 'json');
+    run('run.arrive');
+    expect(outcomeAfter(run, state)).toMatchObject({ reason: 'completed', entered: 7, left: 7 });
   });
 
   it('counts cases only where they enter at one place and leave at another that is empty at first', () => {
     const figures = (file: string, scenario?: string) => {
-      const net = loadExample(file);
-      return outcomeFor(net, scenario ? JSON.parse(readExample(scenario)) : defaultScenario(net));
+      const instance = createApp();
+      const run = (name: string, args?: unknown) => instance.dispatch({ name, args });
+      run('net.load', {
+        name: file,
+        format: file.endsWith('.json') ? 'json-net' : 'wfn',
+        text: readExample(file),
+      });
+      if (scenario) run('scenario.set', { scenario: JSON.parse(readExample(scenario)) });
+      return outcomeAfter(run, instance.getState);
     };
     // A deadlock: the case entered and did not leave. Two tokens at the end are two, of one case.
     expect(figures('verklemmung.wfn')).toMatchObject({ reason: 'dead', entered: 1, left: 0 });
@@ -931,10 +950,19 @@ describe('assumptions of a run, set from the domain view', () => {
     expect(j3).toMatchObject({ reason: 'completed', time: 1 });
     expect(j3?.entered).toBeUndefined();
     expect(j3?.left).toBeUndefined();
-    // A run is computed ahead up to a limit, whatever its scenario allows.
-    const loop = formats.get('wfn').read('start p_a "A"\nend p_b "B"\nt_x "X" : p_a -> p_a\n', 'kreis');
-    const long = { ...defaultScenario(loop), end: { maxSteps: OUTCOME_LIMIT + 5 } };
-    expect(outcomeFor(loop, long)).toMatchObject({ reason: 'maxSteps', time: OUTCOME_LIMIT });
+    // The command goes as far as OUTCOME_LIMIT at a time: a run that is longer has no end yet, and no figures.
+    const loop = createApp();
+    const go = (name: string, args?: unknown) => loop.dispatch({ name, args });
+    go('net.load', {
+      name: 'kreis',
+      format: 'wfn',
+      text: 'start p_a "A"\nend p_b "B"\nt_x "X" : p_a -> p_a\n',
+    });
+    go('scenario.set', {
+      scenario: { ...defaultScenario(loop.getState().net as Net), end: { maxSteps: OUTCOME_LIMIT + 5 } },
+    });
+    expect(outcomeAfter(go, loop.getState)).toBeUndefined();
+    expect(outcomeAfter(go, loop.getState)).toMatchObject({ reason: 'maxSteps', time: OUTCOME_LIMIT + 5 });
   });
 });
 

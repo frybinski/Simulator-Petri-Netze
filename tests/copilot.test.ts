@@ -1,4 +1,5 @@
 import {
+  type AppState,
   assumptionsOf,
   copilotContext,
   createApp,
@@ -40,6 +41,12 @@ const value = (assumption: string, number: number, quote: string, from = 'senten
 });
 
 /** J3 with its scenario: the sun, the power, the printers. */
+/** The figures of the run shown, once it has gone to its end. */
+const outcomeAfter = (h: { run: (name: string, args?: unknown) => unknown; state: () => AppState }) => {
+  h.run('run.finish');
+  return outcomeOf(h.state());
+};
+
 function j3() {
   const app = createApp();
   const run = (name: string, args?: unknown) => app.dispatch({ name, args });
@@ -283,19 +290,19 @@ describe('sentences on J3 with recorded answers (C2)', () => {
       answer([value('sunset:u_sonne', 22, 'um 22 Uhr')]),
     );
     const id = propose(h, reply);
-    const before = outcomeOf(h.state())?.energy;
+    const before = outcomeAfter(h)?.energy;
     h.run('change.confirm', { id });
     expect(assumptionsOf(h.state()).find((a) => a.kind === 'sunset')?.value).toBe(22);
     expect(assumptionsOf(h.state()).find((a) => a.kind === 'sunrise')?.value).toBe(6);
     expect(h.state().scenario?.providers).toMatchObject([{ name: 'daylight', from: 6, until: 22 }]);
     // The prints are the same, so the energy of all of them is.
-    expect(outcomeOf(h.state())?.energy?.total).toBe(before?.total);
+    expect(outcomeAfter(h)?.energy?.total).toBe(before?.total);
   });
 
   it('„jeder Druck braucht 300 Watt“ gives 15 kWh, 0,9 kWh of them from the grid, counted by hand', async () => {
     const h = j3();
     // By hand (H146): 50 hours of printing, 3 of them outside the sun. At 250 W that is 12,5 kWh and 0,75 kWh.
-    expect(outcomeOf(h.state())?.energy).toEqual({ total: 12_500, grid: 750 });
+    expect(outcomeAfter(h)?.energy).toEqual({ total: 12_500, grid: 750 });
     const reply = await sentenceTo(
       h.state(),
       'jeder Druck braucht 300 Watt',
@@ -303,7 +310,7 @@ describe('sentences on J3 with recorded answers (C2)', () => {
     );
     h.run('change.confirm', { id: propose(h, reply) });
     // 50 h * 300 W = 15 000 Wh; 3 h * 300 W = 900 Wh.
-    expect(outcomeOf(h.state())?.energy).toEqual({ total: 15_000, grid: 900 });
+    expect(outcomeAfter(h)?.energy).toEqual({ total: 15_000, grid: 900 });
   });
 
   it('takes the several values of one sentence in turn', async () => {

@@ -268,21 +268,23 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await steps(page, 9);
     },
   ]),
-  // What a change brings: the outcome of the whole run with a third printer, next to what it was before.
+  // What a change brings: the run once with two printers, then with a third. The outcome stands above the
+  // views at the end of the run, with the change from the run before and the two runs side by side (H168).
   ...(['32-ergebnis', '33-ergebnis-schmal'] as const).map((name, narrow): (typeof shots)[number] => [
     name,
     narrow ? 400 : 1440,
     narrow ? 1400 : 1000,
     async (page) => {
       await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
-      await page.getByLabel('Anzahl Drucker').fill('3');
-      // The outcome shows at the end of the run (H163).
       await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
-      await page.getByText('Ergebnis des Laufs').scrollIntoViewIfNeeded();
-      await page.locator('.side').evaluate((side) => side.scrollTo(0, side.scrollHeight));
+      await page.locator('.result').waitFor();
+      await page.getByLabel('Anzahl Drucker').fill('3');
+      await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+      await page.locator('.result .chip').first().waitFor();
     },
   ]),
-  // Before the run is at its end: the way there instead of an outcome computed ahead (H163).
+  // Before the run is at its end: no outcome yet, the way to the end is the button of the run bar, and the
+  // column of assumptions says where the outcome will stand (H168).
   [
     '55-ergebnis-am-ende',
     1440,
@@ -340,7 +342,7 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.getByLabel('zufällig verteilt').check();
       await page.getByLabel('Anzahl Drucker').fill('3');
       await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
-      await page.locator('.figures').waitFor();
+      await page.locator('.result').waitFor();
     },
   ],
   // Time with unit and clock (H164): J3 at its end, the run bar says day and clock, the outcome durations.
@@ -352,9 +354,38 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await example(page, /^J3 /);
       await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
       await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
-      await page.locator('.figures').waitFor();
+      await page.locator('.result').waitFor();
     },
   ],
+  // The outcome above the views (Fabian, H168): J3 at the end of a first run, the tiles alone; after a second
+  // run the change from the first and the table of both; and the same at 400 px.
+  [
+    '58-ergebnisband',
+    1440,
+    900,
+    async (page) => {
+      await example(page, /^J3 /);
+      await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+      await page.locator('.result').waitFor({ timeout: 15_000 });
+    },
+  ],
+  ...(['59-ergebnisband-vergleich', '60-ergebnisband-schmal'] as const).map(
+    (name, narrow): (typeof shots)[number] => [
+      name,
+      narrow ? 400 : 1440,
+      narrow ? 1200 : 900,
+      async (page) => {
+        await example(page, /^J3 /);
+        await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
+        await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+        await page.locator('.result').waitFor({ timeout: 15_000 });
+        await page.getByLabel('Sonnenuntergang').fill('23');
+        await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+        await page.locator('.result .chip').first().waitFor({ timeout: 15_000 });
+        if (narrow) await page.getByRole('button', { name: 'Annahmen schließen' }).click();
+      },
+    ],
+  ),
   // The input of the method: a simple net, and what an interview adds to it. Proposed, with the net it
   // would give in the views; then confirmed, with the source of each value in the list of assumptions.
   ...(['27-vorschlag', '28-vorschlag-schmal', '29-vorschlag-bestaetigt'] as const).map(
@@ -432,7 +463,7 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await steps(page, count);
     },
   ]),
-  // The energy of the print shop with data: a later sunset, and the figures with what they were before.
+  // The energy of the print shop with data: a later sunset, and the figures with the change from the run before.
   ...(['41-energie', '42-energie-schmal'] as const).map((name, narrow): (typeof shots)[number] => [
     name,
     narrow ? 400 : 1440,
@@ -440,13 +471,14 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     async (page) => {
       await example(page, /^J3 /);
       await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
+      await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+      await page.locator('.result').waitFor({ timeout: 15_000 });
       await page.getByLabel('Sonnenuntergang').fill('23');
       await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
-      await page.locator('.figures div', { hasText: 'Netzstrom' }).waitFor({ timeout: 15_000 });
-      await page.locator('.figures .before').first().waitFor();
-      await page.locator('.figures div', { hasText: 'Energie' }).scrollIntoViewIfNeeded();
-      if (narrow)
-        await page.locator('.figures div', { hasText: 'Energie' }).evaluate((e) => e.scrollIntoView());
+      await page
+        .locator('.result .tile', { hasText: 'Netzstrom' })
+        .locator('.chip')
+        .waitFor({ timeout: 15_000 });
     },
   ]),
   // The interview page for the simple net B1: the three parts, the element of a question marked in the net,

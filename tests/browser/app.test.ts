@@ -50,6 +50,9 @@ describe('the application in the browser', () => {
     if (await more.isVisible()) await more.click();
     return page;
   }
+  /** A tile of the band with the outcome of the run, and its value. */
+  const tile = (page: Page, name: string) => page.locator('.result .tile', { hasText: name }).first();
+  const figure = (page: Page, name: string) => tile(page, name).locator('.value').textContent();
   const step = (page: Page) => page.locator('.runbar output').first();
   const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
   /** The text alternative of a view: its elements, one line each. */
@@ -518,11 +521,10 @@ describe('the application in the browser', () => {
     await button(page, 'Annahmen des Laufs zeigen').click();
     const column = page.getByRole('complementary', { name: 'Annahmen' });
     await column.getByLabel('Anzahl Drucker').fill('3');
-    // The outcome shows once the run is at its end (H163).
-    await column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
-    await expect
-      .poll(() => column.locator('.figures .before').first().textContent())
-      .toBe('vorher 2 Tage 7 h');
+    // The outcome stands above the views once the run is at its end (H163, H168): the button is in the run bar.
+    expect(await page.locator('.result').count()).toBe(0);
+    await button(page, 'Bis zum Ende rechnen').click();
+    await expect.poll(() => figure(page, 'Zeit bis zum Ende')).toBe('2 Tage 1 h');
     // A net without a domain view still shows as a net. An element of a JSON net shows what happened
     // at it and no data; the expert mode shows them.
     await button(page, 'Beispiele').click();
@@ -809,11 +811,9 @@ describe('the application in the browser', () => {
     await column.getByLabel('Zeiträume').fill('2');
     await column.getByLabel('zufällig verteilt').check();
     await expect.poll(times).toMatch(/^6 im Lauf, zur Zeit (\d+, ){5}48$/);
-    // The outcome of the run follows at its end, once the assumptions rest.
-    await column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
-    const done = column.locator('.figures div', { hasText: 'Durchlaufzeit' });
-    await expect.poll(() => done.count(), { timeout: 15_000 }).toBe(1);
-    expect(await column.locator('.figures dd').first().textContent()).toBe('10 von 10vorher 6 von 6');
+    // The outcome of the run follows at its end, above the views.
+    await button(page, 'Bis zum Ende rechnen').click();
+    await expect.poll(() => figure(page, 'Fertige Fälle'), { timeout: 15_000 }).toBe('10 von 10');
     await page.close();
   }, 120_000);
 
@@ -849,72 +849,102 @@ describe('the application in the browser', () => {
     expect(await clock('Sonnenaufgang')).toBe('6:00');
     expect(await clock('Sonnenuntergang')).toBe('20:00');
     expect(await column.getByLabel('Dauer Drucken (h)').count()).toBe(1);
-    const figure = (name: string) =>
-      column.locator('.figures div', { hasText: name }).locator('dd').textContent();
-    await column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+    await button(page, 'Bis zum Ende rechnen').click();
     await expect
-      .poll(() => figure('Zeit bis zum Ende'), { timeout: 15_000 })
+      .poll(() => figure(page, 'Zeit bis zum Ende'), { timeout: 15_000 })
       .toMatch(/^(\d+ Tage?)?( ?\d+(,\d)? h)?$/);
-    expect(await figure('Fertige Fälle je Stunde')).toMatch(/^\d/);
+    expect(await figure(page, 'Fertige Fälle je Stunde')).toMatch(/^\d/);
     expect(await time.textContent()).toMatch(/^Tag \d+, \d+:\d\d$/);
     // Without a unit the numbers are what they were.
     await column.getByLabel('Zeiteinheit').selectOption('');
     await expect.poll(() => time.textContent()).toBe('0');
-    await column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
-    await expect.poll(() => figure('Zeit bis zum Ende'), { timeout: 15_000 }).toMatch(/^\d+$/);
-    expect(await figure('Fertige Fälle je Zeiteinheit')).toMatch(/^\d/);
+    await button(page, 'Bis zum Ende rechnen').click();
+    await expect.poll(() => figure(page, 'Zeit bis zum Ende'), { timeout: 15_000 }).toMatch(/^\d+$/);
+    expect(await figure(page, 'Fertige Fälle je Zeiteinheit')).toMatch(/^\d/);
     expect(await column.getByLabel('Dauer Drucken').count()).toBe(1);
     expect(await column.locator('.setting', { hasText: 'Sonnenaufgang' }).locator('.origin').count()).toBe(0);
     await page.close();
   }, 90_000);
 
-  it('shows the energy of the print shop with data in kWh, and what it was before the sunset moved', async () => {
+  it('shows the energy of the print shop with data in kWh, and the change when the sunset moved', async () => {
     const page = await open({}, /^J3 /);
     await button(page, 'Annahmen des Laufs zeigen').click();
     const column = page.getByRole('complementary', { name: 'Annahmen' });
-    const figure = (name: string) =>
-      column.locator('.figures div', { hasText: name }).locator('dd').textContent();
-    const finish = () => column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+    const finish = () => button(page, 'Bis zum Ende rechnen').click();
+    // No band before the end, and the column of assumptions has no outcome.
+    expect(await page.locator('.result').count()).toBe(0);
     await finish();
-    await expect.poll(() => figure('Energie'), { timeout: 15_000 }).toBe('12,5 kWh');
-    expect(await figure('davon Netzstrom')).toBe('0,8 kWh');
+    await expect.poll(() => figure(page, 'Energie'), { timeout: 15_000 }).toBe('12,5 kWh');
+    expect(await figure(page, 'davon Netzstrom')).toBe('0,8 kWh');
+    expect(await column.locator('.figures').count()).toBe(0);
+    // A first run has nothing to compare with.
+    expect(await page.locator('.result .chip').count()).toBe(0);
+    expect(await page.locator('.result table').count()).toBe(0);
     await column.getByLabel('Sonnenuntergang').fill('23');
+    expect(await page.locator('.result').count()).toBe(0);
     await finish();
-    await expect.poll(() => figure('davon Netzstrom')).toBe('1,8 kWhvorher 0,8 kWh');
-    await column.getByLabel('Leistung Drucken (W)').fill('500');
+    // Later sunset, more grid power: worse, with the value of the run before.
+    const grid = tile(page, 'davon Netzstrom');
+    await expect.poll(() => grid.locator('.value').textContent()).toBe('1,8 kWh');
+    expect(await grid.locator('.chip').textContent()).toBe('↑1,0 kWh schlechter');
+    expect(await grid.locator('.chip.worse').count()).toBe(1);
+    expect(await grid.locator('.was').textContent()).toBe('Vergleich: 0,8 kWh');
+    // The same energy: no chip.
+    expect(await tile(page, 'Energie').locator('.chip').count()).toBe(0);
+    const rows = page.locator('.result table tbody tr');
+    expect(await rows.allInnerTexts()).toEqual([
+      expect.stringMatching(/^Lauf 1\s/),
+      expect.stringMatching(/^Sonnenuntergang 23\s+dieser Lauf\s/),
+    ]);
+    // A third run is compared with the one before it; the first one is chosen instead.
+    await column.getByLabel('Sonnenuntergang').fill('21');
     await finish();
-    await expect.poll(() => figure('Energie')).toBe('25,0 kWhvorher 12,5 kWh');
+    await expect.poll(() => rows.count()).toBe(3);
+    await expect.poll(() => grid.locator('.was').textContent()).toBe('Vergleich: 1,8 kWh');
+    await page.getByRole('radio', { name: 'Vergleich: Lauf 1' }).check();
+    await expect.poll(() => grid.locator('.was').textContent()).toBe('Vergleich: 0,8 kWh');
+    // Folded away, and remembered for the next visit.
+    await button(page, 'Ergebnis zuklappen').click();
+    expect(await page.locator('.result .tile').first().isVisible()).toBe(false);
+    await page.reload();
+    await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
+    await button(page, 'Bis zum Ende rechnen').click();
+    await expect.poll(() => page.locator('.result').count()).toBe(1);
+    expect(await page.locator('.result .tile').first().isVisible()).toBe(false);
+    expect(await button(page, 'Ergebnis aufklappen').getAttribute('aria-expanded')).toBe('false');
     await page.close();
   }, 60_000);
 
-  it('shows the outcome of the whole run, and next to it what it was before an assumption changed', async () => {
+  it('goes to the end of the run by a button of the run bar, and says the outcome above the views', async () => {
     const page = await open({}, false);
+    const finish = button(page, 'Bis zum Ende rechnen');
+    // Not ahead of the run (H163): at its beginning no outcome; at the end the button is of no use.
+    expect(await step(page).textContent()).toBe('0');
+    expect(await page.locator('.result').count()).toBe(0);
+    await finish.click();
+    await expect.poll(() => step(page).textContent()).not.toBe('0');
+    expect(await figure(page, 'Zeit bis zum Ende')).toBe('2 Tage 7 h');
+    expect(await figure(page, 'Durchlaufzeit im Mittel')).toBe('1 Tag 11,2 h');
+    expect(await finish.isDisabled()).toBe(true);
+    // A third printer: the figures that changed say how, and what they were with two.
     await button(page, 'Annahmen des Laufs zeigen').click();
     const column = page.getByRole('complementary', { name: 'Annahmen' });
-    const figure = (name: string) =>
-      column.locator('.figures div', { hasText: name }).locator('dd').textContent();
-    const keep = button(page, 'Diesen Stand als Vergleich merken');
-    const finish = () => column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
-    // Not ahead of the run (H163): at its beginning only the way to the end; there the outcome.
-    expect(await step(page).textContent()).toBe('0');
-    expect(await column.locator('.figures').count()).toBe(0);
-    await finish();
-    await expect.poll(() => step(page).textContent()).not.toBe('0');
-    expect(await figure('Zeit bis zum Ende')).toBe('2 Tage 7 h');
-    expect(await figure('Durchlaufzeit im Mittel')).toBe('1 Tag 11,2 h');
-    expect(await keep.count()).toBe(0);
-    // A third printer: the figures that changed say what they were with two.
     await column.getByLabel('Anzahl Drucker').fill('3');
-    await finish();
-    await expect.poll(() => figure('Zeit bis zum Ende')).toBe('2 Tage 1 hvorher 2 Tage 7 h');
-    expect(await figure('Auslastung Drucker')).toMatch(/^60\s%vorher 80\s%$/);
-    expect(await figure('Durchlaufzeit im Mittel')).toBe('1 Tag 8 hvorher 1 Tag 11,2 h');
-    // Kept as the comparison, the next change is measured by the three printers.
-    await keep.click();
-    await expect.poll(() => figure('Zeit bis zum Ende')).toBe('2 Tage 1 h');
-    await column.getByLabel('Dauer Drucken').fill('4');
-    await finish();
-    await expect.poll(() => figure('Zeit bis zum Ende')).toMatch(/^.+vorher 2 Tage 1 h$/);
+    expect(await page.locator('.result').count()).toBe(0);
+    expect(await finish.isDisabled()).toBe(false);
+    await finish.click();
+    await expect.poll(() => figure(page, 'Zeit bis zum Ende')).toBe('2 Tage 1 h');
+    const time = tile(page, 'Zeit bis zum Ende');
+    expect(await time.locator('.chip').textContent()).toBe('↓6 h besser');
+    expect(await time.locator('.was').textContent()).toBe('Vergleich: 2 Tage 7 h');
+    expect(await tile(page, 'Auslastung Drucker').locator('.chip').textContent()).toMatch(
+      /^↓20\s%\sniedriger$/,
+    );
+    // The same scenario finished again replaces its entry.
+    await button(page, 'Anfang').click();
+    await finish.click();
+    await expect.poll(() => step(page).textContent()).not.toBe('0');
+    expect(await page.locator('.result table tbody tr').count()).toBe(2);
     await page.close();
   });
 
@@ -1045,13 +1075,10 @@ describe('the application in the browser', () => {
     const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
     await proposal.getByText('von 6:00 bis 20:00, Periode 1 Tag, Schritte: Drucker').waitFor();
     await proposal.getByRole('button', { name: 'Bestätigen' }).click();
-    const column = page.getByRole('complementary', { name: 'Annahmen' });
-    const figure = (name: string) =>
-      column.locator('.figures div', { hasText: name }).locator('dd').textContent();
     // 14 prints of 8 hours at 250 W, 17 hours of them outside the sun (tests/influence.test.ts).
-    await column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
-    await expect.poll(() => figure('Energie'), { timeout: 15_000 }).toBe('28,0 kWh');
-    expect(await figure('davon Netzstrom')).toBe('4,3 kWh');
+    await button(page, 'Bis zum Ende rechnen').click();
+    await expect.poll(() => figure(page, 'Energie'), { timeout: 15_000 }).toBe('28,0 kWh');
+    expect(await figure(page, 'davon Netzstrom')).toBe('4,3 kWh');
     await page.close();
   }, 60_000);
 

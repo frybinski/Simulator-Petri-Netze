@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md` · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4 ·
-Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,7 +18,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 744 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 747 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 41 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -30,7 +30,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 58 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 61 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -2286,6 +2286,65 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      `npm run test:browser` (41 bestanden, 2 übersprungen). Nicht geprüft: ob `gemma4:26b` der neuen Vorlage folgt. Das
      zeigt erst ein Versuch auf dem Server; dafür braucht es ein neues Release. Der Wechsel vom Roboter zum Menschen
      bleibt ohne Wirkung, bis Sprache und Abbildung aus dem Copiloten kommen (CP7).
+
+- **H168 Ergebnis des Laufs als Band über den Sichten, mit Vergleich der Läufe (Fabian, 07.12.2026: „Ich habe gerade
+  einen Lauf durchlaufen lassen. Ich würde es gut finden, wenn am Ende des Laufes dann auch prominent die Zahlen für
+  diesen Lauf angezeigt werden würden. Aktuell muss ich dafür ja in den Reiter Annahmen gehen. Hier finde ich es
+  super, wenn sich das irgendwie an dem Mockup orientieren könnte. Es wäre ja zum Beispiel auch super, wenn ich
+  Veränderungen zu einem anderen Szenario, das bspw vorher durchgelaufen ist, gleich anzeigen könnte.“; ersetzt den
+  Teil „Ergebnis des Laufs“ aus H141 und H163).** Gebaut, im Basis- wie im Expertenmodus:
+  1. **Band** (`packages/web/src/result.tsx`, Stil `.result`) über den Sichten, links der Spalte. Es erscheint, wenn der
+     gezeigte Lauf an seinem Ende steht (`endOf`), vorher nicht; bei „Auswahl von Hand“ nie. Kacheln in einer Reihe, die
+     umbricht: Name, Wert groß mit der Einheit klein, bei gewähltem Vergleich ein Chip mit Pfeil (↑ ↓) und Unterschied,
+     darunter „Vergleich: …“. Kennzahlen und Reihenfolge wie vorher (fertige Fälle, Zeit bis zum Ende, Durchlaufzeit,
+     Energie, davon Netzstrom, Fälle je Zeiteinheit, Auslastung je Ressource, Wartend an den drei Stellen mit dem
+     meisten), Zeiten über `time.ts` (H164). Ein Lauf, der nicht „fertig“ endete, nennt den Grund unter den Kacheln.
+     Das Band lässt sich zuklappen (Chevron, `aria-expanded`); die Wahl steht bei den Einstellungen (`resultFolded`).
+  2. **Besser oder schlechter** (eigene Festlegung): mehr fertige Fälle, kürzere Zeit, kürzere Durchlaufzeit, weniger
+     Energie, weniger Netzstrom, mehr Fälle je Zeiteinheit und weniger Wartende sind besser; die Auslastung ist neutral.
+     Chip grün (`--working`) oder rot (`--error`), je zu 14 % in die Fläche gemischt, der Text zu 65 % mit `--ink`;
+     keine neue Farbe. Pfeil und Zahl tragen die Bedeutung, ein verborgener Text sagt „besser“, „schlechter“ (neutral:
+     „höher“, „niedriger“). Ohne Änderung (gleicher angezeigter Wert) gibt es keinen Chip, nur „Vergleich: …“.
+  3. **Zahlen des gezeigten Laufs.** `outcomeOf` zählt jetzt aus dem Ereignisstrom des gezeigten Laufs, sobald er ein
+     Ende hat (mit den Stellen der Anbieter und der Metrik des Szenarios); von Hand eingelegte Fälle und Schaltungen
+     zählen also mit (ändert H141 Punkt 6 und den Schluss von H163). Entfallen: `outcomeFor`, das Warten, bis die
+     Annahmen ruhen (`OUTCOME_REST_MS`), die Meldung „Wird berechnet …“, `base`/`setBase` und der Knopf „Diesen Stand als
+     Vergleich merken“. `OUTCOME_LIMIT` bleibt für `run.finish`; ein Lauf, der länger ist, hat nach einem Druck noch kein
+     Ende und kein Band, ein zweiter Druck geht weiter.
+  4. **Beendete Läufe merkt sich die Oberfläche** für die Sitzung (`useFinished`, Zustand der Oberfläche, nicht im
+     Anwendungszustand, in keiner Datei): `{ Schlüssel aus scenarioHash und Startwert, Nummer, Zahlen, Annahmen }`; derselbe
+     Schlüssel ersetzt seinen Eintrag, ein neues Netz vergisst alle, höchstens 6, der älteste geht (`// shortcut:`).
+     Ein geladener Ereignisstrom zeigt das Band, wird aber nicht gemerkt. **Name** eines Laufs: die Annahmen, die vom
+     ersten gemerkten Lauf abweichen, z. B. „Anzahl Drucker 3 · Sonnenuntergang 22“ (höchstens zwei, dann „+n“); der
+     erste und ein Lauf ohne Unterschied heißen „Lauf n“. Der Name der Annahme ist der, den die Spalte zeigt: in
+     der Druckerei mit Daten „Anzahl Drucker 3“, im Beispiel `druckerei.json` „Anzahl Drucker frei 3“.
+  5. **Vergleich:** vorgegeben der Lauf, der vor diesem endete; unter den Kacheln, ab zwei Läufen, die Tabelle „Läufe im
+     Vergleich“ (echte `<table>` mit Überschrift, `scope`, Beschriftung; je Lauf ein Radioknopf „Vergleich“, der
+     gezeigte Lauf ist als „dieser Lauf“ markiert und nicht wählbar; eine Spalte je Hauptkennzahl, nur die das Netz hat).
+     Die Tabelle rollt in ihrem Kasten seitwärts und ist mit der Tastatur erreichbar.
+  6. **Spalte „Annahmen“** verliert den Teil „Ergebnis des Laufs“; ihr Hinweis sagt, dass das Ergebnis über den Sichten
+     steht. **Laufleiste:** neuer Knopf „Bis zum Ende rechnen“ (Symbol `toEnd`) neben „Schritt vor“, sendet
+     `run.finish`; aus am Ende, bei geladenem Strom und bei „Auswahl von Hand“.
+  7. Schmale Fenster: die Kacheln umbrechen, die Tabelle rollt im Kasten, das Band ist höchstens halb so hoch wie das
+     Fenster und rollt; mehr nicht (H149).
+     Geprüft: `npm run check` (747 Tests; neu: das Band in zwei Läufen mit Chips und Tabelle, Name, Wahl des
+     Vergleichs, neues Netz, von Hand eingelegter Fall zählt, „Auswahl von Hand“ ohne Band), `npm run test:browser`
+     (41 bestanden, 2 übersprungen; die Tests mit Kennzahlen lesen das Band und klicken den Knopf der Laufleiste; neu J3:
+     zwei Läufe, „davon Netzstrom“ mit „schlechter“, Tabelle, anderen Lauf wählen, Zuklappen bleibt), alle Bildschirmfotos
+     neu (die Laufleiste hat einen Knopf mehr), 32, 33, 41, 42, 55, 56, 26 angepasst, neu 58 (J3 nach dem ersten Lauf),
+     59 und 60 (nach dem zweiten Lauf, breit und 400 Pixel) in hell und dunkel angesehen. Im Vergleich zum Mockup:
+     ruhig und lesbar, Wert und Einheit unterscheiden sich in der Größe, der Chip ist auch im dunklen Schema lesbar.
+     **Nicht aus dem Mockup gebaut:** mehrere Läufe je Szenario mit Streuung („Balken und Spannen“), Ziele wie „Ziel 90
+     verfehlt“, Verläufe über den Tag, benannte Szenarien; `variants` bleibt vorbehalten (FA-31).
+     **Nach der Durchsicht geändert:** (1) Mit 13 Kacheln und der Tabelle nahm das Band bei 900 Pixel Höhe die halbe
+     Seite, und die Halle darunter war abgeschnitten. Die Kennzahlen je Ressource und je Stelle („Auslastung und
+     Wartende“) stehen jetzt eingeklappt unter den sechs Hauptkacheln; so bleibt eine Reihe wie im Mockup, und die
+     Halle ist wieder ganz zu sehen. (2) Bei 400 Pixel Breite lag der Kopf der Sicht über dem Knopf zum Schließen der
+     Annahmen, weil der Inhalt aus dem neuen Rahmen `.stage` herauslief. Der Rahmen schneidet jetzt ab, und das Band
+     nimmt höchstens die Hälfte des Platzes der Sichten (vorher die halbe Fensterhöhe). Geprüft: `npm run check`
+     (747), `npm run test:browser` (41 bestanden, 2 übersprungen), Bilder 58 bis 60 neu und angesehen.
+     **Offen:** `run.finish` hält an `OUTCOME_LIMIT` (20 000 Bündel); ein längerer Lauf braucht einen zweiten Druck auf
+     „Bis zum Ende rechnen“, bevor das Band erscheint. Gemerkte Läufe überstehen kein Neuladen der Seite.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

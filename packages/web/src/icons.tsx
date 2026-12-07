@@ -9,6 +9,12 @@ const ICONS = {
   ),
   back: <path d="M10 3.5 5 8l5 4.5" />,
   forward: <path d="M6 3.5 11 8l-5 4.5" />,
+  toEnd: (
+    <>
+      <path d="M12 3.5v9" />
+      <path d="M4 3.5 9.5 8 4 12.5" />
+    </>
+  ),
   play: <path d="M5.5 3.4v9.2L13 8z" fill="currentColor" />,
   pause: <path d="M5.5 3.5v9M10.5 3.5v9" strokeWidth="2.5" />,
   load: (

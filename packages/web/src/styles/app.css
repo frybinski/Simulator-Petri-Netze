@@ -2252,3 +2252,222 @@ code {
   width: 100%;
   accent-color: var(--mark);
 }
+
+/* The workspace column of the views, with the outcome of the run above them (H168). */
+.stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  /* What does not fit is cut here, not drawn over the column below on a narrow screen. */
+  overflow: hidden;
+}
+
+.result {
+  /* At most half of the room the views have, so that they keep the other half. */
+  flex: 0 1 auto;
+  max-height: 50%;
+  overflow: auto;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+}
+
+.result-head h2 {
+  margin: 0;
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
+.result .run-name {
+  color: var(--ink-2);
+  font-size: var(--text-m);
+}
+
+.result-body {
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.result-body[hidden] {
+  display: none;
+}
+
+/* Tiles in a row that wraps: name, the value large with its unit small, the change, the comparison. */
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.tile {
+  flex: 1 1 8.5rem;
+  max-width: 12rem;
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.tile dt {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.tiles .tile dt svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.tile dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  margin: var(--space-1) 0 0;
+}
+
+.tile .value {
+  font-size: var(--text-xl);
+  font-variant-numeric: proportional-nums;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tile .value small,
+.tile .note {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+
+.tile .note,
+.tile .was {
+  flex-basis: 100%;
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-s);
+  background: color-mix(in oklch, var(--chip) 14%, var(--surface));
+  color: color-mix(in oklch, var(--chip) 65%, var(--ink));
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+.chip.better {
+  --chip: var(--working);
+}
+
+.chip.worse {
+  --chip: var(--error);
+}
+
+.chip.neutral {
+  --chip: var(--ink-2);
+}
+
+.result .result-body .hint {
+  margin: var(--space-2) 0 0;
+}
+
+/* The runs side by side; on a narrow screen the table scrolls inside its box. */
+.table-box {
+  margin-top: var(--space-3);
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.runs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-m);
+  font-variant-numeric: tabular-nums;
+}
+
+.runs caption {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  font-weight: 600;
+}
+
+.runs th,
+.runs td {
+  padding: var(--space-1) var(--space-3);
+  border-top: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.runs thead th {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+  font-weight: 400;
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.runs th:first-child,
+.runs td:nth-child(2),
+.runs thead th:nth-child(2) {
+  text-align: left;
+}
+
+.runs tbody th:first-child {
+  font-weight: 600;
+}
+
+.runs tr.current {
+  background: var(--hover);
+}
+
+.runs .here {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.runs input[type="radio"] {
+  accent-color: var(--mark);
+}
+
+.result .result-head .fold svg {
+  transition: transform var(--quick) var(--ease);
+}
+
+.result.folded .result-head .fold svg {
+  transform: rotate(-90deg);
+}
+
+/* The figures per resource and per place of the result band, folded by default (H168). */
+.result .more {
+  margin-top: 0.5rem;
+}
+.result .more > summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-s);
+  color: var(--stroke);
+  font-size: var(--text-m);
+}
+.result .more > summary:hover {
+  background: var(--hover);
+}
+.result .more[open] > summary {
+  margin-bottom: 0.5rem;
+}

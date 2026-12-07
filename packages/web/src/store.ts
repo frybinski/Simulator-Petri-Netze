@@ -72,6 +72,8 @@ export interface Prefs {
    * page shows everything: the net view, the tabs below, the data of an element, the seed.
    */
   basic?: boolean;
+  /** The band with the outcome of the run is folded away. */
+  resultFolded?: boolean;
   copilot?: CopilotPrefs;
 }
 
@@ -87,6 +89,7 @@ export function readPrefs(): Prefs {
         ? stored.views.filter((id: unknown) => typeof id === 'string')
         : undefined,
       basic: stored.basic === true,
+      resultFolded: stored.resultFolded === true,
       copilot: readCopilot(stored.copilot),
     };
   } catch {
