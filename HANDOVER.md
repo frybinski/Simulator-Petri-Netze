@@ -2018,6 +2018,31 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   `petri.…` und `ollama-webui.…` ist es so), ob pnm Aufrufe mit fremdem Host oder Origin annimmt, ein Lauf auf dem
   Server.
 
+- **H159 Betrieb wie beim Petri Net Modeler: fertiges Image aus der Registry (Fabian, 07.12.2026).** Fabian: Auf dem
+  Server liegt kein geklonter Code, nur ein Betriebsordner `/opt/containers/<projekt>/` mit `.env`, `compose.yaml`
+  und `smoke-test.sh`; die beiden Dateien kommen per `curl` aus `deploy/` des Repositorys auf GitHub, das Image
+  fertig gebaut aus der Registry von GitLab am KIT (`gitlab.kit.edu:5000`, Anmeldung mit Deploy-Token). Ersetzt
+  den Weg mit `git clone` und `--build` aus H157 und H158. Gebaut:
+  1. `.github/workflows/image.yml` baut das Image bei jedem Push auf den Standardzweig und schiebt es als `latest`
+     in die Registry, ein Tag `v…` unter seinem Namen, beides auch unter dem kurzen Commit. Er tut nichts, bis
+     `GITLAB_IMAGE`, `GITLAB_REGISTRY_USER` (Variablen) und `GITLAB_REGISTRY_TOKEN` (Secret) gesetzt sind.
+  2. `deploy/compose.yaml` (umbenannt von `compose.yml`, wie beim Modeler) nimmt das Image aus `SIMULATOR_IMAGE`
+     in `.env`, ohne `build`; `SIMULATOR_TAG` wählt eine Fassung, sonst `latest`.
+  3. `deploy/smoke-test.sh` prüft von außen die Seite, ihr Skript und `/llm/v1/models` und endet mit 1, wenn eines
+     nicht 200 ist.
+  4. `docs/DEPLOY.md` neu gefasst.
+  Eigene Festlegungen: (1) Ein Deploy-Token statt eines Zugangstokens des Projekts, weil dessen Benutzername
+  feststeht (`gitlab+deploy-token-…`); zum Schieben braucht es `read_registry` und `write_registry`, zum Holen nur
+  `read_registry` (GitLab-Dokumentation, Quellen auf gitlab.com gelesen). Zwei Token sind sparsamer: eins für
+  GitHub, eins für den Server. (2) Die Anmeldung auf dem Server liegt im Betriebsordner (`DOCKER_CONFIG`), weil
+  Docker je Registry nur eine Anmeldung kennt und der Modeler sich an derselben Adresse mit seinem eigenen Token
+  anmeldet; sonst überschriebe die eine Anmeldung die andere.
+  Geprüft hier mit Docker: die Zeilen des Ablaufs gegen eine lokale Registry (Tags `latest` und kurzer Commit; den
+  Bau selbst ersetzt das vorher gebaute Image, weil `npm ci` im Container hier die Zertifikatskette dieser Umgebung
+  braucht), dann aus einem Ordner wie auf dem Server `docker compose pull` und `up -d`, `smoke-test.sh` grün und
+  mit Exit 1, sobald pnm fehlt. Nicht geprüft: ob die Läufer von GitHub `gitlab.kit.edu:5000` erreichen (der
+  Spiegel erreicht `gitlab.kit.edu` über 443), ein Lauf auf dem Server.
+
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
 - **H120** Der Weg zum LLM soll beides bieten, Cloud und lokal, der Nutzer wählt. Für den Weg über die

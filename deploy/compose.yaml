@@ -1,9 +1,10 @@
-# The simulator on the group's server, next to the other containers. Start: docker compose -f deploy/compose.yml up -d --build
+# The simulator on the group's server. Fetch it into /opt/containers/petri-simulator/ (docs/DEPLOY.md);
+# the .env next to it names the image: SIMULATOR_IMAGE=gitlab.kit.edu:5000/<group>/<project>
 name: petri-simulator
 services:
   # The ingress reaches it as petri-simulator:8080 (deploy/ingress/simulator.http.conf.template).
   petri-simulator:
-    build: ..
+    image: ${SIMULATOR_IMAGE:?set SIMULATOR_IMAGE in .env}:${SIMULATOR_TAG:-latest}
     restart: unless-stopped
     environment:
       # Only without the ingress template: the container that serves /llm/v1 with the key.
