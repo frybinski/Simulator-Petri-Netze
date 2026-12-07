@@ -2408,6 +2408,15 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Netz und Interview in der Oberfläche (M-4; `convert` gibt es nur auf der Kommandozeile), der Vergleich benannter
   Szenarien und viele Läufe je Szenario (M-6). Meine Lesart, zu bestätigen: Sprache und Bilder der Fachsicht aus dem
   Sprachmodell (CP7) gehören nicht zum MVP.
+  Fabian dazu: Die Fachsicht „würde ich hier erstmal entkoppeln“; ein Szenario ändert im MVP nur Annahmen, „die
+  Erweiterung soll bitte dennoch schon mitgedacht werden“. In `ZIEL.md` festgehalten: Ein Szenario ist eine Basis plus
+  eine benannte Liste von Änderungen, die später auch Änderungssätze am Netz aufnehmen kann; Vergleich und gemerkte
+  Läufe gehen vom Paar aus Netz und Szenario aus. Auf seine Frage, wie ein JSON-Netz ohne Sprachmodell entsteht,
+  erprobt (Probe wieder gelöscht): B1 über das Format `json-net` umgeschrieben (`fromSimple`, FB-15), mit
+  `druckfertigung.enrichment.json` ohne Fälle und Ankünfte angereichert (H139), dazu vier Aufträge als Dokumente in der
+  vollständigen Anfangsmarkierung: 56 Bündel, Ende zur Zeit 47, 4 von 4 Fällen, Auslastung je Ressource. Ohne Dokumente
+  an der Startstelle hat der Lauf nichts zu tun; „Fälle zu Beginn“ bietet die Spalte der Annahmen bei einem JSON-Netz
+  ohne Musterdokument nicht an (H143). Das ist die Lücke für Schritt 2 des MVP.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

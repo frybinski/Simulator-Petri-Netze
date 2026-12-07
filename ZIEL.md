@@ -126,4 +126,8 @@ Der MVP ist der kürzeste Weg durch Abschnitt 2 und geht vor allem anderen.
 3. **JSON-Netz mit Sprachmodell** (M-4, zweiter Teil; CP6): Das Sprachmodell ergänzt Daten je Fall und Regeln an den Verzweigungen aus den Textantworten, als Vorschlag mit Fundstellen. Was die Szenarien verändern sollen, muss im Netz vorkommen; fehlt es, sagt der Vorschlag das.
 4. **Viele Läufe je Szenario** mit Mittelwert und Spanne (Q-2).
 
-**Nicht im MVP** (Lesart, zu bestätigen): Sprache und Bilder der Fachsicht aus dem Sprachmodell (CP7; die Fachsicht zeigt Standardbilder), Änderungen am Netz in Worten, das Sichern aller Dateien als ein Stand, andere Eingabeformate als PNML, das Prüfbeispiel.
+**Nicht im MVP** (Fabian, 07.12.2026: „die Fachsicht würde ich hier erstmal entkoppeln“): Sprache und Bilder der Fachsicht aus dem Sprachmodell (CP7; die Fachsicht zeigt Standardbilder). Ebenso nicht: Änderungen am Netz in Worten, das Sichern aller Dateien als ein Stand, andere Eingabeformate als PNML, das Prüfbeispiel.
+
+**Was ein Szenario ist** (Lesart von Fabian bestätigt; „die Erweiterung soll bitte dennoch schon mitgedacht werden“): eine Basis und eine Liste von Änderungen mit einem Namen. Im MVP ändert ein Szenario nur Annahmen. Mitgedacht: Die Liste nimmt später auch Änderungen am Netz auf, in der Form der Änderungssätze, die es schon gibt (FA-103). Vergleich und gemerkte Läufe gehen deshalb vom Paar aus Netz und Szenario aus, nicht vom Szenario allein.
+
+**Zu Schritt 2, erprobt am 07.12.2026:** B1 wird nach der Regel aus FB-15 umgeschrieben (jede Marke ein leeres Dokument, jede Kante bewegt ein ganzes Dokument, jede Verzweigung offen) und mit den festen Antworten angereichert (je Ressource eine Stelle mit einem Dokument je Stück, je Schritt seine Dauer). Mit vier Aufträgen als Dokumenten endet der Lauf mit 4 von 4 Fällen. Es fehlt dafür nur, dass „Fälle zu Beginn“ und Ankünfte als Dokumente angelegt werden und dass das Umschreiben in der Oberfläche erreichbar ist.
