@@ -4,6 +4,7 @@ import {
   bindingsOf,
   countsTime,
   type Enrichment,
+  endOf,
   isEnrichment,
   markingOf,
   outcomeFor,
@@ -403,10 +404,11 @@ function Outcome({
   state,
   lang,
   t,
+  send,
   base,
   setBase,
   names,
-}: Pick<ViewProps, 'state' | 'lang' | 't'> & {
+}: Pick<ViewProps, 'state' | 'lang' | 't' | 'send'> & {
   base?: Scenario;
   setBase?: (scenario?: Scenario) => void;
   names: (element: string) => string;
@@ -421,15 +423,29 @@ function Outcome({
     return () => clearTimeout(timer);
   }, [state.scenario]);
   const pending = slow && rested !== state.scenario;
+  // The outcome is shown once the run shown is at its end, not ahead of it (Fabian, H163).
+  const ended = endOf(state) !== undefined;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the outcome follows net and scenario, not the position
   const now = useMemo(
-    () => (pending ? undefined : outcomeOf(state)),
-    [state.net, state.scenario, state.replay, state.run, pending],
+    () => (pending || !ended ? undefined : outcomeOf(state)),
+    [state.net, state.scenario, state.replay, state.run, pending, ended],
   );
   const before = useMemo(
     () => (base && state.net && !state.replay && !pending ? outcomeFor(state.net, base) : undefined),
     [base, state.net, state.replay, pending],
   );
+  // A run where someone chooses by hand has no end by itself: nothing to wait for.
+  if (!ended && state.scenario?.policy.name !== 'manual')
+    return (
+      <div className="settings">
+        <p className="hint">{t.outcomeAtEnd}</p>
+        <div className="actions">
+          <button type="button" className="button outlined" onClick={() => send('run.finish', {})}>
+            {t.finishRun}
+          </button>
+        </div>
+      </div>
+    );
   if (!now)
     return (
       <div className="settings">
@@ -606,6 +622,7 @@ export function Side(
             state={state}
             lang={lang}
             t={t}
+            send={send}
             base={base}
             setBase={setBase}
             names={(element) =>

@@ -83,6 +83,7 @@ describe('directory of commands (FA-100, FA-101)', () => {
       'run.goto',
       'run.play',
       'run.pause',
+      'run.finish',
       'run.fire',
       'run.arrive',
       'events.load',

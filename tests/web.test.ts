@@ -4,6 +4,7 @@ import {
   commandDirectory,
   createApp,
   domainOf,
+  endOf,
   previewChange,
   streamOf,
   withAssumption,
@@ -617,6 +618,13 @@ describe('the column for the selected element', () => {
       return { markup, tiles };
     };
     open('druckerei.json', 'druckerei.scenario.json');
+    // Before the run shown is at its end there is no outcome yet, only the way there (H163).
+    const ahead = outcome();
+    expect(ahead.tiles).toEqual([]);
+    expect(ahead.markup).toContain(TEXTS.de.outcomeAtEnd);
+    expect(ahead.markup).toContain(TEXTS.de.finishRun);
+    app.dispatch({ name: 'run.finish', args: {} });
+    expect(endOf(app.getState())).toBeDefined();
     const first = outcome();
     expect(first.markup.indexOf('Ergebnis des Laufs')).toBeGreaterThan(first.markup.indexOf('Dauer'));
     // Cases, time, and per resource its use; of the places where cases wait the three with the most.
@@ -639,6 +647,7 @@ describe('the column for the selected element', () => {
     const base = app.getState().scenario;
     const printers = withAssumption(app.getState(), { kind: 'count', element: 'r_drucker' }, 3);
     app.dispatch({ name: 'scenario.set', args: { scenario: printers } });
+    app.dispatch({ name: 'run.finish', args: {} });
     const second = outcome(base);
     expect(second.tiles.slice(0, 3)).toEqual([
       'Fertige Fälle: 6 von 6',
@@ -655,6 +664,7 @@ describe('the column for the selected element', () => {
 
     // Where no time is counted: the cases and the steps. A deadlock is said.
     open('verklemmung.wfn');
+    app.dispatch({ name: 'run.finish', args: {} });
     const dead = outcome();
     expect(dead.tiles).toEqual(['Fertige Fälle: 0 von 1', 'Schritte bis zum Ende: 1']);
     expect(dead.markup).toContain(TEXTS.de.ended.dead);

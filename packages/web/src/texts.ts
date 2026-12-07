@@ -103,11 +103,13 @@ const de = {
   },
   arrivalTimes: (count: number, times: string) => `${count} im Lauf, zur Zeit ${times}`,
   outcome: 'Ergebnis des Laufs',
-  outcomeHint: 'Bis zum Ende vorausgerechnet, unabhängig von der Stelle im Lauf.',
+  outcomeHint: 'Gezählt am Ende des Laufs.',
   outcomeCompared:
-    'Bis zum Ende vorausgerechnet, unabhängig von der Stelle im Lauf. „Vorher“ ist der Stand vor der ersten Änderung einer Annahme, oder der gemerkte.',
+    'Gezählt am Ende des Laufs. „Vorher“ ist der Stand vor der ersten Änderung einer Annahme, oder der gemerkte.',
+  outcomeAtEnd: 'Das Ergebnis steht hier, sobald der Lauf zu Ende ist.',
+  finishRun: 'Bis zum Ende rechnen',
   noOutcome:
-    'Hier wählt jemand von Hand, was schaltet. Ein solcher Lauf endet nicht von selbst, es gibt nichts vorauszurechnen.',
+    'Hier wählt jemand von Hand, was schaltet. Ein solcher Lauf endet nicht von selbst, deshalb gibt es kein Ergebnis.',
   outcomePending: 'Wird berechnet …',
   casesDone: 'Fertige Fälle',
   energy: 'Energie',
@@ -461,11 +463,13 @@ const en: Texts = {
   },
   arrivalTimes: (count, times) => `${count} during the run, at time ${times}`,
   outcome: 'Outcome of the run',
-  outcomeHint: 'Computed ahead to the end, whatever position of the run is shown.',
+  outcomeHint: 'Counted at the end of the run.',
   outcomeCompared:
-    'Computed ahead to the end, whatever position of the run is shown. "Before" is the state before the first change of an assumption, or the one that was kept.',
+    'Counted at the end of the run. "Before" is the state before the first change of an assumption, or the one that was kept.',
+  outcomeAtEnd: 'The outcome shows here once the run has reached its end.',
+  finishRun: 'Run to the end',
   noOutcome:
-    'Here someone chooses by hand what fires. Such a run does not end by itself, so nothing is computed ahead.',
+    'Here someone chooses by hand what fires. Such a run does not end by itself, so there is no outcome.',
   outcomePending: 'Computing …',
   casesDone: 'Cases completed',
   energy: 'Energy',

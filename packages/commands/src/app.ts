@@ -28,6 +28,7 @@ import Type, { type Static, type TSchema } from 'typebox';
 import { applyNetChange, diffNets, type NetDiff } from './changes.ts';
 import { enrichScenario, isEnrichment } from './enrichment.ts';
 import { Interview } from './interview.ts';
+import { OUTCOME_LIMIT } from './outcome.ts';
 
 /** The state of the application. It changes only through commands (FA-100). */
 export interface AppState {
@@ -315,6 +316,22 @@ define({
   args: none,
   undoable: false,
   run: () => ({ state: { playing: false } }),
+});
+
+define({
+  name: 'run.finish',
+  description: {
+    de: 'Bis zum Ende: Der Lauf geht ohne Animation bis zu seinem Ende, die Ansicht steht danach dort.',
+    en: 'To the end: the run goes on without animation to its end, and the view stands there.',
+  },
+  args: none,
+  undoable: false,
+  run(state) {
+    if (!streamOf(state)) throw new Error('no net is loaded');
+    // As far as the outcome reckons (H141); a run that waits for a choice by hand stops there.
+    for (let i = 0; !state.replay && i < OUTCOME_LIMIT && state.run?.step(); i++);
+    return { state: { position: streamOf(state)?.bundles.length ?? 0, playing: false } };
+  },
 });
 
 define({

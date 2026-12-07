@@ -318,6 +318,19 @@
     "undoable": false
   },
   {
+    "name": "run.finish",
+    "description": {
+      "de": "Bis zum Ende: Der Lauf geht ohne Animation bis zu seinem Ende, die Ansicht steht danach dort.",
+      "en": "To the end: the run goes on without animation to its end, and the view stands there."
+    },
+    "args": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "undoable": false
+  },
+  {
     "name": "run.fire",
     "description": {
       "de": "Schaltet eine aktivierte Transition von Hand, bei mehreren Belegungen unter der genannten. Spätere Bündel entfallen.",

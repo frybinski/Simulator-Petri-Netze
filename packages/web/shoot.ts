@@ -276,10 +276,22 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     async (page) => {
       await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
       await page.getByLabel('Anzahl Drucker').fill('3');
+      // The outcome shows at the end of the run (H163).
+      await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
       await page.getByText('Ergebnis des Laufs').scrollIntoViewIfNeeded();
       await page.locator('.side').evaluate((side) => side.scrollTo(0, side.scrollHeight));
     },
   ]),
+  // Before the run is at its end: the way there instead of an outcome computed ahead (H163).
+  [
+    '55-ergebnis-am-ende',
+    1440,
+    900,
+    async (page) => {
+      await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
+      await page.locator('.side').evaluate((side) => side.scrollTo(0, side.scrollHeight));
+    },
+  ],
   // The page as it opens by itself: the print shop with data, and no other example in the menu.
   [
     '36-nur-druck',
@@ -327,7 +339,7 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.getByLabel('Zeiträume').fill('5');
       await page.getByLabel('zufällig verteilt').check();
       await page.getByLabel('Anzahl Drucker').fill('3');
-      await steps(page, 14);
+      await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
       await page.locator('.figures').waitFor();
     },
   ],
@@ -417,6 +429,7 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await example(page, /^J3 /);
       await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
       await page.getByLabel('Sonnenuntergang').fill('23');
+      await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
       await page.locator('.figures div', { hasText: 'Netzstrom' }).waitFor({ timeout: 15_000 });
       await page.locator('.figures .before').first().waitFor();
       await page.locator('.figures div', { hasText: 'Energie' }).scrollIntoViewIfNeeded();

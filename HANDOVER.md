@@ -1,7 +1,7 @@
 # HANDOVER
 
 Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md` · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4 ·
-Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -2169,6 +2169,24 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
     ganze Antwort ab. Die Energie von J3 bei 300 W selbst nachgezählt: 50 Stunden Druck, davon 3 ohne Sonne (H146),
     also 15 000 Wh und 900 Wh aus dem Netz. Geprüft: `npm run check` (735), `npm run test:browser` (39 bestanden, 2
     übersprungen), Foto 53 neu.
+
+- **H163 Das Ergebnis des Laufs erst am Ende (Fabian, 07.12.2026; ändert H141 Punkt 1).** Fabian fand es
+  „komisch“, dass die Übersicht schon nach dem Ändern einer Annahme dasteht und nicht erst, wenn die Simulation
+  gelaufen ist. Gewählt aus drei Möglichkeiten: „Erst am Ende, mit Sprungknopf“. Gebaut:
+  1. Der Teil „Ergebnis des Laufs“ in der Spalte „Annahmen“ zeigt die Kennzahlen nur, wenn der gezeigte Lauf an
+     seinem Ende steht (`endOf`). Davor steht „Das Ergebnis steht hier, sobald der Lauf zu Ende ist.“ und der Knopf
+     „Bis zum Ende rechnen“. Beim Ändern einer Annahme beginnt der Lauf neu, das Ergebnis verschwindet also wieder.
+  2. Neuer Befehl `run.finish`: Der Lauf geht ohne Animation bis zu seinem Ende, höchstens `OUTCOME_LIMIT` Bündel
+     weit wie das Vorausrechnen (H141), und die Ansicht steht danach dort. Bei einem geladenen Ereignisstrom springt
+     er nur ans Ende. `docs/schemas/commands.json` bewusst neu erzeugt.
+  3. Die Zahlen rechnet weiter `outcomeOf`, je Szenario einmal; „vorher“ bleibt, wie es war. Bei „Auswahl von Hand“
+     bleibt der Hinweis, dass ein solcher Lauf kein Ergebnis hat; ein Knopf hätte dort nichts zu tun.
+  4. Die Texte sagen nicht mehr „vorausgerechnet“, sondern „Gezählt am Ende des Laufs“.
+     Eigene Festlegung: Wer von Hand eingreift („Fall einlegen“, Schalten von Hand), sieht am Ende weiter die Zahlen des
+     Laufs ohne die Eingriffe, wie in H141 Punkt 6; das sagt die Anzeige nicht eigens.
+     Geprüft: `npm run check` (735 Tests; der Test der Spalte prüft zuerst den Hinweis und den Knopf, dann nach
+     `run.finish` die Kennzahlen), `npm run test:browser` (39 bestanden, 2 übersprungen; die Tests mit Kennzahlen klicken
+     jetzt „Bis zum Ende rechnen“), Bildschirmfotos 32, 41 und neu 55 (vor dem Ende) in hell und dunkel angesehen.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

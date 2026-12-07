@@ -516,6 +516,8 @@ describe('the application in the browser', () => {
     await button(page, 'Annahmen des Laufs zeigen').click();
     const column = page.getByRole('complementary', { name: 'Annahmen' });
     await column.getByLabel('Anzahl Drucker').fill('3');
+    // The outcome shows once the run is at its end (H163).
+    await column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
     await expect.poll(() => column.locator('.figures .before').first().textContent()).toBe('vorher 55');
     // A net without a domain view still shows as a net. An element of a JSON net shows what happened
     // at it and no data; the expert mode shows them.
@@ -796,7 +798,8 @@ describe('the application in the browser', () => {
     await column.getByLabel('Zeiträume').fill('2');
     await column.getByLabel('zufällig verteilt').check();
     await expect.poll(times).toMatch(/^6 im Lauf, zur Zeit (\d+, ){5}48$/);
-    // The outcome of the run follows once the assumptions rest.
+    // The outcome of the run follows at its end, once the assumptions rest.
+    await column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
     const done = column.locator('.figures div', { hasText: 'Durchlaufzeit' });
     await expect.poll(() => done.count(), { timeout: 15_000 }).toBe(1);
     expect(await column.locator('.figures dd').first().textContent()).toBe('10 von 10vorher 6 von 6');
@@ -827,11 +830,15 @@ describe('the application in the browser', () => {
     const column = page.getByRole('complementary', { name: 'Annahmen' });
     const figure = (name: string) =>
       column.locator('.figures div', { hasText: name }).locator('dd').textContent();
+    const finish = () => column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+    await finish();
     await expect.poll(() => figure('Energie'), { timeout: 15_000 }).toBe('12,5 kWh');
     expect(await figure('davon Netzstrom')).toBe('0,8 kWh');
     await column.getByLabel('Sonnenuntergang').fill('23');
+    await finish();
     await expect.poll(() => figure('davon Netzstrom')).toBe('1,8 kWhvorher 0,8 kWh');
     await column.getByLabel('Leistung Drucken (W)').fill('500');
+    await finish();
     await expect.poll(() => figure('Energie')).toBe('25,0 kWhvorher 12,5 kWh');
     await page.close();
   }, 60_000);
@@ -843,13 +850,18 @@ describe('the application in the browser', () => {
     const figure = (name: string) =>
       column.locator('.figures div', { hasText: name }).locator('dd').textContent();
     const keep = button(page, 'Diesen Stand als Vergleich merken');
-    // Computed ahead: the run has not begun, and its end is known.
+    const finish = () => column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+    // Not ahead of the run (H163): at its beginning only the way to the end; there the outcome.
     expect(await step(page).textContent()).toBe('0');
+    expect(await column.locator('.figures').count()).toBe(0);
+    await finish();
+    await expect.poll(() => step(page).textContent()).not.toBe('0');
     expect(await figure('Zeit bis zum Ende')).toBe('55');
     expect(await figure('Durchlaufzeit im Mittel')).toBe('35,17');
     expect(await keep.count()).toBe(0);
     // A third printer: the figures that changed say what they were with two.
     await column.getByLabel('Anzahl Drucker').fill('3');
+    await finish();
     await expect.poll(() => figure('Zeit bis zum Ende')).toBe('49vorher 55');
     expect(await figure('Auslastung Drucker')).toMatch(/^60\s%vorher 80\s%$/);
     expect(await figure('Durchlaufzeit im Mittel')).toBe('32vorher 35,17');
@@ -857,6 +869,7 @@ describe('the application in the browser', () => {
     await keep.click();
     await expect.poll(() => figure('Zeit bis zum Ende')).toBe('49');
     await column.getByLabel('Dauer Drucken').fill('4');
+    await finish();
     await expect.poll(() => figure('Zeit bis zum Ende')).toMatch(/^\d+vorher 49$/);
     await page.close();
   });
@@ -992,6 +1005,7 @@ describe('the application in the browser', () => {
     const figure = (name: string) =>
       column.locator('.figures div', { hasText: name }).locator('dd').textContent();
     // 14 prints of 8 hours at 250 W, 17 hours of them outside the sun (tests/influence.test.ts).
+    await column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
     await expect.poll(() => figure('Energie'), { timeout: 15_000 }).toBe('28,0 kWh');
     expect(await figure('davon Netzstrom')).toBe('4,3 kWh');
     await page.close();
