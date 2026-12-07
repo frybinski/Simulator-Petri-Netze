@@ -2073,6 +2073,16 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      Basis-Images über `mirror.gcr.io`, `--insecure` für die lokale Registry. Ein einziger Test misst Zeit (Layout mit
      500 Knoten unter 3 Sekunden, gebraucht rund 0,2). Nicht geprüft: ein Lauf auf den Runnern des KIT.
 
+- **H161 Der Simulator läuft auf dem Server der Gruppe (Fabian, 07.12.2026).** Release `v0.1.0` auf GitHub, Image
+  aus der Pipeline in GitLab, Betriebsordner `/opt/containers/petri-simulator`, Vorlage im Ingress. Zwei Stolpersteine:
+  (1) Nach dem Kopieren der Vorlage fehlte das Neuladen des Ingress; `conf.d` hatte keine `simulator.http.conf`, und
+  sein Standardserver antwortete auf alles mit 404. (2) Danach war der Smoke-Test für `/` und das Skript grün, aber
+  `/llm/v1/models` gab 421 („Misdirected Request“). Meine Deutung: pnm antwortet nur für seinen eigenen Hostnamen und
+  bekam `simulator.…`. Geändert: Die Vorlage schickt für `/llm/` den Kopf `Host: petri.aifb-bis-gpu01.aifb.kit.edu`.
+  Die Prüfung der Adresse bei pnm bleibt, sie liest `X-Forwarded-For`. Die andere Lösung wäre, `simulator.…` in pnm
+  zuzulassen; dessen Einstellungen kenne ich nicht (R-9). Offen: Ob pnm auch den Kopf `Origin` prüft, den der Browser
+  bei `POST /llm/v1/chat/completions` mitschickt, zeigt sich erst mit CP3, wenn der Copilot zum ersten Mal fragt.
+
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
 - **H120** Der Weg zum LLM soll beides bieten, Cloud und lokal, der Nutzer wählt. Für den Weg über die
