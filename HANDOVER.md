@@ -2031,17 +2031,17 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   3. `deploy/smoke-test.sh` prüft von außen die Seite, ihr Skript und `/llm/v1/models` und endet mit 1, wenn eines
      nicht 200 ist.
   4. `docs/DEPLOY.md` neu gefasst.
-  Eigene Festlegungen: (1) Ein Deploy-Token statt eines Zugangstokens des Projekts, weil dessen Benutzername
-  feststeht (`gitlab+deploy-token-…`); zum Schieben braucht es `read_registry` und `write_registry`, zum Holen nur
-  `read_registry` (GitLab-Dokumentation, Quellen auf gitlab.com gelesen). Zwei Token sind sparsamer: eins für
-  GitHub, eins für den Server. (2) Die Anmeldung auf dem Server liegt im Betriebsordner (`DOCKER_CONFIG`), weil
-  Docker je Registry nur eine Anmeldung kennt und der Modeler sich an derselben Adresse mit seinem eigenen Token
-  anmeldet; sonst überschriebe die eine Anmeldung die andere.
-  Geprüft hier mit Docker: die Zeilen des Ablaufs gegen eine lokale Registry (Tags `latest` und kurzer Commit; den
-  Bau selbst ersetzt das vorher gebaute Image, weil `npm ci` im Container hier die Zertifikatskette dieser Umgebung
-  braucht), dann aus einem Ordner wie auf dem Server `docker compose pull` und `up -d`, `smoke-test.sh` grün und
-  mit Exit 1, sobald pnm fehlt. Nicht geprüft: ob die Läufer von GitHub `gitlab.kit.edu:5000` erreichen (der
-  Spiegel erreicht `gitlab.kit.edu` über 443), ein Lauf auf dem Server.
+     Eigene Festlegungen: (1) Ein Deploy-Token statt eines Zugangstokens des Projekts, weil dessen Benutzername
+     feststeht (`gitlab+deploy-token-…`); zum Schieben braucht es `read_registry` und `write_registry`, zum Holen nur
+     `read_registry` (GitLab-Dokumentation, Quellen auf gitlab.com gelesen). Zwei Token sind sparsamer: eins für
+     GitHub, eins für den Server. (2) Die Anmeldung auf dem Server liegt im Betriebsordner (`DOCKER_CONFIG`), weil
+     Docker je Registry nur eine Anmeldung kennt und der Modeler sich an derselben Adresse mit seinem eigenen Token
+     anmeldet; sonst überschriebe die eine Anmeldung die andere.
+     Geprüft hier mit Docker: die Zeilen des Ablaufs gegen eine lokale Registry (Tags `latest` und kurzer Commit; den
+     Bau selbst ersetzt das vorher gebaute Image, weil `npm ci` im Container hier die Zertifikatskette dieser Umgebung
+     braucht), dann aus einem Ordner wie auf dem Server `docker compose pull` und `up -d`, `smoke-test.sh` grün und
+     mit Exit 1, sobald pnm fehlt. Nicht geprüft: ob die Läufer von GitHub `gitlab.kit.edu:5000` erreichen (der
+     Spiegel erreicht `gitlab.kit.edu` über 443), ein Lauf auf dem Server.
 
 - **H160 Bau des Images in GitLab, wie beim Petri Net Modeler (Fabian, 07.12.2026: „Bitte daran orientieren“).**
   Fabian hat die Einrichtung des Modelers beschrieben: GitLab am KIT spiegelt das Repository von GitHub, baut auf den
@@ -2057,18 +2057,18 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      überschreiben; das `Dockerfile` nimmt die Basis-Images dafür als Build-Argumente.
   2. `deploy/compose.yaml`: Fassung aus `SIMULATOR_VERSION` (wie `PNM_VERSION`), sonst `latest`.
   3. `docs/DEPLOY.md` neu gefasst, mit Ablauf eines Releases.
-  Eigene Festlegungen und Abweichungen vom Modeler: (1) Der Spiegel bleibt ein Push von GitHub (H156) statt eines
-  Pull-Spiegels in GitLab: Er läuft schon, bringt jeden Push und jedes Tag sofort, und das Problem „main has
-  diverged“ entfällt. (2) Die Pipeline nimmt `npm`, nicht `pnpm`, wie das Repository. (3) Auf dem Server bleibt die
-  Anmeldung im Betriebsordner (`DOCKER_CONFIG`, H159), weil der Modeler in `/root/.docker/config.json` an derselben
-  Registry mit seinem eigenen Token angemeldet ist. Ein Deploy-Token der Gruppe für beide Projekte ginge auch.
-  (4) Das erste Release ist `v0.1.0`, die Version in `package.json`; angelegt ist es nicht.
-  Geprüft hier mit Docker: der Job `check` in `node:22-slim` (Biome, Typen, 713 Tests, 35 Sekunden); der Job
-  `image-publish` im Image von kaniko gegen eine lokale Registry: ein falsches Tag bricht mit Meldung ab, `v0.1.0`
-  schiebt `0.1.0`, `0.1.0-<commit>` und `latest`, `image.txt` stimmt, das Image startet und liefert die Seite. Nur
-  für den Test, weil diese Umgebung eine eigene Zertifikatskette hat: die Kette für `npm` im Bau und für kaniko,
-  Basis-Images über `mirror.gcr.io`, `--insecure` für die lokale Registry. Ein einziger Test misst Zeit (Layout mit
-  500 Knoten unter 3 Sekunden, gebraucht rund 0,2). Nicht geprüft: ein Lauf auf den Runnern des KIT.
+     Eigene Festlegungen und Abweichungen vom Modeler: (1) Der Spiegel bleibt ein Push von GitHub (H156) statt eines
+     Pull-Spiegels in GitLab: Er läuft schon, bringt jeden Push und jedes Tag sofort, und das Problem „main has
+     diverged“ entfällt. (2) Die Pipeline nimmt `npm`, nicht `pnpm`, wie das Repository. (3) Auf dem Server bleibt die
+     Anmeldung im Betriebsordner (`DOCKER_CONFIG`, H159), weil der Modeler in `/root/.docker/config.json` an derselben
+     Registry mit seinem eigenen Token angemeldet ist. Ein Deploy-Token der Gruppe für beide Projekte ginge auch.
+     (4) Das erste Release ist `v0.1.0`, die Version in `package.json`; angelegt ist es nicht.
+     Geprüft hier mit Docker: der Job `check` in `node:22-slim` (Biome, Typen, 713 Tests, 35 Sekunden); der Job
+     `image-publish` im Image von kaniko gegen eine lokale Registry: ein falsches Tag bricht mit Meldung ab, `v0.1.0`
+     schiebt `0.1.0`, `0.1.0-<commit>` und `latest`, `image.txt` stimmt, das Image startet und liefert die Seite. Nur
+     für den Test, weil diese Umgebung eine eigene Zertifikatskette hat: die Kette für `npm` im Bau und für kaniko,
+     Basis-Images über `mirror.gcr.io`, `--insecure` für die lokale Registry. Ein einziger Test misst Zeit (Layout mit
+     500 Knoten unter 3 Sekunden, gebraucht rund 0,2). Nicht geprüft: ein Lauf auf den Runnern des KIT.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
