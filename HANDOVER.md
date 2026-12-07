@@ -2360,6 +2360,12 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Sichern (H73); ein bestätigter Vorschlag lässt sich also nicht als Datei mitnehmen. An der Anwendung ist nichts
   geändert. Zum Einsatz mehrerer Agenten vorgeschlagen, nicht begonnen: eine Sichtung der offenen H-Punkte und je
   Arbeitspaket ein Gegenspieler vor dem Bau und ein unabhängiger Prüfer danach.
+  Fabians Antworten vom selben Tag: (Q-1) Das Beispiel mit dem 3D-Druck findet er „recht charmant, da es recht viele
+  Dinge abdeckt, zB. auch in Richtung Nachhaltigkeit“; als Alternative überlegt er etwas aus dem Smart Office. Meine
+  Lesart: Die Druckerei bleibt das Leitbeispiel, das Prüfbeispiel ist offen. (Q-2) „ja“: Viele Läufe je Szenario mit
+  Mittelwert und Spanne gehören dazu. (Q-3) und (Q-4) waren unklar gestellt („ich weiß noch nicht ganz, was unter
+  Zielwerten und Verlaufsdiagrammen gemeint ist“; „Ist hier gemeint, dass lokale Modelle auf unserem Server genutzt
+  werden sollen?“); in `ZIEL.md` neu gefasst, beide offen.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
