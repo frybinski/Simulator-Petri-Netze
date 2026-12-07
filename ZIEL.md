@@ -78,6 +78,15 @@ Fabian, 07.12.2026: Das Sprachmodell wird für verschiedene Aufgaben eingesetzt,
 | Eingabeform  | Wie das Petri-Netz dem Sprachmodell gezeigt wird: als Text im wfn-Dialekt, als JSON, als PNML, in Worten; mit oder ohne Strukturbericht; das Interview als Datei oder Text. |
 | Ausgabeform  | Eine ganze Datei, Änderungen an einer Datei oder einzelne Zeilen; erzwungen über ein JSON-Schema, als einfaches JSON oder als Text.                                         |
 
+**Zwei Testreihen (Fabian, 07.12.2026).** „Das geht ja dann wieder in Richtung DSL von Forell erweitern. Aber hierfür finde ich gut, wenn wir das wirklich einmal testen.“
+
+| Reihe | Gegenstand                                                                                  | Formen im Vergleich                                                                                                  |
+| ----- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| R1    | Eingabe von Petri-Netzen: Wie gut arbeitet ein Sprachmodell mit einem einfachen Petri-Netz? | Die DSL von Forell, der wfn-Dialekt des Werkzeugs, JSON, PNML, Worte.                                                |
+| R2    | Modellierung von JSON-Netzen: Wie gut bildet ein Sprachmodell ein JSON-Netz?                | Dieselben Formen, soweit sie ein JSON-Netz tragen, dazu eine Erweiterung der DSL um Daten, Regeln und Verzögerungen. |
+
+Offen dazu: Die DSL von Forell liegt nicht im Repository; ihre Definition muss Fabian nennen, und wie sie sich zum wfn-Dialekt aus Auftrag A verhält. Die Erweiterung der DSL für JSON-Netze gibt es noch nicht; sie ist zu entwerfen. Woran R1 „gut“ misst, ist festzulegen (Vorschlag: Fragen an das Netz, deren Antwort das Werkzeug selbst berechnet, dazu die Aufgaben von oben).
+
 **Was das Werkzeug dabei misst, ohne dass ein Mensch urteilt.** Ob die Antwort die verlangte Form hat. Welcher Anteil der Werte eine gültige Fundstelle hat. Ob das Ergebnis die Prüfungen besteht (wohlgeformt, Workflow-Netz, FB-60, Prüfungen der Sprache). Ob der Lauf damit endet und alle Fälle fertig werden. Wie weit das Ergebnis von einer Vorlage von Hand abweicht, wo es eine gibt (für B1 ist das J3). Dazu Dauer des Aufrufs und Streuung über mehrere Wiederholungen.
 
 **Was das Werkzeug dafür braucht.**

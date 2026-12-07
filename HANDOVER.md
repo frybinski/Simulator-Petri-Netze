@@ -2373,6 +2373,14 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Vorlagen in mehreren Formen (T-1), ein Lauf ohne Oberfläche über eine Liste von Verbindungen (T-2) und eine
   Auswertung (T-3). Folge für die Reihenfolge, vorgeschlagen: T-2 und T-3 vor CP6 und CP7, damit deren Vorlagen am
   Test entstehen und nicht geraten werden. Nichts davon ist gebaut.
+  Dazu Fabian: „das geht ja dann wieder in Richtung DSL von Forell erweitern. Aber hierfür finde ich gut, wenn wir das
+  wirklich einmal testen“: einmal Tests für die Eingabe von Petri-Netzen in verschiedenen Formen, „inkl. DSL Forell“,
+  und dasselbe für die Modellierung von JSON-Netzen, mit der Erweiterung der DSL. In `ZIEL.md`, Abschnitt 7, als
+  Reihen R1 und R2 eingetragen. Die DSL von Forell steht in keiner Datei des Repositorys; Auftrag A nennt nur den
+  „wfn-Dialekt“ ohne Quelle. Gesucht: M. Forell, S. Schüler, „Modeling meets Large Language Models“, Modellierung 2024
+  Satellite Events (DOI 10.18420/modellierung2024-ws-003); die Seiten `dl.gi.de` und
+  `publikationen.bibliothek.kit.edu` sind aus dieser Umgebung nicht erreichbar, gelesen ist der Text also nicht. Ob er
+  die DSL definiert, ist deshalb offen; nichts dazu ist aus dem Gedächtnis übernommen.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
