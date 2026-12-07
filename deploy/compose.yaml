@@ -1,10 +1,10 @@
 # The simulator on the group's server. Fetch it into /opt/containers/petri-simulator/ (docs/DEPLOY.md);
-# the .env next to it names the image and, if wanted, a version: SIMULATOR_IMAGE=gitlab.kit.edu:5000/<path>, SIMULATOR_VERSION=0.1.0
+# a .env next to it may fix a version (SIMULATOR_VERSION=0.1.0), else `latest`.
 name: petri-simulator
 services:
   # The ingress reaches it as petri-simulator:8080 (deploy/ingress/simulator.http.conf.template).
   petri-simulator:
-    image: ${SIMULATOR_IMAGE:?set SIMULATOR_IMAGE in .env}:${SIMULATOR_VERSION:-latest}
+    image: ${SIMULATOR_IMAGE:-gitlab.kit.edu:5000/kit/aifb/bis/infrastruktur/petri-netz-simulator}:${SIMULATOR_VERSION:-latest}
     restart: unless-stopped
     environment:
       # Only without the ingress template: the container that serves /llm/v1 with the key.

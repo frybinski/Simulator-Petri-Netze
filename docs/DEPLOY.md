@@ -8,10 +8,10 @@ follows the one of the Petri Net Modeler (HANDOVER H160).
 GitHub (frybinski/Simulator-Petri-Netze)
    │  push mirror, on every push (.github/workflows/mirror.yml)
    ▼
-GitLab at KIT: the project of the mirror
+GitLab at KIT: kit/aifb/BIS/infrastruktur/petri-netz-simulator
    │  pipeline (.gitlab-ci.yml) on the instance runners of KIT, image built with kaniko
    ▼
-Registry: gitlab.kit.edu:5000/<path of the project, lower case>:<version>
+Registry: gitlab.kit.edu:5000/kit/aifb/bis/infrastruktur/petri-netz-simulator:<version>
    │  docker login with a deploy token (read_registry)
    ▼
 aifb-bis-gpu01: /opt/containers/petri-simulator (docker compose)
@@ -45,8 +45,10 @@ The server holds no source, only a folder for running it:
 sudo mkdir -p /opt/containers/petri-simulator && cd /opt/containers/petri-simulator
 for f in compose.yaml smoke-test.sh; do sudo curl -fsSLO "https://raw.githubusercontent.com/frybinski/Simulator-Petri-Netze/refs/heads/<branch>/deploy/$f"; done
 sudo chmod +x smoke-test.sh
-echo 'SIMULATOR_IMAGE=gitlab.kit.edu:5000/<path of the project, lower case>' | sudo tee .env
 ```
+
+`compose.yaml` names the image. A `.env` next to it may fix a version (`SIMULATOR_VERSION=0.1.0`), else
+`latest` is used.
 
 Log in with a deploy token of the project with `read_registry` (Settings › Repository › Deploy tokens). Docker
 keeps one login per registry host, and the Petri Net Modeler is logged in to the same host with its own token in
