@@ -5,13 +5,17 @@ import {
   countsTime,
   endOf,
   outcomeOf,
+  type ScenarioFigures,
+  scenariosOf,
   streamOf,
 } from '@petri/commands';
 import type { RunFigures } from '@petri/domainview';
 import type { Net } from '@petri/model';
+import { scenarioHash } from '@petri/scenario';
 import { Fragment, useId, useMemo, useState } from 'react';
 import { domainShown } from './domainview.tsx';
 import { Icon, type IconName } from './icons.tsx';
+import { assumptionLabel } from './label.ts';
 import type { Lang, Texts } from './texts.ts';
 import { timeIn } from './time.ts';
 
@@ -24,8 +28,11 @@ export interface Finished {
   assumptions: { id: string; kind: string; name: string; value?: number }[];
 }
 
-/** Finished runs of one net are kept up to this many. shortcut: the oldest goes; keep more once someone asks for it. */
-const KEPT = 6;
+/**
+ * Finished runs of one net are kept up to this many: the base and the five scenarios of an interview, and
+ * some runs of their own. shortcut: the oldest goes; keep more once someone asks for it.
+ */
+const KEPT = 12;
 /** Of the places where cases wait, the band names those with the most on average. */
 const WAITING_SHOWN = 3;
 /** The assumptions that tell two runs apart are named up to this many. */
@@ -42,9 +49,15 @@ export interface Kept {
 
 export const nothingKept: Kept = { list: [], count: 0 };
 
-/** A run is remembered by its scenario and seed. */
+/** A run is remembered by the pair of its net and its scenario, and its seed. */
+const keyFor = (net: string, scenario: string, seed: number) => `${net}/${scenario}/${seed}`;
 const keyOf = (state: AppState) =>
-  state.scenario && state.run ? `${state.run.header.scenarioHash}/${state.scenario.seed}` : undefined;
+  state.scenario && state.run
+    ? keyFor(state.run.header.net.hash, state.run.header.scenarioHash, state.scenario.seed)
+    : undefined;
+
+const assumptionsKept = (assumptions: Assumption[]): Finished['assumptions'] =>
+  assumptions.map(({ kind, element, name, value }) => ({ id: kind + element, kind, name, value }));
 
 /**
  * The runs remembered after the run shown: the run is added when it is at its end (`figures`), the same
@@ -66,12 +79,7 @@ export function remember(
     key,
     n: at < 0 ? mine.count + 1 : mine.list[at].n,
     figures,
-    assumptions: assumptions.map(({ kind, element, name, value }) => ({
-      id: kind + element,
-      kind,
-      name,
-      value,
-    })),
+    assumptions: assumptionsKept(assumptions),
   };
   return {
     net: state.net,
@@ -80,6 +88,35 @@ export function remember(
     current: key,
     previous: mine.current === key ? mine.previous : mine.current,
   };
+}
+
+/**
+ * The runs of all scenarios, computed at once (`figuresOfScenarios`), remembered like runs that ended: each
+ * under its own key, so that the table of scenarios finds them. The run shown and the one it is compared
+ * with stay as they are, except that the base is what a variant is compared with first.
+ */
+export function rememberAll(kept: Kept, state: AppState, all: ScenarioFigures[]): Kept {
+  const net = state.run?.header.net.hash;
+  if (!net) return kept;
+  let mine = kept.net === state.net ? kept : { ...nothingKept, net: state.net };
+  for (const { scenario, figures, assumptions } of all) {
+    if (!figures) continue;
+    const key = keyFor(net, scenarioHash(scenario), scenario.seed);
+    const at = mine.list.findIndex((run) => run.key === key);
+    const run: Finished = {
+      key,
+      n: at < 0 ? mine.count + 1 : mine.list[at].n,
+      figures,
+      assumptions: assumptionsKept(assumptions),
+    };
+    mine = {
+      ...mine,
+      list: at < 0 ? [...mine.list, run] : mine.list.map((r, i) => (i === at ? run : r)),
+      count: at < 0 ? mine.count + 1 : mine.count,
+    };
+  }
+  const base = all[0]?.figures && keyFor(net, scenarioHash(all[0].scenario), all[0].scenario.seed);
+  return { ...mine, list: mine.list.slice(-KEPT), current: mine.current ?? base };
 }
 
 /** What the band shows: the run shown, the runs remembered, and the one the run is compared with (`chosen`, else the one before). */
@@ -111,7 +148,12 @@ export function useFinished(state: AppState) {
   const [chosen, choose] = useState<string>();
   const next = remember(kept, state, figures, assumptions);
   if (next !== kept) setKept(next);
-  return { ...finishedOf(next, state, figures, chosen), choose };
+  return {
+    ...finishedOf(next, state, figures, chosen),
+    choose,
+    /** Remembers the runs of all scenarios, computed by the caller. */
+    add: (all: ScenarioFigures[]) => setKept((now) => rememberAll(now, state, all)),
+  };
 }
 
 /** What distinguishes a run from the first remembered one: the assumptions that differ, or its number. */
@@ -121,10 +163,7 @@ function nameOf(run: Finished, first: Finished | undefined, t: Texts): string {
       ? run.assumptions.filter((a) => first.assumptions.find((b) => b.id === a.id)?.value !== a.value)
       : [];
   if (differs.length === 0) return t.runName(run.n);
-  const label = ({ kind, name, value }: Finished['assumptions'][number]) =>
-    `${t.assumptionKinds[kind as keyof typeof t.assumptionKinds]}${
-      kind === 'count' || kind === 'delay' || kind === 'power' ? ` ${name}` : ''
-    } ${value ?? ''}`;
+  const label = (a: Finished['assumptions'][number]) => `${assumptionLabel(t, a)} ${a.value ?? ''}`;
   return [
     ...differs.slice(0, NAMED).map(label),
     ...(differs.length > NAMED ? [t.runMore(differs.length - NAMED)] : []),
@@ -284,9 +323,17 @@ function Chip({ tile, then, t }: { tile: Tile; then: Tile; t: Texts }) {
   );
 }
 
+/** A scenario of the table: the base (no name) or a variant, with the key its run is remembered by. */
+interface Row {
+  name?: string;
+  key: string;
+}
+
 /**
  * The outcome of the run shown, above the views (Fabian, H168): the key figures as tiles, and next to them
- * the change from a run finished before; below them, with two or more runs, the runs side by side.
+ * the change from a run finished before; below them, with two or more runs, the runs side by side. With
+ * scenarios that have a name (H170) the band shows before the run is at its end too: then the table of
+ * scenarios is all it holds, with a row for the base and one for each variant.
  */
 export function Result({
   state,
@@ -295,6 +342,8 @@ export function Result({
   finished,
   folded,
   setFolded,
+  send,
+  computeAll,
 }: {
   state: AppState;
   lang: Lang;
@@ -302,12 +351,35 @@ export function Result({
   finished: ReturnType<typeof finishedOf> & { choose: (key: string) => void };
   folded: boolean;
   setFolded: (folded: boolean) => void;
+  /** Sends a command; the buttons of the table show a variant or return to the base. */
+  send: (name: string, args?: unknown) => unknown;
+  /** Runs all scenarios and takes the run shown to its end. */
+  computeAll: () => void;
 }) {
   const id = useId();
   const { figures, now, list, compare, choose } = finished;
-  if (!figures || !state.net) return null;
+  const base = state.variant?.base ?? state.scenario;
+  const hash = state.run?.header.net.hash;
+  const domain = state.net && domainShown(state).domain;
+  // The scenarios of the file, applied. A variant that cannot be applied has no row: showing it says why.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: they follow net, base scenario and domain, not the run
+  const scenarios = useMemo(() => {
+    if (!base?.variants?.length || state.replay) return [];
+    try {
+      return scenariosOf(state);
+    } catch {
+      return [
+        { name: undefined, scenario: base },
+        ...base.variants.map(({ name }) => ({ name, scenario: base })),
+      ];
+    }
+  }, [state.net, base, domain, state.replay]);
+  const rows: Row[] = scenarios.map(({ name, scenario }) => ({
+    ...(name === undefined ? {} : { name }),
+    key: keyFor(hash ?? '', scenarioHash(scenario), scenario.seed),
+  }));
+  if ((!figures && rows.length === 0) || !state.net) return null;
   const net = state.net;
-  const domain = domainShown(state).domain;
   const ctx: Ctx = {
     t,
     lang,
@@ -316,7 +388,10 @@ export function Result({
     names: (element) =>
       domain?.entries[element]?.name ?? net.places.find((p) => p.id === element)?.label ?? element,
   };
-  const tiles = tilesFor(figures, ctx);
+  // What the tiles say: the run shown, or before it has ended the figures of a scenario that was computed.
+  const reference =
+    figures ?? rows.map((row) => list.find((run) => run.key === row.key)).find(Boolean)?.figures;
+  const tiles = figures ? tilesFor(figures, ctx) : [];
   const then =
     compare &&
     tilesFor(
@@ -324,7 +399,8 @@ export function Result({
       ctx,
       tiles.filter((x) => x.key.startsWith('wait:')).map((x) => x.key.slice(5)),
     );
-  const columns = tiles.filter((tile) => !/^(use|wait):/.test(tile.key));
+  const everything = reference ? (figures ? tiles : tilesFor(reference, ctx)) : [];
+  const columns = everything.filter((tile) => !/^(use|wait):/.test(tile.key));
   const details = tiles.filter((tile) => /^(use|wait):/.test(tile.key));
   const tileOf = (tile: Tile) => {
     const before = then?.find((x) => x.key === tile.key);
@@ -351,7 +427,20 @@ export function Result({
       </div>
     );
   };
-  const name = (run: Finished) => nameOf(run, list[0], t);
+  // A run that is a scenario of the table is named by it; any other by what differs from the first one.
+  const name = (run: Finished) => {
+    const row = rows.find((r) => r.key === run.key);
+    return row ? (row.name ?? t.baseScenario) : nameOf(run, list[0], t);
+  };
+  const named = rows.length > 1;
+  const shownName = state.variant?.name;
+  // The runs of the table: the scenarios first, then the runs of their own, as before.
+  const lines: { run?: Finished; row?: Row }[] = named
+    ? [
+        ...rows.map((row) => ({ row, run: list.find((run) => run.key === row.key) })),
+        ...list.filter((run) => !rows.some((row) => row.key === run.key)).map((run) => ({ run })),
+      ]
+    : list.map((run) => ({ run }));
   return (
     <section className={`result${folded ? ' folded' : ''}`} aria-labelledby={`${id}-h`}>
       <div className="result-head">
@@ -368,9 +457,20 @@ export function Result({
         </button>
         <h2 id={`${id}-h`}>{t.outcome}</h2>
         {now && list.length > 1 && <span className="run-name">{name(now)}</span>}
+        {named && (
+          <button
+            type="button"
+            className="button outlined compute"
+            title={t.computeAllHint}
+            onClick={computeAll}
+          >
+            <Icon name="toEnd" />
+            {t.computeAll}
+          </button>
+        )}
       </div>
       <div id={`${id}-body`} className="result-body" hidden={folded}>
-        <dl className="tiles">{columns.map(tileOf)}</dl>
+        {figures && <dl className="tiles">{columns.map(tileOf)}</dl>}
         {details.length > 0 && (
           // Per resource and per place: folded, so that the views below keep their room (H168).
           <details className="more">
@@ -378,47 +478,89 @@ export function Result({
             <dl className="tiles">{details.map(tileOf)}</dl>
           </details>
         )}
-        {figures.reason !== 'completed' && <p className="hint">{t.ended[figures.reason]}</p>}
-        {list.length > 1 && (
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: a table that scrolls sideways is reached by keyboard
-          <section className="table-box" aria-label={t.runsCompared} tabIndex={0}>
-            <table className="runs">
-              <caption>{t.runsCompared}</caption>
+        {figures && figures.reason !== 'completed' && <p className="hint">{t.ended[figures.reason]}</p>}
+        {named && !reference && <p className="hint">{t.scenariosHint}</p>}
+        {lines.length > 1 && (
+          <section
+            className="table-box"
+            aria-label={named ? t.scenariosCompared : t.runsCompared}
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: a table that scrolls sideways is reached by keyboard
+            tabIndex={0}
+          >
+            <table className={`runs${named ? ' scenarios' : ''}`}>
+              <caption>{named ? t.scenariosCompared : t.runsCompared}</caption>
               <thead>
                 <tr>
-                  <th scope="col">{t.run}</th>
+                  <th scope="col">{named ? t.scenarioColumn : t.run}</th>
+                  {named && <th scope="col">{t.scenarioShow}</th>}
                   <th scope="col">{t.compareWith}</th>
-                  {columns.map((tile) => (
-                    <th key={tile.key} scope="col">
-                      {tile.label}
-                    </th>
-                  ))}
+                  {columns.length > 0 ? (
+                    columns.map((tile) => (
+                      <th key={tile.key} scope="col">
+                        {tile.label}
+                      </th>
+                    ))
+                  ) : (
+                    <th scope="col">{t.scenarioFigures}</th>
+                  )}
                 </tr>
               </thead>
               <tbody>
-                {list.map((run) => {
-                  const own = run === now;
-                  const cells = own ? tiles : tilesFor(run.figures, ctx);
+                {lines.map(({ run, row }) => {
+                  const own = run !== undefined && run === now;
+                  const cells = run ? (own ? tiles : tilesFor(run.figures, ctx)) : [];
+                  const isShown = row ? row.name === shownName : false;
+                  const label = row ? (row.name ?? t.baseScenario) : run ? name(run) : '';
                   return (
-                    <tr key={run.key} className={own ? 'current' : undefined} aria-current={own || undefined}>
-                      <th scope="row">{name(run)}</th>
+                    <tr
+                      key={row ? (row.name ?? '\u0000') : run?.key}
+                      className={own || isShown ? 'current' : undefined}
+                      aria-current={own || isShown || undefined}
+                    >
+                      <th scope="row">{label}</th>
+                      {named && (
+                        <td>
+                          {isShown ? (
+                            <span className="here">{t.scenarioShown}</span>
+                          ) : (
+                            row && (
+                              <button
+                                type="button"
+                                className="button outlined"
+                                aria-label={t.showScenarioNamed(label)}
+                                onClick={() =>
+                                  send('scenario.variant', row.name === undefined ? {} : { name: row.name })
+                                }
+                              >
+                                {t.showScenario}
+                              </button>
+                            )
+                          )}
+                        </td>
+                      )}
                       <td>
                         {own ? (
                           <span className="here">{t.thisRun}</span>
                         ) : (
-                          <input
-                            type="radio"
-                            name={`${id}-compare`}
-                            checked={run === compare}
-                            aria-label={`${t.compareWith}: ${name(run)}`}
-                            onChange={() => choose(run.key)}
-                          />
+                          run && (
+                            <input
+                              type="radio"
+                              name={`${id}-compare`}
+                              checked={run === compare}
+                              aria-label={`${t.compareWith}: ${label}`}
+                              onChange={() => choose(run.key)}
+                            />
+                          )
                         )}
                       </td>
-                      {columns.map((column) => {
-                        const cell = cells.find((x) => x.key === column.key);
-                        return <td key={column.key}>{cell ? full(cell) : '–'}</td>;
-                      })}
+                      {columns.length > 0 ? (
+                        columns.map((column) => {
+                          const cell = cells.find((x) => x.key === column.key);
+                          return <td key={column.key}>{cell ? full(cell) : '–'}</td>;
+                        })
+                      ) : (
+                        <td>–</td>
+                      )}
                     </tr>
                   );
                 })}

@@ -176,7 +176,23 @@ Everything that determines a run and is not in the net, version 1. Schema:
 | `delays`         | optional: whole units of time per transition that replace the delays of the net                                                                                                                                                                                                                                                                                          |
 | `providers`      | optional list of `{ "name", "place", … }` with the options of the provider next to them, e.g. `{ "name": "daylight", "place": "u_sonne", "period": 24, "from": 6, "until": 20 }`: the place is on from `from` until `until` of every `period` (0 <= from < until <= period). Needs a run that counts time and tokens in the place in the initial marking                 |
 | `metrics`        | optional list; only `{ "name": "energy", "power": { "<transition>": watts }, "supply": "<place>" }` is known: watts of a transition while it fires (integers >= 0), and the optional place of the environment whose tokens stand for the cheap source (what is used while it is empty counts as grid power). Read in the key figures as kWh if the unit of time is hours |
-| `variants`       | reserved for later stages; optional, must be empty                                                                                                                                                                                                                                                                                                                       |
+| `variants`       | optional list of scenarios with a name, `{ "name", "note"?, "changes": [ … ] }`; see below. Not part of the scenario hash                                                                                                                                                                                                                                                |
+
+### Variants
+
+A variant is a scenario with a name that differs from this one (its base) in some assumptions: `name` (unique,
+not empty), `note` (the person's words, optional) and `changes`. A change is today
+`{ "assumption": "<kind>:<element>", "value": n }`: the id is the one the assumptions of the net have
+(`count:r_drucker`, `cases:p_eingang`, `delay:t_druck`; the list is the column of assumptions), the value is
+absolute, not a difference. The application shows a variant by setting those assumptions on the base
+(command `scenario.variant`); a variant that names an assumption the net does not have is refused there, with
+its name. `variants` stays in the scenario that runs and is left out of the scenario hash, like `unit`: a run is
+the same whether or not variants are listed. (An empty list does count, as before: it was part of the
+hash of the expected runs.) Example: `examples/sortierung.scenario.json`.
+
+`changes` is a union with one member today. A member for a change to the net, the content of a change set
+(FA-103, FA-104), is meant to follow, so that a scenario can change the net as well as the assumptions.
+Nothing of it is built: such a member is refused by the schema.
 
 At most one of `cases` and `initialMarking` is given; without both the net starts in its own initial
 marking. `cases` needs a net with exactly one start place. Without a scenario the default applies: `cases`
@@ -500,6 +516,10 @@ said in the interview. Example: `examples/druckfertigung.enrichment.json`.
   unless the scenario has a unit already; then nothing of it is proposed.
 - `source` holds the words of the interview a value comes from, `estimated` says that its number is an
   estimate. Neither changes a run. Both are shown next to the value, before and after it is confirmed.
+- `variants` is a list of scenarios with a name, as the scenario says them (`name`, `note`, `changes`) and a
+  `source`. The ids of the assumptions are those the net has once the enrichment is confirmed. They are written
+  to `variants` of the scenario: a variant of the same name is replaced, the others stay. An enrichment that
+  holds only variants is a proposal as well.
 - `net` names the file the enrichment was made for. It is not compared with the loaded net: an
   enrichment that names a transition the net does not have is refused.
 - The format is made for simple nets: they are the input the method expects, and the example is one.
@@ -537,9 +557,11 @@ The answers of the interview page (`docs/INTERVIEW.md`), bound to the net they w
   rate of question 3.2 is four answers: `3.2:arrivals`, `3.2:period`, `3.2:periods`, `3.2:random`. The
   influence of 1.5 is five: `1.5a:name` (`text`), `1.5a:from`, `1.5a:until`, `1.5a:period` (`value`, whole
   numbers) and `1.5a:steps` (`value`, a list of transition ids). The power of 3.3 is `3.3a:<transition>`,
-  a number in watts. Example: `examples/druckfertigung.interview.json`.
+  a number in watts. The scenarios of 3.4a are `3.4a:1` to `3.4a:5`: `text` is the name, `note` the words of
+  the person, `changes` a list of `{ "assumption", "value" }` as in the scenario. Example:
+  `examples/druckfertigung.interview.json`.
 - An answer has only the fields its question uses: `text` (words, a resource name, the "other" of 3.1), `value`
-  (number, yes/no, the id of an option, or a list of ids), `count`, `estimated`, and `note`, the person's own
+  (number, yes/no, the id of an option, or a list of ids), `count`, `estimated`, `changes` (3.4a only) and `note`, the person's own
   words, which become the `source` of a value proposed from the answer (else `Interview <id>`).
 - `net.hash` is the hash of the net. The command `interview.set` refuses an interview of another net or
   another version of it. Loading a net clears the interview; confirming an enrichment moves it to the new net.

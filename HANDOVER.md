@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4 ·
+Stand: 07.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170) ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -18,9 +18,9 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 747 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 768 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
-  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 41 bestanden, 2 übersprungen, grün in
+  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 43 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
@@ -30,7 +30,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 61 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 65 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -2417,6 +2417,81 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   vollständigen Anfangsmarkierung: 56 Bündel, Ende zur Zeit 47, 4 von 4 Fällen, Auslastung je Ressource. Ohne Dokumente
   an der Startstelle hat der Lauf nichts zu tun; „Fälle zu Beginn“ bietet die Spalte der Annahmen bei einem JSON-Netz
   ohne Musterdokument nicht an (H143). Das ist die Lücke für Schritt 2 des MVP.
+
+- **H170 Szenarien mit Namen: aus dem Interview, gerechnet und verglichen (MVP Schritt 1; Auftrag Fabian, 07.12.2026,
+  `ZIEL.md` Abschnitt 8; M-3, M-5, M-6).** `variants` (FA-31) ist belegt. Gebaut:
+  1. **Szenariodatei.** `variants: { name, note?, changes }[]`, Namen eindeutig und nicht leer (`checkScenario`). Eine
+     Änderung `Change` ist eine Vereinigung mit einem Glied: `{ assumption: "<Art>:<Element>", value }`. `value` ist
+     absolut (eigene Festlegung: „3 Drucker“ bleibt, was es sagt, auch wenn die Basis sich ändert). Das Schema
+     (`docs/schemas/scenario.schema.json`, `enrichment`, `interview`, `commands.json`) ist bewusst neu erzeugt.
+  2. **Zustand und Befehle.** `state.scenario` ist weiter das, was läuft. Neu `state.variant?: { name, base }`. Befehl
+     `scenario.variant { name? }` (rückgängig zu machen): mit Namen die Basis mit den Werten der Änderungen, über
+     `withAssumptions` (`withVariant` in `assumptions.ts`), Lauf neu, die Liste `variants` bleibt im Szenario; ohne Namen
+     zurück zur selben Basis (dasselbe Objekt). Solange eine Variante gezeigt wird, lehnen `scenario.set` und
+     `change.confirm` ab („… its values belong to it; return to the base first“); `change.propose` bleibt erlaubt (eigene
+     Festlegung: Vorschlag stellen schadet nicht, nur das Bestätigen ändert). `net.load` vergisst die Variante (das Feld
+     steht dort ausdrücklich auf `undefined`, `empty()` allein setzt es nicht zurück). Eine Variante, die eine Annahme
+     nennt, die das Netz nicht hat, wird dort abgelehnt, wo sie angewandt wird (`scenario.variant`, Zahlen aller
+     Szenarien), mit ihrem Namen und der Liste der vorhandenen. `scenario.set` prüft das nicht: Beispieldateien laden
+     das Szenario vor Sprache und Abbildung.
+  3. **Zahlen aller Szenarien.** `figuresOfScenarios(state)` in `outcome.ts`: Basis und jede Variante auf je einem
+     eigenen Lauf bis zum Ende (höchstens `OUTCOME_LIMIT`), gezählt wie `outcomeOf`, der gezeigte Lauf bleibt
+     unberührt; bei „Auswahl von Hand“ oder ohne Ende keine Zahlen. Druckerei `druckerei.json`: Basis Ende 55, drei
+     Drucker 49 (wie H141); Sortierhalle: 25 und 23.
+  4. **Interview.** 3.4 bleibt Ja/Nein, 3.4a ist gegliedert: bis zu fünf Szenarien (`// shortcut:` in `SCENARIOS_MAX`),
+     Antworten `3.4a:1` bis `3.4a:5` mit `text` (Name), `note` (Wortlaut) und dem neuen Feld `changes` in `Answer`
+     (Format bleibt Version 1). Angeboten werden die Annahmen, die das Netz nach „Vorschlag erzeugen“ hat
+     (`assumptionsAfter`: Anreicherung und Szenario angewandt, wie `change.confirm` es täte, dann `assumptionsOf`),
+     mit dem Wert dann daneben. `enrichmentFromInterview` nimmt dafür optional Sprache und Abbildung mit, damit die
+     Namen stimmen; die Ids hängen nicht davon ab. Eine Änderung ohne Annahme (weil eine Antwort sich geändert hat)
+     zeigt die Seite als „Nicht mehr vorhanden“ und lässt sie aus dem Vorschlag; ebenso ein Szenario ohne Namen, ohne
+     gültige Änderung oder mit schon vergebenem Namen. `enrichScenario` schreibt die Szenarien nach `scenario.variants`
+     (gleicher Name ersetzt, andere bleiben; `source` bleibt nur in der bestätigten Anreicherung). Die Spalte des
+     Vorschlags listet jedes Szenario mit „Anzahl Drucker: 2 → 3“ und Quelle. Ein Vorschlag nur mit Szenarien ist ein
+     Vorschlag (J3, Sortierhalle).
+  5. **Simulationsseite.** Das Band erscheint auch, wenn das Szenario Varianten hat, schon vor dem Ende, dann ohne
+     Kacheln: Tabelle „Szenarien im Vergleich“ mit „Basis“ und je einer Zeile je Variante, „–“ bis gerechnet.
+     „Alle Szenarien rechnen“ rechnet alle (die Läufe werden wie beendete Läufe gemerkt) und führt den gezeigten Lauf
+     mit `run.finish` zu Ende. Je Zeile „Zeigen“ (Name mit Szenario), die gezeigte Zeile „wird gezeigt“, das Radio
+     „Vergleich“ wie bisher; Läufe, die weder Basis noch Variante sind, folgen darunter. Gemerkte Läufe: Schlüssel
+     aus Hash des Netzes, Hash des Szenarios und Startwert; benannt nach der Variante („Basis“). Das Gedächtnis hält
+     jetzt 12 statt 6 (Basis und fünf Szenarien). Spalte „Annahmen“: oben „Szenario: Name“ mit „Zur Basis“, die Felder
+     gesperrt (`disabled`), der Grund steht als Text. Der Copilot: eine Karte zeigt bei gezeigter Variante, dass
+     Bestätigen nicht geht (Text und Meldung des Befehls, `variantShown`), der Knopf ist gesperrt; ebenso im Vorschlag.
+  6. **Beispiele.** C1 hat zwei Szenarien („Dritter Drucker“: `count:r_drucker` 3, „Doppelte Last“: `cases:p_eingang` 8),
+     `sortierung.scenario.json` eines („Dritter Scanplatz“: `count:r_scanner` 3); alle Wörter sind erfunden
+     (`examples/README.md`).
+     **Hash.** `scenarioHash` lässt `variants` weg wie `unit` (ein Lauf ist derselbe, ob Varianten dastehen oder nicht).
+     Eine **leere** Liste bleibt im Hash: `druckfertigung.scenario.json` hat `"variants": []`, und die erwarteten Läufe
+     tragen diesen Hash. Sonst hätte sich ein Strom unter `tests/golden` geändert; `git status --short tests/golden` ist leer.
+     **Erweiterung auf Änderungen am Netz, vorbereitet, nicht gebaut.** `Change` ist eine Vereinigung (Kommentar im Code und
+     in `docs/FORMATS.md`): ein zweites Glied mit dem Inhalt eines Änderungssatzes (FA-103, FA-104) kommt dazu; angewandt
+     würde es in `withVariant` vor dem Setzen der Annahmen; Vergleich und gemerkte Läufe gehen schon vom Paar aus Netz und
+     Szenario aus. Nicht gebaut: das Glied selbst, die Anwendung auf das Netz, eine Oberfläche dafür.
+     **Geprüft.** `npm run check` (768 Tests; neu `tests/variants.test.ts` mit 19: Druckerei und Sortierhalle, Anwenden,
+     zurück zur selben Basis, Rückgängig, Ablehnung von `scenario.set` und `change.confirm`, unbekannte Annahme mit Namen,
+     `net.load`, Zahlen aller Szenarien ohne Eingriff in den gezeigten Lauf; Interview C1, veraltete Änderung, J3 und
+     Sortierhalle nur mit Szenarien; dazu Schema, Hash, Band und Spalte), `npm run test:browser` (43 bestanden, 2
+     übersprungen; neu: B1, C1, Vorschlag, Bestätigen, „Alle Szenarien rechnen“, „Zeigen“, „Zur Basis“; Sortierhalle),
+     `npm run build`. Bildschirmfotos 61 bis 64 (Interview Teil 3 mit zwei Szenarien, Spalte des Vorschlags, Band
+     „Szenarien im Vergleich“, Spalte bei gezeigter Variante) hell und dunkel angesehen; bei 1440 × 900 bleibt die Halle
+     unter dem Band ganz sichtbar. Nach der Durchsicht geändert: der Grund für die gesperrten Felder steht jetzt unter
+     der Zeile „Szenario“ statt am Ende der Spalte, gesperrte Felder haben einen eigenen Hintergrund, der Knopf „Szenario
+     entfernen“ hat einen kurzen Text (der Name steht im Namen für Hilfsmittel).
+     **Nicht gebaut:** Szenarien auf der Simulationsseite oder durch den Copiloten anlegen; mehrere Läufe je Szenario mit
+     Spanne (Schritt 4 des Vorschlags in `ZIEL.md`); Änderungen am Netz in einem Szenario. Varianten entstehen nur über
+     die Szenariodatei und das Interview.
+     Der Copilot schlägt bei gezeigter Variante auf deren Werten vor; nach der Rückkehr zur Basis wäre der Vorschlag mit
+     den Werten der Variante zu bestätigen.
+     **Nach der Durchsicht geändert:** (1) In der Spalte der Annahmen stand der Satz zu den Ankünften doppelt, weil
+     jede Ankunft denselben Satz trägt; er steht jetzt einmal. (2) Im Interview war das Feld „Wortlaut“ eines Szenarios
+     so schmal, dass der Satz abgeschnitten war; es nimmt jetzt den Rest der Zeile. Geprüft: `npm run check` (768),
+     `npm run test:browser` (43 bestanden, 2 übersprungen), `tests/golden` unverändert, Bilder 61 bis 64 in hell und
+     dunkel angesehen, 60 (schmal) neu aufgenommen.
+     **Zur Regel des Hashs, offen:** Eine leere Liste `variants: []` zählt weiter zum Hash, weil erwartete Läufe ihn so
+     tragen; eine gefüllte Liste zählt nicht. Ein Szenario, das die leere Liste ausdrücklich nennt, bekommt deshalb
+     einen anderen Hash, sobald Szenarien dazukommen. Sauber wäre, `variants` nie zu zählen; das änderte die Köpfe
+     erwarteter Läufe und wäre ein bewusster Schritt.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

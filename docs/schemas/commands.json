@@ -230,8 +230,47 @@
             },
             "variants": {
               "type": "array",
-              "items": {},
-              "maxItems": 0
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "changes"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "assumption",
+                            "value"
+                          ],
+                          "properties": {
+                            "assumption": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
             }
           },
           "additionalProperties": false,
@@ -241,6 +280,24 @@
               "initialMarking"
             ]
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": true
+  },
+  {
+    "name": "scenario.variant",
+    "description": {
+      "de": "Zeigt ein Szenario mit Namen: die Basis mit den Werten seiner Änderungen. Ohne Namen zurück zur Basis. Der Lauf beginnt neu.",
+      "en": "Shows a named scenario: the base with the values of its changes. Without a name back to the base. The run starts anew."
+    },
+    "args": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "additionalProperties": false
@@ -661,6 +718,30 @@
                     },
                     "note": {
                       "type": "string"
+                    },
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "assumption",
+                              "value"
+                            ],
+                            "properties": {
+                              "assumption": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "value": {
+                                "type": "number"
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
                     }
                   },
                   "additionalProperties": false

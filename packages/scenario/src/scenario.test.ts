@@ -24,10 +24,40 @@ it('accepts the example scenario and options of the policy', () => {
   ).not.toThrow();
 });
 
-it('rejects a scenario with a filled field variants (FA-31)', () => {
-  expect(() => checkScenario({ ...example, variants: [{ name: 'clock' }] })).toThrow(
-    "the field 'variants' must be empty",
+it('accepts variants with named changes of assumptions (FA-31), refuses empty and doubled names', () => {
+  const variants = [
+    {
+      name: 'Dritter Drucker',
+      note: 'wenn einer dazukommt',
+      changes: [{ assumption: 'count:r_drucker', value: 3 }],
+    },
+    { name: 'Nur Wörter', changes: [] },
+  ];
+  expect(checkScenario({ ...example, variants }).variants).toEqual(variants);
+  expect(() => checkScenario({ ...example, variants: [{ name: '', changes: [] }] })).toThrow(
+    '/variants/0/name',
   );
+  expect(() => checkScenario({ ...example, variants: [{ name: ' ', changes: [] }] })).toThrow('needs a name');
+  expect(() => checkScenario({ ...example, variants: [variants[0], variants[0]] })).toThrow(
+    "two variants are called 'Dritter Drucker'",
+  );
+  // A change that is not an assumption is not built (yet): the union has one member.
+  expect(() => checkScenario({ ...example, variants: [{ name: 'x', changes: [{ net: 'ADD …' }] }] })).toThrow(
+    '/variants/0/changes/0',
+  );
+  expect(() =>
+    checkScenario({
+      ...example,
+      variants: [{ name: 'x', changes: [{ assumption: 'count:r', value: 'a' }] }],
+    }),
+  ).toThrow('/variants/0/changes/0');
+});
+
+it('leaves the variants out of the hash: a run is the same whether or not they are listed', () => {
+  const variants = [{ name: 'Dritter Drucker', changes: [{ assumption: 'count:r_drucker', value: 3 }] }];
+  const { variants: _, ...without } = example;
+  expect(scenarioHash({ ...without, variants } as never)).toBe(scenarioHash(without as never));
+  expect(scenarioHash({ ...without, seed: 2 } as never)).not.toBe(scenarioHash(without as never));
 });
 
 it('accepts the metric energy and rejects any other', () => {

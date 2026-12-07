@@ -1,7 +1,9 @@
+import type { Language } from '@petri/domainview';
 import { analyzeRoles, assertValid, isJsonNet, type Net, netHash } from '@petri/model';
-import type { Scenario } from '@petri/scenario';
+import { Change, type Scenario } from '@petri/scenario';
 import Type, { type Static } from 'typebox';
-import { ARRIVALS_LIMIT, arrivalTimes } from './assumptions.ts';
+import type { AppState } from './app.ts';
+import { ARRIVALS_LIMIT, arrivalTimes, assumptionId, assumptionsAfter } from './assumptions.ts';
 import type { Enrichment } from './enrichment.ts';
 
 const closed = { additionalProperties: false };
@@ -22,6 +24,8 @@ export const Answer = Type.Object(
     estimated: Type.Optional(Type.Boolean()),
     /** The words of the person, which become the source of a value proposed from the answer. */
     note: Type.Optional(Type.String()),
+    /** For a scenario (3.4a): the assumptions it changes, each with its new value. `text` is its name. */
+    changes: Type.Optional(Type.Array(Change)),
   },
   closed,
 );
@@ -56,7 +60,8 @@ export type QuestionKind =
   | 'resource'
   | 'duration'
   | 'rate'
-  | 'influence';
+  | 'influence'
+  | 'scenarios';
 
 export interface Question {
   id: string;
@@ -100,9 +105,17 @@ export const QUESTIONS: readonly Question[] = [
   { id: '3.3', part: 3, kind: 'yesno' },
   { id: '3.3a', part: 3, kind: 'number', per: 'transition', gate: '3.3' },
   { id: '3.4', part: 3, kind: 'yesno' },
-  { id: '3.4a', part: 3, kind: 'text', gate: '3.4' },
+  { id: '3.4a', part: 3, kind: 'scenarios', gate: '3.4' },
   { id: '3.5', part: 3, kind: 'text' },
 ];
+
+/**
+ * The scenarios of 3.4a are answers of their own, `"3.4a:1"` to `"3.4a:5"`: the name is the `text`, the
+ * words of the person the `note`, the changes the `changes`.
+ * shortcut: five at most, so that the page and the table stay readable; raise it when someone needs more.
+ */
+export const SCENARIOS_MAX = 5;
+export const scenarioKeys = Array.from({ length: SCENARIOS_MAX }, (_, i) => `3.4a:${i + 1}`);
 
 /** The key of an answer: the question, and the element it is about. */
 export const keyOf = (id: string, element?: string): string =>
@@ -192,12 +205,21 @@ const slug = (name: string, prefix = 'r_') =>
  *   nothing of either if the scenario has a provider or a metric already; the influence for a simple net only;
  * - the unit of time from 1.4, if the scenario has none;
  * - cases from 2.6 and arrivals from 3.2 (a rate per period, spread as the assumptions spread it), for a
- *   simple net only: the cases of a JSON net are documents, which the assumptions set.
+ *   simple net only: the cases of a JSON net are documents, which the assumptions set;
+ * - the scenarios from 3.4a, if 3.4 is yes: a name and changes of assumptions. An assumption is one the net
+ *   will have after the rest of the enrichment is confirmed (`assumptionsAfter`; the names and the picture
+ *   of `view` do not change which there are). A change to one that does not exist is left out, and a
+ *   scenario without a change, without a name or with the name of an earlier one with it.
  *
  * A transition that reads a capacity or carrier already gets no resource, one that has a delay in the net
  * no duration. The source of a value is the `note` of its answer, else `Interview <question>`.
  */
-export function enrichmentFromInterview(interview: Interview, net: Net, scenario: Scenario): Enrichment {
+export function enrichmentFromInterview(
+  interview: Interview,
+  net: Net,
+  scenario: Scenario,
+  view?: { language?: Language; mapping?: unknown },
+): Enrichment {
   assertValid(Interview, interview, 'interview');
   const { transitions, known } = elementsOf(net);
   const { answers } = interview;
@@ -300,7 +322,7 @@ export function enrichmentFromInterview(interview: Interview, net: Net, scenario
     | 'days'
     | undefined;
 
-  return {
+  const enrichment: Enrichment = {
     format: 'enrichment',
     version: 1,
     net: interview.net.id,
@@ -325,4 +347,42 @@ export function enrichmentFromInterview(interview: Interview, net: Net, scenario
         }
       : {}),
   };
+
+  // The scenarios are chosen among the assumptions the net has once the rest is confirmed.
+  const asked =
+    answers['3.4']?.value === true
+      ? scenarioKeys.flatMap((key) => {
+          const name = answers[key]?.text?.trim();
+          return name ? [{ key, name, answer: answers[key] as Answer }] : [];
+        })
+      : [];
+  if (asked.length === 0) return enrichment;
+  let offered: Set<string>;
+  try {
+    const state: AppState = {
+      net,
+      scenario,
+      position: 0,
+      playing: false,
+      selection: [],
+      changeSets: [],
+      history: { undo: 0, redo: 0 },
+      language: view?.language,
+      mapping: view?.mapping,
+    };
+    offered = new Set(assumptionsAfter(state, enrichment).map(assumptionId));
+  } catch {
+    return enrichment;
+  }
+  const names = new Set<string>();
+  const variants = asked.flatMap(({ key, name, answer }) => {
+    const changes = (answer.changes ?? []).filter(
+      (change) => offered.has(change.assumption) && Number.isFinite(change.value),
+    );
+    if (changes.length === 0 || names.has(name)) return [];
+    names.add(name);
+    const words = answer.note?.trim();
+    return [{ name, ...(words ? { note: words } : {}), changes, source: source(key, '3.4') }];
+  });
+  return variants.length ? { ...enrichment, variants } : enrichment;
 }

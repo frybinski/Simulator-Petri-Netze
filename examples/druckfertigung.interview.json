@@ -114,6 +114,19 @@
     "3.3a:t_druck": {
       "value": 250,
       "note": "Ein Drucker nimmt beim Drucken 250 Watt."
+    },
+    "3.4": {
+      "value": true
+    },
+    "3.4a:1": {
+      "text": "Dritter Drucker",
+      "note": "Was wäre, wenn wir einen dritten Drucker anschaffen?",
+      "changes": [{ "assumption": "count:r_drucker", "value": 3 }]
+    },
+    "3.4a:2": {
+      "text": "Doppelte Last",
+      "note": "Und wenn morgens doppelt so viele Aufträge da liegen?",
+      "changes": [{ "assumption": "cases:p_eingang", "value": 8 }]
     }
   }
 }

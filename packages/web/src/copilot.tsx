@@ -1,4 +1,4 @@
-import { type AppState, assumptionsOf, copilotContext, withAssumptions } from '@petri/commands';
+import { type AppState, assumptionsOf, copilotContext, variantShown, withAssumptions } from '@petri/commands';
 import {
   type AnswerValue,
   ask,
@@ -798,6 +798,12 @@ function Line({
         </>
       )}
       {entry.note && <p>{entry.note}</p>}
+      {/* Confirming is refused while a variant is shown (its values belong to it): said here, with the reason of the command. */}
+      {status === 'proposed' && state.variant && (
+        <p className="fine">
+          {t.variantBlocks(state.variant.name)} <code>{variantShown(state)}</code>
+        </p>
+      )}
       <div className="actions">
         {status && status !== 'proposed' && <span className="status">{t.status[status]}</span>}
         {status === 'proposed' && (
@@ -805,6 +811,7 @@ function Line({
             <button
               type="button"
               className="button outlined"
+              disabled={state.variant !== undefined}
               onClick={() => send('change.confirm', { id: entry.change })}
             >
               {t.confirm}

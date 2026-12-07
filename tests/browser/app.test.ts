@@ -1082,6 +1082,57 @@ describe('the application in the browser', () => {
     await page.close();
   }, 60_000);
 
+  it('compares the scenarios of the interview C1: runs them all, shows one read-only, and returns to the base (H170)', async () => {
+    const page = await open();
+    await page
+      .locator('input[type=file]')
+      .setInputFiles(file('c1.interview.json', readExample('druckfertigung.interview.json')));
+    await button(page, 'Interview zum Netz öffnen').click();
+    await page.getByRole('tab', { name: /Gewünschte Simulation/ }).click();
+    expect(await page.getByLabel('Name des Szenarios').first().inputValue()).toBe('Dritter Drucker');
+    await button(page, 'Vorschlag erzeugen').click();
+    const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
+    await proposal.getByText('Anzahl Drucker: 2 → 3').waitFor();
+    expect(await proposal.textContent()).toContain('Fälle zu Beginn: 4 → 8');
+    await proposal.getByRole('button', { name: 'Bestätigen' }).click();
+    // Before the run is at its end the band holds the table alone, with dashes.
+    const table = page.getByRole('table', { name: 'Szenarien im Vergleich' });
+    await table.waitFor();
+    expect(await table.locator('tbody td').last().textContent()).toBe('–');
+    await button(page, 'Alle Szenarien rechnen').click();
+    await expect.poll(() => step(page).textContent(), { timeout: 15_000 }).not.toBe('0');
+    expect(await table.locator('tbody th').allTextContents()).toEqual([
+      'Basis',
+      'Dritter Drucker',
+      'Doppelte Last',
+    ]);
+    expect(await table.locator('tbody tr').nth(2).textContent()).toContain('10 von 10');
+    expect(await table.locator('tbody td').allTextContents()).not.toContain('–');
+    expect(await figure(page, 'Fertige Fälle')).toBe('6 von 6');
+    // One scenario is shown: its values in the column, read only, with the way back.
+    await button(page, 'Zeigen: Dritter Drucker').click();
+    const column = page.getByRole('complementary', { name: 'Annahmen' });
+    await column.getByText('Szenario: Dritter Drucker').waitFor();
+    expect(await column.getByLabel('Anzahl Drucker').inputValue()).toBe('3');
+    expect(await column.getByLabel('Anzahl Drucker').isDisabled()).toBe(true);
+    expect(await column.textContent()).toContain('lassen sich hier nicht ändern');
+    expect(await table.locator('tbody tr').nth(1).textContent()).toContain('wird gezeigt');
+    await button(page, 'Zur Basis').click();
+    await expect.poll(() => column.getByLabel('Anzahl Drucker').inputValue()).toBe('2');
+    expect(await column.getByLabel('Anzahl Drucker').isDisabled()).toBe(false);
+    await page.close();
+  }, 90_000);
+
+  it('computes the variant of the sorting hall (H170)', async () => {
+    const page = await open({}, /Sortierhalle/);
+    const table = page.getByRole('table', { name: 'Szenarien im Vergleich' });
+    await table.waitFor();
+    await button(page, 'Alle Szenarien rechnen').click();
+    await expect.poll(() => table.locator('tbody tr').nth(1).textContent()).toContain('23');
+    expect(await table.locator('tbody th').allTextContents()).toEqual(['Basis', 'Dritter Scanplatz']);
+    await page.close();
+  }, 60_000);
+
   it('proposes the unit of time that question 1.4 says, only where the scenario has none (H164)', async () => {
     const page = await open();
     await page

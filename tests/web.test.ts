@@ -625,7 +625,16 @@ describe('the column for the selected element', () => {
         ...finishedOf(kept, state, figures, chosen),
         choose: (key: string) => (chosen = key),
       };
-      const props = { state, lang: 'de' as const, t: TEXTS.de, finished, folded: false, setFolded: () => {} };
+      const props = {
+        state,
+        lang: 'de' as const,
+        t: TEXTS.de,
+        finished,
+        folded: false,
+        setFolded: () => {},
+        send: () => undefined,
+        computeAll: () => {},
+      };
       const markup = renderToStaticMarkup(createElement(Result, props)).replaceAll('\u00a0', ' ');
       const text = (html: string) =>
         html
@@ -719,6 +728,53 @@ describe('the column for the selected element', () => {
     // Where no time is counted: the cases and the steps. A deadlock is said.
     expect(dead.tiles).toEqual(['Fertige Fälle: 0 von 1', 'Schritte bis zum Ende: 1']);
     expect(dead.markup).toContain(TEXTS.de.ended.dead);
+  });
+
+  it('shows the scenarios of the file in the band before the run ends, and the column read only (H170)', () => {
+    const app = createApp();
+    for (const file of [
+      'sortierung.json',
+      'sortierung.scenario.json',
+      'sortierung.language.json',
+      'sortierung.mapping.json',
+    ])
+      for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+    const band = () => {
+      const state = app.getState();
+      const finished = { ...finishedOf(nothingKept, state, undefined), choose: () => {} };
+      const props = {
+        state,
+        lang: 'de' as const,
+        t: TEXTS.de,
+        finished,
+        folded: false,
+        setFolded: () => {},
+        send: () => undefined,
+        computeAll: () => {},
+      };
+      return renderToStaticMarkup(createElement(Result, props));
+    };
+    const before = band();
+    expect(before).toContain('<caption>Szenarien im Vergleich</caption>');
+    expect(before).toContain('Alle Szenarien rechnen');
+    expect(before).toContain('aria-label="Zeigen: Dritter Scanplatz"');
+    expect(before).not.toContain('class="tiles"');
+    app.dispatch({ name: 'scenario.variant', args: { name: 'Dritter Scanplatz' } });
+    expect(band()).toContain('wird gezeigt');
+    const column = renderToStaticMarkup(
+      createElement(Side, {
+        state: app.getState(),
+        shown: { marking: {}, busy: {} },
+        lang: 'de',
+        t: TEXTS.de,
+        overview: true,
+        send: () => undefined,
+      } as unknown as ViewProps),
+    );
+    expect(column).toContain('Szenario: Dritter Scanplatz');
+    expect(column).toContain('Zur Basis');
+    expect(column).toContain('lassen sich hier nicht ändern');
+    expect(column).not.toMatch(/<input[^>]*type="number"(?![^>]*disabled)/);
   });
 
   it('shows no band for a run where someone chooses by hand, and none before the end', () => {

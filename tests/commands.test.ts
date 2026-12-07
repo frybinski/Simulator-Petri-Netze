@@ -83,6 +83,7 @@ describe('directory of commands (FA-100, FA-101)', () => {
     expect(commandDirectory.map((c) => c.name)).toEqual([
       'net.load',
       'scenario.set',
+      'scenario.variant',
       'run.reset',
       'run.step',
       'run.back',

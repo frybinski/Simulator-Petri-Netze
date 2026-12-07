@@ -39,5 +39,17 @@
     "t_tor_a": 5,
     "t_tor_b": 5,
     "t_tor_x": 3
-  }
+  },
+  "variants": [
+    {
+      "name": "Dritter Scanplatz",
+      "note": "Was bringt ein dritter Scanplatz?",
+      "changes": [
+        {
+          "assumption": "count:r_scanner",
+          "value": 3
+        }
+      ]
+    }
+  ]
 }

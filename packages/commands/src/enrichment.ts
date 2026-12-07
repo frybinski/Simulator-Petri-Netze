@@ -1,6 +1,6 @@
 import { formats } from '@petri/formats';
 import { analyzeRoles, assertValid, checkWellFormed, isJsonNet, type Net } from '@petri/model';
-import type { Scenario } from '@petri/scenario';
+import { Change, type Scenario } from '@petri/scenario';
 import Type, { type Static } from 'typebox';
 
 const closed = { additionalProperties: false };
@@ -78,6 +78,25 @@ export const Enrichment = Type.Object(
             until: Type.Integer({ minimum: 1 }),
             takenAt: Type.Array(Name, { minItems: 1 }),
             ...origin,
+          },
+          closed,
+        ),
+      ),
+    ),
+    /**
+     * Scenarios with a name that differ from the scenario in some assumptions (M-3), as the scenario says
+     * them (`variants`), each with where it comes from. The ids of the assumptions are those the net has
+     * once the enrichment is confirmed. They go to the scenario by name: a variant of the same name is
+     * replaced, the others stay.
+     */
+    variants: Type.Optional(
+      Type.Array(
+        Type.Object(
+          {
+            name: Name,
+            note: Type.Optional(Type.String()),
+            changes: Type.Array(Change),
+            source: origin.source,
           },
           closed,
         ),
@@ -234,7 +253,7 @@ export function enrichNet(net: Net, content: unknown): Net {
  * marking gets the tokens of the new places there; otherwise the net says them.
  */
 export function enrichScenario(net: Net, scenario: Scenario, content: Enrichment): Scenario {
-  const { cases, arrivals, unit, resources = [], providers = [], metrics = [] } = content;
+  const { cases, arrivals, unit, resources = [], providers = [], metrics = [], variants = [] } = content;
   const json = isJsonNet(net);
   if (json && providers.length) throw new Error("enrichment: 'providers' are for a simple net");
   if ((providers.length && scenario.providers?.length) || (metrics.length && scenario.metrics?.length))
@@ -281,6 +300,14 @@ export function enrichScenario(net: Net, scenario: Scenario, content: Enrichment
             power,
             ...(supply === undefined ? {} : { supply }),
           })),
+        }
+      : {}),
+    ...(variants.length
+      ? {
+          variants: [
+            ...(scenario.variants ?? []).filter((own) => !variants.some((v) => v.name === own.name)),
+            ...variants.map(({ source: _, ...variant }) => variant),
+          ],
         }
       : {}),
   };

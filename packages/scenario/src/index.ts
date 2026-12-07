@@ -2,8 +2,25 @@ import { analyzeRoles, assertValid, canonicalJson, isJsonNet, type Net, sha256 }
 import Type, { type Static } from 'typebox';
 
 const closed = { additionalProperties: false };
-/** Present in the schema for later stages. Must be empty in this stage (FA-31). */
-const reserved = () => Type.Optional(Type.Array(Type.Unknown(), { maxItems: 0 }));
+
+/**
+ * One change a variant makes to its base scenario. Today there is one kind: an assumption set to a value
+ * (`assumption` is the id `<kind>:<element>` the assumptions of the net have, `value` is absolute, not a
+ * difference). A scenario is meant to be able to change the net as well; a second member of this union will
+ * carry the content of a change set to the net (FA-103, FA-104). Nothing of it is built: add the member
+ * here, to `docs/FORMATS.md` and where `withVariant` (package `commands`) applies the changes.
+ */
+export const Change = Type.Union([
+  Type.Object({ assumption: Type.String({ minLength: 1 }), value: Type.Number() }, closed),
+]);
+export type Change = Static<typeof Change>;
+
+/** A scenario with a name that differs from its base in the changes it lists (FA-31). */
+export const Variant = Type.Object(
+  { name: Type.String({ minLength: 1 }), note: Type.Optional(Type.String()), changes: Type.Array(Change) },
+  closed,
+);
+export type Variant = Static<typeof Variant>;
 
 /** Everything that determines a run and is not part of the net (FA-30), version 1. */
 export const Scenario = Type.Object(
@@ -82,7 +99,11 @@ export const Scenario = Type.Object(
         ),
       ),
     ),
-    variants: reserved(),
+    /**
+     * Scenarios with a name that differ from this one in some assumptions. They are not part of a run:
+     * a run is the same whether or not they are listed, so `scenarioHash` leaves them out.
+     */
+    variants: Type.Optional(Type.Array(Variant)),
   },
   { ...closed, not: { required: ['cases', 'initialMarking'] } },
 );
@@ -93,13 +114,6 @@ const hasField = (value: unknown, field: string) =>
 
 /** Checks a parsed scenario file. Throws with the reason if it is rejected. */
 export function checkScenario(value: unknown): Scenario {
-  for (const field of ['variants']) {
-    const content = (value as Record<string, unknown> | null)?.[field];
-    if (Array.isArray(content) && content.length > 0)
-      throw new Error(
-        `scenario: the field '${field}' must be empty, ${field} are not supported in this version`,
-      );
-  }
   if (hasField(value, 'cases') && hasField(value, 'initialMarking'))
     throw new Error("scenario: 'cases' and 'initialMarking' cannot both be given");
   // Said here in plain words; the schema says the same.
@@ -110,6 +124,12 @@ export function checkScenario(value: unknown): Scenario {
   if (unclear >= 0)
     throw new Error(`scenario: exactly one of 'count' and 'documents' is required at /arrivals/${unclear}`);
   assertValid(Scenario, value, 'scenario');
+  const names = new Set<string>();
+  for (const { name } of value.variants ?? []) {
+    if (name.trim() === '') throw new Error('scenario: a variant needs a name');
+    if (names.has(name)) throw new Error(`scenario: two variants are called '${name}'`);
+    names.add(name);
+  }
   return value;
 }
 
@@ -137,10 +157,13 @@ export function defaultScenario(net: Net, netFile = net.id): Scenario {
 }
 
 /**
- * Version of a scenario: SHA-256 over its content, without `unit`. The unit is display only; leaving it
- * out keeps the stream header, and with it the expected runs, the same when a unit is added (H164).
+ * Version of a scenario: SHA-256 over its content, without `unit` and `variants`. The unit is display only;
+ * leaving it out keeps the stream header, and with it the expected runs, the same when a unit is added
+ * (H164). The variants are other scenarios that this one only lists: a run is the same with or without them.
  */
 export const scenarioHash = (scenario: Scenario): string => {
-  const { unit: _, ...rest } = scenario;
-  return sha256(canonicalJson(rest));
+  const { unit: _, variants, ...rest } = scenario;
+  // An empty list was part of the hash before variants were built (`druckfertigung.scenario.json` has one),
+  // and the expected runs carry that hash: it stays in. Listed variants never count.
+  return sha256(canonicalJson(variants?.length === 0 ? { ...rest, variants } : rest));
 };

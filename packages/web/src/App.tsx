@@ -2,6 +2,7 @@ import {
   type AppState,
   countsTime,
   endOf,
+  figuresOfScenarios,
   markingOf,
   nextTime,
   previewChange,
@@ -119,6 +120,18 @@ export function App() {
       return undefined;
     }
   }, []);
+
+  // All scenarios are run on runs of their own and remembered; the run shown goes to its end as well, so that
+  // its tiles show. A variant that cannot be applied is said in the bar and nothing is run.
+  const computeAll = () => {
+    try {
+      finished.add(figuresOfScenarios(state));
+    } catch (error) {
+      setMessage({ kind: 'rejected', detail: (error as Error).message });
+      return;
+    }
+    send('run.finish');
+  };
 
   const copilot = useCopilot({
     open: copilotOpen && !interviewing,
@@ -313,6 +326,8 @@ export function App() {
                 finished={finished}
                 folded={prefs.resultFolded === true}
                 setFolded={(resultFolded) => setPrefs({ ...prefs, resultFolded })}
+                send={send}
+                computeAll={computeAll}
               />
               <Views props={props} prefs={prefs} setPrefs={setPrefs} origin={origin} setOrigin={setOrigin} />
             </div>

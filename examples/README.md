@@ -30,8 +30,9 @@ dem Interview zu B1" loads B1 and proposes it. The format is described in `docs/
 
 `druckfertigung.interview.json` (C1) holds the answers of an interview for B1, written by hand: the same
 resources and durations as the enrichment, the arrivals as a rate, the sun from 6 to 20 of every 24 hours
-for the printing step, and 250 W for it; all sentences are invented. Load it, open the interview and make
-a proposal.
+for the printing step, and 250 W for it, and two scenarios to test: "Dritter Drucker" (3 printers) and
+"Doppelte Last" (8 cases at the start); all sentences are invented, the scenarios and their words too. Load it,
+open the interview and make a proposal.
 
 `druckerei.json` is B1 with one more place per resource, each with one token per server: "Annahme frei"
 (1), "Drucker frei" (2), "Roboter frei" (1) and "Prüfstation frei" (1, for both results of the check). A
@@ -39,7 +40,7 @@ firing takes a token and gives it back with its delay, so two orders are printed
 wait. Every step has a delay in the net: accepting 2 units of time, printing 8, removing 3, the check 2.
 So several stations work at the same time. `druckerei.mapping.json` uses the language of
 B1. The page opens with this example. `sortierung.scenario.json` gives the sorting hall delays and
-parcels that arrive over time.
+parcels that arrive over time, and one variant, "Dritter Scanplatz" (3 scan places instead of 2; invented).
 
 `lieferung.json`, `substruktur-entfernen.json`, `substruktur-einfuegen.json` and `druckerei-daten.json` are
 JSON nets, the examples J1 to J3 of the order for stage B. `lieferung.json` is the net of figures 8.9 and

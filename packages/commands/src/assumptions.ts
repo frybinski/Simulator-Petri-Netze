@@ -1,10 +1,10 @@
 import type { Domain } from '@petri/domainview';
 import { createRng, createRun, isTimed } from '@petri/engine';
 import { type Marking, tokenCount } from '@petri/kernel-api';
-import { analyzeRoles, isJsonNet, type Net } from '@petri/model';
+import { analyzeRoles, type ChangeSet, isJsonNet, type Net, netHash } from '@petri/model';
 import type { Scenario } from '@petri/scenario';
 import { type AppState, domainOf } from './app.ts';
-import { type Enrichment, isEnrichment } from './enrichment.ts';
+import { type Enrichment, enrichNet, enrichScenario, isEnrichment } from './enrichment.ts';
 
 /**
  * Something a run assumes that can be set from the domain view, without a look at the net: with how many
@@ -253,7 +253,8 @@ function arriving(
       own: said?.reduce((sum, a) => sum + a.count, 0),
       times,
       ...from({
-        source: said?.flatMap((a) => a.source ?? []).join(' '),
+        // Arrivals of one answer carry the same words: said once.
+        source: said && [...new Set(said.flatMap((a) => a.source ?? []))].join(' '),
         estimated: said?.some((a) => a.estimated),
       }),
     },
@@ -440,6 +441,100 @@ export function withSeed(state: AppState, seed: number): Scenario {
   if (period !== undefined) periodOf.set(scenario, period);
   const random = assumptionsOf(state).find((a) => a.kind === 'random' && a.value === 1);
   return random ? withAssumption({ ...state, scenario }, random, 1) : scenario;
+}
+
+/** The id of an assumption as scenarios and the copilot name it: `<kind>:<element>`. */
+export const assumptionId = ({ kind, element }: Pick<Assumption, 'kind' | 'element'>) => `${kind}:${element}`;
+
+/**
+ * The assumptions the net will have once an enrichment is confirmed, with the values it will give them:
+ * what the column shows after "Bestätigen", before the change is made. Pure; throws like the enrichment
+ * does if it cannot be applied. The base is what is meant if a variant is shown.
+ */
+export function assumptionsAfter(state: AppState, enrichment: Enrichment): Assumption[] {
+  const { net, scenario } = state;
+  if (!net || !scenario) return [];
+  const base = state.variant?.base ?? scenario;
+  const next = enrichNet(net, enrichment);
+  const after = enrichScenario(net, base, enrichment);
+  // As `change.confirm` does: a mapping made for the net before its enrichment follows the net.
+  const made = (state.mapping as { net?: { hash?: string } } | undefined)?.net?.hash;
+  const mapping =
+    made === netHash(net)
+      ? { ...(state.mapping as object), net: { id: next.id, hash: netHash(next) } }
+      : state.mapping;
+  const confirmed: ChangeSet = {
+    id: 'proposal',
+    target: 'net',
+    content: enrichment,
+    origin: 'user',
+    status: 'confirmed',
+    note: '',
+  };
+  return assumptionsOf({
+    ...state,
+    net: next,
+    scenario: after,
+    mapping,
+    run: createRun(next, after),
+    replay: undefined,
+    variant: undefined,
+    changeSets: [...state.changeSets, confirmed],
+  });
+}
+
+/** A scenario of the file, applied: the base as it is, or a variant with its values set, and the assumptions it has. */
+export interface Applied {
+  /** The name of the variant; none for the base. */
+  name?: string;
+  scenario: Scenario;
+  assumptions: Assumption[];
+}
+
+/** The state with `scenario` as the one that runs. */
+const under = (state: AppState, scenario: Scenario): AppState => ({
+  ...state,
+  scenario,
+  run: createRun(state.net as Net, scenario),
+  replay: undefined,
+});
+
+/**
+ * The scenario of the variant `name` of the base: the base with the values of its changes set, through the
+ * same code as the assumptions are set in the column (`withAssumptions`). The variants stay in the scenario.
+ * Throws, naming it, if a change names an assumption the net does not have, or if there is no such variant.
+ */
+export function withVariant(state: AppState, base: Scenario, name: string): Scenario {
+  const variant = base.variants?.find((v) => v.name === name);
+  if (!variant) throw new Error(`the scenario has no variant called '${name}'`);
+  const known = assumptionsOf(under(state, base));
+  // shortcut: one kind of change today (an assumption). A change to the net would be applied to the net
+  // here, before the assumptions are set; see `Change` in the package scenario.
+  const changes = variant.changes.map(({ assumption, value }) => {
+    const found = known.find((a) => assumptionId(a) === assumption);
+    if (!found)
+      throw new Error(
+        `variant '${name}': the net has no assumption '${assumption}' (the assumptions are: ${known.map(assumptionId).join(', ')})`,
+      );
+    return { kind: found.kind, element: found.element, value };
+  });
+  return withAssumptions(under(state, base), changes);
+}
+
+/** The base of the state and each of its variants, applied. None for a loaded event stream. */
+export function scenariosOf(state: AppState): Applied[] {
+  const base = state.variant?.base ?? state.scenario;
+  if (!state.net || !base || state.replay) return [];
+  const domain = domainOf(state).domain;
+  const withAssumptionsOf = (name: string | undefined, scenario: Scenario): Applied => ({
+    ...(name === undefined ? {} : { name }),
+    scenario,
+    assumptions: assumptionsOf(under(state, scenario), domain),
+  });
+  return [
+    withAssumptionsOf(undefined, base),
+    ...(base.variants ?? []).map((v) => withAssumptionsOf(v.name, withVariant(state, base, v.name))),
+  ];
 }
 
 /**

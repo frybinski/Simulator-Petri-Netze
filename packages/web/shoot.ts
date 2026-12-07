@@ -585,6 +585,49 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.waitForTimeout(300);
     },
   ]),
+  // Scenarios with a name (H170): the interview C1 on B1 with its two scenarios (part 3), the proposal that lists
+  // them, the band with the table of scenarios after "Alle Szenarien rechnen", and the column while one is shown.
+  ...(
+    [
+      ['61-interview-szenarien', 900],
+      ['62-vorschlag-szenarien', 900],
+      ['63-szenarien-im-vergleich', 900],
+      ['64-annahmen-szenario', 900],
+    ] as const
+  ).map(([name, height], index): (typeof shots)[number] => [
+    name,
+    1440,
+    height,
+    async (page) => {
+      await example(page, /^B1 /);
+      await page
+        .locator('input[type=file]')
+        .setInputFiles(join(import.meta.dirname, '../../examples/druckfertigung.interview.json'));
+      await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
+      if (index === 0) {
+        await page.getByRole('tab', { name: /Gewünschte Simulation/ }).click();
+        await page.getByLabel('Name des Szenarios').first().waitFor();
+        await page.getByRole('group', { name: /Szenario 2/ }).scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        return;
+      }
+      await page.getByRole('button', { name: 'Vorschlag erzeugen' }).click();
+      const column = page.getByRole('complementary', { name: 'Vorschlag' });
+      await column.waitFor();
+      if (index === 1) {
+        await column.evaluate((el) => {
+          for (const e of [el, ...el.querySelectorAll('*')]) e.scrollTop = e.scrollHeight;
+        });
+        await page.waitForTimeout(300);
+        return;
+      }
+      await column.getByRole('button', { name: 'Bestätigen' }).click();
+      await page.getByRole('button', { name: 'Alle Szenarien rechnen' }).click();
+      await page.getByRole('table', { name: 'Szenarien im Vergleich' }).waitFor();
+      if (index === 3) await page.getByRole('button', { name: 'Zeigen: Dritter Drucker' }).click();
+      await page.waitForTimeout(300);
+    },
+  ]),
   // CP2: the column of the copilot with the server of the page and its models (faked), and the consent for the cloud.
   [
     '51-copilot-server',

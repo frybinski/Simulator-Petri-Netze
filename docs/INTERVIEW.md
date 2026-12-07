@@ -48,13 +48,13 @@ Part 2 walks through the given net, element by element; the tool shows the eleme
 
 ## Part 3: Desired simulation
 
-| #   | Question                                                                                                 | Answer                                    | Fills                                          |
-| --- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------- |
-| 3.1 | What should the simulation answer: throughput, cycle time, waiting, utilisation, energy, something else? | several choices, text                     | which key figures are shown first, `metrics`   |
-| 3.2 | How many cases come, how often, regular or at random, and for how long?                                  | number per period, choice                 | arrivals as a rate (H143)                      |
-| 3.3 | Which values does a chosen key figure need, e.g. the power of a machine?                                 | number with unit per transition           | `metrics` (energy: watts per transition, H146) |
-| 3.4 | Which variants should be compared (one more printer, a longer day, another mix of orders)?               | text, then per variant the changed values | `variants` (still reserved, FA-31)             |
-| 3.5 | Which answers are uncertain and should be varied?                                                        | choice from the answers above             | `estimated`, later several seeds or variants   |
+| #   | Question                                                                                                 | Answer                                 | Fills                                          |
+| --- | -------------------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------- |
+| 3.1 | What should the simulation answer: throughput, cycle time, waiting, utilisation, energy, something else? | several choices, text                  | which key figures are shown first, `metrics`   |
+| 3.2 | How many cases come, how often, regular or at random, and for how long?                                  | number per period, choice              | arrivals as a rate (H143)                      |
+| 3.3 | Which values does a chosen key figure need, e.g. the power of a machine?                                 | number with unit per transition        | `metrics` (energy: watts per transition, H146) |
+| 3.4 | Which variants should be compared (one more printer, a longer day, another mix of orders)?               | yes/no; on yes 3.4a: up to 5 scenarios | `variants` of the scenario (FA-31, H170)       |
+| 3.5 | Which answers are uncertain and should be varied?                                                        | choice from the answers above          | `estimated`, later several seeds or variants   |
 
 The domain view comes from parts 1 and 2 together: the language from the context, the mapping of places and
 transitions from the walk through the net.
@@ -89,10 +89,16 @@ Built (H148, `packages/commands/src/interview.ts`, `packages/web/src/interview.t
   part 2. It becomes the metric `energy`; if an influence is proposed, its place is the supply.
 - What the scenario says already is shown ("In the scenario: ...") and not asked: a provider for 1.5, a
   metric for 3.3.
-- Answers that no file takes yet (text answers, 1.4 beyond the label, 2.1, 2.5, 3.1, 3.4, 3.5) are
+- Question 3.4 stays yes/no. Its follow-up 3.4a is structured: a list of scenarios (at most five), each with a
+  name, the person's words and a list of changes. A change is an assumption chosen from a select, with its
+  value now beside it, and its new value. The assumptions offered are those the net will have after "Vorschlag
+  erzeugen" (the same ids the column shows once it is confirmed). They become `variants` of the proposal
+  with the words as source (else `Interview 3.4`). A change whose assumption is gone (because another answer
+  changed) is shown as such and left out; so is a scenario without a name or without a valid change.
+- Answers that no file takes yet (text answers, 1.4 beyond the label, 2.1, 2.5, 3.1, 3.5) are
   only stored, for the copilot. Texts in `1.5a` and `3.3a` of older drafts are ignored.
 
-Not built: key figures other than energy, several influences, variants, the schema of 2.2, any LLM.
+Not built: key figures other than energy, several influences, scenarios that change the net, the schema of 2.2, any LLM.
 
 The copilot comes once the LLM stage is built (H120: cloud with consent per call, or local). Its main place is
 a sidebar on the simulation page, next to assumptions and key figures: there a person says a change in words

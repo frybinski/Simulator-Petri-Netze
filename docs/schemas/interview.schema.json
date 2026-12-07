@@ -71,6 +71,30 @@
             },
             "note": {
               "type": "string"
+            },
+            "changes": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "assumption",
+                      "value"
+                    ],
+                    "properties": {
+                      "assumption": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              }
             }
           },
           "additionalProperties": false

@@ -1,5 +1,8 @@
 import {
   type Answer,
+  type Assumption,
+  assumptionId,
+  assumptionsAfter,
   elementsOf,
   emptyInterview,
   enrichmentFromInterview,
@@ -8,12 +11,15 @@ import {
   QUESTIONS,
   type Question,
   RATE_PARTS,
+  SCENARIOS_MAX,
+  scenarioKeys,
   withAnswer,
 } from '@petri/commands';
 import { type Net, netHash } from '@petri/model';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { domainShown } from './domainview.tsx';
 import { Icon } from './icons.tsx';
+import { assumptionLabel } from './label.ts';
 import { readDraft, writeDraft } from './store.ts';
 import type { ViewProps } from './views.ts';
 
@@ -78,11 +84,25 @@ export function InterviewPage({
 
   const enrichment = useMemo(() => {
     try {
-      return enrichmentFromInterview(interview, net, state.scenario as NonNullable<typeof state.scenario>);
+      const scenario = state.variant?.base ?? (state.scenario as NonNullable<typeof state.scenario>);
+      return enrichmentFromInterview(interview, net, scenario, {
+        language: state.language,
+        mapping: state.mapping,
+      });
     } catch {
       return undefined;
     }
-  }, [interview, net, state.scenario]);
+  }, [interview, net, state.scenario, state.variant, state.language, state.mapping]);
+  // What the net will have once the proposal is confirmed, each with its value then: what a scenario can change.
+  const offered = useMemo(() => {
+    try {
+      return enrichment && interview.answers['3.4']?.value === true
+        ? assumptionsAfter(state, enrichment)
+        : [];
+    } catch {
+      return [];
+    }
+  }, [enrichment, state, interview.answers]);
   const nothing =
     !enrichment ||
     !(
@@ -92,7 +112,8 @@ export function InterviewPage({
       enrichment.cases ||
       enrichment.arrivals?.length ||
       enrichment.providers?.length ||
-      enrichment.metrics?.length
+      enrichment.metrics?.length ||
+      enrichment.variants?.length
     );
 
   const field = (q: Question, element?: string): ReactNode => {
@@ -341,6 +362,8 @@ export function InterviewPage({
           </fieldset>
         );
       }
+      case 'scenarios':
+        return <Scenarios key={key} ask={ask} get={get} patch={patch} offered={offered} t={t} />;
       case 'rate':
         return (
           <fieldset className="iv-q" key={key}>
@@ -495,5 +518,175 @@ export function InterviewPage({
       </div>
       {picture && <aside className="iv-net">{picture}</aside>}
     </div>
+  );
+}
+
+/**
+ * Question 3.4a: the scenarios to test, each with a name, the words of the person and changes of
+ * assumptions. An assumption is chosen among those the net will have after "Vorschlag erzeugen", with its
+ * value now beside it; a change to one that is no longer there is shown as such and stays out of the proposal.
+ */
+function Scenarios({
+  ask,
+  get,
+  patch,
+  offered,
+  t,
+}: {
+  ask: string;
+  get: (key: string) => Answer;
+  patch: (key: string, change: Answer) => void;
+  offered: Assumption[];
+  t: ViewProps['t'];
+}) {
+  const named = scenarioKeys.filter((key) => get(key).text !== undefined || get(key).changes !== undefined);
+  // A scenario that has been added and is still empty has a key but no answer yet: it is kept in the page.
+  const [added, setAdded] = useState<string[]>([]);
+  const shown = scenarioKeys.filter((key) => named.includes(key) || added.includes(key));
+  const free = scenarioKeys.find((key) => !shown.includes(key));
+  const value = (a: Assumption) => (a.value === undefined ? t.fromData : String(a.value));
+  return (
+    <fieldset className="iv-q" key="3.4a">
+      <legend className="iv-ask">{ask}</legend>
+      {offered.length === 0 && <p className="iv-known">{t.interviewNoAssumptions}</p>}
+      {shown.map((key, index) => {
+        const answer = get(key);
+        const changes = answer.changes ?? [];
+        const setChanges = (next: typeof changes) => patch(key, { changes: next });
+        return (
+          <fieldset className="iv-group" key={key}>
+            <legend>
+              <span className="kind">{t.interviewScenario(index + 1)}</span> {answer.text ?? ''}
+            </legend>
+            <div className="iv-row">
+              <label className="iv-num">
+                <span>{t.interviewScenarioName}</span>
+                <input
+                  type="text"
+                  value={answer.text ?? ''}
+                  onChange={(event) => patch(key, { text: event.target.value })}
+                />
+              </label>
+              <label className="iv-num iv-words">
+                <span>{t.interviewNote}</span>
+                <input
+                  type="text"
+                  value={answer.note ?? ''}
+                  onChange={(event) => patch(key, { note: event.target.value })}
+                />
+              </label>
+            </div>
+            {changes.map((change, at) => {
+              const known = offered.find((a) => assumptionId(a) === change.assumption);
+              const label = `${t.interviewAssumption} ${at + 1}`;
+              return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the position of a change in the list of its scenario is its identity
+                <div className="iv-row" key={at}>
+                  <label className="iv-num">
+                    <span>{label}</span>
+                    <select
+                      value={known ? change.assumption : ''}
+                      onChange={(event) => {
+                        const to = offered.find((a) => assumptionId(a) === event.target.value);
+                        setChanges(
+                          changes.map((c, i) =>
+                            i === at ? { assumption: event.target.value, value: to?.value ?? c.value } : c,
+                          ),
+                        );
+                      }}
+                    >
+                      <option value="">{t.interviewChoose}</option>
+                      {offered.map((a) => (
+                        <option key={assumptionId(a)} value={assumptionId(a)}>
+                          {assumptionLabel(t, a)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {known ? (
+                    <>
+                      <span className="iv-now">{t.interviewNow(value(known))}</span>
+                      <NewValue
+                        label={`${t.interviewNewValue} ${at + 1}`}
+                        value={change.value}
+                        set={(next) =>
+                          setChanges(changes.map((c, i) => (i === at ? { ...c, value: next } : c)))
+                        }
+                      />
+                    </>
+                  ) : (
+                    <p className="iv-stale" role="status">
+                      {t.interviewStale(change.assumption)}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => setChanges(changes.filter((_, i) => i !== at))}
+                  >
+                    {t.interviewChangeRemove}
+                  </button>
+                </div>
+              );
+            })}
+            <div className="iv-row">
+              <button
+                type="button"
+                className="button outlined"
+                disabled={offered.length === 0}
+                onClick={() => {
+                  const first =
+                    offered.find((a) => !changes.some((c) => c.assumption === assumptionId(a))) ?? offered[0];
+                  setChanges([...changes, { assumption: assumptionId(first), value: first.value ?? 0 }]);
+                }}
+              >
+                {t.interviewChangeAdd}
+              </button>
+              <button
+                type="button"
+                className="button"
+                aria-label={t.interviewScenarioRemove(answer.text ?? String(index + 1))}
+                onClick={() => {
+                  patch(key, { text: undefined, note: undefined, changes: undefined });
+                  setAdded(added.filter((k) => k !== key));
+                }}
+              >
+                {t.interviewScenarioRemoveShort}
+              </button>
+            </div>
+          </fieldset>
+        );
+      })}
+      <div className="iv-row">
+        {free ? (
+          <button type="button" className="button outlined" onClick={() => setAdded([...added, free])}>
+            {t.interviewScenarioAdd}
+          </button>
+        ) : (
+          <p className="iv-known">{t.interviewScenariosMax(SCENARIOS_MAX)}</p>
+        )}
+      </div>
+    </fieldset>
+  );
+}
+
+/** The new value of an assumption: a number that is typed; a half number changes nothing yet. */
+function NewValue({ label, value, set }: { label: string; value: number; set: (value: number) => void }) {
+  const [draft, setDraft] = useState<string>();
+  return (
+    <label className="iv-num">
+      <span>{label}</span>
+      <input
+        type="number"
+        step="any"
+        value={draft ?? value}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          if (event.target.value !== '' && Number.isFinite(Number(event.target.value)))
+            set(Number(event.target.value));
+        }}
+        onBlur={() => setDraft(undefined)}
+      />
+    </label>
   );
 }

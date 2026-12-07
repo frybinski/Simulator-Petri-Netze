@@ -25,6 +25,7 @@ import {
 } from '@petri/model';
 import { checkScenario, defaultScenario, Scenario } from '@petri/scenario';
 import Type, { type Static, type TSchema } from 'typebox';
+import { withVariant } from './assumptions.ts';
 import { applyNetChange, diffNets, type NetDiff } from './changes.ts';
 import { enrichScenario, isEnrichment } from './enrichment.ts';
 import { Interview } from './interview.ts';
@@ -34,6 +35,11 @@ import { OUTCOME_LIMIT } from './outcome.ts';
 export interface AppState {
   net?: Net;
   scenario?: Scenario;
+  /**
+   * The variant that is shown: `scenario` is then its base with the values of the variant set, and `base`
+   * is the scenario it was made from. Without it `scenario` is what the person set.
+   */
+  variant?: { name: string; base: Scenario };
   /** The live run of the net under the scenario. */
   run?: Run;
   /** A loaded event stream that is shown instead of the live run. */
@@ -93,6 +99,19 @@ function live(state: AppState): Run {
   if (!state.run) throw new Error('no net is loaded');
   return state.run;
 }
+
+/**
+ * Why a command that would change the scenario is refused while a variant is shown: its values belong to
+ * the variant. Undefined if none is shown.
+ */
+export const variantShown = (state: AppState): string | undefined =>
+  state.variant &&
+  `the scenario '${state.variant.name}' is shown, its values belong to it; return to the base first`;
+
+const refuseVariant = (state: AppState) => {
+  const reason = variantShown(state);
+  if (reason) throw new Error(reason);
+};
 
 const freshRun = (net: Net, scenario: Scenario): Partial<AppState> => ({
   run: createRun(net, scenario),
@@ -224,6 +243,7 @@ define({
         languageFindings,
         mapping: undefined,
         interview: undefined,
+        variant: undefined,
         net,
         scenario,
         ...freshRun(net, scenario),
@@ -241,8 +261,29 @@ define({
   args: Type.Object({ scenario: Scenario }, closed),
   undoable: true,
   run(state, args) {
+    refuseVariant(state);
     const scenario = checkScenario(args.scenario);
     return { state: { scenario, ...freshRun(loaded(state).net, scenario) } };
+  },
+});
+
+define({
+  name: 'scenario.variant',
+  description: {
+    de: 'Zeigt ein Szenario mit Namen: die Basis mit den Werten seiner Änderungen. Ohne Namen zurück zur Basis. Der Lauf beginnt neu.',
+    en: 'Shows a named scenario: the base with the values of its changes. Without a name back to the base. The run starts anew.',
+  },
+  args: Type.Object({ name: Type.Optional(Type.String({ minLength: 1 })) }, closed),
+  undoable: true,
+  run(state, { name }) {
+    const { net, scenario } = loaded(state);
+    const base = state.variant?.base ?? scenario;
+    if (name === undefined) {
+      if (!state.variant) return {};
+      return { state: { scenario: base, variant: undefined, ...freshRun(net, base) } };
+    }
+    const shown = withVariant(state, base, name);
+    return { state: { scenario: shown, variant: { name, base }, ...freshRun(net, shown) } };
   },
 });
 
@@ -462,6 +503,7 @@ define({
   undoable: true,
   run(state, { id }) {
     const change = proposed(state, id);
+    refuseVariant(state);
     const current = loaded(state);
     const net = change.target === 'net' ? applyNetChange(current.net, change.content) : current.net;
     const scenario =

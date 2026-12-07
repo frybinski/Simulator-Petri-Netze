@@ -1,5 +1,7 @@
 import {
   type Assumption,
+  assumptionId,
+  assumptionsAfter,
   assumptionsOf,
   bindingsOf,
   countsTime,
@@ -17,6 +19,7 @@ import type { Scenario } from '@petri/scenario';
 import { type ReactNode, useId, useMemo, useState } from 'react';
 import { domainShown } from './domainview.tsx';
 import { Icon, IconButton, type IconName } from './icons.tsx';
+import { assumptionLabel } from './label.ts';
 import { timeIn } from './time.ts';
 import type { ViewProps } from './views.ts';
 
@@ -181,7 +184,8 @@ function Setting({
   lang,
   t,
   send,
-}: Pick<ViewProps, 'state' | 'lang' | 't' | 'send'> & { assumption: Assumption }) {
+  readOnly = false,
+}: Pick<ViewProps, 'state' | 'lang' | 't' | 'send'> & { assumption: Assumption; readOnly?: boolean }) {
   const { kind, name, value, own, source, estimated, times, span } = assumption;
   const tm = timeIn(t, lang, state.scenario?.unit);
   // Durations and the length of the period say their unit in the label, where there is one.
@@ -201,7 +205,7 @@ function Setting({
       id={id}
       changed={changed}
     >
-      {changed && (
+      {changed && !readOnly && (
         <IconButton
           icon="reset"
           label={t.resetTo(own === undefined ? t.fromData : String(own))}
@@ -213,6 +217,7 @@ function Setting({
           id={id}
           type="checkbox"
           checked={value === 1}
+          disabled={readOnly}
           onChange={(event) => set(event.target.checked ? 1 : 0)}
         />
       ) : (
@@ -224,6 +229,7 @@ function Setting({
           placeholder={t.fromData}
           aria-describedby={source ? `${id}-source` : undefined}
           value={draft ?? value ?? ''}
+          disabled={readOnly}
           onChange={(event) => {
             setDraft(event.target.value);
             if (/^\d+$/.test(event.target.value)) set(Number(event.target.value));
@@ -306,11 +312,12 @@ function Proposal({
   note,
   names,
   unit,
+  state,
   lang,
   t,
   send,
   onConfirmed,
-}: Pick<ViewProps, 'lang' | 't' | 'send'> & {
+}: Pick<ViewProps, 'state' | 'lang' | 't' | 'send'> & {
   /** The unit of time the proposal reads its times in: its own, else the scenario's. */
   unit?: Scenario['unit'];
   id: string;
@@ -321,6 +328,15 @@ function Proposal({
 }) {
   const { cases, arrivals = [], resources = [], durations = [], providers = [], metrics = [] } = content;
   const tm = timeIn(t, lang, unit);
+  // The scenarios say their changes by the assumptions the net has once this is confirmed, with the value it gives them.
+  const after = useMemo(() => {
+    if (!content.variants?.length) return [];
+    try {
+      return assumptionsAfter(state, content);
+    } catch {
+      return [];
+    }
+  }, [state, content]);
   const rows: [
     kind: string,
     name: string,
@@ -380,10 +396,40 @@ function Proposal({
             )}
           </Given>
         ))}
+        {content.variants?.map((variant) => (
+          <section
+            className="variant-card"
+            key={variant.name}
+            aria-label={`${t.proposalScenario} ${variant.name}`}
+          >
+            <h3 className="title">
+              <span className="kind">{t.proposalScenario}</span> {variant.name}
+            </h3>
+            <ul className="variant-changes">
+              {variant.changes.map((change) => {
+                const known = after.find((a) => assumptionId(a) === change.assumption);
+                return (
+                  <li key={change.assumption}>
+                    {known
+                      ? t.proposalChange(
+                          assumptionLabel(t, known),
+                          known.value === undefined ? t.fromData : String(known.value),
+                          String(change.value),
+                        )
+                      : t.proposalChange(change.assumption, '?', String(change.value))}
+                  </li>
+                );
+              })}
+            </ul>
+            <Origin id={`${id}-v-${variant.name}`} source={variant.source} t={t} />
+          </section>
+        ))}
+        {state.variant && <p className="hint">{t.variantBlocks(state.variant.name)}</p>}
         <div className="actions">
           <button
             type="button"
             className="button outlined"
+            disabled={state.variant !== undefined}
             onClick={() => {
               if (send('change.confirm', { id }) !== undefined) onConfirmed?.();
             }}
@@ -401,7 +447,12 @@ function Proposal({
 }
 
 /** The unit of time of the scenario: none, minutes, hours or days. Display only (H164). */
-function UnitChoice({ state, t, send }: Pick<ViewProps, 'state' | 't' | 'send'>) {
+function UnitChoice({
+  state,
+  t,
+  send,
+  readOnly = false,
+}: Pick<ViewProps, 'state' | 't' | 'send'> & { readOnly?: boolean }) {
   const id = useId();
   return (
     <div className="field setting">
@@ -411,6 +462,7 @@ function UnitChoice({ state, t, send }: Pick<ViewProps, 'state' | 't' | 'send'>)
       <select
         id={id}
         value={state.scenario?.unit ?? ''}
+        disabled={readOnly}
         onChange={(event) =>
           send('scenario.set', {
             scenario: withUnit(state, (event.target.value || undefined) as Scenario['unit']),
@@ -428,20 +480,47 @@ function UnitChoice({ state, t, send }: Pick<ViewProps, 'state' | 't' | 'send'>)
   );
 }
 
-/** The assumptions that can be set here, each with its number. */
+/**
+ * The assumptions that can be set here, each with its number. While a variant is shown they are its values:
+ * a line says which scenario it is, with the way back to the base, and the fields are read only, with the
+ * reason in words.
+ */
 const Assumptions = ({
   list,
   withUnitChoice = false,
   ...props
-}: Pick<ViewProps, 'state' | 'lang' | 't' | 'send'> & { list: Assumption[]; withUnitChoice?: boolean }) => (
-  <div className="settings">
-    {withUnitChoice && <UnitChoice {...props} />}
-    {list.map((assumption) => (
-      <Setting key={assumption.kind + assumption.element} assumption={assumption} {...props} />
-    ))}
-    <p className="hint">{list.length > 0 ? props.t.assumptionsHint : props.t.noAssumptions}</p>
-  </div>
-);
+}: Pick<ViewProps, 'state' | 'lang' | 't' | 'send'> & { list: Assumption[]; withUnitChoice?: boolean }) => {
+  const { t, send } = props;
+  const variant = props.state.variant?.name;
+  const readOnly = variant !== undefined;
+  return (
+    <div className="settings">
+      {variant !== undefined && (
+        <>
+          <div className="variant-line">
+            <strong>{t.variantLine(variant)}</strong>
+            <button type="button" className="button outlined" onClick={() => send('scenario.variant', {})}>
+              {t.toBase}
+            </button>
+          </div>
+          <p className="hint">{t.variantReadOnly(variant)}</p>
+        </>
+      )}
+      {withUnitChoice && <UnitChoice {...props} readOnly={readOnly} />}
+      {list.map((assumption) => (
+        <Setting
+          key={assumption.kind + assumption.element}
+          assumption={assumption}
+          readOnly={readOnly}
+          {...props}
+        />
+      ))}
+      {variant === undefined && (
+        <p className="hint">{list.length > 0 ? t.assumptionsHint : t.noAssumptions}</p>
+      )}
+    </div>
+  );
+};
 
 /**
  * The column to the right of the views (UI-07), for the selected element. What happened at it in the run,
@@ -494,6 +573,7 @@ export function Side(
           element
         }
         unit={(proposed.content as Enrichment).unit?.value ?? state.scenario?.unit}
+        state={state}
         lang={lang}
         t={t}
         send={send}
