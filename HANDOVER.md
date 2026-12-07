@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md` · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4 ·
+Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4 ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -2345,6 +2345,21 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      (747), `npm run test:browser` (41 bestanden, 2 übersprungen), Bilder 58 bis 60 neu und angesehen.
      **Offen:** `run.finish` hält an `OUTCOME_LIMIT` (20 000 Bündel); ein längerer Lauf braucht einen zweiten Druck auf
      „Bis zum Ende rechnen“, bevor das Band erscheint. Gemerkte Läufe überstehen kein Neuladen der Seite.
+
+- **H169 Entwurf „Was heißt vollständig?“ (Fabian, 07.12.2026).** Fabians Frage, wie wir zu einem vollständigen
+  Simulator kommen und ob mehr Agenten helfen, die sich gegenseitig hinterfragen; dazu seine Sorge: „dass der Simulator
+  zu sehr auf das eine Beispiel zugeschnitten wird“. Vereinbart: zuerst eine Seite, die sagt, woran sich „fertig“
+  misst. Entstanden ist `ZIEL.md`, ein Entwurf zur Freigabe: der durchgehende Weg der Methode in acht Schritten mit
+  dem Stand je Schritt, Regeln gegen den Zuschnitt auf ein Beispiel (Z-1 bis Z-6, darunter ein zurückgehaltenes
+  Prüfbeispiel, das kein Agent beim Bauen sieht), was dazugehört und was nicht, die Abnahme und vier Fragen.
+  Der Befund zum Zuschnitt ist am Code gezählt: Der Kern kennt kein Beispiel. Zugeschnitten ist, was nach Stufe B
+  kam: der Geber heißt `daylight` mit den Annahmen „Sonnenaufgang“ und „Sonnenuntergang“ (`assumptions.ts`,
+  `enrichment.ts`, `interview.ts`, `texts.ts`), die einzige Kennzahl ist `energy`, Interview und Anreicherung gibt es
+  nur für die Druckerei, und die Tests der neueren Funktionen nennen die Druckerei in 68 Zeilen, alle anderen Beispiele
+  in 8. Beim Schreiben aufgefallen: Für Netz, Szenario und Fachsicht gibt es in der Oberfläche keinen Knopf zum
+  Sichern (H73); ein bestätigter Vorschlag lässt sich also nicht als Datei mitnehmen. An der Anwendung ist nichts
+  geändert. Zum Einsatz mehrerer Agenten vorgeschlagen, nicht begonnen: eine Sichtung der offenen H-Punkte und je
+  Arbeitspaket ein Gegenspieler vor dem Bau und ein unabhängiger Prüfer danach.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
