@@ -666,7 +666,7 @@ function SentenceForm({ c, t, hasNet }: { c: Copilot; t: Texts; hasNet: boolean 
         />
       </label>
       <p className="fine">{!hasNet ? t.copilotNeedsNet : c.ready ? t.copilotKeys : t.copilotSetup}</p>
-      {c.busy && <p className="fine">{t.copilotWaiting}</p>}
+      {c.busy && <Waiting t={t} />}
       <div className="actions">
         {c.busy && (
           <button type="button" className="button" onClick={c.cancel}>
@@ -678,6 +678,28 @@ function SentenceForm({ c, t, hasNet }: { c: Copilot; t: Texts; hasNet: boolean 
         </button>
       </div>
     </form>
+  );
+}
+
+/** Minutes and seconds, as `m:ss`. */
+const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+/**
+ * How long a call has waited, against its limit. The answer comes in one piece at the end, so how far it
+ * is cannot be known; the bar only shows that the call still runs (H166).
+ */
+function Waiting({ t }: { t: Texts }) {
+  const [waited, setWaited] = useState(0);
+  useEffect(() => {
+    const began = Date.now();
+    const timer = setInterval(() => setWaited(Math.floor((Date.now() - began) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div className="waiting" role="status">
+      <p className="fine">{t.copilotWaiting(minutes(waited), minutes(CALL_LIMIT_MS / 1000))}</p>
+      <progress />
+    </div>
   );
 }
 

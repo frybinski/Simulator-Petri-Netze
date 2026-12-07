@@ -333,7 +333,8 @@ const de = {
     'Zum Senden braucht der Copilot einen Weg zum Sprachmodell: oben unter „Einstellungen“ einen Weg wählen, ein Modell nennen und bei der Cloud den Schlüssel eingeben.',
   copilotNeedsNet: 'Zum Senden ein Netz öffnen.',
   copilotEmpty: 'Der Copilot ändert Annahmen des Laufs nach einem Satz. Er schlägt nur vor, Sie bestätigen.',
-  copilotWaiting: 'Wartet auf das Sprachmodell …',
+  copilotWaiting: (waited: string, limit: string) =>
+    `Wartet auf das Sprachmodell: ${waited}, höchstens ${limit}. Wie weit die Antwort ist, meldet es nicht.`,
   you: 'Sie',
   question: 'Rückfrage',
   proposalCard: 'Vorschlag',
@@ -691,7 +692,8 @@ const en: Texts = {
     'To send, the copilot needs a route to a language model: choose one above under “Settings”, name a model and, for the cloud, enter the key.',
   copilotNeedsNet: 'Open a net to send.',
   copilotEmpty: 'The copilot changes assumptions of the run from a sentence. It only proposes; you confirm.',
-  copilotWaiting: 'Waiting for the language model …',
+  copilotWaiting: (waited: string, limit: string) =>
+    `Waiting for the language model: ${waited}, at most ${limit}. It does not say how far its answer is.`,
   you: 'You',
   question: 'Question',
   proposalCard: 'Proposal',

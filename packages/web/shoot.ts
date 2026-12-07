@@ -644,6 +644,28 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.waitForTimeout(300);
     },
   ]),
+  // The copilot while it waits: the time waited against the limit, and a bar that runs (H166).
+  [
+    '57-copilot-wartet',
+    1440,
+    900,
+    async (page) => {
+      await page.route('**/llm/v1/models', (route) =>
+        route.fulfill({ json: { data: [{ id: 'gemma4:26b' }] } }),
+      );
+      // No answer: the call stays open while the shot is taken.
+      await page.route('**/llm/v1/chat/completions', () => undefined);
+      await example(page, /^J3 /);
+      await page.getByRole('button', { name: 'Copilot ein- oder ausblenden' }).click();
+      const column = page.getByRole('complementary', { name: 'Copilot' });
+      await column.getByRole('radio', { name: 'Server dieser Seite' }).waitFor();
+      await page.waitForTimeout(500);
+      await column.getByLabel('Satz für den Copilot').fill('Sonnenuntergang um 22 Uhr');
+      await column.getByLabel('Satz für den Copilot').press('Enter');
+      await column.getByRole('status').waitFor();
+      await page.waitForTimeout(3200);
+    },
+  ],
   // A definition changed in the column, before it is applied.
   [
     '22-json-anpassen',

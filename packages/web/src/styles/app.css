@@ -2246,3 +2246,9 @@ code {
   background: var(--mark);
   color: var(--mark-ink);
 }
+
+/* The copilot waits for an answer: no value, so the bar runs without telling how far (H166). */
+.copilot .waiting progress {
+  width: 100%;
+  accent-color: var(--mark);
+}

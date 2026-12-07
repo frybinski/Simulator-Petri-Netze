@@ -30,7 +30,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 57 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 58 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -2251,6 +2251,16 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   2. Die Meldung zu 401 und 403 sagt nicht mehr „Schlüssel prüfen“, sondern „Abgelehnt (401 oder 403): beim eigenen
      Server dessen Freigabe, sonst den Schlüssel prüfen.“ Sie kommt mit dem nächsten Release.
      Die andere Lösung wäre, die Herkunft des Simulators in pnm zuzulassen; dessen Einstellungen kenne ich nicht (R-9).
+
+- **H166 Warten auf das Sprachmodell sichtbar (Fabian, 07.12.2026).** Nach H165 ging der Aufruf durch, und der Copilot
+  zeigte nur „Wartet auf das Sprachmodell …“. Fabian: „Bei sowas ist es meiner Meinung nach immer gut, wenn da ein
+  Fortschritt zu sehen wäre.“ Echter Fortschritt ist nicht bekannt: Die Antwort kommt in einem Stück am Ende
+  (`stream: false`). Gebaut ist das Ehrliche: „Wartet auf das Sprachmodell: 0:03, höchstens 5:00. Wie weit die Antwort
+  ist, meldet es nicht.“, jede Sekunde neu, und darunter ein Balken ohne Wert (`<progress>`), der nur zeigt, dass der
+  Aufruf noch läuft. Die Uhr läuft in der Oberfläche, nicht in einem Kernpaket (R-4). Angesehen: Bild 57, hell und
+  dunkel. Nicht gebaut: eine gestreamte Antwort, die mitzählt, wie viel schon da ist; das wäre echter Fortschritt, aber
+  ein größerer Umbau beider Wege (OpenAI-kompatibel und Anthropic), und ein Modell, das erst nachdenkt, liefert auch
+  dann eine Weile nichts.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
