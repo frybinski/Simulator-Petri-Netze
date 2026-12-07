@@ -2062,7 +2062,7 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      diverged“ entfällt. (2) Die Pipeline nimmt `npm`, nicht `pnpm`, wie das Repository. (3) Auf dem Server bleibt die
      Anmeldung im Betriebsordner (`DOCKER_CONFIG`, H159), weil der Modeler in `/root/.docker/config.json` an derselben
      Registry mit seinem eigenen Token angemeldet ist. Ein Deploy-Token der Gruppe für beide Projekte ginge auch.
-     (4) Das erste Release ist `v0.1.0`, die Version in `package.json`; das Tag habe ich am 07.12.2026 auf Fabians Wunsch angelegt („ja, lege ein Tag an“).
+     (4) Das erste Release ist `v0.1.0`, die Version in `package.json`; Fabian bat am 07.12.2026, das Tag anzulegen („ja, lege ein Tag an“). Aus dieser Umgebung kommt ein Tag nicht an (der Push des Zweigs geht, der des Tags bricht dreimal mit „remote end hung up“ ab); Fabian legt es als Release auf GitHub an.
      Geprüft hier mit Docker: der Job `check` in `node:22-slim` (Biome, Typen, 713 Tests, 35 Sekunden); der Job
      `image-publish` im Image von kaniko gegen eine lokale Registry: ein falsches Tag bricht mit Meldung ab, `v0.1.0`
      schiebt `0.1.0`, `0.1.0-<commit>` und `latest`, `image.txt` stimmt, das Image startet und liefert die Seite. Nur
