@@ -2381,6 +2381,10 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Satellite Events (DOI 10.18420/modellierung2024-ws-003); die Seiten `dl.gi.de` und
   `publikationen.bibliothek.kit.edu` sind aus dieser Umgebung nicht erreichbar, gelesen ist der Text also nicht. Ob er
   die DSL definiert, ist deshalb offen; nichts dazu ist aus dem Gedächtnis übernommen.
+  Fabian dazu: „diese Teile sind aber out of scope dieser aktuellen Sitzung“. Die Testreihen R1 und R2, die DSL von
+  Forell, ihre Erweiterung und die Bausteine T-1 bis T-4 werden in dieser Sitzung nicht gebaut; `ZIEL.md` sagt das
+  jetzt am Anfang von Abschnitt 7 und in Abschnitt 4. Mein Vorschlag, den Testlauf vor CP6 und CP7 zu bauen, entfällt
+  damit.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
