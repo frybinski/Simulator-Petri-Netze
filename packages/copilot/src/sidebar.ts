@@ -3,7 +3,7 @@ import Type, { type Static } from 'typebox';
 import type { LlmBlock, LlmOptions, LlmReason, LlmRequest } from './index.ts';
 
 /** The template of the column (RC-7). It changes only with a new version and an H-point: it decides the results. */
-export const TEMPLATE = { id: 'sidebar', version: 1 } as const;
+export const TEMPLATE = { id: 'sidebar', version: 2 } as const;
 
 /** A choice of texts as the LLM is told it: with `type`, which `Type.Enum` leaves out. */
 const choice = <T extends string>(...values: T[]) => Type.Unsafe<T>({ type: 'string', enum: values });
@@ -35,6 +35,12 @@ export const Answer = Type.Object(
 export type Answer = Static<typeof Answer>;
 export type AnswerValue = Answer['values'][number];
 
+/** One turn of the conversation before the latest sentence: what the person said, or what the copilot answered. */
+export interface Turn {
+  by: 'person' | 'copilot';
+  text: string;
+}
+
 /** What a request is built from: plain data, so that this package knows nothing of the application. */
 export interface SidebarInput {
   sentence: string;
@@ -42,22 +48,32 @@ export interface SidebarInput {
   assumptions: { id: string; name: string; value?: number }[];
   net: { id: string; labels: string[] };
   interview?: string;
-  /** The last question of the copilot, if the sentence answers it (EC-6). */
-  previous?: string;
+  /** The conversation before the sentence, oldest first (version 2; EC-6 sent only the last question, H167). */
+  conversation?: Turn[];
   model: string;
 }
 
-const SYSTEM = `You help a person change the assumptions of a process simulation. Answer only with JSON that follows the given schema. Never invent a value: every value you propose comes from the person's sentence, the net or the interview, and \`quote\` holds the exact words it comes from, copied character for character. Change only assumptions from the list, named by their id. If the sentence is unclear, asks for something the list does not contain, or needs a change to the structure of the process (a new step, a new resource, a new branch), answer with kind "question" and ask one short question in {language}. Otherwise answer with kind "proposal", the values, and in \`note\` one sentence in {language} that says what changes. Set \`estimated\` to true when the words say the value is not exact (about, roughly, usually).`;
+const SYSTEM = `You help a person change the assumptions of a process simulation. You see the conversation so far, the person's latest sentence, the assumptions with their current values, the net and maybe an interview. Answer only with JSON that follows the given schema.
+1. Propose every change the person asked for in the conversation that the assumptions can express, named by their id. If the person says how many to add or remove ("2 more printers", "one fewer"), compute the new value from the current one.
+2. Every value needs \`quote\`: the exact words it comes from, copied character for character, from one of the person's sentences ("from": "sentence"), the net or the interview. Never invent a value.
+3. What the assumptions cannot express (a new step, a new kind of resource, a person instead of a machine or the other way round, names or pictures) you do not ask about: leave it out and say in \`note\` that it cannot be changed here yet. Answer with kind "proposal" then, even if no value is left.
+4. Ask a question (kind "question") only if a change the assumptions can express lacks a number that the conversation does not give. Ask one short question, and never one the conversation has answered already. If the person agrees or says to go ahead, propose.
+5. Write \`note\` and any question in {language}: one or two sentences on what changes and what cannot be changed.
+6. Set \`estimated\` to true when the words say the value is not exact (about, roughly, usually).`;
 
 const LANGUAGE = { de: 'German', en: 'English' };
 
-/** The request of the template `sidebar`, version 1. */
+/** The request of the template `sidebar` in the version of `TEMPLATE`. */
 export function sidebarRequest(input: SidebarInput): LlmRequest {
+  const conversation = input.conversation ?? [];
   const user = [
-    `Sentence: ${input.sentence}`,
-    ...(input.previous === undefined
+    ...(conversation.length === 0
       ? []
-      : [`Previous question (the sentence answers it): ${input.previous}`]),
+      : [
+          'Conversation so far (oldest first):',
+          ...conversation.map((turn) => `- ${turn.by === 'person' ? 'Person' : 'Copilot'}: ${turn.text}`),
+        ]),
+    `Latest sentence of the person: ${input.sentence}`,
     'Assumptions:',
     ...input.assumptions.map(
       (a) => `- ${a.id} | ${a.name} | current: ${a.value === undefined ? 'from the data' : a.value}`,
@@ -110,13 +126,19 @@ const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
  */
 export function checkValues(
   answer: Answer,
-  input: Pick<SidebarInput, 'sentence' | 'assumptions' | 'net' | 'interview'>,
+  input: Pick<SidebarInput, 'sentence' | 'assumptions' | 'net' | 'interview' | 'conversation'>,
 ): { unknown: string } | { kept: AnswerValue[]; discarded: Discarded[] } {
   const ids = new Set(input.assumptions.map((a) => a.id));
   const unknown = answer.values.find((v) => !ids.has(v.assumption));
   if (unknown) return { unknown: unknown.assumption };
   const source = {
-    sentence: squash(input.sentence),
+    // A value may come from any sentence of the person in the conversation, not from the copilot's words.
+    sentence: squash(
+      [
+        ...(input.conversation ?? []).filter((turn) => turn.by === 'person').map((turn) => turn.text),
+        input.sentence,
+      ].join(' ¶ '),
+    ),
     net: squash([input.net.id, ...input.net.labels].join(' ')),
     interview: squash(input.interview ?? ''),
   };
@@ -181,6 +203,16 @@ export const ProposalFile = Type.Object(
     version: Type.Literal(1),
     net: Type.Object({ id: Type.String(), hash: Type.String() }, { additionalProperties: false }),
     sentence: Type.String(),
+    /** The conversation before the sentence (template version 2). */
+    conversation: Type.Optional(
+      Type.Array(
+        Type.Object(
+          { by: Type.Union([Type.Literal('person'), Type.Literal('copilot')]), text: Type.String() },
+          { additionalProperties: false },
+        ),
+      ),
+    ),
+    /** The question before the sentence, in files of template version 1. */
     previous: Type.Optional(Type.String()),
     llm: Provenance,
   },

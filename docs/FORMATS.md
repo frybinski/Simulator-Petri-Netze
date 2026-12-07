@@ -557,12 +557,12 @@ call: the saved answer goes through the same check as a live one and leads to th
   "version": 1,
   "net": { "id": "druckerei-daten", "hash": "…" },
   "sentence": "jeder Druck braucht 300 Watt",
-  "previous": "…",
+  "conversation": [{ "by": "person", "text": "…" }, { "by": "copilot", "text": "asked: …" }],
   "llm": {
     "route": "server",
     "model": "gemma4:26b",
     "params": { "stream": false, "response_format": "json_schema" },
-    "template": { "id": "sidebar", "version": 1 },
+    "template": { "id": "sidebar", "version": 2 },
     "request": { "system": "…", "user": "…" },
     "answer": "{\"kind\":\"proposal\", … }",
     "at": "2026-12-07T10:00:00.000Z"
@@ -571,7 +571,10 @@ call: the saved answer goes through the same check as a live one and leads to th
 ```
 
 - `net` is the net it was made for. A file for another net or another version of it (another hash) is refused.
-- `previous` is the question of the copilot that the sentence answers, if there was one.
+- `conversation` is the conversation before the sentence, at most its last 12 turns (template version 2): what
+  the person said, what the copilot asked (`asked: …`) or proposed (`proposed (<status>): <note>`). Files of
+  version 1 of the template have `previous` instead, the last question; they are read as a conversation of it.
+- `from: "sentence"` means any sentence of the person in the conversation, not the words of the copilot.
 - `llm` is the provenance of a change set from the copilot (RC-6): the `llm` field of a change set has the
   same form. `answer` is the text as it came, `at` an ISO time set by the interface. The request holds the
   system and the user text of the template; the schema of the answer belongs to the template version.

@@ -14,6 +14,7 @@ import {
   type ResponseMode,
   type SidebarInput,
   sidebarRequest,
+  type Turn,
 } from '@petri/copilot';
 import { type Net, netHash, type Provenance, violation } from '@petri/model';
 import { useEffect, useRef, useState } from 'react';
@@ -29,6 +30,8 @@ const CLOUD = 'https://api.anthropic.com';
 const CLOUD_MODEL = 'claude-opus-5-5';
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]']);
 const BLOCK: Record<Route, string> = { server: 'openai', own: 'openai', cloud: 'anthropic' };
+/** How many turns of the conversation go along with a sentence: enough for a thread, short enough for a request. */
+const CONVERSATION_TURNS = 12;
 
 /** The address with the origin of the page where it has none. */
 const resolve = (address: string): URL | undefined => {
@@ -267,11 +270,11 @@ export function useCopilot({
       : model !== '' && (route !== 'cloud' || keys.cloud !== ''));
 
   /** The input of the template from the live state (EC-7). */
-  const inputFor = (sentence: string, previous: string | undefined, model: string): SidebarInput => ({
+  const inputFor = (sentence: string, conversation: Turn[], model: string): SidebarInput => ({
     ...copilotContext(state),
     sentence,
     language: lang,
-    previous,
+    ...(conversation.length ? { conversation } : {}),
     model,
   });
 
@@ -328,7 +331,7 @@ export function useCopilot({
       version: 1,
       net: { id: net.id, hash: netHash(net) },
       sentence: input.sentence,
-      ...(input.previous === undefined ? {} : { previous: input.previous }),
+      ...(input.conversation ? { conversation: input.conversation } : {}),
       llm,
     };
     add({
@@ -357,16 +360,23 @@ export function useCopilot({
     });
   }
 
-  /** The question the last card asked, if the next sentence answers it (EC-6). */
-  const previousQuestion = () => {
-    const card = [...history]
-      .reverse()
-      .find((entry) => entry.type === 'question' || entry.type === 'proposal');
-    return card?.type === 'question' ? card.question : undefined;
-  };
+  /**
+   * The conversation of this session so far, the last turns of it: what the person said, what the copilot asked
+   * or proposed and what became of it (H167; EC-6 gave only the last question, and the copilot lost the thread).
+   */
+  const conversationSoFar = (): Turn[] =>
+    history
+      .flatMap((entry): Turn[] => {
+        if (entry.type === 'sentence') return [{ by: 'person', text: entry.text }];
+        if (entry.type === 'question') return [{ by: 'copilot', text: `asked: ${entry.question}` }];
+        if (entry.type !== 'proposal') return [];
+        const status = state.changeSets.find((change) => change.id === entry.change)?.status ?? 'nothing';
+        return [{ by: 'copilot', text: `proposed (${status}): ${entry.note}` }];
+      })
+      .slice(-CONVERSATION_TURNS);
 
   async function sendSentence(sentence: string): Promise<boolean> {
-    const input = inputFor(sentence, previousQuestion(), model);
+    const input = inputFor(sentence, conversationSoFar(), model);
     const url = resolve(address)?.href.replace(/\/+$/, '') ?? address;
     const block = llms.get(BLOCK[route]);
     if (asks) {
@@ -413,7 +423,11 @@ export function useCopilot({
     add({ type: 'sentence', text: saved.sentence });
     // No call: the saved text goes through the block `recorded`, then the same check as a live answer.
     await exchange(
-      inputFor(saved.sentence, saved.previous, saved.llm.model),
+      inputFor(
+        saved.sentence,
+        saved.conversation ?? (saved.previous ? [{ by: 'copilot', text: `asked: ${saved.previous}` }] : []),
+        saved.llm.model,
+      ),
       llms.get('recorded'),
       {
         address: '',

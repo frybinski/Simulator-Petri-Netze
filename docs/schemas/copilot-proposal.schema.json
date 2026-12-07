@@ -36,6 +36,34 @@
     "sentence": {
       "type": "string"
     },
+    "conversation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "by",
+          "text"
+        ],
+        "properties": {
+          "by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "person"
+              },
+              {
+                "type": "string",
+                "const": "copilot"
+              }
+            ]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
     "previous": {
       "type": "string"
     },

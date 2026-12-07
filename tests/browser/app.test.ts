@@ -1262,7 +1262,7 @@ describe('the application in the browser', () => {
     await page.close();
   }, 60_000);
 
-  // The answers below are written by hand after the template `sidebar`, version 1 (EC-14: no real call).
+  // The answers below are written by hand after the template `sidebar` (EC-14: no real call).
   const proposal = (assumption: string, value: number, quote: string, note: string, from = 'sentence') =>
     JSON.stringify({
       kind: 'proposal',
@@ -1321,7 +1321,9 @@ describe('the application in the browser', () => {
     // The request carries the sentence and the list of assumptions; nothing is applied before "Bestätigen".
     expect(bodies).toHaveLength(1);
     expect(bodies[0].response_format?.type).toBe('json_schema');
-    expect(bodies[0].messages[1].content).toContain('Sentence: Sonnenuntergang um 22 Uhr');
+    expect(bodies[0].messages[1].content).toContain(
+      'Latest sentence of the person: Sonnenuntergang um 22 Uhr',
+    );
     expect(bodies[0].messages[1].content).toContain('- sunset:u_sonne | ');
     // The settings are folded away once an answer came, and the format that worked is remembered.
     expect(await column.getByRole('radio', { name: 'Server dieser Seite' }).isVisible()).toBe(false);
@@ -1374,12 +1376,10 @@ describe('the application in the browser', () => {
     await say(column, 'ein neuer Schritt Nachbearbeiten');
     const question = column.getByRole('region', { name: 'Rückfrage' });
     await question.getByText('Welche Annahme soll sich ändern?').waitFor();
-    expect(bodies[0].messages[1].content).not.toContain('Previous question');
+    expect(bodies[0].messages[1].content).not.toContain('Conversation so far');
     await say(column, 'Die Leistung beim Drucken: 300 Watt');
     await column.getByRole('region', { name: 'Vorschlag' }).waitFor();
-    expect(bodies[1].messages[1].content).toContain(
-      'Previous question (the sentence answers it): Das ändert den Aufbau des Prozesses.',
-    );
+    expect(bodies[1].messages[1].content).toContain('- Copilot: asked: Das ändert den Aufbau des Prozesses.');
     await page.close();
   }, 90_000);
 
@@ -1414,7 +1414,7 @@ describe('the application in the browser', () => {
       version: 1,
       net: { id: 'druckerei-daten' },
       sentence: 'ein dritter Drucker',
-      llm: { route: 'server', model: 'gemma4:26b', template: { id: 'sidebar', version: 1 } },
+      llm: { route: 'server', model: 'gemma4:26b', template: { id: 'sidebar', version: 2 } },
     });
     expect(JSON.parse(saved).llm.answer).toContain('ein dritter Drucker');
 
@@ -1454,7 +1454,7 @@ describe('the application in the browser', () => {
     const dialog = page.getByRole('dialog', { name: 'Diesen Aufruf senden?' });
     await dialog.waitFor();
     const shown = (await dialog.textContent()) ?? '';
-    expect(shown).toContain('Sentence: Sonnenuntergang um 22 Uhr');
+    expect(shown).toContain('Latest sentence of the person: Sonnenuntergang um 22 Uhr');
     expect(shown).toContain('- sunset:u_sonne | ');
     expect(shown).toContain('POST https://api.anthropic.com/v1/messages');
     expect(shown).not.toContain('sk-ant-secret-123');

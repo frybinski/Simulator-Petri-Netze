@@ -2262,6 +2262,31 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   ein größerer Umbau beider Wege (OpenAI-kompatibel und Anthropic), und ein Modell, das erst nachdenkt, liefert auch
   dann eine Weile nichts.
 
+- **H167 Der Copilot behält das Gespräch, Vorlage `sidebar` Version 2 (Fabian, 07.12.2026: „das überzeugt mich noch
+  nicht“).** Fabians erstes echtes Gespräch mit `gemma4:26b` auf dem Server: „Bitte füge 2 neue Drucker ein. Außerdem
+  soll die Entnahme nicht durch einen Roboter sondern durch einen Menschen geschehen“; darauf nur Rückfragen, nach
+  „Ja bitte“, „nur eine“, „nein“ und „wenn du die Anpassungen umsetzt, bin ich zufrieden“ immer wieder „Welche Annahme
+  möchten Sie ändern?“. Drei Ursachen, alle von uns, nicht vom Modell allein:
+  1. **Kein Gedächtnis.** Nach EC-6 ging nur der neueste Satz und die letzte Rückfrage hinaus; bei „Ja bitte“ wusste
+     das Modell nichts mehr von den Druckern. **Abweichung von EC-6:** Jetzt geht das Gespräch der Sitzung mit, die
+     letzten 12 Züge (Satz der Person, Rückfrage, Vorschlag mit seinem Stand), älteste zuerst.
+  2. **Die Vorlage lenkte auf Rückfragen.** Version 1 sagte: Braucht ein Satz eine Änderung am Aufbau, frage. Version 2:
+     alles vorschlagen, was die Annahmen ausdrücken können, auch über mehrere Sätze; „2 neue“ auf den aktuellen Wert
+     rechnen; was sie nicht ausdrücken können (neuer Schritt, neue Art Ressource, Mensch statt Maschine, Namen,
+     Bilder), nicht erfragen, sondern in `note` sagen und trotzdem als Vorschlag antworten; fragen nur, wenn einer
+     machbaren Änderung eine Zahl fehlt, und nie, was das Gespräch schon beantwortet hat; bei Zustimmung vorschlagen.
+     Neue Fassung nach RC-7: `TEMPLATE` ist `{ id: 'sidebar', version: 2 }`.
+  3. **Fundstellen nur im neuesten Satz.** Auch ein Vorschlag nach „Ja bitte“ wäre verworfen worden, weil „2 neue
+     Drucker“ nicht in „Ja bitte“ steht. Jetzt zählt jeder Satz der Person im Gespräch als `sentence`; Worte des
+     Copiloten zählen nicht.
+     Die Datei eines gespeicherten Vorschlags trägt statt `previous` das Gespräch (`conversation`); Dateien mit `previous`
+     werden weiter gelesen. Schema `docs/schemas/copilot-proposal.schema.json` bewusst neu erzeugt.
+     Geprüft: `npm run check` (745 Tests; neu: Fabians Gespräch mit einer Antwort von Hand, „2 neue Drucker“ aus dem
+     ersten Satz wird übernommen, ein Wert mit einer Fundstelle aus der Rückfrage des Copiloten verworfen),
+     `npm run test:browser` (41 bestanden, 2 übersprungen). Nicht geprüft: ob `gemma4:26b` der neuen Vorlage folgt. Das
+     zeigt erst ein Versuch auf dem Server; dafür braucht es ein neues Release. Der Wechsel vom Roboter zum Menschen
+     bleibt ohne Wirkung, bis Sprache und Abbildung aus dem Copiloten kommen (CP7).
+
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
 - **H120** Der Weg zum LLM soll beides bieten, Cloud und lokal, der Nutzer wählt. Für den Weg über die

@@ -18,6 +18,7 @@ import {
   type Reply,
   sidebarRequest,
   TEMPLATE,
+  type Turn,
 } from '@petri/copilot';
 import { prepareJsonKernel } from '@petri/kernel-json';
 import { violation } from '@petri/model';
@@ -60,10 +61,10 @@ function sentenceTo(
   state: ReturnType<ReturnType<typeof j3>['state']>,
   sentence: string,
   text: string,
-  previous?: string,
+  conversation?: Turn[],
 ) {
   return ask(
-    { ...copilotContext(state), sentence, language: 'de', previous, model: 'von-hand' },
+    { ...copilotContext(state), sentence, language: 'de', conversation, model: 'von-hand' },
     llms.get('recorded'),
     recorded(text),
     'recorded',
@@ -89,7 +90,7 @@ function propose(h: ReturnType<typeof j3>, reply: Reply) {
 
 describe('the template and the schema of the answer (CP3)', () => {
   it('has the id and the version of the template, and builds the request from plain data', () => {
-    expect(TEMPLATE).toEqual({ id: 'sidebar', version: 1 });
+    expect(TEMPLATE).toEqual({ id: 'sidebar', version: 2 });
     const request = sidebarRequest({
       sentence: 'ein dritter Drucker',
       language: 'de',
@@ -99,15 +100,20 @@ describe('the template and the schema of the answer (CP3)', () => {
       ],
       net: { id: 'n', labels: ['A', 'B'] },
       interview: 'Wir haben zwei Drucker.',
-      previous: 'Wie viele?',
+      conversation: [
+        { by: 'person', text: 'mehr Drucker' },
+        { by: 'copilot', text: 'asked: Wie viele?' },
+      ],
       model: 'm',
     });
     expect(request.model).toBe('m');
-    expect(request.system).toContain('ask one short question in German');
+    expect(request.system).toContain('any question in German');
     expect(request.system).not.toContain('{language}');
     expect(request.user.split('\n')).toEqual([
-      'Sentence: ein dritter Drucker',
-      'Previous question (the sentence answers it): Wie viele?',
+      'Conversation so far (oldest first):',
+      '- Person: mehr Drucker',
+      '- Copilot: asked: Wie viele?',
+      'Latest sentence of the person: ein dritter Drucker',
       'Assumptions:',
       '- count:r_drucker | Drucker frei | current: 2',
       '- delay:t_druck | Drucken | current: from the data',
@@ -254,11 +260,13 @@ describe('sentences on J3 with recorded answers (C2)', () => {
       llm: {
         route: 'recorded',
         model: 'von-hand',
-        template: { id: 'sidebar', version: 1 },
+        template: { id: 'sidebar', version: 2 },
         at: '2026-12-07T10:00:00.000Z',
       },
     });
-    expect(h.state().changeSets[0].llm?.request.user).toContain('Sentence: ein dritter Drucker');
+    expect(h.state().changeSets[0].llm?.request.user).toContain(
+      'Latest sentence of the person: ein dritter Drucker',
+    );
     h.run('change.confirm', { id });
     expect((markingOf(h.state()).r_drucker as unknown[]).length).toBe(3);
     const now = assumptionsOf(h.state());
@@ -388,13 +396,43 @@ describe('questions and the answer to them (FC-23, EC-6)', () => {
       h.state(),
       'Die Leistung beim Drucken: 300 Watt',
       answer([value('power:t_druck', 300, '300 Watt')]),
-      first.question,
+      [
+        { by: 'person', text: 'ein neuer Schritt Nachbearbeiten' },
+        { by: 'copilot', text: `asked: ${first.question}` },
+      ],
     );
     expect(second).toMatchObject({ ok: true, kind: 'proposal', kept: [{ value: 300 }] });
-    if (second.ok)
-      expect(second.llm.request.user).toContain(
-        `Previous question (the sentence answers it): ${first.question}`,
-      );
+    if (second.ok) expect(second.llm.request.user).toContain(`- Copilot: asked: ${first.question}`);
+  });
+
+  it('takes a value from an earlier sentence of the person, but not from the words of the copilot (H167)', async () => {
+    // Fabian's conversation on the server, 07.12.2026: two printers more, and a person instead of the robot.
+    const h = j3();
+    const conversation: Turn[] = [
+      {
+        by: 'person',
+        text: 'Bitte füge 2 neue Drucker ein. Außerdem soll die Entnahme nicht durch einen Roboter sondern durch einen Menschen geschehen',
+      },
+      { by: 'copilot', text: 'asked: Soll eine neue Ressource für den Menschen hinzugefügt werden?' },
+    ];
+    const reply = await sentenceTo(
+      h.state(),
+      'Ja bitte',
+      answer(
+        [
+          value('count:r_drucker', 4, '2 neue Drucker'),
+          value('count:r_roboter', 1, 'eine neue Ressource für den Menschen'),
+        ],
+        { note: 'Zwei Drucker mehr. Einen Menschen statt des Roboters kann ich hier noch nicht einsetzen.' },
+      ),
+      conversation,
+    );
+    expect(reply).toMatchObject({
+      ok: true,
+      kind: 'proposal',
+      kept: [{ assumption: 'count:r_drucker', value: 4 }],
+      discarded: [{ value: { assumption: 'count:r_roboter' }, reason: 'quote' }],
+    });
   });
 });
 
