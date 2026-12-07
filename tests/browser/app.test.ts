@@ -1222,7 +1222,7 @@ describe('the application in the browser', () => {
     await dialog.getByRole('button', { name: 'Senden' }).click();
     await page
       .getByRole('alert')
-      .getByText(/lehnt die Anmeldung ab/)
+      .getByText(/Abgelehnt \(401 oder 403\)/)
       .waitFor();
     expect(cloud).toHaveLength(2);
     await page.close();

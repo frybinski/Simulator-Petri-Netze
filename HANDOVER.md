@@ -2239,6 +2239,19 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      Geprüft: `npm run check` (744 Tests), `npm run test:browser` (41 bestanden, 2 übersprungen), `tests/golden`
      unverändert.
 
+- **H165 Herkunft der Aufrufe an pnm (Fabian, 07.12.2026).** Auf dem Server meldete der Copilot nach dem Senden eines
+  Satzes „Das Sprachmodell lehnt die Anmeldung ab: Schlüssel prüfen.“; Fabian las daraus, der Schlüssel sei nicht
+  hinterlegt. Beim „Server dieser Seite“ gibt es im Browser keinen Schlüssel, und die Modellliste über denselben
+  Proxy ging. Meine Deutung, nicht am Server geprüft: pnm lehnt Aufrufe mit fremdem Kopf `Origin` ab, den der Browser
+  beim `POST` mitschickt (die offene Frage aus H161). Geändert:
+  1. Die Vorlage des Ingress schreibt für `/llm/` den `Origin` der Seite des Simulators auf den von pnm um
+     (`map $http_origin $simulator_llm_origin`). Jeder andere `Origin` geht unverändert durch, pnm lehnt Aufrufe
+     fremder Seiten also weiter ab; ohne `Origin` kommt keiner an. Geprüft an einem nachgestellten Ingress mit
+     nachgestelltem pnm, der den empfangenen Kopf zurückgibt.
+  2. Die Meldung zu 401 und 403 sagt nicht mehr „Schlüssel prüfen“, sondern „Abgelehnt (401 oder 403): beim eigenen
+     Server dessen Freigabe, sonst den Schlüssel prüfen.“ Sie kommt mit dem nächsten Release.
+     Die andere Lösung wäre, die Herkunft des Simulators in pnm zuzulassen; dessen Einstellungen kenne ich nicht (R-9).
+
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
 - **H120** Der Weg zum LLM soll beides bieten, Cloud und lokal, der Nutzer wählt. Für den Weg über die

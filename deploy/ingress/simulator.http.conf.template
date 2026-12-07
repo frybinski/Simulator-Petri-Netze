@@ -1,5 +1,14 @@
 # Ingress of the group's server: copy to /opt/containers/ingress-nginx/nginx/templates/ (see docs/DEPLOY.md).
 # Built after the one of the Petri Net Modeler (petri.http.conf.template).
+
+# The copilot's calls carry the simulator's own origin; pnm answers only calls of its own (H165). Only that
+# origin is rewritten, any other passes as it is, so pnm still refuses calls from other pages.
+# If server_name below changes, change the first key here too.
+map $http_origin $simulator_llm_origin {
+    https://simulator.aifb-bis-gpu01.aifb.kit.edu  https://petri.aifb-bis-gpu01.aifb.kit.edu;
+    default                                        $http_origin;
+}
+
 server {
     listen 443 ssl;
     listen [::]:443 ssl;
@@ -42,6 +51,7 @@ server {
         proxy_set_header Connection        "";
         # pnm answers only for its own host name (421 otherwise, H161)
         proxy_set_header Host              petri.aifb-bis-gpu01.aifb.kit.edu;
+        proxy_set_header Origin            $simulator_llm_origin;
         proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_buffering                    off;

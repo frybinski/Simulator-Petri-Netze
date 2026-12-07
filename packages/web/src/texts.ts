@@ -355,7 +355,8 @@ const de = {
     `Anfrage an das Sprachmodell: POST ${url}${key ? ' (mit dem Schlüssel im Kopf der Anfrage)' : ''}`,
   llmReasons: {
     unreachable: 'Keine Verbindung zum Sprachmodell.',
-    unauthorized: 'Das Sprachmodell lehnt die Anmeldung ab: Schlüssel prüfen.',
+    unauthorized:
+      'Abgelehnt (401 oder 403): beim eigenen Server dessen Freigabe, sonst den Schlüssel prüfen.',
     notFound: 'Das Sprachmodell kennt diese Adresse oder dieses Modell nicht.',
     busy: 'Das Sprachmodell ist ausgelastet. Später noch einmal versuchen.',
     timeout: 'Zeitgrenze erreicht: Das Sprachmodell hat nicht rechtzeitig geantwortet.',
@@ -712,7 +713,7 @@ const en: Texts = {
     `Call to the language model: POST ${url}${key ? ' (with the key in the header)' : ''}`,
   llmReasons: {
     unreachable: 'No connection to the language model.',
-    unauthorized: 'The language model refuses the login: check the key.',
+    unauthorized: 'Refused (401 or 403): for the own server check what it allows, else check the key.',
     notFound: 'The language model does not know this address or this model.',
     busy: 'The language model is busy. Try again later.',
     timeout: 'Time limit reached: the language model did not answer in time.',
