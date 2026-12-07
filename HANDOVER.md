@@ -2385,6 +2385,13 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Forell, ihre Erweiterung und die Bausteine T-1 bis T-4 werden in dieser Sitzung nicht gebaut; `ZIEL.md` sagt das
   jetzt am Anfang von Abschnitt 7 und in Abschnitt 4. Mein Vorschlag, den Testlauf vor CP6 und CP7 zu bauen, entfällt
   damit.
+  Zu meinem Vorschlag, `daylight` in ein Zeitfenster mit eigenem Namen umzubenennen (Z-3), Fabian: „also auch hier,
+  vielleicht spielt das in einem anderen Kontext ja auch gar keine Rolle?“ Gegenprobe an der Sortierhalle
+  (`sortierung.json` mit Szenario, Sprache und Abbildung, über die Befehle der Anwendung): keine Annahme zu Sonne oder
+  Leistung, 11 Annahmen (Fälle, Ankünfte, Scanplätze, fünf Dauern), der Lauf endet mit 8 von 8 Fällen zur Zeit 25, die
+  Kennzahlen kommen ohne Energie. Z-3 neu gefasst: Zusätze eines Beispiels bleiben und erscheinen nur, wenn ein
+  Szenario sie nennt; verallgemeinert wird erst, wenn ein zweites Beispiel etwas Ähnliches braucht. Die Umbenennung
+  und der Test, der Wörter der Beispiele im Code sucht, entfallen.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
