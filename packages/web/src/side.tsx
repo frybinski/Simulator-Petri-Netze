@@ -4,8 +4,10 @@ import {
   assumptionsAfter,
   assumptionsOf,
   bindingsOf,
+  type Conversion,
   countsTime,
   type Enrichment,
+  isConversion,
   isEnrichment,
   markingOf,
   streamOf,
@@ -321,30 +323,40 @@ function Proposal({
   /** The unit of time the proposal reads its times in: its own, else the scenario's. */
   unit?: Scenario['unit'];
   id: string;
-  content: Enrichment;
+  content: Enrichment | Conversion;
   note: string;
   names: (element: string) => string;
   onConfirmed?: () => void;
 }) {
-  const { cases, arrivals = [], resources = [], durations = [], providers = [], metrics = [] } = content;
+  // A conversion says first what happens to the net, then what its enrichment says, if it has one.
+  const conversion = isConversion(content);
+  const enrichment: Enrichment | undefined = conversion ? content.enrichment : content;
+  const {
+    cases,
+    arrivals = [],
+    resources = [],
+    durations = [],
+    providers = [],
+    metrics = [],
+  } = enrichment ?? {};
   const tm = timeIn(t, lang, unit);
   // The scenarios say their changes by the assumptions the net has once this is confirmed, with the value it gives them.
   const after = useMemo(() => {
-    if (!content.variants?.length) return [];
+    if (!enrichment?.variants?.length) return [];
     try {
       return assumptionsAfter(state, content);
     } catch {
       return [];
     }
-  }, [state, content]);
+  }, [state, content, enrichment]);
   const rows: [
     kind: string,
     name: string,
     value: number | string,
     from: { source?: string; estimated?: boolean },
   ][] = [
-    ...(content.unit
-      ? [[t.timeUnit, '', t.interviewUnits[content.unit.value], content.unit] as (typeof rows)[number]]
+    ...(enrichment?.unit
+      ? [[t.timeUnit, '', t.interviewUnits[enrichment.unit.value], enrichment.unit] as (typeof rows)[number]]
       : []),
     ...(cases ? [[t.assumptionKinds.cases, '', cases.value, cases] as (typeof rows)[number]] : []),
     ...arrivals.map((a): (typeof rows)[number] => [t.arrivalAt(tm.point(a.atTime)), '', a.count, a]),
@@ -382,10 +394,11 @@ function Proposal({
           <Icon name="note" />
         </span>
         <h2>
-          <span className="kind">{t.proposal}</span> {t.proposalTitle}
+          <span className="kind">{t.proposal}</span> {conversion ? t.conversionTitle : t.proposalTitle}
         </h2>
       </div>
       <div className="settings">
+        {conversion && <p className="hint">{t.conversionWhat}</p>}
         <p className="hint">{t.proposalHint(note)}</p>
         {rows.map(([kind, name, value, from], index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: the rows of a proposal are a fixed list
@@ -396,7 +409,7 @@ function Proposal({
             )}
           </Given>
         ))}
-        {content.variants?.map((variant) => (
+        {enrichment?.variants?.map((variant) => (
           <section
             className="variant-card"
             key={variant.name}
@@ -549,7 +562,9 @@ export function Side(
     () => assumptionsOf(state, domain),
     [state.net, state.scenario, state.run, state.replay, state.changeSets, domain],
   );
-  const proposed = state.changeSets.filter((c) => c.status === 'proposed' && isEnrichment(c.content)).at(-1);
+  const proposed = state.changeSets
+    .filter((c) => c.status === 'proposed' && (isEnrichment(c.content) || isConversion(c.content)))
+    .at(-1);
   const chosen = state.selection[0];
   const place = state.net?.places.find((p) => p.id === chosen);
   const transition = state.net?.transitions.find((tr) => tr.id === chosen);
@@ -565,14 +580,17 @@ export function Side(
     return (
       <Proposal
         id={proposed.id}
-        content={proposed.content as Enrichment}
+        content={proposed.content as Enrichment | Conversion}
         note={proposed.note}
         names={(element) =>
           domain?.entries[element]?.name ??
           state.net?.transitions.find((tr) => tr.id === element)?.label ??
           element
         }
-        unit={(proposed.content as Enrichment).unit?.value ?? state.scenario?.unit}
+        unit={
+          (isConversion(proposed.content) ? proposed.content.enrichment : (proposed.content as Enrichment))
+            ?.unit?.value ?? state.scenario?.unit
+        }
         state={state}
         lang={lang}
         t={t}

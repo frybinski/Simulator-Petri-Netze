@@ -165,6 +165,10 @@ const de = {
   resetTo: (own: string) => `Zurück auf den Ausgangswert (${own})`,
   estimated: 'geschätzt',
   enrichment: 'Anreicherung aus dem Interview',
+  conversion: 'Umschreibung in ein JSON-Netz',
+  conversionTitle: 'Ein JSON-Netz aus diesem Netz',
+  conversionWhat:
+    'Das Netz wird ein JSON-Netz: Jede Marke wird ein Dokument, jede Kante bewegt ein ganzes Dokument. Es läuft wie zuvor und kann danach Daten tragen.',
   proposal: 'Vorschlag',
   proposalTitle: 'Annahmen aus dem Interview',
   proposalHint: (file: string) =>
@@ -315,6 +319,10 @@ const de = {
   interviewSave: 'Speichern',
   interviewSaveHint: 'Die Antworten als Datei speichern',
   interviewPropose: 'Vorschlag erzeugen',
+  interviewConvert: 'JSON-Netz bilden',
+  interviewConvertHint:
+    'Das Netz als JSON-Netz vorschlagen, mit den Angaben der Antworten; wird bestätigt oder verworfen',
+  interviewConvertJson: 'Das Netz ist schon ein JSON-Netz',
   interviewProposeHint:
     'Aus den Antworten einen Vorschlag für das Netz machen, der bestätigt oder verworfen wird',
   interviewNothing:
@@ -576,6 +584,10 @@ const en: Texts = {
   resetTo: (own) => `Back to the initial value (${own})`,
   estimated: 'estimated',
   enrichment: 'Enrichment from the interview',
+  conversion: 'Rewrite as a JSON net',
+  conversionTitle: 'A JSON net from this net',
+  conversionWhat:
+    'The net becomes a JSON net: every token becomes a document, every arc moves a whole document. It runs as before and can carry data afterwards.',
   proposal: 'Proposal',
   proposalTitle: 'Assumptions from the interview',
   proposalHint: (file) =>
@@ -720,6 +732,10 @@ const en: Texts = {
   interviewSave: 'Save',
   interviewSaveHint: 'Save the answers as a file',
   interviewPropose: 'Make a proposal',
+  interviewConvert: 'Make a JSON net',
+  interviewConvertHint:
+    'Propose the net as a JSON net, with what the answers say; it is confirmed or rejected',
+  interviewConvertJson: 'The net is a JSON net already',
   interviewProposeHint: 'Turn the answers into a proposal for the net, to be confirmed or rejected',
   interviewNothing:
     'No answer yet that a proposal could come from: number, duration, cases at the start, arrivals, influence from outside, power or a scenario',

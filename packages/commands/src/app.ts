@@ -27,7 +27,8 @@ import { checkScenario, defaultScenario, Scenario } from '@petri/scenario';
 import Type, { type Static, type TSchema } from 'typebox';
 import { withVariant } from './assumptions.ts';
 import { applyNetChange, diffNets, type NetDiff } from './changes.ts';
-import { enrichScenario, isEnrichment } from './enrichment.ts';
+import { convert, isConversion } from './conversion.ts';
+import { enrichNet, enrichScenario, isEnrichment } from './enrichment.ts';
 import { Interview } from './interview.ts';
 import { OUTCOME_LIMIT } from './outcome.ts';
 
@@ -202,7 +203,13 @@ export function previewChange(state: AppState, id: string): { net: Net } & NetDi
   const change = state.changeSets.find((c) => c.id === id);
   if (!state.net || change?.target !== 'net') throw new Error(`no change to the net with the id '${id}'`);
   const net = applyNetChange(state.net, change.content);
-  return { net, ...diffNets(state.net, net) };
+  // A conversion changes every element as a file; marked is what its enrichment adds, as for an enrichment alone.
+  const marked = isConversion(change.content)
+    ? change.content.enrichment
+      ? enrichNet(state.net, change.content.enrichment)
+      : state.net
+    : net;
+  return { net, ...diffNets(state.net, marked) };
 }
 
 /** Drops the bundles after the position shown: the run branches there. */
@@ -482,8 +489,12 @@ define({
     if (target === 'scenario') createRun(net, checkScenario(content));
     else {
       const changed = applyNetChange(net, content);
-      // An enrichment brings its load along: the run it gives must start.
+      // An enrichment or a conversion brings its scenario along: the run it gives must start.
       if (isEnrichment(content)) createRun(changed, enrichScenario(net, scenario, content));
+      if (isConversion(content)) {
+        const converted = convert(net, scenario, content);
+        createRun(converted.net, converted.scenario);
+      }
     }
     const id = `c${state.changeSets.length + 1}`;
     const change: ChangeSet = llm
@@ -505,19 +516,29 @@ define({
     const change = proposed(state, id);
     refuseVariant(state);
     const current = loaded(state);
-    const net = change.target === 'net' ? applyNetChange(current.net, change.content) : current.net;
-    const scenario =
-      change.target === 'scenario'
+    const converted = isConversion(change.content)
+      ? convert(current.net, current.scenario, change.content)
+      : undefined;
+    const net = converted
+      ? converted.net
+      : change.target === 'net'
+        ? applyNetChange(current.net, change.content)
+        : current.net;
+    const scenario = converted
+      ? converted.scenario
+      : change.target === 'scenario'
         ? checkScenario(change.content)
         : isEnrichment(change.content)
           ? enrichScenario(current.net, current.scenario, change.content)
           : current.scenario;
+    // Mapping and interview follow a net that keeps its elements: the ids do not change.
+    const follows = isEnrichment(change.content) || converted !== undefined;
     const ids = new Set([...net.places, ...net.transitions].map((node) => node.id));
     // A mapping made for the net before its enrichment follows the net: every element it names is still
     // there, and it would belong to another version of the net otherwise.
     const made = (state.mapping as { net?: { hash?: string } } | undefined)?.net?.hash;
     const mapping =
-      isEnrichment(change.content) && made === netHash(current.net)
+      follows && made === netHash(current.net)
         ? { ...(state.mapping as object), net: { id: net.id, hash: netHash(net) } }
         : state.mapping;
     return {
@@ -527,7 +548,7 @@ define({
         mapping,
         // An interview made for the net before its enrichment follows the net, like the mapping.
         interview:
-          isEnrichment(change.content) && state.interview?.net.hash === netHash(current.net)
+          follows && state.interview?.net.hash === netHash(current.net)
             ? { ...state.interview, net: { id: net.id, hash: netHash(net) } }
             : state.interview,
         ...freshRun(net, scenario),

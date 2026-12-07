@@ -534,6 +534,33 @@ said in the interview. Example: `examples/druckfertigung.enrichment.json`.
   - `cases` and `arrivals` are refused: they say a number, and the cases of a JSON net are documents,
     which come with its scenario.
 
+## Conversion (`"format": "conversion"`)
+
+The content of a change to the net, never a file of its own: it is made in the interface (the button "JSON-Netz
+bilden" of the interview page, H171) and has no schema file, since the content of a change set is open
+(`docs/schemas/commands.json`). It writes a simple net as a JSON net, together with its scenario:
+
+```json
+{
+  "format": "conversion",
+  "to": "json-net",
+  "enrichment": { "format": "enrichment", "version": 1, "net": "..." }
+}
+```
+
+- `to` is `json-net`, the only target. `enrichment` is optional: an enrichment in the form above.
+- Applied to a simple net, the enrichment comes first, on the simple net, exactly as an enrichment alone is
+  applied (net and scenario); then both are converted. The net goes through `formats.get('json-net').write`
+  (`fromSimple`, FB-15): every token is an empty document `{}`, every arc moves a whole document, every guard
+  is open. A net the format refuses (an arc with a weight above 1) is refused with its message.
+- The scenario gets the kernel `json`. `cases` and the numbers of `initialMarking` (or the marking of the
+  net) become one complete `initialMarking` of documents `{}`, the start place with as many as the cases; an
+  arrival with `count` arrives with that many `documents`. `delays`, `providers`, `metrics`, `unit`,
+  `variants`, `policy`, `seed` and `end` stay. A resource is a place of `{}` like every token; it has no name.
+- A JSON net is refused: "conversion: the net is a JSON net already". `change.propose` checks that the run
+  starts; `change.confirm` sets net and scenario in one step, the mapping and the interview follow the net
+  (the ids do not change), undo gives the simple net and its scenario back. It is refused while a variant is shown.
+
 ## Interview (`"format": "interview"`)
 
 The answers of the interview page (`docs/INTERVIEW.md`), bound to the net they were given for. Schema:

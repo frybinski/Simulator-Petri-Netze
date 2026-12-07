@@ -78,6 +78,11 @@ Built (H148, `packages/commands/src/interview.ts`, `packages/web/src/interview.t
   Values: resources (2.3), durations (2.4), cases (2.6), arrivals (3.2), an influence from outside (1.5) and
   the power of steps (3.3). For a JSON net only resources, durations and the power; its cases and arrivals
   are set in the assumptions, its influence is a place of its own.
+- "Make a JSON net" (H171), next to "Make a proposal", proposes the conversion of a simple net into a JSON net
+  with the enrichment of the current answers (a plain conversion if there are none) and returns to the
+  simulation page; it needs no language model. It is disabled for a JSON net, with the reason in its title. The
+  proposal column first says in two sentences what happens, then the values as for an enrichment. Resources
+  become places of empty documents like every token; named documents, data per case and guards are not built.
 - Question 1.5 is structured (H153). Its follow-up has a name, from, until, a period (whole numbers, in the
   unit of 1.4, not converted) and the steps that depend on it, chosen from the steps of the net. It becomes a
   provider `daylight` and a new place `u_<name>` that the named steps read. Deviation from FC-50: the place

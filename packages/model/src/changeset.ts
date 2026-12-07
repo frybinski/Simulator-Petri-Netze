@@ -29,6 +29,8 @@ export const ChangeSet = Type.Object(
      * JSON net: a part of its file, whose places, transitions and arcs replace those with the same key.
      * Either, also: an enrichment, the resources, durations and load of an interview, with the load
      * going to the scenario when the change is confirmed. It is made for simple nets.
+     * Or a conversion `{ format: 'conversion', to: 'json-net', enrichment? }`: a simple net written as a JSON net,
+     * with the enrichment applied first, and the scenario written for it (docs/FORMATS.md).
      * Scenario: the complete new scenario.
      */
     content: Type.Unknown(),

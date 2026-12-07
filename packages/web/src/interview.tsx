@@ -15,12 +15,12 @@ import {
   scenarioKeys,
   withAnswer,
 } from '@petri/commands';
-import { type Net, netHash } from '@petri/model';
+import { isJsonNet, type Net, netHash } from '@petri/model';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { domainShown } from './domainview.tsx';
 import { Icon } from './icons.tsx';
 import { assumptionLabel } from './label.ts';
-import { readDraft, writeDraft } from './store.ts';
+import { prepareJsonnet, readDraft, writeDraft } from './store.ts';
 import type { ViewProps } from './views.ts';
 
 /** The file of the answers, offered for download: a Blob and an anchor, nothing leaves the machine (R-3). */
@@ -53,6 +53,7 @@ export function InterviewPage({
 }) {
   const { state, t, send } = props;
   const net = state.net as Net;
+  const json = isJsonNet(net);
   const [part, setPart] = useState<1 | 2 | 3>(1);
   const hash = useMemo(() => netHash(net), [net]);
   const stored = state.interview?.net.hash === hash ? state.interview : undefined;
@@ -497,6 +498,29 @@ export function InterviewPage({
         >
           <Icon name="load" />
           {t.interviewSave}
+        </button>
+        <button
+          type="button"
+          className="button outlined"
+          disabled={json}
+          title={json ? t.interviewConvertJson : t.interviewConvertHint}
+          onClick={() => {
+            send('select', { elements: [] });
+            const content = {
+              format: 'conversion',
+              to: 'json-net',
+              ...(enrichment && !nothing ? { enrichment } : {}),
+            };
+            // The run of a JSON net needs Jsonnet; a failure to load it is said by the proposal that follows.
+            prepareJsonnet()
+              .catch(() => undefined)
+              .then(() => {
+                if (send('change.propose', { target: 'net', content, note: 'Interview' })) close();
+              });
+          }}
+        >
+          <Icon name="braces" />
+          {t.interviewConvert}
         </button>
         <button
           type="button"

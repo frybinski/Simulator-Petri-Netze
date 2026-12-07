@@ -1123,6 +1123,63 @@ describe('the application in the browser', () => {
     await page.close();
   }, 90_000);
 
+  it('makes a JSON net from B1 and the interview C1, shows its documents, and computes all scenarios (M-4)', async () => {
+    const page = await open();
+    await page
+      .locator('input[type=file]')
+      .setInputFiles(file('c1.interview.json', readExample('druckfertigung.interview.json')));
+    await button(page, 'Interview zum Netz öffnen').click();
+    // Both buttons stand in the footer; the net is a simple one, so the new one is not disabled.
+    expect(await button(page, 'JSON-Netz bilden').isDisabled()).toBe(false);
+    await button(page, 'JSON-Netz bilden').click();
+    const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
+    expect(await proposal.textContent()).toContain(
+      'Das Netz wird ein JSON-Netz: Jede Marke wird ein Dokument, jede Kante bewegt ein ganzes Dokument. Es läuft wie zuvor und kann danach Daten tragen.',
+    );
+    expect(await proposal.textContent()).toContain('von 6:00 bis 20:00, Periode 1 Tag, Schritte: Drucker');
+    expect(await proposal.textContent()).toContain('Anzahl');
+    expect(await proposal.textContent()).toContain('Dritter Drucker');
+    await page.getByRole('tab', { name: /Änderungen/ }).click();
+    expect(await page.locator('.row.change').first().textContent()).toContain(
+      'Umschreibung in ein JSON-Netz',
+    );
+    await proposal.getByRole('button', { name: 'Bestätigen' }).click();
+    // The net is a JSON net now: a place of the net view shows its documents in the column.
+    const place = page.locator('.net [role=button][aria-label^="Stelle Drucker"]');
+    await place.focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.locator('.data pre[data-index]').allTextContents()).toEqual(['{}', '{}']);
+    await button(page, 'Auswahl aufheben').click();
+    await button(page, 'Alle Szenarien rechnen').click();
+    const table = page.getByRole('table', { name: 'Szenarien im Vergleich' });
+    await expect
+      .poll(() => table.locator('tbody td').allTextContents(), { timeout: 30_000 })
+      .not.toContain('–');
+    expect(await table.locator('tbody tr').nth(2).textContent()).toContain('10 von 10');
+    expect(await figure(page, 'Fertige Fälle')).toBe('6 von 6');
+    await page.close();
+  }, 90_000);
+
+  it('makes a JSON net from the PNML example without an interview and runs it to the end (M-4)', async () => {
+    const page = await open({}, /^B7 /);
+    await button(page, 'Interview zum Netz öffnen').click();
+    // No answer: nothing to propose from them, but the net can be rewritten alone.
+    expect(await button(page, 'Vorschlag erzeugen').isDisabled()).toBe(true);
+    await button(page, 'JSON-Netz bilden').click();
+    const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
+    expect(await proposal.textContent()).toContain('Das Netz wird ein JSON-Netz');
+    await proposal.getByRole('button', { name: 'Bestätigen' }).click();
+    await expect.poll(() => lines(page)).toContain('Stelle Paletten: 2 Marken');
+    await button(page, 'Bis zum Ende rechnen').click();
+    await expect.poll(() => figure(page, 'Fertige Fälle'), { timeout: 15_000 }).toBe('1 von 1');
+    // A JSON net cannot be rewritten again: the button says why.
+    await button(page, 'Interview zum Netz öffnen').click();
+    const again = button(page, 'JSON-Netz bilden');
+    expect(await again.isDisabled()).toBe(true);
+    expect(await again.getAttribute('title')).toBe('Das Netz ist schon ein JSON-Netz');
+    await page.close();
+  }, 60_000);
+
   it('computes the variant of the sorting hall (H170)', async () => {
     const page = await open({}, /Sortierhalle/);
     const table = page.getByRole('table', { name: 'Szenarien im Vergleich' });

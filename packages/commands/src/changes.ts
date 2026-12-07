@@ -1,5 +1,6 @@
 import { formats } from '@petri/formats';
 import { canonicalJson, isJsonNet, type Net } from '@petri/model';
+import { convertNet, isConversion } from './conversion.ts';
 import { enrichNet, isEnrichment } from './enrichment.ts';
 
 const LINE = /^\s*(ADD|MOD|DEL)\s+(.+?)\s*$/;
@@ -43,11 +44,13 @@ function replaceEntries(net: Net, content: unknown): Net {
  * Applies a change to a net (FA-104): lines `ADD line`, `MOD line` and `DEL key` on the text of the net in
  * the wfn dialect. `ADD` needs a new key, `MOD` replaces the line with the same key, `DEL` removes it.
  * A JSON net takes a part of its file instead (`replaceEntries`). An enrichment is a change of its own:
- * it adds the resources and durations of an interview (`enrichNet`).
+ * it adds the resources and durations of an interview (`enrichNet`). A conversion writes a simple net as
+ * a JSON net (`convertNet`).
  * Throws with the reason, and without any effect, if the change or its result is not valid.
  */
 export function applyNetChange(net: Net, content: unknown): Net {
   if (isEnrichment(content)) return enrichNet(net, content);
+  if (isConversion(content)) return convertNet(net, content);
   if (isJsonNet(net)) return replaceEntries(net, content);
   if (typeof content !== 'string')
     throw new Error('change: a change to the net is a text with lines ADD, MOD and DEL');

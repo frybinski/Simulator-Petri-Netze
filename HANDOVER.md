@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 07.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170) ·
+Stand: 07.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171) ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -18,9 +18,9 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 768 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 783 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
-  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 43 bestanden, 2 übersprungen, grün in
+  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 45 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
@@ -30,7 +30,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 65 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 68 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -2492,6 +2492,77 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      tragen; eine gefüllte Liste zählt nicht. Ein Szenario, das die leere Liste ausdrücklich nennt, bekommt deshalb
      einen anderen Hash, sobald Szenarien dazukommen. Sauber wäre, `variants` nie zu zählen; das änderte die Köpfe
      erwarteter Läufe und wäre ein bewusster Schritt.
+
+- **H171 JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (MVP Schritt 2; Auftrag Fabian, 07.12.2026,
+  `ZIEL.md` Abschnitt 8; M-4, erster Teil).** Aus einem einfachen Netz und den festen Antworten des Interviews entsteht in
+  der Oberfläche ein JSON-Netz, das läuft, als Vorschlag mit Vorschau. Gebaut:
+  1. **Kern, `packages/commands/src/conversion.ts`.** `Conversion = { format: 'conversion', to: 'json-net', enrichment? }`
+     mit Schema und `isConversion`; `convertNet(net, content)` und `convert(net, scenario, content)` (rein). Erst die
+     Anreicherung, falls vorhanden, genau wie heute am einfachen Netz (`enrichNet`, `enrichScenario`), dann Umschreibung:
+     das Netz über `formats.get('json-net').write` und `read` (`fromSimple`, FB-15; eine Quelle für die Regel). Ein Netz mit
+     Kantengewicht über 1 lehnt das Format ab, die Meldung kommt mit „conversion: “ davor. Das Szenario: Kern `json`;
+     `cases`, Zahlen in `initialMarking` oder die Markierung des Netzes werden eine **vollständige** `initialMarking` aus
+     `{}` (Stellen ohne Marken weggelassen, die Startstelle mit so vielen, wie Fälle da sind); eine Ankunft mit `count`
+     wird eine mit so vielen `documents`; `delays`, `providers`, `metrics`, `unit`, `variants`, Politik, Startwert und
+     Ende bleiben. Ein JSON-Netz wird abgelehnt („conversion: the net is a JSON net already“).
+  2. **Änderungssatz.** `applyNetChange` kennt den Inhalt (`convertNet`); `change.propose` prüft, dass der Lauf aus Netz
+     und Szenario der Umschreibung startet; `change.confirm` setzt beide in einem Schritt, Abbildung und Interview folgen
+     dem Netz wie bei einer Anreicherung (die Ids ändern sich nicht), Rückgängig bringt einfaches Netz und Szenario
+     zurück; bei gezeigter Variante lehnt es ab wie bisher (H170). `givenOf` und `assumptionsAfter` in `assumptions.ts`
+     kennen die Umschreibung, damit die Quellen („geschätzt“, Wortlaut) in der Spalte der Annahmen stehen bleiben. Beschrieben
+     in `docs/FORMATS.md` (Abschnitt „Conversion“), im Kommentar von `ChangeSet`, in `docs/INTERVIEW.md`. Kein Schema unter
+     `docs/schemas` hat sich geändert (der Inhalt eines Änderungssatzes ist offen); `tests/golden` unverändert.
+  3. **Oberfläche.** Fuß der Interviewseite: neben „Vorschlag erzeugen“ der Knopf „JSON-Netz bilden“ / „Make a JSON net“; bei
+     einem JSON-Netz gesperrt, der Grund steht im `title`. Er schlägt die Umschreibung mit der Anreicherung aus den
+     aktuellen Antworten vor (`enrichmentFromInterview`; ohne verwertbare Antwort eine reine Umschreibung) und kehrt zur
+     Simulationsseite zurück. **Jsonnet:** Die Seite lädt Jsonnet erst, wenn ein JSON-Netz geöffnet wird; der Vorschlag prüft
+     aber schon den Lauf des JSON-Netzes. Der Knopf wartet deshalb auf `prepareJsonnet()` (`store.ts`) und stellt dann den
+     Vorschlag (ohne das schlug er mit „the kernel 'json' needs Jsonnet“ fehl; der Browser-Test hat es gefunden). Spalte des
+     Vorschlags: zuerst die zwei Sätze („Das Netz wird ein JSON-Netz: …“), dann die Werte der Anreicherung wie bisher, dann
+     „Bestätigen“ / „Verwerfen“. Reiter „Änderungen“: „Umschreibung in ein JSON-Netz“. Alle Texte in `texts.ts`, deutsch und
+     englisch.
+  4. **Vorschau.** Es wird das Netz gezeigt, das entstünde. **Eigene Festlegung:** Markiert wird, was die Anreicherung
+     hinzufügt oder ändert (neue Stellen, Dauern), nicht die Umschreibung selbst: Als Datei ändert sie jede Stelle (Schema,
+     Marken), und alles als geändert zu markieren wäre Rauschen. Ohne Anreicherung ist nichts markiert (`previewChange`).
+  5. **Annahmen und Anbieter am umgeschriebenen Netz geprüft.** Beides funktioniert ohne Änderung: Der Anbieter `daylight` auf
+     `u_sonne` arbeitet wie in J3 (Netzstrom 4,3 kWh bis 1,5 kWh je nach Lauf, die Stelle ist an und aus), `assumptionsOf` bietet
+     Fälle, Ankünfte, Perioden, Anzahlen, Dauern, Sonnenaufgang, Sonnenuntergang und Leistung wie am einfachen Netz, und alle
+     `variants` von C1 gelten weiter (`cases:p_eingang` 8, `count:r_drucker` 3). Es musste nichts an `assumptions.ts` für die
+     Sache selbst geändert werden.
+     **Zahlen nebeneinander** (Politik `random`, Startwert 1, Zeit in Stunden):
+     - B1 mit C1, Basis: einfaches Netz Ende 117, 6 von 6, Durchlauf 60,5, Energie 28,0 kWh (Netzstrom 4,3); JSON-Netz Ende 70,
+       6 von 6, Durchlauf 39,8, Energie 18,0 kWh (Netzstrom 1,5).
+  - „Dritter Drucker“: Ende 91, 6 von 6; JSON-Netz Ende 69, 6 von 6.
+  - „Doppelte Last“: Ende 123, 10 von 10; JSON-Netz Ende 94, 10 von 10.
+  - B7 (`ressourcen.pnml`), 1 Fall: Ende 3, 1 von 1; JSON-Netz Ende 3, 1 von 1.
+  - B7, 3 Fälle: Ende 9, 3 von 3, Durchlauf 6,7; JSON-Netz Ende 9, 3 von 3, Durchlauf 6,3.
+    Sie weichen ab, wo die Politik `random` zieht: Der Kern für JSON-Netze bietet je Transition eine Belegung je Marke an, der
+    Zufallsgenerator wird anders verbraucht, und die Reihenfolge der Schaltungen ändert sich. Das ist keine andere Semantik:
+    Mit der festen Rangfolge (`priority`) sind die Zahlen beider Netze in allen Szenarien gleich (Test). Dass alle Fälle
+    fertig werden, ändert sich nirgends.
+    **Eigene Festlegungen:** Eine Ressource ist ein Platz aus `{}` wie jede Marke, ohne Namen (anders als bei einer Anreicherung
+    eines JSON-Netzes, wo sie `{ name }` trägt). Die Zahlen „Fälle zu Beginn“ stehen nach der Umschreibung als Dokumente in der
+    `initialMarking`; mehr Fälle sind Kopien des Musters (H143). Die Periode, in der Ankünfte gesagt wurden (`periodOf`, `shortcut`
+    in `assumptions.ts`), geht wie bei jeder Anreicherung beim Neuaufbau des Szenarios verloren. Der Titel einer Zeile im Reiter
+    „Änderungen“ zeigt bei Anreicherungen weiter „[object Object]“ als Hinweis (schon vorher so, nicht angefasst).
+    **Geprüft.** `npm run check` (783 Tests; neu `tests/conversion.test.ts` mit 15 auf zwei Beispielen aus verschiedenen Bereichen:
+    B1 mit C1 und `ressourcen.pnml` ohne Interview: JSON-Netz besteht FB-60, Lauf endet mit allen Fällen, Anbieter, Energie und
+    alle Szenarien bei C1 („Doppelte Last“ 10 von 10), Ids bleiben, Rückgängig, Ablehnung für JSON-Netz, bei gezeigter Variante
+    und bei Gewicht 2), `npm run test:browser` (45 bestanden, 2 übersprungen; neu: B1 mit C1, „JSON-Netz bilden“, zwei Sätze und Werte,
+    Bestätigen, Stelle „Drucker“ in der Netzsicht zeigt `{}` `{}`, „Alle Szenarien rechnen“; `ressourcen.pnml` ohne Antworten bis zum
+    Ende, danach ist der Knopf gesperrt), `npm run build`, `git status --short tests/golden` leer. Bildschirmfotos 65 bis 67 (Fuß der
+    Interviewseite mit beiden Knöpfen, Spalte der Umschreibung, umgeschriebenes Netz mit gewählter Stelle in der Netzsicht) hell und
+    dunkel angesehen; nichts musste geändert werden.
+    **Nicht gebaut:** benannte Dokumente für Ressourcen, Daten je Fall, Wächter, alles mit einem Sprachmodell (Schritt 3), ein Knopf
+    auf der Simulationsseite.
+    **Nach der Durchsicht geändert:** Im Reiter „Änderungen“ zeigte der Tooltip einer Anreicherung oder Umschreibung
+    `[object Object]`; er erscheint jetzt nur noch bei Änderungszeilen. Geprüft: `npm run check` (783),
+    `npm run test:browser` (45 bestanden, 2 übersprungen), `tests/golden` und `docs/schemas` unverändert, Bilder 66
+    (dunkel) und 67 (hell) angesehen.
+    **Zu den Zahlen:** Bei der Zufallspolitik weichen einfaches Netz und JSON-Netz deutlich ab (Basis: Ende 117 gegen
+    70). Der Aufbau ist derselbe, unter `priority` sind die Zahlen gleich; der Kern für JSON-Netze zieht zusätzlich
+    unter den Belegungen (FB-31), die Ziehungen laufen deshalb auseinander. Ein einzelner Lauf sagt also wenig; das
+    spricht für viele Läufe je Szenario (Q-2 in `ZIEL.md`, Schritt 4 des MVP).
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

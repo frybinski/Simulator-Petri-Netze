@@ -628,6 +628,41 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.waitForTimeout(300);
     },
   ]),
+  // A JSON net from a simple net and the interview, without a language model (M-4): the footer with both buttons, the
+  // proposal of the conversion, and the converted net with a place selected in the net view, showing its documents.
+  ...(['65-interview-json-netz', '66-vorschlag-json-netz', '67-json-netz-stelle'] as const).map(
+    (name, index): (typeof shots)[number] => [
+      name,
+      1440,
+      900,
+      async (page) => {
+        await example(page, /^B1 /);
+        await page
+          .locator('input[type=file]')
+          .setInputFiles(join(import.meta.dirname, '../../examples/druckfertigung.interview.json'));
+        await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
+        if (index === 0) {
+          await page.getByRole('button', { name: 'JSON-Netz bilden' }).focus();
+          await page.waitForTimeout(300);
+          return;
+        }
+        await page.getByRole('button', { name: 'JSON-Netz bilden' }).click();
+        const column = page.getByRole('complementary', { name: 'Vorschlag' });
+        await column.waitFor();
+        if (index === 1) {
+          await page.waitForTimeout(300);
+          return;
+        }
+        await column.getByRole('button', { name: 'Bestätigen' }).click();
+        await page.getByRole('button', { name: 'Netzsicht einblenden' }).click();
+        const place = page.locator('.net [role=button][aria-label^="Stelle Drucker"]');
+        await place.focus();
+        await page.keyboard.press('Enter');
+        await page.locator('.data pre[data-index]').first().waitFor();
+        await page.waitForTimeout(300);
+      },
+    ],
+  ),
   // CP2: the column of the copilot with the server of the page and its models (faked), and the consent for the cloud.
   [
     '51-copilot-server',

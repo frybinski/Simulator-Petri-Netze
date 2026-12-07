@@ -1,5 +1,5 @@
 import { checks } from '@petri/checks';
-import { isEnrichment, streamOf } from '@petri/commands';
+import { isConversion, isEnrichment, streamOf } from '@petri/commands';
 import { type Bundle, policies } from '@petri/engine';
 import { kernels, tokenCount } from '@petri/kernel-api';
 import type { Finding, Net } from '@petri/model';
@@ -555,12 +555,18 @@ function Changes({ state, preview, lang, t, send, afterChange }: TabProps & { af
               <li key={change.id} className="row change">
                 <code>{change.id}</code>
                 <span>{t.status[change.status]}</span>
-                <code className="moved" title={String(change.content)}>
+                <code
+                  className="moved"
+                  // Lines of a change read in full when hovered; a file as content has no text to show.
+                  title={typeof change.content === 'string' ? change.content : undefined}
+                >
                   {typeof change.content === 'string'
                     ? change.content.split('\n').join(' ⏎ ')
-                    : isEnrichment(change.content)
-                      ? t.enrichment
-                      : t.scenario}
+                    : isConversion(change.content)
+                      ? t.conversion
+                      : isEnrichment(change.content)
+                        ? t.enrichment
+                        : t.scenario}
                   {change.note && ` (${change.note})`}
                 </code>
                 {change.llm && <span className="llm-badge">{t.fromCopilot(change.llm.model)}</span>}

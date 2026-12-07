@@ -4,6 +4,7 @@ import { type Marking, tokenCount } from '@petri/kernel-api';
 import { analyzeRoles, type ChangeSet, isJsonNet, type Net, netHash } from '@petri/model';
 import type { Scenario } from '@petri/scenario';
 import { type AppState, domainOf } from './app.ts';
+import { type Conversion, convert, isConversion } from './conversion.ts';
 import { type Enrichment, enrichNet, enrichScenario, isEnrichment } from './enrichment.ts';
 
 /**
@@ -113,11 +114,18 @@ function templates(net: Net, scenario: Scenario, start: string): unknown[] {
     : (scenario.arrivals ?? []).flatMap((a) => (a.place === start ? (a.documents ?? []) : []));
 }
 
-/** The enrichment that was confirmed last: where the values of an interview come from. */
+/** The enrichment that was confirmed last, alone or inside a conversion: where the values of an interview come from. */
 const givenOf = (state: AppState) =>
-  state.changeSets.filter((c) => c.status === 'confirmed' && isEnrichment(c.content)).at(-1)?.content as
-    | Enrichment
-    | undefined;
+  state.changeSets
+    .filter((c) => c.status === 'confirmed')
+    .flatMap((c) =>
+      isEnrichment(c.content)
+        ? [c.content]
+        : isConversion(c.content) && c.content.enrichment
+          ? [c.content.enrichment]
+          : [],
+    )
+    .at(-1);
 
 /**
  * The assumptions of the live run: cases, then numbers, then durations. None for a loaded event
@@ -451,12 +459,13 @@ export const assumptionId = ({ kind, element }: Pick<Assumption, 'kind' | 'eleme
  * what the column shows after "Bestätigen", before the change is made. Pure; throws like the enrichment
  * does if it cannot be applied. The base is what is meant if a variant is shown.
  */
-export function assumptionsAfter(state: AppState, enrichment: Enrichment): Assumption[] {
+export function assumptionsAfter(state: AppState, enrichment: Enrichment | Conversion): Assumption[] {
   const { net, scenario } = state;
   if (!net || !scenario) return [];
   const base = state.variant?.base ?? scenario;
-  const next = enrichNet(net, enrichment);
-  const after = enrichScenario(net, base, enrichment);
+  const { net: next, scenario: after } = isConversion(enrichment)
+    ? convert(net, base, enrichment)
+    : { net: enrichNet(net, enrichment), scenario: enrichScenario(net, base, enrichment) };
   // As `change.confirm` does: a mapping made for the net before its enrichment follows the net.
   const made = (state.mapping as { net?: { hash?: string } } | undefined)?.net?.hash;
   const mapping =
