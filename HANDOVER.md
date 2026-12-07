@@ -2086,7 +2086,11 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Smoke-Test grün, und der Simulator ist im Netz des KIT erreichbar („Ok jetzt funktioniert es“). Seine Frage nach
   dem fehlenden Eingabefeld: Das Feld kommt mit CP4, die Prüfung der Antwort mit CP3; CP2 hat nur die Einstellungen.
   Die Auswahl des Modells gibt es seit CP2; der Proxy von pnm lässt nur die Modelle aus `PNM_LLM_MODELS` durch,
-  heute nur `gemma4:26b`.
+  heute nur `gemma4:26b`. Danach auf Fabians Frage: Nach der Anleitung des Modelers ist `PNM_LLM_MODELS` nur eine
+  zusätzliche Grenze („the account is the stronger fence“); die Auswahl trifft die Gruppe des Kontos `petri-net-tool`
+  in Open WebUI. Vorgeschlagen und von Fabian ausgeführt („hat jetzt funktioniert“, nach einer Störung von sudo):
+  die Zeile in der `.env` des Modelers auskommentiert, den Container neu erzeugt. Damit zeigen Modeler und Simulator
+  dieselbe Liste, nämlich die Modelle, die das Konto sehen darf.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
