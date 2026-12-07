@@ -4,12 +4,15 @@ import {
   assumptionsAfter,
   assumptionsOf,
   bindingsOf,
+  type CaseData,
   type Conversion,
   countsTime,
   type Enrichment,
+  isCaseData,
   isConversion,
   isEnrichment,
   markingOf,
+  proposalReport,
   streamOf,
   withAssumption,
   withUnit,
@@ -323,14 +326,29 @@ function Proposal({
   /** The unit of time the proposal reads its times in: its own, else the scenario's. */
   unit?: Scenario['unit'];
   id: string;
-  content: Enrichment | Conversion;
+  content: Enrichment | Conversion | CaseData;
   note: string;
   names: (element: string) => string;
   onConfirmed?: () => void;
 }) {
-  // A conversion says first what happens to the net, then what its enrichment says, if it has one.
+  // A conversion says first what happens to the net, then what its enrichment says, if it has one, then its data.
   const conversion = isConversion(content);
-  const enrichment: Enrichment | undefined = conversion ? content.enrichment : content;
+  const data: CaseData | undefined = isCaseData(content) ? content : conversion ? content.data : undefined;
+  const enrichment: Enrichment | undefined = conversion
+    ? content.enrichment
+    : isCaseData(content)
+      ? undefined
+      : content;
+  // The trial run of the net the data would give, with the seed of the scenario (FC-43). Nothing is rejected by it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the report follows the net, the scenario and the change
+  const report = useMemo(() => {
+    if (!data) return undefined;
+    try {
+      return proposalReport(state, id);
+    } catch {
+      return undefined;
+    }
+  }, [state.net, state.scenario, state.variant, id, data]);
   const {
     cases,
     arrivals = [],
@@ -394,12 +412,15 @@ function Proposal({
           <Icon name="note" />
         </span>
         <h2>
-          <span className="kind">{t.proposal}</span> {conversion ? t.conversionTitle : t.proposalTitle}
+          <span className="kind">{t.proposal}</span>{' '}
+          {data && !conversion ? t.dataTitle : conversion ? t.conversionTitle : t.proposalTitle}
         </h2>
       </div>
       <div className="settings">
         {conversion && <p className="hint">{t.conversionWhat}</p>}
-        <p className="hint">{t.proposalHint(note)}</p>
+        {data && <p className="hint">{t.dataWhat}</p>}
+        {data ? <p className="hint">{note}</p> : <p className="hint">{t.proposalHint(note)}</p>}
+        {data && <CaseDataPreview data={data} report={report} id={id} names={names} t={t} />}
         {rows.map(([kind, name, value, from], index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: the rows of a proposal are a fixed list
           <Given key={index} kind={kind} name={name}>
@@ -456,6 +477,129 @@ function Proposal({
         </div>
       </div>
     </aside>
+  );
+}
+
+/**
+ * What case data says (FC-45): per field its name, type, values and quote; per branch the rules of the steps after
+ * it, each with its quote, or the sentence that the firing policy keeps deciding where there is none; the updates
+ * and durations; then the trial run (FC-43) and the scenarios that lose a change.
+ */
+function CaseDataPreview({
+  data,
+  report,
+  id,
+  names,
+  t,
+}: Pick<ViewProps, 't'> & {
+  data: CaseData;
+  report: ReturnType<typeof proposalReport>;
+  id: string;
+  names: (element: string) => string;
+}) {
+  const guards = new Map(data.guards.map((g) => [g.transition, g]));
+  const inBranch = new Set((report?.branches ?? []).flatMap((b) => b.steps));
+  const line = (key: string, text: string, from: { source?: string; estimated?: boolean }) => (
+    <li key={key}>
+      <span>{text}</span>
+      {(from.source || from.estimated) && (
+        <Origin id={`${id}-${key}`} source={from.source} estimated={from.estimated} t={t} />
+      )}
+    </li>
+  );
+  return (
+    <>
+      {/* First what decides: does the net with this data run to its end? */}
+      {report && (
+        <section className="variant-card" aria-label={t.dataTrial}>
+          <h3 className="title">{t.dataTrial}</h3>
+          <p>
+            {report.reason
+              ? t.dataTrialLine(
+                  t.reasonShort[report.reason],
+                  String(report.left ?? '?'),
+                  String(report.entered ?? '?'),
+                )
+              : t.dataTrialNoEnd}
+          </p>
+          <p>{t.dataTrialFailed(report.failed)}</p>
+          <p className="hint">{t.dataTrialSeed}</p>
+          {report.lost.length > 0 && (
+            <>
+              <h4>{t.dataLost}</h4>
+              <ul className="variant-changes">
+                {report.lost.map((l) => (
+                  <li key={`${l.variant}/${l.assumption}`}>{t.dataLostLine(l.variant, l.assumption)}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+      <section className="variant-card" aria-label={t.dataFields}>
+        <h3 className="title">{t.dataFields}</h3>
+        <ul className="variant-changes">
+          {data.fields.map((f) =>
+            line(`f-${f.name}`, t.dataFieldLine(f.name, f.type, f.values.map(String).join(', ')), f),
+          )}
+        </ul>
+        <p className="hint">{t.dataValuesInTurn}</p>
+      </section>
+      <section className="variant-card" aria-label={t.dataRules}>
+        <h3 className="title">{t.dataRules}</h3>
+        {(report?.branches ?? []).map((branch) => {
+          const ruled = branch.steps.filter((step) => guards.has(step));
+          return (
+            <div key={branch.place}>
+              <h4>{t.dataBranch(branch.name)}</h4>
+              {ruled.length === 0 ? (
+                <p className="hint">{t.dataNoGuards}</p>
+              ) : (
+                <ul className="variant-changes">
+                  {branch.steps.map((step) => {
+                    const guard = guards.get(step);
+                    return guard
+                      ? line(`g-${step}`, t.dataStepLine(names(step), guard.expression), guard)
+                      : line(`g-${step}`, t.dataStepLine(names(step), t.dataNoGuard), {});
+                  })}
+                </ul>
+              )}
+            </div>
+          );
+        })}
+        {data.guards.some((g) => !inBranch.has(g.transition)) && (
+          <ul className="variant-changes">
+            {data.guards
+              .filter((g) => !inBranch.has(g.transition))
+              .map((g) => line(`g-${g.transition}`, t.dataStepLine(names(g.transition), g.expression), g))}
+          </ul>
+        )}
+      </section>
+      {data.updates.length > 0 && (
+        <section className="variant-card" aria-label={t.dataUpdates}>
+          <h3 className="title">{t.dataUpdates}</h3>
+          <ul className="variant-changes">
+            {data.updates.map((u) =>
+              line(
+                `u-${u.transition}-${u.field}`,
+                t.dataUpdateLine(names(u.transition), u.field, u.expression),
+                u,
+              ),
+            )}
+          </ul>
+        </section>
+      )}
+      {data.delays.length > 0 && (
+        <section className="variant-card" aria-label={t.dataDelays}>
+          <h3 className="title">{t.dataDelays}</h3>
+          <ul className="variant-changes">
+            {data.delays.map((d) =>
+              line(`d-${d.transition}`, t.dataStepLine(names(d.transition), d.expression), d),
+            )}
+          </ul>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -563,7 +707,11 @@ export function Side(
     [state.net, state.scenario, state.run, state.replay, state.changeSets, domain],
   );
   const proposed = state.changeSets
-    .filter((c) => c.status === 'proposed' && (isEnrichment(c.content) || isConversion(c.content)))
+    .filter(
+      (c) =>
+        c.status === 'proposed' &&
+        (isEnrichment(c.content) || isConversion(c.content) || isCaseData(c.content)),
+    )
     .at(-1);
   const chosen = state.selection[0];
   const place = state.net?.places.find((p) => p.id === chosen);
@@ -580,7 +728,7 @@ export function Side(
     return (
       <Proposal
         id={proposed.id}
-        content={proposed.content as Enrichment | Conversion}
+        content={proposed.content as Enrichment | Conversion | CaseData}
         note={proposed.note}
         names={(element) =>
           domain?.entries[element]?.name ??
@@ -588,8 +736,12 @@ export function Side(
           element
         }
         unit={
-          (isConversion(proposed.content) ? proposed.content.enrichment : (proposed.content as Enrichment))
-            ?.unit?.value ?? state.scenario?.unit
+          (isConversion(proposed.content)
+            ? proposed.content.enrichment
+            : isCaseData(proposed.content)
+              ? undefined
+              : (proposed.content as Enrichment)
+          )?.unit?.value ?? state.scenario?.unit
         }
         state={state}
         lang={lang}

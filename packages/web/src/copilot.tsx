@@ -1,26 +1,42 @@
-import { type AppState, assumptionsOf, copilotContext, variantShown, withAssumptions } from '@petri/commands';
+import {
+  type AppState,
+  assumptionsOf,
+  caseDataContext,
+  caseDataFrom,
+  caseDataProposal,
+  copilotContext,
+  variantShown,
+  withAssumptions,
+} from '@petri/commands';
 import {
   type AnswerValue,
   ask,
+  askCaseData,
   CALL_LIMIT_MS,
+  type CaseDataInput,
+  caseDataRequest,
   type Discarded,
+  type DiscardedEntry,
   type FetchLike,
+  type KeptData,
   type LlmBlock,
   type LlmOptions,
   type LlmReason,
+  type LlmRequest,
   llms,
   type ModelsResult,
   ProposalFile,
   type ResponseMode,
   type SidebarInput,
   sidebarRequest,
+  TEMPLATE_DATA,
   type Turn,
 } from '@petri/copilot';
 import { type Net, netHash, type Provenance, violation } from '@petri/model';
 import { useEffect, useRef, useState } from 'react';
 import './anthropic.ts';
 import { Icon, IconButton } from './icons.tsx';
-import type { CopilotPrefs, Prefs, Route } from './store.ts';
+import { type CopilotPrefs, type Prefs, prepareJsonnet, type Route } from './store.ts';
 import type { Lang, Texts } from './texts.ts';
 
 /** The interface of the server of the page, on its own origin (H154). */
@@ -119,8 +135,23 @@ export type Entry = { id: number } & (
       file: string;
       fileName: string;
     }
+  | {
+      /** Data and rules for the cases (MVP step 3): what was kept of the answer, what was not, and what it misses. */
+      type: 'data';
+      change?: string;
+      note: string;
+      model: string;
+      kept: KeptData;
+      discarded: DiscardedEntry[];
+      missing: string[];
+      file: string;
+      fileName: string;
+    }
   | { type: 'failed'; reason: LlmReason }
 );
+
+/** The cards that can be saved and confirmed from the history. */
+type Card = Extract<Entry, { type: 'proposal' | 'data' }>;
 
 export interface Copilot {
   route: Route;
@@ -142,9 +173,15 @@ export interface Copilot {
   setSettingsOpen(open: boolean): void;
   /** Sends a sentence. Resolves to false if the user did not agree to the call. */
   ask(sentence: string): Promise<boolean>;
+  /**
+   * Asks for data per case and rules at the branches from the interview, and proposes them as a change to the net.
+   * `proposed`: a change set was made; `nothing`: the answer held nothing to propose (the card says why); `none`:
+   * the user did not agree, the call failed or was cancelled (the bar says why).
+   */
+  proposeData(): Promise<'proposed' | 'nothing' | 'none'>;
   /** Loads a saved proposal: the same pipeline, answered from the file (FC-15). Throws if it is not for this net. */
   replay(text: string): Promise<void>;
-  save(entry: Extract<Entry, { type: 'proposal' }>): void;
+  save(entry: Card): void;
   set(change: Partial<CopilotPrefs>): void;
   setModel(model: string): void;
   setKey(key: string): void;
@@ -375,29 +412,29 @@ export function useCopilot({
       })
       .slice(-CONVERSATION_TURNS);
 
+  /** Shows what is sent and waits for "Send", where the address is not the page's own or this computer (FC-04). */
+  async function consentTo(request: LlmRequest, block: LlmBlock): Promise<boolean> {
+    if (!asks) return true;
+    const url = resolve(address)?.href.replace(/\/+$/, '') ?? address;
+    const text = [
+      t.consentCall(route === 'cloud' ? `${url}/v1/messages` : `${url}/chat/completions`, keys[route] !== ''),
+      '',
+      '[system]',
+      request.system,
+      '',
+      '[user]',
+      request.user,
+      '',
+      '[schema]',
+      JSON.stringify(request.schema),
+    ].join('\n');
+    return confirm({ provider: block.names[lang], address: url, model, text });
+  }
+
   async function sendSentence(sentence: string): Promise<boolean> {
     const input = inputFor(sentence, conversationSoFar(), model);
-    const url = resolve(address)?.href.replace(/\/+$/, '') ?? address;
     const block = llms.get(BLOCK[route]);
-    if (asks) {
-      const request = sidebarRequest(input);
-      const text = [
-        t.consentCall(
-          route === 'cloud' ? `${url}/v1/messages` : `${url}/chat/completions`,
-          keys[route] !== '',
-        ),
-        '',
-        '[system]',
-        request.system,
-        '',
-        '[user]',
-        request.user,
-        '',
-        '[schema]',
-        JSON.stringify(request.schema),
-      ].join('\n');
-      if (!(await confirm({ provider: block.names[lang], address: url, model, text }))) return false;
-    }
+    if (!(await consentTo(sidebarRequest(input), block))) return false;
     add({ type: 'sentence', text: sentence });
     const stop = new AbortController();
     control.current = stop;
@@ -412,6 +449,80 @@ export function useCopilot({
     return true;
   }
 
+  /** The input of the template `case-data` from the live state. */
+  const dataInput = (model: string): CaseDataInput => ({ ...caseDataContext(state), language: lang, model });
+
+  /** One call for the data of the cases, or its answer from a file: check, card, change set. */
+  async function exchangeData(
+    input: CaseDataInput,
+    block: LlmBlock,
+    options: LlmOptions,
+    routeName: string,
+    saved?: Provenance,
+  ): Promise<'proposed' | 'nothing' | 'none'> {
+    const reply = await askCaseData(input, block, options, routeName);
+    if (!reply.ok) {
+      add({ type: 'failed', reason: reply.reason });
+      if (reply.reason !== 'aborted') fail(reply.reason, reply.detail);
+      return 'none';
+    }
+    setSettingsOpen(false);
+    const llm: Provenance = saved ?? { ...reply.llm, at: new Date().toISOString() };
+    if (!saved) rememberMode(options.address, input.model, llm.params.response_format);
+    const { kept } = reply;
+    let change: string | undefined;
+    if (kept.fields.length + kept.guards.length + kept.updates.length + kept.delays.length > 0) {
+      change = send('change.propose', {
+        target: 'net',
+        content: caseDataProposal(state, caseDataFrom(kept)),
+        note: reply.note,
+        llm,
+      }) as string | undefined;
+      // The bar has said why the change set was refused.
+      if (change === undefined) return 'none';
+    }
+    const net = state.net as Net;
+    const file: ProposalFile = {
+      format: 'copilot-proposal',
+      version: 1,
+      net: { id: net.id, hash: netHash(net) },
+      // This template has no sentence: the interview is what is asked about.
+      sentence: '',
+      llm,
+    };
+    add({
+      type: 'data',
+      change,
+      note: reply.note,
+      model: llm.model,
+      kept,
+      discarded: reply.discarded,
+      missing: reply.missing,
+      file: `${JSON.stringify(file, null, 2)}\n`,
+      fileName: `${net.id}.proposal.json`,
+    });
+    return change === undefined ? 'nothing' : 'proposed';
+  }
+
+  async function proposeData(): Promise<'proposed' | 'nothing' | 'none'> {
+    // The trial run of a JSON net needs Jsonnet; a failure to load it is said by the proposal that follows.
+    await prepareJsonnet().catch(() => undefined);
+    const input = dataInput(model);
+    const block = llms.get(BLOCK[route]);
+    if (!(await consentTo(caseDataRequest(input), block))) return 'none';
+    const stop = new AbortController();
+    control.current = stop;
+    setBusy(true);
+    const result = await exchangeData(
+      input,
+      block,
+      { ...options(route, stop.signal), mode: rememberedMode(address, model) },
+      route,
+    );
+    setBusy(false);
+    return result;
+  }
+
   async function replay(text: string) {
     const file: unknown = JSON.parse(text);
     const problem = violation(ProposalFile, file);
@@ -420,8 +531,19 @@ export function useCopilot({
     const net = state.net;
     if (!net || saved.net.hash !== netHash(net))
       throw new Error(`the proposal belongs to another net or another version of it ('${saved.net.id}')`);
-    add({ type: 'sentence', text: saved.sentence });
     // No call: the saved text goes through the block `recorded`, then the same check as a live answer.
+    const quiet = {
+      address: '',
+      fetch: (() => Promise.reject(new Error('no call'))) as FetchLike,
+      timeoutMs: CALL_LIMIT_MS,
+      answers: [saved.llm.answer],
+    };
+    if (saved.llm.template.id === TEMPLATE_DATA.id) {
+      await prepareJsonnet().catch(() => undefined);
+      await exchangeData(dataInput(saved.llm.model), llms.get('recorded'), quiet, saved.llm.route, saved.llm);
+      return;
+    }
+    add({ type: 'sentence', text: saved.sentence });
     await exchange(
       inputFor(
         saved.sentence,
@@ -429,12 +551,7 @@ export function useCopilot({
         saved.llm.model,
       ),
       llms.get('recorded'),
-      {
-        address: '',
-        fetch: (() => Promise.reject(new Error('no call'))) as FetchLike,
-        timeoutMs: CALL_LIMIT_MS,
-        answers: [saved.llm.answer],
-      },
+      quiet,
       saved.llm.route,
       saved.llm,
     );
@@ -456,6 +573,7 @@ export function useCopilot({
     settingsOpen,
     setSettingsOpen,
     ask: sendSentence,
+    proposeData,
     replay,
     save: (entry) => download(entry.fileName, entry.file),
     set,
@@ -467,7 +585,7 @@ export function useCopilot({
 }
 
 /** The consent dialog of one call: provider, address, model, length and the complete text (FC-04). */
-function ConsentDialog({ consent, t }: { consent: Consent; t: Texts }) {
+export function ConsentDialog({ consent, t }: { consent: Consent; t: Texts }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
   return (
@@ -640,6 +758,19 @@ export function CopilotColumn({
           </li>
         ))}
       </ol>
+      {Object.values(state.interview?.answers ?? {}).some((a) => a.text?.trim() || a.note?.trim()) && (
+        <div className="actions copilot-data">
+          <button
+            type="button"
+            className="button outlined"
+            disabled={!c.ready || c.busy}
+            title={t.dataRouteHint}
+            onClick={() => void c.proposeData()}
+          >
+            {t.dataRoute}
+          </button>
+        </div>
+      )}
       <SentenceForm c={c} t={t} hasNet={state.net !== undefined} />
       {c.consent && <ConsentDialog consent={c.consent} t={t} />}
     </aside>
@@ -702,7 +833,7 @@ const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(secon
  * How long a call has waited, against its limit. The answer comes in one piece at the end, so how far it
  * is cannot be known; the bar only shows that the call still runs (H166).
  */
-function Waiting({ t }: { t: Texts }) {
+export function Waiting({ t }: { t: Texts }) {
   const [waited, setWaited] = useState(0);
   useEffect(() => {
     const began = Date.now();
@@ -750,7 +881,7 @@ function Line({
         <p>{entry.question}</p>
       </section>
     );
-  const status = state.changeSets.find((change) => change.id === entry.change)?.status;
+  if (entry.type === 'data') return <DataCard entry={entry} c={c} t={t} state={state} send={send} />;
   const source = { sentence: t.fromSentence, net: t.fromNet, interview: t.fromInterview };
   return (
     <section className="card" aria-label={t.proposalCard}>
@@ -798,6 +929,28 @@ function Line({
         </>
       )}
       {entry.note && <p>{entry.note}</p>}
+      <CardActions entry={entry} c={c} t={t} state={state} send={send} />
+    </section>
+  );
+}
+
+/** What can be done with a card that proposes a change: confirm or reject it as a whole, save it with its request and answer. */
+function CardActions({
+  entry,
+  c,
+  t,
+  state,
+  send,
+}: {
+  entry: Card;
+  c: Copilot;
+  t: Texts;
+  state: AppState;
+  send: (name: string, args?: unknown) => unknown;
+}) {
+  const status = state.changeSets.find((change) => change.id === entry.change)?.status;
+  return (
+    <>
       {/* Confirming is refused while a variant is shown (its values belong to it): said here, with the reason of the command. */}
       {status === 'proposed' && state.variant && (
         <p className="fine">
@@ -829,6 +982,113 @@ function Line({
           {t.proposalSave}
         </button>
       </div>
+    </>
+  );
+}
+
+/** The card of a proposal of data and rules: what was kept with its quote, what was discarded and why, what the model misses. */
+function DataCard({
+  entry,
+  c,
+  t,
+  state,
+  send,
+}: {
+  entry: Extract<Entry, { type: 'data' }>;
+  c: Copilot;
+  t: Texts;
+  state: AppState;
+  send: (name: string, args?: unknown) => unknown;
+}) {
+  const { kept, discarded } = entry;
+  const step = (id: string) => state.net?.transitions.find((tr) => tr.id === id)?.label ?? id;
+  const where = { interview: t.fromInterview, net: t.fromNet };
+  const words = (e: { quote: string; from: 'interview' | 'net'; estimated: boolean }) => (
+    <>
+      <q>{e.quote}</q>
+      <span className="fine">
+        {where[e.from]}
+        {e.estimated && ` · ${t.estimatedValue}`}
+      </span>
+    </>
+  );
+  const empty = kept.fields.length + kept.guards.length + kept.updates.length + kept.delays.length === 0;
+  return (
+    <section className="card" aria-label={t.dataCard}>
+      <h3>
+        {t.dataCard}{' '}
+        <span className="llm-badge">
+          {t.llmBadge} · {entry.model}
+        </span>
+      </h3>
+      {empty && <p>{t.dataNothing}</p>}
+      {kept.fields.length > 0 && <h4>{t.dataFields}</h4>}
+      <ul className="kept">
+        {kept.fields.map((f) => (
+          <li key={f.name}>
+            <b>{t.dataFieldLine(f.name, f.type, f.values.join(', '))}</b>
+            {words(f)}
+          </li>
+        ))}
+      </ul>
+      {kept.guards.length > 0 && <h4>{t.dataRules}</h4>}
+      <ul className="kept">
+        {kept.guards.map((g) => (
+          <li key={g.transition}>
+            <b>{t.dataStepLine(step(g.transition), g.expression)}</b>
+            {words(g)}
+          </li>
+        ))}
+      </ul>
+      {kept.updates.length > 0 && <h4>{t.dataUpdates}</h4>}
+      <ul className="kept">
+        {kept.updates.map((u) => (
+          <li key={`${u.transition}/${u.field}`}>
+            <b>{t.dataUpdateLine(step(u.transition), u.field, u.expression)}</b>
+            {words(u)}
+          </li>
+        ))}
+      </ul>
+      {kept.delays.length > 0 && <h4>{t.dataDelays}</h4>}
+      <ul className="kept">
+        {kept.delays.map((d) => (
+          <li key={d.transition}>
+            <b>{t.dataStepLine(step(d.transition), d.expression)}</b>
+            {words(d)}
+          </li>
+        ))}
+      </ul>
+      {discarded.length > 0 && (
+        <>
+          <h4>{t.discardedValues}</h4>
+          <ul className="kept discarded">
+            {discarded.map((d, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: the list is fixed once the card exists
+              <li key={i}>
+                <b>
+                  {'name' in d.entry
+                    ? d.entry.name
+                    : t.dataStepLine(step(d.entry.transition), d.entry.expression)}
+                </b>
+                <q>{d.entry.quote}</q>
+                <span className="fine">{t.dataDiscard[d.reason]}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {entry.missing.length > 0 && (
+        <>
+          <h4>{t.dataMissing}</h4>
+          <ul className="kept">
+            {entry.missing.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {entry.note && <p>{entry.note}</p>}
+      <CardActions entry={entry} c={c} t={t} state={state} send={send} />
     </section>
   );
 }

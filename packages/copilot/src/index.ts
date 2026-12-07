@@ -239,4 +239,5 @@ llms.register({
   },
 });
 
+export * from './casedata.ts';
 export * from './sidebar.ts';

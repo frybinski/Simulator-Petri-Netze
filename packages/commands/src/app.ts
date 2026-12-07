@@ -26,8 +26,9 @@ import {
 import { checkScenario, defaultScenario, Scenario } from '@petri/scenario';
 import Type, { type Static, type TSchema } from 'typebox';
 import { withVariant } from './assumptions.ts';
+import { isCaseData } from './casedata.ts';
 import { applyNetChange, diffNets, type NetDiff } from './changes.ts';
-import { convert, isConversion } from './conversion.ts';
+import { convert, isConversion, isReplacement } from './conversion.ts';
 import { enrichNet, enrichScenario, isEnrichment } from './enrichment.ts';
 import { Interview } from './interview.ts';
 import { OUTCOME_LIMIT } from './outcome.ts';
@@ -204,12 +205,24 @@ export function previewChange(state: AppState, id: string): { net: Net } & NetDi
   if (!state.net || change?.target !== 'net') throw new Error(`no change to the net with the id '${id}'`);
   const net = applyNetChange(state.net, change.content);
   // A conversion changes every element as a file; marked is what its enrichment adds, as for an enrichment alone.
+  // Case data is marked where it puts a guard, an update or a delay.
   const marked = isConversion(change.content)
     ? change.content.enrichment
       ? enrichNet(state.net, change.content.enrichment)
       : state.net
-    : net;
-  return { net, ...diffNets(state.net, marked) };
+    : isCaseData(change.content)
+      ? state.net
+      : net;
+  const data = isConversion(change.content) ? change.content.data : change.content;
+  const touched = isCaseData(data)
+    ? [...data.guards, ...data.updates, ...data.delays].map((rule) => rule.transition)
+    : [];
+  const diff = diffNets(state.net, marked);
+  return {
+    net,
+    ...diff,
+    changed: [...new Set([...diff.changed, ...touched.filter((id) => !diff.added.includes(id))])],
+  };
 }
 
 /** Drops the bundles after the position shown: the run branches there. */
@@ -491,7 +504,7 @@ define({
       const changed = applyNetChange(net, content);
       // An enrichment or a conversion brings its scenario along: the run it gives must start.
       if (isEnrichment(content)) createRun(changed, enrichScenario(net, scenario, content));
-      if (isConversion(content)) {
+      if (isReplacement(content)) {
         const converted = convert(net, scenario, content);
         createRun(converted.net, converted.scenario);
       }
@@ -516,7 +529,7 @@ define({
     const change = proposed(state, id);
     refuseVariant(state);
     const current = loaded(state);
-    const converted = isConversion(change.content)
+    const converted = isReplacement(change.content)
       ? convert(current.net, current.scenario, change.content)
       : undefined;
     const net = converted

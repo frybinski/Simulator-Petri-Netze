@@ -60,6 +60,8 @@ export interface Kernel {
   wakeTimes(): number[];
   snapshot(): unknown;
   restore(snapshot: unknown): void;
+  /** Expressions that failed since the kernel was created and were counted as not enabled (FB-25); only a kernel that evaluates expressions has them. */
+  failures?(): { transition: string; count: number; message: string }[];
 }
 
 export interface KernelBlock extends Block {

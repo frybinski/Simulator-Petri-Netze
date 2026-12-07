@@ -7,6 +7,7 @@ import { type Browser, chromium, type Page } from 'playwright';
 import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { serve } from '../../packages/web/shoot.ts';
+import { PRINT_SHOP } from '../data-answers.ts';
 import { loadExample, readExample, readFixture } from '../examples.ts';
 
 /**
@@ -1658,6 +1659,157 @@ describe('the application in the browser', () => {
     );
     await page.close();
   }, 90_000);
+
+  /**
+   * B1 with the interview C1 and the copilot on a route that answers with the given texts, one per call. The
+   * answers are written by hand (`tests/data-answers.ts`): no real language model is called (EC-14).
+   */
+  async function dataPage(answers: string[]) {
+    const made = await copilotPage(['gemma4:26b']);
+    const bodies: { messages: { content: string }[] }[] = [];
+    await made.page.route('**/llm/v1/chat/completions', (route) => {
+      bodies.push(route.request().postDataJSON());
+      return route.fulfill({
+        json: {
+          model: 'gemma4:26b',
+          choices: [{ message: { role: 'assistant', content: answers.shift() }, finish_reason: 'stop' }],
+        },
+      });
+    });
+    await button(made.page, 'Beispiele').click();
+    await button(made.page, /^B1 /).click();
+    await expect.poll(() => made.page.locator('.netname b').textContent()).toBe('druckfertigung');
+    const column = made.page.getByRole('complementary', { name: 'Copilot' });
+    await expect
+      .poll(() => column.getByRole('radio', { name: 'Server dieser Seite' }).isEnabled())
+      .toBe(true);
+    await made.page
+      .locator('input[type=file]')
+      .setInputFiles(file('c1.interview.json', readExample('druckfertigung.interview.json')));
+    return { ...made, column, bodies };
+  }
+
+  it('proposes data and rules from the interview, shows quotes and the trial run, and confirms (CP6, C4)', async () => {
+    const { page, column, bodies } = await dataPage([JSON.stringify(PRINT_SHOP)]);
+    // The column offers the call as soon as the interview has words; so does the footer of the interview page.
+    expect(await column.getByRole('button', { name: 'Daten und Regeln vorschlagen' }).isEnabled()).toBe(true);
+    await button(page, 'Interview zum Netz öffnen').click();
+    expect(await button(page, 'Daten und Regeln vorschlagen').isDisabled()).toBe(false);
+    await button(page, 'Daten und Regeln vorschlagen').click();
+    // As "JSON-Netz bilden": back on the simulation page, with the proposal in the column.
+    const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
+    await proposal.getByText('Probelauf').waitFor();
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].messages[1].content).toContain('Steps (id | name | reads | writes | duration):');
+    expect(bodies[0].messages[1].content).toContain(
+      '- 2.5 p_entnommen: Etwa jedes fünfte Teil ist ein Fehldruck und wird neu gedruckt.',
+    );
+    const shown = (await proposal.textContent()) ?? '';
+    expect(shown).toContain('fehldrucke (integer): 0, 0, 0, 0, 1');
+    expect(shown).toContain('Die Fälle bekommen die Werte der Reihe nach.');
+    expect(shown).toContain('Verzweigung Teil entnommen');
+    expect(shown).toContain('Fehldruck: case.drucke <= case.fehldrucke');
+    expect(shown).toContain('Drucker: case.druckzeit');
+    expect(shown).toContain('Ende: alle Fälle am Ende. Fälle am Ende: 6 von 6.');
+    expect(shown).toContain('Kein Ausdruck ist gescheitert.');
+    expect(shown).not.toContain('Diese Szenarien verlieren eine Änderung');
+    expect(
+      await proposal.locator('q', { hasText: 'Etwa jedes fünfte Teil ist ein Fehldruck' }).count(),
+    ).toBeGreaterThan(0);
+    expect(await proposal.locator('.tag', { hasText: 'geschätzt' }).count()).toBeGreaterThan(0);
+    // The card of the column keeps what was kept, with its quotes, and the answer can be saved.
+    const card = column.getByRole('region', { name: 'Daten und Regeln' });
+    expect(await card.textContent()).toContain('LLM · gemma4:26b');
+    expect(await card.locator('q').first().textContent()).toContain(
+      'Ein Druck läuft im Schnitt acht Stunden.',
+    );
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      card.getByRole('button', { name: 'Speichern' }).click(),
+    ]);
+    const saved = await readFile((await download.path()) as string, 'utf8');
+    expect(JSON.parse(saved)).toMatchObject({
+      format: 'copilot-proposal',
+      net: { id: 'druckfertigung' },
+      llm: { template: { id: 'case-data', version: 1 } },
+    });
+    // Loaded again, the file gives the same card and a second change set, and no second call goes out (FC-15).
+    await page.locator('input[type=file]').setInputFiles(file('druckfertigung.proposal.json', saved));
+    await expect.poll(() => column.getByRole('region', { name: 'Daten und Regeln' }).count()).toBe(2);
+    expect(bodies).toHaveLength(1);
+    await page.getByRole('tab', { name: /Änderungen/ }).click();
+    await expect.poll(() => page.locator('.row.change').count()).toBe(2);
+    expect(await page.locator('.row.change').first().textContent()).toContain('Vom Copilot (gemma4:26b)');
+    await proposal.getByRole('button', { name: 'Bestätigen' }).click();
+    // A JSON net now, whose cases carry data: the run ends with all six cases.
+    await button(page, 'Bis zum Ende rechnen').click();
+    await expect.poll(() => figure(page, 'Fertige Fälle'), { timeout: 30_000 }).toBe('6 von 6');
+    expect(await page.getByRole('alert').count()).toBe(0);
+    // Undo takes the confirmation back: the simple net is open again and the proposal waits (FC-46).
+    const latest = page.locator('.row.change').first();
+    expect(await latest.textContent()).toContain('bestätigt');
+    await button(page, 'Letzten Schritt rückgängig').click();
+    await expect.poll(() => latest.textContent()).toContain('vorgeschlagen');
+    await proposal.getByText('Probelauf').first().waitFor();
+    expect(await page.locator('.netname b').textContent()).toBe('druckfertigung');
+    expect(await page.getByRole('alert').count()).toBe(0);
+    await page.close();
+  }, 120_000);
+
+  it('asks on the interview page before data go to another server, and sends nothing on "Abbrechen" (FC-04)', async () => {
+    const { page, column } = await dataPage([JSON.stringify(PRINT_SHOP)]);
+    const sent: string[] = [];
+    const cors = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': '*',
+      'access-control-allow-methods': '*',
+    };
+    await page.route('http://llm.example/**', (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      sent.push(route.request().url());
+      return route.fulfill({
+        headers: cors,
+        json: {
+          model: 'm',
+          choices: [
+            { message: { role: 'assistant', content: JSON.stringify(PRINT_SHOP) }, finish_reason: 'stop' },
+          ],
+        },
+      });
+    });
+    await column.getByRole('radio', { name: /Eigene Adresse/ }).check();
+    await column.getByRole('textbox', { name: 'Adresse' }).fill('http://llm.example/v1');
+    await column.getByLabel('Modell').fill('m');
+    await button(page, 'Interview zum Netz öffnen').click();
+    await button(page, 'Daten und Regeln vorschlagen').click();
+    // The dialog stands on the interview page, with the complete request.
+    const dialog = page.getByRole('dialog', { name: 'Diesen Aufruf senden?' });
+    await dialog.waitFor();
+    expect(await dialog.textContent()).toContain('POST http://llm.example/v1/chat/completions');
+    expect(await dialog.textContent()).toContain('Etwa jedes fünfte Teil ist ein Fehldruck');
+    await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    await page.waitForTimeout(300);
+    expect(sent).toEqual([]);
+    expect(await button(page, 'Daten und Regeln vorschlagen').isVisible()).toBe(true);
+    await button(page, 'Daten und Regeln vorschlagen').click();
+    await dialog.getByRole('button', { name: 'Senden' }).click();
+    await page.getByRole('complementary', { name: 'Vorschlag' }).getByText('Probelauf').waitFor();
+    expect(sent).toHaveLength(1);
+    await page.close();
+  }, 90_000);
+
+  it('disables the button of the interview page while no route is ready, and says where to choose one', async () => {
+    const { page } = await copilotPage(undefined);
+    await button(page, 'Beispiele').click();
+    await button(page, /^B1 /).click();
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckfertigung');
+    await button(page, 'Interview zum Netz öffnen').click();
+    const data = button(page, 'Daten und Regeln vorschlagen');
+    expect(await data.isDisabled()).toBe(true);
+    expect(await data.getAttribute('title')).toContain('in der Spalte „Copilot“');
+    await page.close();
+  }, 60_000);
 
   it('asks no other server for anything (R-3)', () => {
     expect(requests.length).toBeGreaterThan(5);

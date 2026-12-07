@@ -16,7 +16,7 @@ import { tokenCount } from '@petri/kernel-api';
 import { type Finding, isJsonNet } from '@petri/model';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, type CanvasHandle } from './Canvas.tsx';
-import { CopilotColumn, useCopilot } from './copilot.tsx';
+import { type Copilot, CopilotColumn, useCopilot } from './copilot.tsx';
 import { domainFor } from './domainview.tsx';
 import { type EXAMPLES, exampleText, INTERVIEW_EXAMPLE, offeredExamples } from './examples.ts';
 import { Brand, Icon, IconButton } from './icons.tsx';
@@ -332,6 +332,11 @@ export function App() {
           props={props}
           close={() => setInterviewing(false)}
           example={state.net.id === 'druckfertigung' ? undefined : () => open(INTERVIEW_EXAMPLE)}
+          copilot={copilot}
+          showCard={() => {
+            setInterviewing(false);
+            setCopilotOpen(true);
+          }}
         />
       ) : (
         <>
@@ -577,10 +582,14 @@ function InterviewScreen({
   props,
   close,
   example,
+  copilot,
+  showCard,
 }: {
   props: ViewProps;
   close: () => void;
   example?: () => void;
+  copilot: Copilot;
+  showCard: () => void;
 }) {
   const narrow = useMedia('(max-width: 720px)');
   const look: ViewProps['send'] = (name, args) =>
@@ -594,6 +603,8 @@ function InterviewScreen({
       props={props}
       close={close}
       example={example}
+      copilot={copilot}
+      showCard={showCard}
       picture={
         narrow ? undefined : (
           <ViewFrame view={views.get('net')} props={props} select={look}>

@@ -1,5 +1,7 @@
 export * from './app.ts';
 export * from './assumptions.ts';
+export * from './casedata.ts';
+export * from './caseproposal.ts';
 export * from './changes.ts';
 export * from './conversion.ts';
 export * from './enrichment.ts';

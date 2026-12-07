@@ -1,5 +1,5 @@
 import { checks } from '@petri/checks';
-import { isConversion, isEnrichment, streamOf } from '@petri/commands';
+import { isCaseData, isConversion, isEnrichment, streamOf } from '@petri/commands';
 import { type Bundle, policies } from '@petri/engine';
 import { kernels, tokenCount } from '@petri/kernel-api';
 import type { Finding, Net } from '@petri/model';
@@ -550,6 +550,12 @@ function Changes({ state, preview, lang, t, send, afterChange }: TabProps & { af
         <section className="group-of-rows">
           <h3>{t.changeList}</h3>
           {state.changeSets.length === 0 && <p className="hint">{t.noChanges}</p>}
+          {/* The way back from a confirmed proposal (FC-46); the command was there, a control was not (H73). */}
+          {state.history.undo > 0 && (
+            <button type="button" className="button outlined" title={t.undoHint} onClick={() => send('undo')}>
+              {t.undo}
+            </button>
+          )}
           <ul className="rows">
             {[...state.changeSets].reverse().map((change) => (
               <li key={change.id} className="row change">
@@ -564,9 +570,11 @@ function Changes({ state, preview, lang, t, send, afterChange }: TabProps & { af
                     ? change.content.split('\n').join(' ⏎ ')
                     : isConversion(change.content)
                       ? t.conversion
-                      : isEnrichment(change.content)
-                        ? t.enrichment
-                        : t.scenario}
+                      : isCaseData(change.content)
+                        ? t.dataChange
+                        : isEnrichment(change.content)
+                          ? t.enrichment
+                          : t.scenario}
                   {change.note && ` (${change.note})`}
                 </code>
                 {change.llm && <span className="llm-badge">{t.fromCopilot(change.llm.model)}</span>}

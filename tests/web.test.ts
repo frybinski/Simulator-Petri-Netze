@@ -7,6 +7,7 @@ import {
   domainOf,
   endOf,
   figuresOfRuns,
+  interviewConversion,
   outcomeOf,
   previewChange,
   scenariosOf,
@@ -39,6 +40,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import Type from 'typebox';
 import { describe, expect, it } from 'vitest';
+import { type Copilot, CopilotColumn, type Entry } from '../packages/web/src/copilot.tsx';
 import { EXAMPLES, jsonnetWasm, loadExample, readExample, readFixture } from './examples.ts';
 
 // The column shows the bindings of a transition of a JSON net: its kernel needs Jsonnet.
@@ -953,5 +955,207 @@ describe('the column for the selected element', () => {
       changed: [],
       removed: [],
     });
+  });
+});
+
+describe('data and rules for the cases (CP6)', () => {
+  const said = (quote: string, estimated = false) => ({ source: quote, ...(estimated ? { estimated } : {}) });
+  /** Case data written by hand for each example, with words from its interview. */
+  const examples = [
+    {
+      area: 'print shop',
+      files: ['druckfertigung.wfn', 'druckfertigung.scenario.json', 'druckfertigung.interview.json'],
+      data: {
+        format: 'case-data',
+        version: 1,
+        fields: [
+          {
+            name: 'fehldrucke',
+            type: 'integer',
+            values: [0, 0, 0, 0, 1],
+            ...said('Etwa jedes fünfte Teil ist ein Fehldruck und wird neu gedruckt.', true),
+          },
+          { name: 'drucke', type: 'integer', values: [0], ...said('wird neu gedruckt') },
+        ],
+        guards: [
+          { transition: 't_fehl', expression: 'case.drucke <= case.fehldrucke', ...said('Fehldruck') },
+          { transition: 't_gut', expression: 'case.drucke > case.fehldrucke', ...said('Teil in Ordnung') },
+        ],
+        updates: [
+          { transition: 't_druck', field: 'drucke', expression: 'case.drucke + 1', ...said('Drucken') },
+        ],
+        delays: [{ transition: 't_druck', expression: '4 + case.drucke', ...said('acht Stunden') }],
+      },
+      shown: ['fehldrucke (integer): 0, 0, 0, 0, 1', 'drucke (integer): 0', 'Verzweigung Teil entnommen'],
+    },
+    {
+      area: 'sorting hall',
+      files: ['sortierung.json', 'sortierung.scenario.json'],
+      data: {
+        format: 'case-data',
+        version: 1,
+        fields: [{ name: 'express', type: 'boolean', values: [false, true], ...said('Express') }],
+        guards: [{ transition: 't_zu_x', expression: 'case.express', ...said('Puffer Express') }],
+        updates: [],
+        delays: [],
+      },
+      shown: ['express (boolean): false, true', 'Verzweigung Sortiert'],
+    },
+  ];
+
+  it.each(examples)(
+    'shows fields, rules with their quotes, and the trial run in the proposal: $area',
+    ({ files, data, shown }) => {
+      const app = createApp();
+      for (const file of files)
+        for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+      const state0 = app.getState();
+      app.dispatch({
+        name: 'change.propose',
+        args: { target: 'net', content: { ...interviewConversion(state0), data } },
+      });
+      const markup = renderToStaticMarkup(
+        createElement(Side, {
+          state: app.getState(),
+          shown: { marking: {}, busy: {} },
+          lang: 'de',
+          t: TEXTS.de,
+          send: () => undefined,
+        } as ViewProps),
+      );
+      for (const text of shown) expect(markup).toContain(text);
+      // The quotes stand next to what they back, and an estimate says so.
+      for (const field of data.fields) expect(markup).toContain(`<q>${field.source}</q>`);
+      for (const rule of data.guards) expect(markup).toContain(`<q>${rule.source}</q>`);
+      expect(markup).toContain('aria-label="Probelauf"');
+      expect(markup).toMatch(/Ende: alle Fälle am Ende\. Fälle am Ende: \d+ von \d+\./);
+      expect(markup).toContain('Kein Ausdruck ist gescheitert.');
+      expect(markup).toContain('Ein Lauf mit dem Startwert des Szenarios');
+    },
+  );
+
+  it('says that the firing policy keeps deciding at a branch without rules, and which scenario loses a change', () => {
+    const app = createApp();
+    for (const file of examples[0].files)
+      for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+    const scenario = app.getState().scenario as Scenario;
+    app.dispatch({
+      name: 'scenario.set',
+      args: {
+        scenario: {
+          ...scenario,
+          variants: [{ name: 'Kurzer Druck', changes: [{ assumption: 'delay:t_druck', value: 4 }] }],
+        },
+      },
+    });
+    const data = { ...examples[0].data, guards: [] };
+    app.dispatch({
+      name: 'change.propose',
+      args: { target: 'net', content: { ...interviewConversion(app.getState()), data } },
+    });
+    const markup = renderToStaticMarkup(
+      createElement(Side, {
+        state: app.getState(),
+        shown: { marking: {}, busy: {} },
+        lang: 'de',
+        t: TEXTS.de,
+        send: () => undefined,
+      } as ViewProps),
+    );
+    expect(markup).toContain(TEXTS.de.dataNoGuards);
+    expect(markup).toContain('Diese Szenarien verlieren eine Änderung');
+    expect(markup).toContain('Kurzer Druck: delay:t_druck gibt es nach der Änderung nicht mehr als Zahl');
+    // In English the same page says the same, from the other column of the texts.
+    expect(TEXTS.en.dataNoGuards).toContain('firing policy');
+  });
+
+  it('shows the card of a proposal with quotes, estimates, discarded entries and what the model misses', () => {
+    const app = createApp();
+    for (const file of examples[0].files)
+      for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+    const entry: Entry = {
+      id: 1,
+      type: 'data',
+      note: 'Jeder Fall trägt Fehldrucke.',
+      model: 'gemma4:26b',
+      kept: {
+        fields: [
+          {
+            name: 'fehldrucke',
+            type: 'integer',
+            values: [0, 1],
+            quote: 'Etwa jedes fünfte Teil',
+            from: 'interview',
+            estimated: true,
+          },
+        ],
+        guards: [
+          {
+            transition: 't_fehl',
+            expression: 'case.fehldrucke > 0',
+            quote: 'Fehldruck',
+            from: 'net',
+            estimated: false,
+          },
+        ],
+        updates: [],
+        delays: [],
+      },
+      discarded: [
+        {
+          part: 'guards',
+          entry: {
+            transition: 't_gut',
+            expression: 'import "x"',
+            quote: 'Teil in Ordnung',
+            from: 'net',
+            estimated: false,
+          },
+          reason: 'expression',
+        },
+      ],
+      missing: ['Ein dritter Drucker ist eine Annahme.'],
+      file: '{}',
+      fileName: 'druckfertigung.proposal.json',
+    };
+    const noop = () => undefined;
+    const c = {
+      route: 'server',
+      address: '/llm/v1',
+      model: 'gemma4:26b',
+      key: '',
+      server: { ok: true, models: [] },
+      models: [],
+      busy: false,
+      where: 'http://localhost/llm/v1',
+      asks: false,
+      ready: true,
+      history: [entry],
+      settingsOpen: false,
+      setSettingsOpen: noop,
+      ask: async () => true,
+      proposeData: async () => 'none',
+      replay: async () => undefined,
+      save: noop,
+      set: noop,
+      setModel: noop,
+      setKey: noop,
+      check: noop,
+      cancel: noop,
+    } as unknown as Copilot;
+    const markup = renderToStaticMarkup(
+      createElement(CopilotColumn, { c, t: TEXTS.de, close: noop, state: app.getState(), send: noop }),
+    );
+    expect(markup).toContain('aria-label="Daten und Regeln"');
+    expect(markup).toContain('fehldrucke (integer): 0, 1');
+    expect(markup).toContain('<q>Etwa jedes fünfte Teil</q>');
+    expect(markup).toContain('geschätzt');
+    expect(markup).toContain('Fehldruck: case.fehldrucke &gt; 0');
+    expect(markup).toContain('Der Ausdruck lädt etwas von außen nach.');
+    expect(markup).toContain('Das Sprachmodell vermisst');
+    expect(markup).toContain('Ein dritter Drucker ist eine Annahme.');
+    expect(markup).toContain('LLM · gemma4:26b');
+    // The button of the column is there because the interview has words.
+    expect(markup).toContain('Daten und Regeln vorschlagen');
   });
 });

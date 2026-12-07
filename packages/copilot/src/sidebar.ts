@@ -1,12 +1,10 @@
-import { Provenance, violation } from '@petri/model';
+import { Provenance } from '@petri/model';
 import Type, { type Static } from 'typebox';
 import type { LlmBlock, LlmOptions, LlmReason, LlmRequest } from './index.ts';
+import { choice, parseJson, squash } from './json.ts';
 
 /** The template of the column (RC-7). It changes only with a new version and an H-point: it decides the results. */
 export const TEMPLATE = { id: 'sidebar', version: 2 } as const;
-
-/** A choice of texts as the LLM is told it: with `type`, which `Type.Enum` leaves out. */
-const choice = <T extends string>(...values: T[]) => Type.Unsafe<T>({ type: 'string', enum: values });
 
 /**
  * What the LLM answers. Kept to what strict modes of the providers take (H152, point 3): closed objects,
@@ -90,35 +88,20 @@ export function sidebarRequest(input: SidebarInput): LlmRequest {
   };
 }
 
-/** The answer in the text: plain JSON, JSON in a fence, or the first `{…}` block (modes without a schema may wrap it). */
+/** The answer in the text, as `parseJson` reads it, and a question that asks nothing is no answer. */
 export function parseAnswer(text: string): { ok: true; answer: Answer } | { ok: false; detail: string } {
-  const trimmed = text.trim();
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(trimmed)?.[1];
-  const braces = trimmed.slice(trimmed.indexOf('{'), trimmed.lastIndexOf('}') + 1);
-  for (const candidate of [trimmed, fenced, braces]) {
-    if (candidate === undefined) continue;
-    let value: unknown;
-    try {
-      value = JSON.parse(candidate);
-    } catch {
-      continue;
-    }
-    const problem = violation(Answer, value);
-    if (problem !== undefined) return { ok: false, detail: problem };
-    const answer = value as Answer;
-    if (answer.kind === 'question' && answer.question.trim() === '')
-      return { ok: false, detail: '/question is empty for kind "question"' };
-    return { ok: true, answer };
-  }
-  return { ok: false, detail: 'the answer holds no JSON' };
+  const parsed = parseJson(text, Answer);
+  if (!parsed.ok) return parsed;
+  const answer = parsed.value as Answer;
+  if (answer.kind === 'question' && answer.question.trim() === '')
+    return { ok: false, detail: '/question is empty for kind "question"' };
+  return { ok: true, answer };
 }
 
 export interface Discarded {
   value: AnswerValue;
   reason: 'quote' | 'value';
 }
-
-const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 /**
  * Checks the values of a proposal (FC-11, FC-12, EC-5). An id outside the list rejects the whole answer.

@@ -9,6 +9,12 @@ const RESERVED = new Set(
   ),
 );
 
+/** Whether a text can stand as a variable, or as a field read as `case.<name>`, in a Jsonnet expression. */
+export const isVariableName = (name: string) => NAME.test(name) && !RESERVED.has(name);
+
+/** Whether an expression names `import`, `importstr` or `importbin`: Jsonnet would load a file or a text from outside (FC-42). */
+export const loadsFromOutside = (expression: string) => /\bimport(?:str|bin)?\b/.test(expression);
+
 /** The variables of the arcs of a transition (FB-12): those of its input arcs and those of its output arcs. */
 export function variablesOf(net: Net, transition: string) {
   const [incoming, outgoing] = [
@@ -79,7 +85,7 @@ export function checkJsonNet(net: Net): Finding[] {
       );
     }
     for (const variable of [arc.filter.key, arc.filter.value, arc.filter.document])
-      if (variable !== undefined && (!NAME.test(variable) || RESERVED.has(variable)))
+      if (variable !== undefined && !isVariableName(variable))
         add(
           'variable-name',
           ends,

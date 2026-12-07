@@ -4,7 +4,8 @@ import { type Marking, tokenCount } from '@petri/kernel-api';
 import { analyzeRoles, type ChangeSet, isJsonNet, type Net, netHash } from '@petri/model';
 import type { Scenario } from '@petri/scenario';
 import { type AppState, domainOf } from './app.ts';
-import { type Conversion, convert, isConversion } from './conversion.ts';
+import type { CaseData } from './casedata.ts';
+import { type Conversion, convert, isConversion, isReplacement } from './conversion.ts';
 import { type Enrichment, enrichNet, enrichScenario, isEnrichment } from './enrichment.ts';
 
 /**
@@ -459,11 +460,14 @@ export const assumptionId = ({ kind, element }: Pick<Assumption, 'kind' | 'eleme
  * what the column shows after "Bestätigen", before the change is made. Pure; throws like the enrichment
  * does if it cannot be applied. The base is what is meant if a variant is shown.
  */
-export function assumptionsAfter(state: AppState, enrichment: Enrichment | Conversion): Assumption[] {
+export function assumptionsAfter(
+  state: AppState,
+  enrichment: Enrichment | Conversion | CaseData,
+): Assumption[] {
   const { net, scenario } = state;
   if (!net || !scenario) return [];
   const base = state.variant?.base ?? scenario;
-  const { net: next, scenario: after } = isConversion(enrichment)
+  const { net: next, scenario: after } = isReplacement(enrichment)
     ? convert(net, base, enrichment)
     : { net: enrichNet(net, enrichment), scenario: enrichScenario(net, base, enrichment) };
   // As `change.confirm` does: a mapping made for the net before its enrichment follows the net.

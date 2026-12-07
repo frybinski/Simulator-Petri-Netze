@@ -10,6 +10,7 @@
     "@petri/domainview": "*",
     "@petri/engine": "*",
     "@petri/formats": "*",
+    "@petri/json-data": "*",
     "@petri/kernel-api": "*",
     "@petri/model": "*",
     "@petri/scenario": "*",

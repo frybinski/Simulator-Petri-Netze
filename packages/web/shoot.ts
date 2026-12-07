@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { chromium, type Page } from 'playwright';
+import { PRINT_SHOP } from '../../tests/data-answers.ts';
 
 const dist = join(import.meta.dirname, 'dist');
 const out = join(import.meta.dirname, '../../docs/screens');
@@ -811,6 +812,54 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
         if (index === 0) await page.getByRole('heading', { name: 'Mittel aus 10 Läufen' }).waitFor();
         else await page.locator('.result progress').waitFor();
         await page.waitForTimeout(index === 0 ? 800 : 150);
+      },
+    ],
+  ),
+  // Data and rules for the cases from the interview (MVP step 3, CP6): the footer of the interview page with the new button,
+  // and the preview of the proposal for B1 with C1. The answer of the model is written by hand and faked (EC-14).
+  ...(['70-vorschlag-daten', '71-interview-daten-knopf'] as const).map(
+    (name, index): (typeof shots)[number] => [
+      name,
+      1440,
+      900,
+      async (page) => {
+        await page.route('**/llm/v1/models', (route) =>
+          route.fulfill({ json: { data: [{ id: 'gemma4:26b' }] } }),
+        );
+        await page.route('**/llm/v1/chat/completions', (route) =>
+          route.fulfill({
+            json: {
+              model: 'gemma4:26b',
+              choices: [
+                {
+                  message: { role: 'assistant', content: JSON.stringify(PRINT_SHOP) },
+                  finish_reason: 'stop',
+                },
+              ],
+            },
+          }),
+        );
+        await example(page, /^B1 /);
+        await page.getByRole('button', { name: 'Copilot ein- oder ausblenden' }).click();
+        await page.getByRole('radio', { name: 'Server dieser Seite' }).waitFor();
+        await page.waitForFunction(
+          () => !document.querySelector<HTMLInputElement>('input[name=route]')?.disabled,
+        );
+        await page
+          .locator('input[type=file]')
+          .setInputFiles(join(import.meta.dirname, '../../examples/druckfertigung.interview.json'));
+        await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
+        const data = page.getByRole('button', { name: 'Daten und Regeln vorschlagen' });
+        if (index === 1) {
+          await data.focus();
+          await page.waitForTimeout(300);
+          return;
+        }
+        await data.click();
+        await page.getByRole('complementary', { name: 'Vorschlag' }).getByText('Probelauf').waitFor();
+        // The column of the copilot is shut here: the preview is what is to be seen.
+        await page.getByRole('button', { name: 'Copilot ein- oder ausblenden' }).click();
+        await page.waitForTimeout(400);
       },
     ],
   ),

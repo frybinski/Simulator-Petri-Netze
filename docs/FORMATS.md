@@ -630,4 +630,8 @@ call: the saved answer goes through the same check as a live one and leads to th
 - The answer is JSON `{ kind, note, question, values }` (`kind` is `proposal` or `question`); each value has
   `assumption` (`<kind>:<element>`), `value`, `quote` (word for word from the source), `from` (`sentence`,
   `net` or `interview`) and `estimated`.
+- For the data of the cases (template `case-data`, H173) `llm.template.id` is `case-data`, `sentence` is empty and the answer is
+  `{ note, fields, guards, updates, delays, missing }`; loading it makes no call and builds the same card and change set.
+  The content of that change set is `{ format: "case-data", version: 1, fields, guards, updates, delays }` (a JSON net), or a
+  conversion with it as `data`.
 - A change set from the copilot has `origin: "llm"` and the field `llm`; a change set without it is `user`.

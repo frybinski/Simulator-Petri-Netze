@@ -1203,6 +1203,11 @@ code {
   font-weight: 400;
 }
 
+/* The undo button under the list of changes, in line with the heading. */
+.group-of-rows > .button {
+  margin: var(--space-2) var(--space-4) 0;
+}
+
 .row.finding {
   grid-template-columns: 6.5rem minmax(0, 1fr);
 }
@@ -1584,6 +1589,22 @@ code {
   padding: var(--space-2) var(--space-5);
   border-top: 1px solid var(--line);
   background: var(--chrome);
+}
+
+.iv-actions {
+  flex-wrap: wrap;
+}
+
+.iv-actions .waiting {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.iv-actions .waiting progress {
+  width: 10rem;
+  accent-color: var(--mark);
 }
 
 .iv-actions .button.primary {
@@ -2206,6 +2227,12 @@ code {
 
 .kept.discarded {
   color: var(--ink-2);
+}
+
+.copilot-data {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-2) var(--space-4) 0;
 }
 
 .copilot-send .actions,

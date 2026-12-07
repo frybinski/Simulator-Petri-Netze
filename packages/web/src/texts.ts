@@ -264,6 +264,8 @@ const de = {
   status: { proposed: 'vorgeschlagen', confirmed: 'bestätigt', rejected: 'verworfen' },
   changeList: 'Bisherige Änderungen',
   noChanges: 'Noch keine Änderung.',
+  undo: 'Letzten Schritt rückgängig',
+  undoHint: 'Nimmt den letzten Schritt an Netz, Szenario oder Änderungen zurück; der Lauf beginnt neu',
   findingsAfter: 'Befunde auf dem geänderten Netz',
   exampleTitles: {
     'druckerei.json': 'Druckerei mit zwei Druckern',
@@ -402,6 +404,52 @@ const de = {
   consentText: 'Vollständiger Text',
   consentModels: (url: string, key: boolean) =>
     `Liste der Modelle abfragen: GET ${url}${key ? ' (mit dem Schlüssel im Kopf der Anfrage)' : ''}`,
+  // Data and rules for the cases from the interview, by a language model (MVP step 3, CP6)
+  interviewData: 'Daten und Regeln vorschlagen',
+  interviewDataHint:
+    'Ein Sprachmodell schlägt aus den Antworten Daten je Fall und Regeln an den Verzweigungen vor, mit Fundstellen; Sie prüfen die Vorschau und bestätigen',
+  interviewDataNoRoute:
+    'Zuerst in der Spalte „Copilot“ einen Weg zum Sprachmodell wählen und ein Modell nennen.',
+  dataTitle: 'Daten und Regeln für die Fälle',
+  dataChange: 'Daten und Regeln',
+  dataWhat:
+    'Jeder Fall trägt diese Felder, die Regeln lesen sie. Das Werkzeug baut das Netz daraus; das Sprachmodell schreibt kein Netz.',
+  dataFields: 'Daten je Fall',
+  dataFieldLine: (name: string, type: string, values: string) => `${name} (${type}): ${values}`,
+  dataValuesInTurn: 'Die Fälle bekommen die Werte der Reihe nach.',
+  dataRules: 'Regeln an den Verzweigungen',
+  dataBranch: (name: string) => `Verzweigung ${name}`,
+  dataNoGuard: 'ohne Regel',
+  dataNoGuards: 'Keine Regel gesagt: Hier entscheidet weiter die Schaltpolitik, welcher Schritt folgt.',
+  dataUpdates: 'Änderungen am Fall',
+  dataUpdateLine: (step: string, field: string, expression: string) =>
+    `${step} setzt ${field} auf ${expression}`,
+  dataDelays: 'Dauern nach den Daten',
+  dataStepLine: (step: string, expression: string) => `${step}: ${expression}`,
+  dataTrial: 'Probelauf',
+  dataTrialLine: (reason: string, left: string, entered: string) =>
+    `Ende: ${reason}. Fälle am Ende: ${left} von ${entered}.`,
+  dataTrialNoEnd: 'Der Probelauf kommt nicht zu einem Ende.',
+  dataTrialFailed: (n: number) =>
+    n === 0
+      ? 'Kein Ausdruck ist gescheitert.'
+      : `${n} Ausdrücke sind gescheitert und zählten als nicht aktiviert.`,
+  dataTrialSeed: 'Ein Lauf mit dem Startwert des Szenarios; er lehnt nichts ab.',
+  dataLost: 'Diese Szenarien verlieren eine Änderung',
+  dataLostLine: (variant: string, assumption: string) =>
+    `${variant}: ${assumption} gibt es nach der Änderung nicht mehr als Zahl`,
+  dataMissing: 'Das Sprachmodell vermisst',
+  dataCard: 'Daten und Regeln',
+  dataNothing: 'Aus der Antwort ist nichts zu übernehmen. Es wird nichts vorgeschlagen.',
+  dataRoute: 'Daten und Regeln vorschlagen',
+  dataRouteHint: 'Das Sprachmodell schlägt aus den Texten des Interviews Daten und Regeln vor',
+  dataDiscard: {
+    quote: 'Die Fundstelle steht nicht wörtlich in der Quelle.',
+    value: 'Ein Wert passt nicht zum Typ des Feldes.',
+    name: 'Der Name ist kein Name für ein Feld oder kommt zweimal vor.',
+    expression: 'Der Ausdruck lädt etwas von außen nach.',
+    field: 'Der Ausdruck braucht ein Feld, das es nicht gibt oder das verworfen wurde.',
+  },
   // Copilot (CP4): the sentence field, the history and the cards of questions and proposals
   copilotSettings: 'Einstellungen',
   copilotHistory: 'Verlauf des Copilots',
@@ -445,7 +493,8 @@ const de = {
     truncated: 'Die Antwort des Sprachmodells wurde abgeschnitten.',
     badResponse: 'Die Antwort des Sprachmodells hat nicht die erwartete Form.',
     httpError: 'Das Sprachmodell meldet einen Fehler.',
-    unknownAssumption: 'Das Sprachmodell nennt eine Annahme, die es nicht gibt. Nichts wird vorgeschlagen.',
+    unknownAssumption:
+      'Das Sprachmodell nennt eine Annahme oder einen Schritt, den es nicht gibt. Nichts wird vorgeschlagen.',
   },
 };
 
@@ -706,6 +755,8 @@ const en: Texts = {
   status: { proposed: 'proposed', confirmed: 'confirmed', rejected: 'rejected' },
   changeList: 'Changes so far',
   noChanges: 'No change yet.',
+  undo: 'Undo last step',
+  undoHint: 'Takes back the last step on net, scenario or changes; the run starts again',
   findingsAfter: 'Findings on the changed net',
   exampleTitles: {
     'druckerei.json': 'Print shop with two printers',
@@ -838,6 +889,46 @@ const en: Texts = {
   consentText: 'Complete text',
   consentModels: (url, key) =>
     `Ask for the list of models: GET ${url}${key ? ' (with the key in the header)' : ''}`,
+  // Data and rules for the cases from the interview, by a language model (MVP step 3, CP6)
+  interviewData: 'Propose data and rules',
+  interviewDataHint:
+    'A language model proposes data per case and rules at the branches from the answers, with quotes; you check the preview and confirm',
+  interviewDataNoRoute: 'First choose a way to the language model in the column "Copilot" and name a model.',
+  dataTitle: 'Data and rules for the cases',
+  dataChange: 'Data and rules',
+  dataWhat:
+    'Every case carries these fields, and the rules read them. The tool builds the net from them; the language model writes no net.',
+  dataFields: 'Data per case',
+  dataFieldLine: (name, type, values) => `${name} (${type}): ${values}`,
+  dataValuesInTurn: 'The cases get the values in turn.',
+  dataRules: 'Rules at the branches',
+  dataBranch: (name) => `Branch ${name}`,
+  dataNoGuard: 'no rule',
+  dataNoGuards: 'No rule given: the firing policy keeps deciding which step follows here.',
+  dataUpdates: 'Changes to the case',
+  dataUpdateLine: (step, field, expression) => `${step} sets ${field} to ${expression}`,
+  dataDelays: 'Durations from the data',
+  dataStepLine: (step, expression) => `${step}: ${expression}`,
+  dataTrial: 'Trial run',
+  dataTrialLine: (reason, left, entered) => `End: ${reason}. Cases at the end: ${left} of ${entered}.`,
+  dataTrialNoEnd: 'The trial run does not come to an end.',
+  dataTrialFailed: (n) =>
+    n === 0 ? 'No expression failed.' : `${n} expressions failed and counted as not enabled.`,
+  dataTrialSeed: 'One run with the seed of the scenario; it rejects nothing.',
+  dataLost: 'These scenarios lose a change',
+  dataLostLine: (variant, assumption) => `${variant}: ${assumption} is no number any more after the change`,
+  dataMissing: 'The language model misses',
+  dataCard: 'Data and rules',
+  dataNothing: 'Nothing can be taken from the answer. Nothing is proposed.',
+  dataRoute: 'Propose data and rules',
+  dataRouteHint: 'The language model proposes data and rules from the texts of the interview',
+  dataDiscard: {
+    quote: 'The quote does not stand word for word in its source.',
+    value: 'A value does not fit the type of its field.',
+    name: 'The name is no name for a field, or it is there twice.',
+    expression: 'The expression loads something from outside.',
+    field: 'The expression needs a field that does not exist or was discarded.',
+  },
   copilotSettings: 'Settings',
   copilotHistory: 'History of the copilot',
   copilotSentence: 'Sentence for the copilot',
@@ -879,7 +970,8 @@ const en: Texts = {
     truncated: 'The answer of the language model was cut off.',
     badResponse: 'The answer of the language model is not in the expected form.',
     httpError: 'The language model reports an error.',
-    unknownAssumption: 'The language model names an assumption that does not exist. Nothing is proposed.',
+    unknownAssumption:
+      'The language model names an assumption or a step that does not exist. Nothing is proposed.',
   },
 };
 

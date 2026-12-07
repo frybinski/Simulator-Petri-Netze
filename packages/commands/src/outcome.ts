@@ -1,5 +1,5 @@
 import { type RunFigures, runFigures } from '@petri/domainview';
-import { createRun, type EndReason } from '@petri/engine';
+import { createRun, type EndReason, type Run } from '@petri/engine';
 import type { Net } from '@petri/model';
 import type { Scenario } from '@petri/scenario';
 import type { AppState } from './app.ts';
@@ -38,9 +38,14 @@ export interface ScenarioFigures {
  * The figures of a scenario run `runs` times to its end, with consecutive seeds starting at the seed of the
  * scenario and wrapping at 2^32 (as `batch` does, FA-62). Counted like `outcomeOf`; a run that does not end
  * within `OUTCOME_LIMIT` bundles, or where the policy leaves the choice to a person, has no figures and is
- * left out. `onRun` is called after each run, for a progress display. Pure: the same inputs, the same list.
+ * left out. `onRun` is called with each run when it is done, for a progress display or to read what the run counted. Pure: the same inputs, the same list.
  */
-export function figuresOfRuns(net: Net, scenario: Scenario, runs: number, onRun?: () => void): RunFigures[] {
+export function figuresOfRuns(
+  net: Net,
+  scenario: Scenario,
+  runs: number,
+  onRun?: (run: Run) => void,
+): RunFigures[] {
   const list: RunFigures[] = [];
   for (let i = 0; i < runs; i++) {
     const own = { ...scenario, seed: (scenario.seed + i) % 0x100000000 };
@@ -56,7 +61,7 @@ export function figuresOfRuns(net: Net, scenario: Scenario, runs: number, onRun?
           own.metrics?.[0],
         ),
       );
-    onRun?.();
+    onRun?.(run);
   }
   return list;
 }

@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 07.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
+Stand: 07.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -18,9 +18,9 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 792 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 837 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
-  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 47 bestanden, 2 übersprungen, grün in
+  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 50 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
@@ -30,7 +30,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 68 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 70 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -2617,6 +2617,83 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      der Höhe begrenzt statt auf die Hälfte; mit offener Spalte „Annahmen“ scrollt die Tabelle bei 900 px Höhe im Band. Die Zeit in Punkt 5
      war falsch gerechnet (100 Läufe sind rund 10 s je Szenario, nicht 30) und ist berichtigt. Bilder 59, 63 und 68 neu aufgenommen.
      Nicht angesehen: die schmale Ansicht der Tabelle mit Spanne.
+
+- **H173 Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell (MVP Schritt 3; CP6, FC-40 bis FC-46; Auftrag Fabian,
+  07.12.2026).** Ein Sprachmodell schlägt aus den Textantworten des Interviews Daten je Fall und Regeln an den Verzweigungen vor,
+  mit Fundstellen; das Werkzeug prüft sie und baut daraus das JSON-Netz. **Die Tests benutzen von Hand geschriebene aufgezeichnete
+  Antworten. Ob ein echtes Sprachmodell die Aufgabe löst, ist nicht gezeigt; es wurde keines aufgerufen.**
+  1. **Lesart von FC-42.** Das Sprachmodell antwortet mit einer kleinen Liste (Felder, Wächter, Änderungen, Dauern, Fehlendes), das
+     Werkzeug baut das Netz. Es schreibt nie ein Netz. Ein Ausdruck mit `import`, `importstr` oder `importbin` wird verworfen
+     (Prüfung und Kern, eine Regel in `@petri/json-data`: `loadsFromOutside`).
+  2. **Inhaltsformat `case-data`** (`packages/commands/src/casedata.ts`, Version 1, `source` = Fundstelle, `estimated` wie bei der
+     Anreicherung). `applyCaseData(net, scenario, content)` ist rein und wirft `case-data: …`. Je Fallstelle (nicht Kapazität oder
+     Träger, Endstelle eingeschlossen) ein Schema für alle Felder; jedes Dokument bekommt die fehlenden Felder, das i-te Dokument des
+     Szenarios (Anfangsmarkierung, dann Ankünfte in der Reihenfolge) `values[i % Anzahl]`, die Markierungen des Netzes zählen für sich
+     ab 0; ein Feld, das ein Dokument schon hat, bleibt. Kanten: erste Eingangskante von einer Fallstelle `case`, weitere `case2`, …;
+     Ausgangskanten zu Fallstellen `case`, bei Änderungen `next` mit `outputs.next = "case + { feld: (ausdruck), … }"`; Kanten der
+     Ressourcen bleiben. Eine Dauer setzt `inscription.delay` und entfernt die feste Dauer im Netz und in `scenario.delays` (die Engine
+     lässt sonst die Zahl des Szenarios vor dem Ausdruck gewinnen; der Kern liest zuerst die Beschriftung). Abgelehnt: unbekannte
+     Transition, Feldname ohne Variablennamen oder doppelt, Wert nicht vom Typ, Änderung eines unbekannten Feldes (auch zweimal),
+     zwei Wächter, Änderungen oder Dauern für eine Transition, `import…`, ein Schritt, der einen Fall erzeugt statt nimmt, ein Netz
+     ohne JSON; am Ende `checkJsonNet`. **Bekannte Grenze (`shortcut:` im Code):** An einer Zusammenführung geht das erste
+     Falldokument weiter, Fälle werden nicht über eine Kennung zugeordnet.
+  3. **`Conversion.data`** (optional) und `change.propose`/`confirm`/`previewChange` nehmen auch `case-data` allein für ein JSON-Netz
+     (`isReplacement`). Ein syntaktisch falscher Ausdruck wird schon von `change.propose` abgelehnt (der Lauf wird dort erzeugt,
+     der Kern übersetzt die Ausdrücke; Test); es war keine neue Prüfung nötig. Die Vorschau markiert die Transitionen mit Wächter,
+     Änderung oder Dauer.
+  4. **Weitere Funktionen in `commands`:** `caseDataContext(state)` (Schritte, Verzweigungen, Fälle, Szenarien, Worte des Interviews für
+     das Netz, das „JSON-Netz bilden“ ergäbe), `caseDataProposal`, `caseDataFrom` (Fundstelle wird `source`), `interviewConversion`
+     (dieselbe Umschreibung wie der Knopf „JSON-Netz bilden“, der sie jetzt auch benutzt), `proposalReport` (Probelauf mit dem Startwert
+     über `figuresOfRuns`: Endgrund, Fälle am Ende und insgesamt, gescheiterte Ausdrücke; `lost`: Änderungen von Szenarien, deren Annahme
+     das neue Netz nicht mehr als Zahl bietet, zum Beispiel `delay:t_druck`; die Verzweigungen). Ein Probelauf lehnt nichts ab.
+  5. **Vorlage `case-data` Version 1** (`packages/copilot/src/casedata.ts`): Systemtext wie vorgegeben (unverändert), Antwortschema
+     geschlossen und ohne `oneOf`, Werte als Text. `checkCaseData`: eine unbekannte Transition lehnt die ganze Antwort ab (FC-12, Grund
+     `unknownAssumption`); sonst bleibt jeder Eintrag oder wird mit Grund `quote`, `value`, `name`, `expression` oder `field` verworfen,
+     samt dem, was auf einem verworfenen Feld beruht. **Festlegung:** Ein zweiter Wächter für dieselbe Transition (oder zweite Änderung
+     desselben Feldes) zählt als `name` („zweimal“), damit `change.propose` nicht an einem Doppel scheitert. Fundstellen werden gegen
+     die Worte des Interviews (je Antwort getrennt, nie über zwei Antworten) oder gegen Kennungen und Beschriftungen des Netzes
+     geprüft. `askCaseData` wie `ask`; keine Rückfrage, kein Gespräch. Das Auslesen des JSON ist mit `parseAnswer` geteilt (`json.ts`).
+  6. **Gesicherter Vorschlag (FC-15).** Die Datei bleibt `copilot-proposal` Version 1 ohne Schemaänderung (`docs/schemas` unverändert);
+     `llm.template.id` sagt, welche Strecke gilt; `sentence` ist leer. Beim Laden wird die Eingabe aus dem aktuellen Zustand neu
+     gebildet (wie bei der Seitenleiste); das Netz muss dasselbe sein, das Interview könnte sich seither geändert haben.
+  7. **Oberfläche.** `useCopilot().proposeData()` (Rückgabe `'proposed' | 'nothing' | 'none'` statt Wahrheitswert, damit die
+     Interviewseite weiß, ob sie zur Simulation geht oder zur Spalte mit der Karte): wartet auf Jsonnet, gleiche Einwilligung,
+     Abbruch und Wartezeile wie `ask`, dann `change.propose` und eine Karte (behalten mit Fundstelle und „geschätzt“, verworfen mit
+     Grund, Fehlendes, Speichern). Knopf „Daten und Regeln vorschlagen“ im Fuß der Interviewseite und in der Spalte „Copilot“, gesperrt
+     ohne bereiten Weg, mit Hinweis im `title`; Einwilligung und Wartezeile erscheinen auch auf der Interviewseite. Die Vorschau (die
+     bestehende `Proposal`-Spalte) zeigt Felder mit Werten und Fundstelle, je Verzweigung die Wächter oder den Satz, dass die
+     Schaltpolitik weiter entscheidet, Änderungen, Dauern, den Probelauf (Ende, „6 von 6“, gescheiterte Ausdrücke) und die Szenarien mit
+     verlorener Änderung. Bestätigen ersetzt das Netz (FC-46).
+  8. **Abweichungen.** (a) FC-41: Ressourcen bleiben leere Dokumente ohne Namen wie in J3; ein Schema für alle Fallstellen statt eines je
+     Stelle; keine Rückfragerunde. (b) Die Antwort enthält Ausdrücke in Jsonnet; was ihre Namen nicht belegen, merkt erst der Probelauf
+     (gescheiterte Ausdrücke). (c) Für Rückgängig gab es bisher nur den Befehl (H73); seit der Durchsicht hat der Reiter „Änderungen“ den Knopf
+     „Letzten Schritt rückgängig“, siehe unten. (d) `Run` und `Kernel` haben `failures()` (optional beim Kern), denn FB-25 war aus dem
+     Lauf nicht lesbar; `figuresOfRuns` gibt den Lauf an `onRun` weiter. (e) `@petri/commands` und `@petri/copilot` hängen von
+     `@petri/json-data` ab (Arbeitsbereich, keine neue Bibliothek).
+  9. **Geprüft.** `npm run check` (836 Tests; neu `tests/casedata.test.ts` mit 40 auf zwei Beispielen: B1 mit C1 und Sortierhalle mit kurzem
+     Interview: alle sechs Fälle in `p_gut`, `t_fehl` so oft wie die Summe der Fehldrucke (1), die Druckdauer folgt den Daten,
+     Sortierhalle 4/2/2 Pakete an Tor 1, Tor 2, Express, alle 8 verladen, kopierte Fälle von „Doppelte Last“ mit Daten, `lost`,
+     Ablehnungen und Verwerfungen, Anfragetext mit Prüfsumme, gesicherter Vorschlag ohne Aufruf; dazu 4 in `tests/web.test.ts`),
+     `npm run test:browser` (50 bestanden, 2 übersprungen; neu: B1 mit C1, Vorschlag aus aufgezeichneter Antwort, Vorschau mit Fundstellen
+     und Probelauf, gesicherte Datei erneut geladen ohne zweiten Aufruf, Bestätigen, Lauf bis „6 von 6“; Einwilligung auf der
+     Interviewseite; gesperrter Knopf), `npm run build`, `tests/golden` und `docs/schemas` unverändert. Bilder 70 und 71 (hell und dunkel)
+     angesehen; die Vorschau ist lang, Dauern und Probelauf liegen unter dem Sichtbereich der Spalte und werden gerollt.
+     **Nicht gebaut:** Fallzuordnung an Zusammenführungen, Rückfragen, neue Schritte oder Ressourcen durch das Sprachmodell (es meldet sie als
+     „fehlt“), ein Test mit einem echten Sprachmodell.
+  10. **Nach der Durchsicht geändert** (gilt vor den Punkten 7 bis 9). (a) **Rückgängig in der Oberfläche (FC-46, Abnahme CP6):** Der
+      Reiter „Änderungen“ zeigt unter der Liste den Knopf „Letzten Schritt rückgängig“, sobald es einen Schritt gibt (Befehl `undo`,
+      H39). Der Browser-Test nimmt damit das Bestätigen zurück: Das einfache Netz ist wieder offen, der Vorschlag wartet wieder. Das
+      ergänzt H73 („kein Bedienelement“). „Wiederholen“ hat weiter keinen Knopf. (b) **Probelauf zuerst:** In der Vorschau steht der
+      Probelauf oben, vor Feldern und Regeln, denn er sagt, ob das Netz mit diesen Daten bis zum Ende läuft; vorher lag er unter dem
+      Sichtbereich. Bild 70 neu aufgenommen. (c) **Netz mit eigenen Regeln:** `applyCaseData` lehnt ein JSON-Netz ab, dessen Kanten
+      ihre Dokumente schon anders nennen (J3: `auftrag`, `teil`), mit dem Grund „names its documents already“; sonst hätte das
+      Umbenennen der Kanten dessen Ausdrücke gebrochen und die Ablehnung wäre erst als Übersetzungsfehler gekommen. Zweimal dieselben
+      Daten anwenden ändert nichts (Test). (d) Ankünfte an Stellen, die keine Fallstellen sind, bleiben unverändert (vorher konnte ein
+      leeres `documents` entstehen). (e) Der Text zum Grund `unknownAssumption` nennt jetzt „eine Annahme oder einen Schritt“.
+      Stand danach: `npm run check` 837 Tests (41 in `tests/casedata.test.ts`), `npm run test:browser` 50 bestanden, 2 übersprungen.
+      **Offen, bekannt:** Ein Vorschlag, der nach dem Bestätigen eines anderen nicht mehr passt (das Netz ist dann schon ein
+      JSON-Netz), bleibt als „vorgeschlagen“ in Spalte und Liste stehen und lässt sich nur verwerfen. Der Fuß der Interviewseite hat
+      jetzt vier Knöpfe und bricht bei 1440 px in zwei Zeilen um. Die schmale Ansicht der Vorschau ist nicht angesehen.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

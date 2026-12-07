@@ -52,6 +52,8 @@ export interface Run {
   end(): End | undefined;
   /** The ways to fire a transition in the current state, as its kernel lists them; none if not enabled. */
   bindings(transition: string): unknown[];
+  /** The expressions of the kernel that failed so far (FB-25); none for a kernel without expressions. */
+  failures(): { transition: string; count: number; message: string }[];
   /**
    * The next bundle: a due arrival, otherwise a firing chosen by the policy (FA-20, FA-23). With `choice`
    * the caller fires that transition by hand instead, under the binding with the index `binding` in
@@ -323,6 +325,7 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
       return reason && { record: 'end', reason, bundles: bundles.length };
     },
     bindings: (transition) => kernel.bindings(transition),
+    failures: () => kernel.failures?.() ?? [],
     step(choice, binding) {
       if (choice !== undefined) return fire(choice, undefined, binding);
       if (endReason()) return undefined;

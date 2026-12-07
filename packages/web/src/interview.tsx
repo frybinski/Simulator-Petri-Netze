@@ -6,7 +6,9 @@ import {
   elementsOf,
   emptyInterview,
   enrichmentFromInterview,
+  enrichmentIsEmpty,
   INFLUENCE_PARTS,
+  interviewConversion,
   keyOf,
   QUESTIONS,
   type Question,
@@ -17,6 +19,7 @@ import {
 } from '@petri/commands';
 import { isJsonNet, type Net, netHash } from '@petri/model';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { ConsentDialog, type Copilot, Waiting } from './copilot.tsx';
 import { domainShown } from './domainview.tsx';
 import { Icon } from './icons.tsx';
 import { assumptionLabel } from './label.ts';
@@ -44,10 +47,16 @@ export function InterviewPage({
   picture,
   close,
   example,
+  copilot,
+  showCard,
 }: {
   props: ViewProps;
   picture?: ReactNode;
   close: () => void;
+  /** The copilot of the page: it proposes data and rules from the answers (MVP step 3). */
+  copilot: Copilot;
+  /** Leaves the page for the column of the copilot, where the card of an answer that proposed nothing stands. */
+  showCard: () => void;
   /** Loads the example of a net before its interview, if another net is open. */
   example?: () => void;
 }) {
@@ -104,18 +113,7 @@ export function InterviewPage({
       return [];
     }
   }, [enrichment, state, interview.answers]);
-  const nothing =
-    !enrichment ||
-    !(
-      enrichment.resources?.length ||
-      enrichment.durations?.length ||
-      enrichment.unit ||
-      enrichment.cases ||
-      enrichment.arrivals?.length ||
-      enrichment.providers?.length ||
-      enrichment.metrics?.length ||
-      enrichment.variants?.length
-    );
+  const nothing = enrichmentIsEmpty(enrichment);
 
   const field = (q: Question, element?: string): ReactNode => {
     const key = keyOf(q.id, element);
@@ -490,6 +488,14 @@ export function InterviewPage({
         {content}
       </main>
       <div className="iv-actions">
+        {copilot.busy && (
+          <>
+            <Waiting t={t} />
+            <button type="button" className="button" onClick={copilot.cancel}>
+              {t.cancel}
+            </button>
+          </>
+        )}
         <button
           type="button"
           className="button outlined"
@@ -506,11 +512,7 @@ export function InterviewPage({
           title={json ? t.interviewConvertJson : t.interviewConvertHint}
           onClick={() => {
             send('select', { elements: [] });
-            const content = {
-              format: 'conversion',
-              to: 'json-net',
-              ...(enrichment && !nothing ? { enrichment } : {}),
-            };
+            const content = interviewConversion(state);
             // The run of a JSON net needs Jsonnet; a failure to load it is said by the proposal that follows.
             prepareJsonnet()
               .catch(() => undefined)
@@ -521,6 +523,22 @@ export function InterviewPage({
         >
           <Icon name="braces" />
           {t.interviewConvert}
+        </button>
+        <button
+          type="button"
+          className="button outlined"
+          disabled={!copilot.ready || copilot.busy}
+          title={copilot.ready ? t.interviewDataHint : t.interviewDataNoRoute}
+          onClick={() => {
+            send('select', { elements: [] });
+            copilot.proposeData().then((result) => {
+              if (result === 'proposed') close();
+              else if (result === 'nothing') showCard();
+            });
+          }}
+        >
+          <Icon name="copilot" />
+          {t.interviewData}
         </button>
         <button
           type="button"
@@ -541,6 +559,7 @@ export function InterviewPage({
         </button>
       </div>
       {picture && <aside className="iv-net">{picture}</aside>}
+      {copilot.consent && <ConsentDialog consent={copilot.consent} t={t} />}
     </div>
   );
 }
