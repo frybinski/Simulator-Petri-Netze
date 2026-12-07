@@ -1,0 +1,56 @@
+# Pipeline of the GitLab project at KIT, after the one of the Petri Net Modeler (HANDOVER H160). GitHub pushes
+# every branch and tag here (.github/workflows/mirror.yml). On the instance runners of KIT (Kubernetes, no
+# Docker daemon) the image is built with kaniko; a tag v<major>.<minor>.<patch> publishes it in this registry.
+stages: [check, image, publish]
+
+variables:
+  # Override under Settings › CI/CD › Variables, e.g. with the dependency proxy if Docker Hub limits pulls.
+  NODE_IMAGE: node:22-slim
+  NGINX_IMAGE: nginx:1.29-alpine
+  KANIKO_IMAGE: gcr.io/kaniko-project/executor:v1.23.2-debug
+  GIT_DEPTH: "20"
+
+check:
+  stage: check
+  image: $NODE_IMAGE
+  script:
+    - npm ci --ignore-scripts
+    - npx biome check .
+    - npm run typecheck
+    # One test file at a time: the shared runners have little and unknown power.
+    - npx vitest run --no-file-parallelism
+
+# Builds the image without publishing it, so that a broken Dockerfile shows before a release.
+image-build:
+  stage: image
+  image:
+    name: $KANIKO_IMAGE
+    entrypoint: [""]
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - when: on_success
+  script:
+    - /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile "$CI_PROJECT_DIR/Dockerfile"
+      --build-arg "NODE_IMAGE=$NODE_IMAGE" --build-arg "NGINX_IMAGE=$NGINX_IMAGE" --no-push
+
+image-publish:
+  stage: publish
+  image:
+    name: $KANIKO_IMAGE
+    entrypoint: [""]
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+  script:
+    - version=${CI_COMMIT_TAG#v}
+    - 'if ! grep -q "\"version\": \"$version\"" package.json; then echo "Tag $CI_COMMIT_TAG is not the version in package.json."; exit 1; fi'
+    - mkdir -p /kaniko/.docker
+    - auth=$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"auth\":\"$auth\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile "$CI_PROJECT_DIR/Dockerfile"
+      --build-arg "NODE_IMAGE=$NODE_IMAGE" --build-arg "NGINX_IMAGE=$NGINX_IMAGE"
+      --destination "$CI_REGISTRY_IMAGE:$version" --destination "$CI_REGISTRY_IMAGE:$version-$CI_COMMIT_SHORT_SHA"
+      --destination "$CI_REGISTRY_IMAGE:latest"
+    - echo "$CI_REGISTRY_IMAGE:$version" > image.txt
+  artifacts:
+    paths: [image.txt]

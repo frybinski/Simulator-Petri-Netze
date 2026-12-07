@@ -2043,6 +2043,33 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   mit Exit 1, sobald pnm fehlt. Nicht geprüft: ob die Läufer von GitHub `gitlab.kit.edu:5000` erreichen (der
   Spiegel erreicht `gitlab.kit.edu` über 443), ein Lauf auf dem Server.
 
+- **H160 Bau des Images in GitLab, wie beim Petri Net Modeler (Fabian, 07.12.2026: „Bitte daran orientieren“).**
+  Fabian hat die Einrichtung des Modelers beschrieben: GitLab am KIT spiegelt das Repository von GitHub, baut auf den
+  Instance-Runnern des SCC (Kubernetes, kein Docker-Daemon, nicht privilegiert) das Image mit kaniko und legt es in
+  die eigene Registry; veröffentlicht wird über Tags `v<major>.<minor>.<patch>`, der Server holt mit einem
+  Deploy-Token (`read_registry`). Ersetzt den Bau auf GitHub aus H159: `.github/workflows/image.yml` ist entfernt,
+  die Variablen und das Secret dafür auf GitHub entfallen. Gebaut:
+  1. `.gitlab-ci.yml` mit `check` (jeder Zweig und Tag: `npm ci --ignore-scripts`, Biome, Typen, Tests eine Datei
+     nach der anderen), `image-build` (Zweige: Bau ohne Veröffentlichen) und `image-publish` (Tags: Tag gleich
+     Version in `package.json`, dann `:<version>`, `:<version>-<commit>`, `:latest`, Name in `image.txt`). Anmeldung
+     mit dem Token des Jobs, kein Geheimnis in GitLab. `NODE_IMAGE`, `NGINX_IMAGE`, `KANIKO_IMAGE`
+     (`gcr.io/kaniko-project/executor:v1.23.2-debug` wie beim Modeler) lassen sich unter CI/CD-Variablen
+     überschreiben; das `Dockerfile` nimmt die Basis-Images dafür als Build-Argumente.
+  2. `deploy/compose.yaml`: Fassung aus `SIMULATOR_VERSION` (wie `PNM_VERSION`), sonst `latest`.
+  3. `docs/DEPLOY.md` neu gefasst, mit Ablauf eines Releases.
+  Eigene Festlegungen und Abweichungen vom Modeler: (1) Der Spiegel bleibt ein Push von GitHub (H156) statt eines
+  Pull-Spiegels in GitLab: Er läuft schon, bringt jeden Push und jedes Tag sofort, und das Problem „main has
+  diverged“ entfällt. (2) Die Pipeline nimmt `npm`, nicht `pnpm`, wie das Repository. (3) Auf dem Server bleibt die
+  Anmeldung im Betriebsordner (`DOCKER_CONFIG`, H159), weil der Modeler in `/root/.docker/config.json` an derselben
+  Registry mit seinem eigenen Token angemeldet ist. Ein Deploy-Token der Gruppe für beide Projekte ginge auch.
+  (4) Das erste Release ist `v0.1.0`, die Version in `package.json`; angelegt ist es nicht.
+  Geprüft hier mit Docker: der Job `check` in `node:22-slim` (Biome, Typen, 713 Tests, 35 Sekunden); der Job
+  `image-publish` im Image von kaniko gegen eine lokale Registry: ein falsches Tag bricht mit Meldung ab, `v0.1.0`
+  schiebt `0.1.0`, `0.1.0-<commit>` und `latest`, `image.txt` stimmt, das Image startet und liefert die Seite. Nur
+  für den Test, weil diese Umgebung eine eigene Zertifikatskette hat: die Kette für `npm` im Bau und für kaniko,
+  Basis-Images über `mirror.gcr.io`, `--insecure` für die lokale Registry. Ein einziger Test misst Zeit (Layout mit
+  500 Knoten unter 3 Sekunden, gebraucht rund 0,2). Nicht geprüft: ein Lauf auf den Runnern des KIT.
+
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
 - **H120** Der Weg zum LLM soll beides bieten, Cloud und lokal, der Nutzer wählt. Für den Weg über die
