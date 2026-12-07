@@ -2366,6 +2366,13 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Mittelwert und Spanne gehören dazu. (Q-3) und (Q-4) waren unklar gestellt („ich weiß noch nicht ganz, was unter
   Zielwerten und Verlaufsdiagrammen gemeint ist“; „Ist hier gemeint, dass lokale Modelle auf unserem Server genutzt
   werden sollen?“); in `ZIEL.md` neu gefasst, beide offen.
+  Danach zu (Q-4), Fabian: Das Sprachmodell werde für verschiedene Dinge eingesetzt, „die Fachsicht, die Modellierung
+  des höheren Petri Netzes usw. Von daher muss man da dann auch testen, was sich hier am besten eignet. Sowohl als
+  Sprachmodell, aber auch als Eingabe und Ausgabeformat“. In `ZIEL.md` als Abschnitt 7 aufgenommen: je Aufgabe werden
+  Sprachmodell, Eingabeform und Ausgabeform verglichen; gemessen wird mit den Prüfungen des Werkzeugs; dafür fehlen
+  Vorlagen in mehreren Formen (T-1), ein Lauf ohne Oberfläche über eine Liste von Verbindungen (T-2) und eine
+  Auswertung (T-3). Folge für die Reihenfolge, vorgeschlagen: T-2 und T-3 vor CP6 und CP7, damit deren Vorlagen am
+  Test entstehen und nicht geraten werden. Nichts davon ist gebaut.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
