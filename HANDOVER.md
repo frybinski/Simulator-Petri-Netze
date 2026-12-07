@@ -2082,6 +2082,11 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Die Prüfung der Adresse bei pnm bleibt, sie liest `X-Forwarded-For`. Die andere Lösung wäre, `simulator.…` in pnm
   zuzulassen; dessen Einstellungen kenne ich nicht (R-9). Offen: Ob pnm auch den Kopf `Origin` prüft, den der Browser
   bei `POST /llm/v1/chat/completions` mitschickt, zeigt sich erst mit CP3, wenn der Copilot zum ersten Mal fragt.
+  Stand: Fabian hat bestätigt, dass pnm unter `petri.…` mit 200 antwortet; nach der geänderten Vorlage ist der
+  Smoke-Test grün, und der Simulator ist im Netz des KIT erreichbar („Ok jetzt funktioniert es“). Seine Frage nach
+  dem fehlenden Eingabefeld: Das Feld kommt mit CP4, die Prüfung der Antwort mit CP3; CP2 hat nur die Einstellungen.
+  Die Auswahl des Modells gibt es seit CP2; der Proxy von pnm lässt nur die Modelle aus `PNM_LLM_MODELS` durch,
+  heute nur `gemma4:26b`.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
