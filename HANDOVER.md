@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4 ·
+Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4 ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -2400,6 +2400,14 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   bekommen Namen und Einheit aus dem Szenario, damit ein Vorschlag sie für jeden Kontext füllen kann; was das
   Sprachmodell erkennt und das Werkzeug nicht ausdrücken kann, wird als solches genannt. Damit kehrt die Umbenennung
   zurück, mit anderem Grund als zuvor.
+  **MVP (Fabian, 07.12.2026):** „Einlesen/Hochladen eines Petri-Netzes möglich (erstmal pnml). Geführtes Interview zur
+  Erhebung zu testender Szenarien und weiterer Informationen über den Prozess. Dann Modellierung eines entsprechenden
+  JSON Netzes, das die Simulation der definierten Szenarien ermöglicht und einen Vergleich und Analyse erlaubt.“ In
+  `ZIEL.md` als Abschnitt 8 mit dem Stand je Schritt (M-1 bis M-6) und einem Vorschlag für die Reihenfolge. Es fehlen:
+  Szenarien mit Namen aus dem Interview (M-3; `variants` ist reserviert, Frage 3.4 nur ein Textfeld), das JSON-Netz aus
+  Netz und Interview in der Oberfläche (M-4; `convert` gibt es nur auf der Kommandozeile), der Vergleich benannter
+  Szenarien und viele Läufe je Szenario (M-6). Meine Lesart, zu bestätigen: Sprache und Bilder der Fachsicht aus dem
+  Sprachmodell (CP7) gehören nicht zum MVP.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

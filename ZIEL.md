@@ -103,3 +103,27 @@ Offen dazu: Die DSL von Forell liegt nicht im Repository; ihre Definition muss F
 | T-4 | Der Lauf muss dort starten, wo die Sprachmodelle erreichbar sind: im Netz des KIT.                                                                                                       | offen; die Kommandozeile läuft unter Node                      |
 
 Hypothesen, Auswahl der Modelle und Studiendesign gehören in die Dissertation, nicht in dieses Repository. Das Werkzeug liefert die Messung und die Dateien dazu.
+
+## 8 MVP (Fabian, 07.12.2026)
+
+„Einlesen/Hochladen eines Petri-Netzes möglich (erstmal PNML). Geführtes Interview zur Erhebung zu testender Szenarien und weiterer Informationen über den Prozess. Dann Modellierung eines entsprechenden JSON-Netzes, das die Simulation der definierten Szenarien ermöglicht und einen Vergleich und Analyse erlaubt.“
+
+Der MVP ist der kürzeste Weg durch Abschnitt 2 und geht vor allem anderen.
+
+| Nr. | Schritt des MVP                                                               | Stand heute                                                                                                                                                                                   |
+| --- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M-1 | Ein Petri-Netz als PNML hochladen.                                            | gebaut („Laden“, mit Prüfung, Netzsicht und Fachsicht in Standardbildern)                                                                                                                     |
+| M-2 | Geführtes Interview: Angaben zum Prozess.                                     | gebaut für feste Antworten (Ressourcen, Dauern, Fälle, Ankünfte, ein Einfluss von außen, Leistung); Textantworten werden nur gespeichert                                                      |
+| M-3 | Geführtes Interview: die Szenarien, die getestet werden sollen.               | fehlt. Frage 3.4 ist ein Textfeld, das nichts füllt. Ein Szenario mit Namen, das sich von einer Basis in bestimmten Annahmen unterscheidet, kennt das Werkzeug nicht (`variants` reserviert). |
+| M-4 | Aus Netz und Interview ein JSON-Netz bilden, das diese Szenarien tragen kann. | fehlt in der Oberfläche. Vorhanden: die Umschreibung eines einfachen Netzes in ein JSON-Netz auf der Kommandozeile (`convert`) und die Anreicherung um Ressourcen und Dauern.                 |
+| M-5 | Die Szenarien simulieren.                                                     | gebaut für ein Szenario auf einmal (abspielen oder bis zum Ende rechnen)                                                                                                                      |
+| M-6 | Vergleich und Analyse.                                                        | gebaut für Läufe der Sitzung (Ergebnisband, Tabelle); nicht für benannte Szenarien, nicht mit vielen Läufen je Szenario (Q-2)                                                                 |
+
+**Vorschlag für den Bau, in dieser Reihenfolge.**
+
+1. **Szenarien als eigene Sache** (M-3, M-5, M-6): Das Interview erhebt eine Basis und benannte Szenarien, jedes als Liste geänderter Annahmen. Die Simulationsseite rechnet sie alle und vergleicht sie im Ergebnisband. Dafür wird `variants` belegt (FA-31).
+2. **JSON-Netz ohne Sprachmodell** (M-4, erster Teil): Aus dem PNML und den festen Antworten entsteht in der Oberfläche ein JSON-Netz, das läuft: umschreiben und anreichern, als Vorschlag mit Vorschau. Das geht immer, auch wenn kein Sprachmodell erreichbar ist.
+3. **JSON-Netz mit Sprachmodell** (M-4, zweiter Teil; CP6): Das Sprachmodell ergänzt Daten je Fall und Regeln an den Verzweigungen aus den Textantworten, als Vorschlag mit Fundstellen. Was die Szenarien verändern sollen, muss im Netz vorkommen; fehlt es, sagt der Vorschlag das.
+4. **Viele Läufe je Szenario** mit Mittelwert und Spanne (Q-2).
+
+**Nicht im MVP** (Lesart, zu bestätigen): Sprache und Bilder der Fachsicht aus dem Sprachmodell (CP7; die Fachsicht zeigt Standardbilder), Änderungen am Netz in Worten, das Sichern aller Dateien als ein Stand, andere Eingabeformate als PNML, das Prüfbeispiel.
