@@ -18,9 +18,9 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 735 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 744 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
-  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 39 bestanden, 2 übersprungen, grün in
+  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 41 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
@@ -30,7 +30,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 56 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 57 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -2187,6 +2187,57 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      Geprüft: `npm run check` (735 Tests; der Test der Spalte prüft zuerst den Hinweis und den Knopf, dann nach
      `run.finish` die Kennzahlen), `npm run test:browser` (39 bestanden, 2 übersprungen; die Tests mit Kennzahlen klicken
      jetzt „Bis zum Ende rechnen“), Bildschirmfotos 32, 41 und neu 55 (vor dem Ende) in hell und dunkel angesehen.
+
+- **H164 Zeit mit Einheit und Uhrzeit (Fabian, 07.12.2026; ergänzt H115 bis H123, H133, H141, H148).**
+  Fabian fand die Zeiten als bloße Zahlen unverständlich („Zeit 43“, „Dauer Drucken 8“). Er wählte:
+  Einheit und Uhr. Gebaut:
+  1. **Szenario.** Optionales Feld `unit`: `minutes`, `hours` oder `days`. Es ändert nichts am Lauf.
+     **`scenarioHash` lässt `unit` weg** (reine Anzeige), damit eine Einheit in einem Beispielszenario den
+     Kopf des Ereignisstroms und die erwarteten Läufe unter `tests/golden` nicht ändert; die Regel steht im
+     Code-Kommentar. Das Schema `docs/schemas/scenario.schema.json` (und deshalb `commands.json`) ist
+     bewusst neu erzeugt, `docs/FORMATS.md` beschreibt das Feld. Die Beispiele `druckfertigung`, `druckerei`
+     und `druckerei-daten` haben `"unit": "hours"`; die Golden-Tests blieben unverändert grün.
+  2. **Formatierung** in `packages/web/src/time.ts` (rein, Wörter aus `texts.ts`): Dauer (Stunden: `8 h`,
+     ab 24 `1 Tag 19 h`, `2 Tage`; Minuten: `2 h 5 min`, `1 Tag 3 h 20 min`; Tage: `2,5 Tage`), Zeitpunkt
+     (`Tag 2, 19:00`, englisch `Day 2, 19:00`; Zeit 0 ist Tag 1, 0:00), Uhrzeit für Sonnenauf- und
+     -untergang (nur bei einer Periode von einem Tag, sonst als Dauer), die Einheit als Wort (`Stunde`) und
+     kurz (`h`). Ohne Einheit bleibt jede Zahl, wie sie war.
+  3. **Wo es erscheint.** Laufleiste („Zeit Tag 2, 19:00“); Spalte der Annahmen: oben die Auswahl
+     „Zeiteinheit“ (keine, Minuten, Stunden, Tage; setzt `unit` mit `scenario.set` über `withUnit`),
+     Dauern und Länge des Zeitraums mit der Kurzeinheit im Namen („Dauer Drucken (h)“), die Zeile der
+     Ankunftszeiten als Zeitpunkte (durch Semikolon getrennt), unter Sonnenauf- und -untergang die Uhrzeit;
+     Ergebnis des Laufs („Zeit bis zum Ende“ und „Durchlaufzeit im Mittel“ als Dauer, „Fertige Fälle je
+     Stunde“); Spalte des gewählten Elements (Zeit in Arbeit, Dauer im Mittel, Zeiten der Schaltungen,
+     „Stand: Schritt …, Zeit …“); Vorschlag aus dem Interview (Ankunftszeiten, Dauern, Einfluss von/bis).
+     Die Fachsicht selbst zeigt keine Zeitangabe. Der Reiter „Ereignisse“ (Experte) und der Reiter
+     „Szenario“ behalten die Rohzahlen des Stroms; ebenso die Interviewseite (eigene Einheit je Frage) und
+     die Zahlen des Copilot.
+  4. **Interview.** Die Antwort auf 1.4 geht in den Vorschlag: `Enrichment` hat ein optionales `unit` mit
+     `value` und `source` (Schema `docs/schemas/enrichment.schema.json` bewusst neu erzeugt),
+     `enrichScenario` setzt `scenario.unit`. Hat das Szenario schon eine Einheit, wird nichts vorgeschlagen
+     und nichts überschrieben. Die Beispiel-Szenarien haben jetzt eine Einheit; das Beispiel C1 schlägt
+     deshalb dort keine vor, wohl aber auf einem Szenario ohne (Test in `tests/influence.test.ts`, Browser-Test:
+     Einheit „keine“ wählen, Vorschlag erzeugen, „Zeiteinheit Stunden, Interview 1.4“).
+  5. Die Anfrage des Copilot (`packages/copilot/src/sidebar.ts`) ist unverändert, Vorlage Version 1.
+     Eigene Entscheidungen: Die Stunde steht ohne führende Null (`0:00`, `6:00`, `19:00`), auch bei Minuten
+     (die Aufgabe nannte dort `HH:MM`; so ist die Anzeige einheitlich mit „Tag 1, 0:00“). Gerundet wird auf
+     ganze Minuten (Zeitpunkte, Dauern in Minuten) und auf eine Dezimalstelle (Stunden, Tage; „1 Tag 11,2 h“);
+     ein Rest, der auf 24 h rundet, zählt als Tag mehr. Die Tage heißen im Singular nur bei genau 1. Eine
+     Änderung der Einheit setzt den Lauf neu auf (wie jede Annahme, `scenario.set`); die Zeile im Menü zählt
+     als Einstellung (`.setting`), die Zahl in den Browser-Tests stieg deshalb von 14 auf 15. „Fertige Fälle
+     je Stunde“ ist der Wert wie vorher, nur anders benannt.
+     Geprüft: `npm run check` (744 Tests; neu `tests/time.test.ts` mit 6 Fällen in beiden Sprachen, Hash mit
+     und ohne Einheit, falsche Einheit abgelehnt, Anreicherung aus C1), Browser-Tests (41 bestanden, 2
+     übersprungen; neu J3: „Tag 1, 0:00“ am Anfang, Ende als Tag und Uhrzeit, Ergebnis als Dauer, „keine“
+     bringt die Zahlen zurück; Vorschlag der Einheit; bestehende Tests an die neuen Texte angepasst),
+     Bildschirmfotos `docs/screens/20`, `23`, `25`, `26`, `27`, `29`, `30`, `32`, `41`, `50`, `55` neu und
+     `56-zeit-einheit-ende` neu (J3 am Ende), hell und dunkel angesehen. Nicht gebaut: ein Start, der nicht
+     Tag 1, 0:00 ist; Wochentage; Schichten.
+     **Nach der Durchsicht:** `HANDOVER.md` war nicht nach Biome formatiert (`npm run check` scheiterte daran), jetzt
+     ja. Angesehen zusätzlich: Bild 26 (Ankünfte als Tag und Uhrzeit, 8 Tage bis zum Ende) und Bild 50 (Vorschlag aus
+     dem Interview: „Ankunft zur Zeit Tag 1, 6:00“, „Dauer Drucker 8 h“, „von 6:00 bis 20:00, Periode 1 Tag“).
+     Geprüft: `npm run check` (744 Tests), `npm run test:browser` (41 bestanden, 2 übersprungen), `tests/golden`
+     unverändert.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

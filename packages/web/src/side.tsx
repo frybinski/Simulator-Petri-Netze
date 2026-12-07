@@ -11,6 +11,7 @@ import {
   outcomeOf,
   streamOf,
   withAssumption,
+  withUnit,
 } from '@petri/commands';
 import { placeFigures, transitionFigures } from '@petri/domainview';
 import { formats } from '@petri/formats';
@@ -19,6 +20,7 @@ import type { Scenario } from '@petri/scenario';
 import { type ReactNode, useEffect, useId, useMemo, useState } from 'react';
 import { domainShown } from './domainview.tsx';
 import { Icon, IconButton, type IconName } from './icons.tsx';
+import { timeIn } from './time.ts';
 import type { ViewProps } from './views.ts';
 
 /** The first document of a binding in a few words: its fields that are texts or numbers. */
@@ -179,10 +181,14 @@ const TIMES_SHOWN = 12;
 function Setting({
   assumption,
   state,
+  lang,
   t,
   send,
-}: Pick<ViewProps, 'state' | 't' | 'send'> & { assumption: Assumption }) {
-  const { kind, name, value, own, source, estimated, times } = assumption;
+}: Pick<ViewProps, 'state' | 'lang' | 't' | 'send'> & { assumption: Assumption }) {
+  const { kind, name, value, own, source, estimated, times, span } = assumption;
+  const tm = timeIn(t, lang, state.scenario?.unit);
+  // Durations and the length of the period say their unit in the label, where there is one.
+  const inUnit = tm.short ? ` (${tm.short})` : '';
   const id = useId();
   // What is typed, while it is typed: an empty field or half a number changes nothing yet.
   const [draft, setDraft] = useState<string>();
@@ -193,8 +199,8 @@ function Setting({
   const changed = value !== own && (ofNet || own !== undefined);
   return (
     <Given
-      kind={t.assumptionKinds[kind]}
-      name={kind === 'power' ? `${name} ${t.watts}` : ofNet ? name : ''}
+      kind={t.assumptionKinds[kind] + (kind === 'period' ? inUnit : '')}
+      name={kind === 'power' ? `${name} ${t.watts}` : ofNet ? name + (kind === 'delay' ? inUnit : '') : ''}
       id={id}
       changed={changed}
     >
@@ -229,12 +235,19 @@ function Setting({
         />
       )}
       {(source || estimated) && <Origin id={id} source={source} estimated={estimated} t={t} />}
+      {/* The clock of sunrise and sunset, as the number is in the unit. */}
+      {tm.unit && (kind === 'sunrise' || kind === 'sunset') && value !== undefined && (
+        <p className="origin">{tm.clock(value, span)}</p>
+      )}
       {/* When the cases arrive, so that even and random can be told apart without a run. */}
       {times && times.length > 0 && (
         <p className="origin">
           {t.arrivalTimes(
             times.length,
-            times.slice(0, TIMES_SHOWN).join(', ') + (times.length > TIMES_SHOWN ? ' …' : ''),
+            times
+              .slice(0, TIMES_SHOWN)
+              .map(tm.point)
+              .join(tm.unit ? '; ' : ', ') + (times.length > TIMES_SHOWN ? ' …' : ''),
           )}
         </p>
       )}
@@ -295,10 +308,14 @@ function Proposal({
   content,
   note,
   names,
+  unit,
+  lang,
   t,
   send,
   onConfirmed,
-}: Pick<ViewProps, 't' | 'send'> & {
+}: Pick<ViewProps, 'lang' | 't' | 'send'> & {
+  /** The unit of time the proposal reads its times in: its own, else the scenario's. */
+  unit?: Scenario['unit'];
   id: string;
   content: Enrichment;
   note: string;
@@ -306,25 +323,34 @@ function Proposal({
   onConfirmed?: () => void;
 }) {
   const { cases, arrivals = [], resources = [], durations = [], providers = [], metrics = [] } = content;
+  const tm = timeIn(t, lang, unit);
   const rows: [
     kind: string,
     name: string,
     value: number | string,
     from: { source?: string; estimated?: boolean },
   ][] = [
+    ...(content.unit
+      ? [[t.timeUnit, '', t.interviewUnits[content.unit.value], content.unit] as (typeof rows)[number]]
+      : []),
     ...(cases ? [[t.assumptionKinds.cases, '', cases.value, cases] as (typeof rows)[number]] : []),
-    ...arrivals.map((a): (typeof rows)[number] => [t.arrivalAt(a.atTime), '', a.count, a]),
+    ...arrivals.map((a): (typeof rows)[number] => [t.arrivalAt(tm.point(a.atTime)), '', a.count, a]),
     ...resources.map((r): (typeof rows)[number] => [t.assumptionKinds.count, r.name, r.count, r]),
     ...durations.map((d): (typeof rows)[number] => [
       t.assumptionKinds.delay,
       names(d.transition),
-      d.value,
+      tm.duration(d.value),
       d,
     ]),
     ...providers.map((p): (typeof rows)[number] => [
       t.influence,
       p.label,
-      t.influenceWhen(p.from, p.until, p.period, p.takenAt.map(names).join(', ')),
+      t.influenceWhen(
+        tm.clock(p.from, p.period),
+        tm.clock(p.until, p.period),
+        tm.duration(p.period),
+        p.takenAt.map(names).join(', '),
+      ),
       p,
     ]),
     ...metrics.flatMap((m) =>
@@ -377,12 +403,42 @@ function Proposal({
   );
 }
 
+/** The unit of time of the scenario: none, minutes, hours or days. Display only (H164). */
+function UnitChoice({ state, t, send }: Pick<ViewProps, 'state' | 't' | 'send'>) {
+  const id = useId();
+  return (
+    <div className="field setting">
+      <label className="what" htmlFor={id}>
+        <span className="kind">{t.timeUnit}</span>
+      </label>
+      <select
+        id={id}
+        value={state.scenario?.unit ?? ''}
+        onChange={(event) =>
+          send('scenario.set', {
+            scenario: withUnit(state, (event.target.value || undefined) as Scenario['unit']),
+          })
+        }
+      >
+        <option value="">{t.timeUnitNone}</option>
+        {(['minutes', 'hours', 'days'] as const).map((unit) => (
+          <option key={unit} value={unit}>
+            {t.interviewUnits[unit]}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 /** The assumptions that can be set here, each with its number. */
 const Assumptions = ({
   list,
+  withUnitChoice = false,
   ...props
-}: Pick<ViewProps, 'state' | 't' | 'send'> & { list: Assumption[] }) => (
+}: Pick<ViewProps, 'state' | 'lang' | 't' | 'send'> & { list: Assumption[]; withUnitChoice?: boolean }) => (
   <div className="settings">
+    {withUnitChoice && <UnitChoice {...props} />}
     {list.map((assumption) => (
       <Setting key={assumption.kind + assumption.element} assumption={assumption} {...props} />
     ))}
@@ -453,6 +509,7 @@ function Outcome({
       </div>
     );
   const timed = countsTime(state);
+  const tm = timeIn(t, lang, state.scenario?.unit);
   const number = (value: number) => new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(value);
   const kilowattHours = (wattHours: number) =>
     `${new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(wattHours / 1000)} kWh`;
@@ -466,10 +523,10 @@ function Outcome({
     .slice(0, WAITING_SHOWN);
   const rows: [IconName, string, Of][] = [
     ['tokens', t.casesDone, (f) => (f.left === undefined ? undefined : [t.ofCases(f.left, f.entered ?? 0)])],
-    ['clock', timed ? t.timeToEnd : t.stepsToEnd, (f) => [number(f.time)]],
+    ['clock', timed ? t.timeToEnd : t.stepsToEnd, (f) => [timed ? tm.duration(f.time) : number(f.time)]],
     ...(timed
       ? ([
-          ['hourglass', t.cycleTime, (f) => (f.cycle === undefined ? undefined : [number(f.cycle)])],
+          ['hourglass', t.cycleTime, (f) => (f.cycle === undefined ? undefined : [tm.duration(f.cycle)])],
           ...(now.energy
             ? ([
                 [
@@ -490,7 +547,7 @@ function Outcome({
             : []),
           [
             'bolt',
-            t.throughput,
+            tm.word ? t.throughputPer(tm.word) : t.throughput,
             (f) => (f.left === undefined || f.time === 0 ? undefined : [number(f.left / f.time)]),
           ],
           ...Object.keys(now.use).map((place): [IconName, string, Of] => [
@@ -601,6 +658,8 @@ export function Side(
           state.net?.transitions.find((tr) => tr.id === element)?.label ??
           element
         }
+        unit={(proposed.content as Enrichment).unit?.value ?? state.scenario?.unit}
+        lang={lang}
         t={t}
         send={send}
         onConfirmed={() => setOverview?.(true)}
@@ -616,7 +675,7 @@ export function Side(
           <h2>{t.assumptions}</h2>
           <IconButton icon="close" label={t.assumptionsClose} onClick={() => setOverview?.(false)} />
         </div>
-        <Assumptions list={assumptions} state={state} t={t} send={send} />
+        <Assumptions list={assumptions} state={state} lang={lang} t={t} send={send} withUnitChoice />
         <Part icon="chart" name={t.outcome}>
           <Outcome
             state={state}
@@ -638,6 +697,7 @@ export function Side(
 
   const json = isJsonNet(state.net);
   const timed = countsTime(state);
+  const tm = timeIn(t, lang, state.scenario?.unit);
   const number = (value: number) => new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(value);
   const { firings = [], busy = 0, most = 0 } = figures.transition ?? {};
   const time = (figures.place ?? figures.transition)?.time ?? 0;
@@ -654,13 +714,13 @@ export function Side(
         ['bolt', t.firings, number(firings.length)],
         ...(timed && delays.length > 0
           ? ([
-              ['clock', t.busy, number(busy)],
+              ['clock', t.busy, tm.duration(busy)],
               ['mean', t.meanBusy, number(time > 0 ? busy / time : 0)],
               ['peak', t.mostAtOnce, number(most)],
               [
                 'hourglass',
                 t.meanDelay,
-                number(delays.reduce((sum, delay) => sum + delay, 0) / delays.length),
+                tm.duration(delays.reduce((sum, delay) => sum + delay, 0) / delays.length),
               ],
             ] as [IconName, string, string][])
           : []),
@@ -678,7 +738,7 @@ export function Side(
       </div>
       {here.length > 0 && (
         <Part icon="sliders" name={t.assumptions}>
-          <Assumptions list={here} state={state} t={t} send={send} />
+          <Assumptions list={here} state={state} lang={lang} t={t} send={send} />
         </Part>
       )}
       <Part icon="chart" name={t.inRun} open={!(json && origin === 'net')}>
@@ -706,7 +766,7 @@ export function Side(
                 >
                   <span className="seq">{firing.seq}</span>
                   <span>
-                    {timed ? `${firing.from}–${firing.until ?? firing.from}` : ''}
+                    {timed ? `${tm.point(firing.from)}–${tm.point(firing.until ?? firing.from)}` : ''}
                     {firing.waiting && <span className="kind"> {t.atWork}</span>}
                   </span>
                   <span className="moved">{inShort(firing.binding)}</span>
@@ -715,7 +775,9 @@ export function Side(
             ))}
           </ol>
         )}
-        <p className="hint">{timed ? t.upToTime(state.position, time) : t.upToStep(state.position)}</p>
+        <p className="hint">
+          {timed ? t.upToTime(state.position, tm.point(time)) : t.upToStep(state.position)}
+        </p>
       </Part>
       {json && origin !== 'domain' && (
         <Part icon="braces" name={t.data}>

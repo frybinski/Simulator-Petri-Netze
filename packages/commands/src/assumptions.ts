@@ -45,6 +45,8 @@ export interface Assumption {
   estimated?: boolean;
   /** For `arrivals`: the time of each case that arrives, in ascending order. */
   times?: number[];
+  /** For `sunrise` and `sunset`: the period of the provider, to tell a clock from a length. */
+  span?: number;
 }
 
 /** The options of the provider `daylight`. */
@@ -189,7 +191,15 @@ export function assumptionsOf(
         return (['sunrise', 'sunset'] as const).map((kind) => {
           const day = entry as typeof entry & Daylight;
           const value = kind === 'sunrise' ? day.from : day.until;
-          return { kind, element: entry.place, name: named(entry.place), at, value, own: value };
+          return {
+            kind,
+            element: entry.place,
+            name: named(entry.place),
+            at,
+            value,
+            own: value,
+            span: day.period,
+          };
         });
       }),
     ...Object.entries(scenario.metrics?.[0]?.power ?? {})
@@ -294,6 +304,15 @@ export function withAssumption(
   if (period !== undefined && (value !== undefined || !ARRIVING.includes(assumption.kind)))
     periodOf.set(after, period);
   return after;
+}
+
+/** The scenario with another unit of time, or without one. Display only: the run stays what it is (H164). */
+export function withUnit(state: AppState, unit?: Scenario['unit']): Scenario {
+  const { unit: _, ...rest } = state.scenario as Scenario;
+  const scenario = unit ? { ...rest, unit } : rest;
+  const period = periodOf.get(state.scenario as Scenario);
+  if (period !== undefined) periodOf.set(scenario, period);
+  return scenario;
 }
 
 /**

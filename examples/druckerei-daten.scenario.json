@@ -7,6 +7,7 @@
     "name": "random"
   },
   "seed": 1,
+  "unit": "hours",
   "end": {
     "maxSteps": 1000
   },

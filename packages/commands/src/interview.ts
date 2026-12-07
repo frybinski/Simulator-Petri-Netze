@@ -190,6 +190,7 @@ const slug = (name: string, prefix = 'r_') =>
  * - an influence from outside from 1.5a (a provider `daylight` and the place it fills, which the steps it is
  *   named for read) and the power of steps from 3.3a (the metric `energy`, supplied by that place);
  *   nothing of either if the scenario has a provider or a metric already; the influence for a simple net only;
+ * - the unit of time from 1.4, if the scenario has none;
  * - cases from 2.6 and arrivals from 3.2 (a rate per period, spread as the assumptions spread it), for a
  *   simple net only: the cases of a JSON net are documents, which the assumptions set.
  *
@@ -291,10 +292,19 @@ export function enrichmentFromInterview(interview: Interview, net: Net, scenario
     return [...by].map(([atTime, count]) => ({ atTime, count, source: from }));
   })();
 
+  // 1.4 is a choice: the unit is proposed when the scenario has none (H164).
+  const said14 = answers['1.4']?.value;
+  const unit = ['minutes', 'hours', 'days'].find((u) => u === said14) as
+    | 'minutes'
+    | 'hours'
+    | 'days'
+    | undefined;
+
   return {
     format: 'enrichment',
     version: 1,
     net: interview.net.id,
+    ...(unit && !scenario.unit ? { unit: { value: unit, source: source('1.4', '1.4') } } : {}),
     ...(resources.length ? { resources } : {}),
     ...(durations.length ? { durations } : {}),
     ...(start !== undefined && typeof cases === 'number'

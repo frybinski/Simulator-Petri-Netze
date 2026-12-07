@@ -28,6 +28,11 @@ export const Scenario = Type.Object(
     /** Id of a registered firing policy, with the policy's own options next to it. */
     policy: Type.Object({ name: Type.String({ minLength: 1 }) }, { additionalProperties: true }),
     seed: Type.Integer({ minimum: 0, maximum: 0xffffffff }),
+    /**
+     * What one unit of time is called, for display only (H164): time 0 is day 1, 0:00. It changes
+     * nothing in a run and is left out of `scenarioHash`.
+     */
+    unit: Type.Optional(Type.Union([Type.Literal('minutes'), Type.Literal('hours'), Type.Literal('days')])),
     end: Type.Object({ maxSteps: Type.Integer({ minimum: 0 }) }, closed),
     arrivals: Type.Optional(
       Type.Array(
@@ -131,5 +136,11 @@ export function defaultScenario(net: Net, netFile = net.id): Scenario {
   };
 }
 
-/** Version of a scenario: SHA-256 over its content. */
-export const scenarioHash = (scenario: Scenario): string => sha256(canonicalJson(scenario));
+/**
+ * Version of a scenario: SHA-256 over its content, without `unit`. The unit is display only; leaving it
+ * out keeps the stream header, and with it the expected runs, the same when a unit is added (H164).
+ */
+export const scenarioHash = (scenario: Scenario): string => {
+  const { unit: _, ...rest } = scenario;
+  return sha256(canonicalJson(rest));
+};

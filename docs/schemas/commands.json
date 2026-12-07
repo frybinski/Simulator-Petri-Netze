@@ -97,6 +97,22 @@
               "minimum": 0,
               "maximum": 4294967295
             },
+            "unit": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "minutes"
+                },
+                {
+                  "type": "string",
+                  "const": "hours"
+                },
+                {
+                  "type": "string",
+                  "const": "days"
+                }
+              ]
+            },
             "end": {
               "type": "object",
               "required": [

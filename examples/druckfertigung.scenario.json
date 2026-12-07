@@ -6,6 +6,7 @@
   "cases": 3,
   "policy": { "name": "random" },
   "seed": 1,
+  "unit": "hours",
   "end": { "maxSteps": 1000 },
   "arrivals": [{ "atTime": 5, "place": "p_eingang", "count": 2 }],
   "providers": [],

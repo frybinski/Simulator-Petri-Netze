@@ -44,6 +44,16 @@ export const Enrichment = Type.Object(
     durations: Type.Optional(
       Type.Array(Type.Object({ transition: Name, value: Type.Integer({ minimum: 0 }), ...origin }, closed)),
     ),
+    /** What a unit of time is called; display only, goes to the scenario (H164). */
+    unit: Type.Optional(
+      Type.Object(
+        {
+          value: Type.Union([Type.Literal('minutes'), Type.Literal('hours'), Type.Literal('days')]),
+          ...origin,
+        },
+        closed,
+      ),
+    ),
     /** The cases at the start, and those that arrive later, all at the start place. */
     cases: Type.Optional(Type.Object({ value: Type.Integer({ minimum: 0 }), ...origin }, closed)),
     arrivals: Type.Optional(
@@ -224,7 +234,7 @@ export function enrichNet(net: Net, content: unknown): Net {
  * marking gets the tokens of the new places there; otherwise the net says them.
  */
 export function enrichScenario(net: Net, scenario: Scenario, content: Enrichment): Scenario {
-  const { cases, arrivals, resources = [], providers = [], metrics = [] } = content;
+  const { cases, arrivals, unit, resources = [], providers = [], metrics = [] } = content;
   const json = isJsonNet(net);
   if (json && providers.length) throw new Error("enrichment: 'providers' are for a simple net");
   if ((providers.length && scenario.providers?.length) || (metrics.length && scenario.metrics?.length))
@@ -239,6 +249,7 @@ export function enrichScenario(net: Net, scenario: Scenario, content: Enrichment
   const place = start as string;
   return {
     ...scenario,
+    ...(unit && !scenario.unit ? { unit: unit.value } : {}),
     ...(scenario.initialMarking
       ? {
           initialMarking: {

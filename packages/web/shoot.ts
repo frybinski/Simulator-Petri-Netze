@@ -343,6 +343,18 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.locator('.figures').waitFor();
     },
   ],
+  // Time with unit and clock (H164): J3 at its end, the run bar says day and clock, the outcome durations.
+  [
+    '56-zeit-einheit-ende',
+    1440,
+    1300,
+    async (page) => {
+      await example(page, /^J3 /);
+      await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
+      await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+      await page.locator('.figures').waitFor();
+    },
+  ],
   // The input of the method: a simple net, and what an interview adds to it. Proposed, with the net it
   // would give in the views; then confirmed, with the source of each value in the list of assumptions.
   ...(['27-vorschlag', '28-vorschlag-schmal', '29-vorschlag-bestaetigt'] as const).map(

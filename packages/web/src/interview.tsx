@@ -88,6 +88,7 @@ export function InterviewPage({
     !(
       enrichment.resources?.length ||
       enrichment.durations?.length ||
+      enrichment.unit ||
       enrichment.cases ||
       enrichment.arrivals?.length ||
       enrichment.providers?.length ||

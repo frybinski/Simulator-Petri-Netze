@@ -105,3 +105,11 @@ it('has a default: one case, policy random, seed 1, at most 10000 steps (FA-32)'
     initialMarking: { a: 2 },
   });
 });
+
+it('takes a unit of time that does not change the version, and rejects another (H164)', () => {
+  const net = { id: 'n', places: [{ id: 'a', initialTokens: 1 }], transitions: [], arcs: [] };
+  const plain = defaultScenario(net as never, 'n.wfn');
+  for (const unit of ['minutes', 'hours', 'days'])
+    expect(scenarioHash(checkScenario({ ...plain, unit }))).toBe(scenarioHash(plain));
+  expect(() => checkScenario({ ...plain, unit: 'weeks' })).toThrow('scenario');
+});

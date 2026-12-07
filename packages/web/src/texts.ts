@@ -75,7 +75,7 @@ const de = {
   tokensMeanSteps: 'Im Mittel über die Schritte',
   atWork: 'läuft',
   toFiring: 'Zum Zustand nach dieser Schaltung springen',
-  upToTime: (step: number, time: number) =>
+  upToTime: (step: number, time: string) =>
     `Stand: Schritt ${step}, Zeit ${time}. Die Angaben blicken von hier zurück.`,
   upToStep: (step: number) => `Stand: Schritt ${step}. Die Angaben blicken von hier zurück.`,
   events: 'Ereignisse',
@@ -102,6 +102,13 @@ const de = {
     power: 'Leistung',
   },
   arrivalTimes: (count: number, times: string) => `${count} im Lauf, zur Zeit ${times}`,
+  timeUnit: 'Zeiteinheit',
+  timeUnitNone: 'keine',
+  dayWord: (n: number): string => (n === 1 ? 'Tag' : 'Tage'),
+  dayPoint: (n: number) => `Tag ${n}`,
+  unitWord: { minutes: 'Minute', hours: 'Stunde', days: 'Tag' } as Record<string, string>,
+  unitShort: { minutes: 'min', hours: 'h', days: 'Tage' } as Record<string, string>,
+  throughputPer: (unit: string) => `Fertige Fälle je ${unit}`,
   outcome: 'Ergebnis des Laufs',
   outcomeHint: 'Gezählt am Ende des Laufs.',
   outcomeCompared:
@@ -135,7 +142,7 @@ const de = {
   proposalTitle: 'Annahmen aus dem Interview',
   proposalHint: (file: string) =>
     `Aus ${file}. Das Bild zeigt das Netz mit diesen Angaben. Bestätigt gelten sie für den Lauf und lassen sich danach ändern.`,
-  arrivalAt: (time: number) => `Ankunft zur Zeit ${time}`,
+  arrivalAt: (time: string) => `Ankunft zur Zeit ${time}`,
   bindings: 'Belegungen',
   noBindings: 'Unter dieser Markierung ist die Transition nicht aktiviert.',
   fireUnder: (n: number) => `Unter Belegung ${n} schalten`,
@@ -276,7 +283,7 @@ const de = {
   interviewInfluenceSteps: 'Schritte, die davon abhängen',
   interviewWatts: 'Watt',
   influence: 'Einfluss',
-  influenceWhen: (from: number, until: number, period: number, steps: string) =>
+  influenceWhen: (from: string, until: string, period: string, steps: string) =>
     `von ${from} bis ${until}, Periode ${period}, Schritte: ${steps}`,
   interviewSave: 'Speichern',
   interviewSaveHint: 'Die Antworten als Datei speichern',
@@ -462,6 +469,13 @@ const en: Texts = {
     power: 'Power of',
   },
   arrivalTimes: (count, times) => `${count} during the run, at time ${times}`,
+  timeUnit: 'Unit of time',
+  timeUnitNone: 'none',
+  dayWord: (n) => (n === 1 ? 'day' : 'days'),
+  dayPoint: (n) => `Day ${n}`,
+  unitWord: { minutes: 'minute', hours: 'hour', days: 'day' },
+  unitShort: { minutes: 'min', hours: 'h', days: 'days' },
+  throughputPer: (unit) => `Cases completed per ${unit}`,
   outcome: 'Outcome of the run',
   outcomeHint: 'Counted at the end of the run.',
   outcomeCompared:

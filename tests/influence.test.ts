@@ -14,6 +14,24 @@ const b1 = loadExample('druckfertigung.wfn');
 const scenario = checkScenario(JSON.parse(readExample('druckfertigung.scenario.json')));
 const c1 = JSON.parse(readExample('druckfertigung.interview.json'));
 
+describe('the unit of time from the interview (H164)', () => {
+  const { unit: _, ...without } = scenario;
+  it('proposes the unit that 1.4 says, with its source, and puts it into the scenario', () => {
+    const e = enrichmentFromInterview(c1, b1, without);
+    expect(e.unit).toEqual({ value: 'hours', source: 'Interview 1.4' });
+    expect(enrichScenario(b1, without, e).unit).toBe('hours');
+  });
+  it('proposes nothing where the scenario has a unit, or where 1.4 is not answered', () => {
+    expect(scenario.unit).toBe('hours');
+    const kept = enrichmentFromInterview(c1, b1, { ...scenario, unit: 'days' });
+    expect(kept.unit).toBeUndefined();
+    expect(
+      enrichScenario(b1, { ...scenario, unit: 'days' }, { ...kept, unit: { value: 'hours' } }).unit,
+    ).toBe('days');
+    expect(enrichmentFromInterview(withAnswer(c1, '1.4', {}), b1, without).unit).toBeUndefined();
+  });
+});
+
 describe('an influence from outside and the energy, from the interview (CP1)', () => {
   it('turns the answers of C1 into a provider with its place and a metric supplied by it', () => {
     const e = enrichmentFromInterview(c1, b1, scenario);

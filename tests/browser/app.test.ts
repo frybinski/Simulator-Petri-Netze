@@ -433,7 +433,7 @@ describe('the application in the browser', () => {
     // accepted: the place "Drucker frei" has two tokens, "Annahme frei" one.
     for (let i = 0; i < 7; i++) await button(page, 'Schritt vor').click();
     await expect.poll(() => page.locator('.plan .bar-fill').count()).toBe(3);
-    expect(await time.textContent()).toBe('4');
+    expect(await time.textContent()).toBe('Tag 1, 4:00');
     expect(await lines(page)).toContain('Stelle Drucker frei: 0 Marken');
     expect(await lines(page, 'Fachsicht')).toContain('Belegung Drucker: 0 von 2 frei');
     expect(await lines(page, 'Fachsicht')).toContain('Belegung Annahme: 0 von 1 frei');
@@ -441,13 +441,15 @@ describe('the application in the browser', () => {
     expect(await page.locator('.net .bar-fill.up').count()).toBe(3);
     // A step is one bundle: the desk has finished at time 6, the two printers go on.
     await button(page, 'Schritt vor').click();
-    await expect.poll(() => time.textContent()).toBe('6');
+    await expect.poll(() => time.textContent()).toBe('Tag 1, 6:00');
     await expect.poll(() => page.locator('.plan .bar-fill').count()).toBe(2);
     expect(await step(page).textContent()).toBe('8');
     // While the run plays the time goes on, and a beat is a whole point in time: the run stands after
     // the last bundle of one, never between two bundles of the same time.
     await button(page, 'Lauf').click();
-    await expect.poll(async () => Number(await time.textContent()), { timeout: 20_000 }).toBeGreaterThan(6);
+    await expect
+      .poll(async () => await time.textContent(), { timeout: 20_000 })
+      .toMatch(/^Tag 1, (?:[7-9]|\d\d):\d\d$|^Tag [2-9]/);
     await button(page, 'Pause').click();
     expect([12, 17, 20, 23]).toContain(Number(await step(page).textContent()));
     // A net and a scenario without delays count steps: no time is shown.
@@ -518,7 +520,9 @@ describe('the application in the browser', () => {
     await column.getByLabel('Anzahl Drucker').fill('3');
     // The outcome shows once the run is at its end (H163).
     await column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
-    await expect.poll(() => column.locator('.figures .before').first().textContent()).toBe('vorher 55');
+    await expect
+      .poll(() => column.locator('.figures .before').first().textContent())
+      .toBe('vorher 2 Tage 7 h');
     // A net without a domain view still shows as a net. An element of a JSON net shows what happened
     // at it and no data; the expert mode shows them.
     await button(page, 'Beispiele').click();
@@ -666,7 +670,9 @@ describe('the application in the browser', () => {
     await expect.poll(() => page.locator('section.view').count()).toBe(2);
     await button(page, 'Lauf').click();
     const time = page.getByLabel('Zeit', { exact: true });
-    await expect.poll(async () => Number(await time.textContent()), { timeout: 20_000 }).toBeGreaterThan(3);
+    await expect
+      .poll(async () => await time.textContent(), { timeout: 20_000 })
+      .toMatch(/^Tag 1, (?:[4-9]|\d\d):\d\d$|^Tag [2-9]/);
     await button(page, 'Pause').click();
     expect(await page.locator('.plan .bar-fill').count()).toBeGreaterThan(0);
     await page.close();
@@ -684,7 +690,7 @@ describe('the application in the browser', () => {
     await page.locator('.plan [role=button][aria-label^="Drucker Drucken"]').click();
     const column = page.getByRole('complementary', { name: 'Das gewählte Element' });
     await expect.poll(() => column.locator('h2').textContent()).toBe('Transition Drucken');
-    expect(await column.locator('dd').allTextContents()).toEqual(['11', '88', '1,6', '2', '8']);
+    expect(await column.locator('dd').allTextContents()).toEqual(['11', '3 Tage 16 h', '1,6', '2', '8 h']);
     expect(await column.locator('.row').count()).toBe(11);
     // A firing of the list leads to the state after it; the figures then look back from there.
     await column.locator('.row').nth(2).click();
@@ -711,7 +717,7 @@ describe('the application in the browser', () => {
     // The button of the header lists the assumptions in the column; a number typed there applies at once.
     await button(page, 'Annahmen des Laufs zeigen').click();
     const column = page.getByRole('complementary', { name: 'Annahmen' });
-    expect(await column.locator('.setting').count()).toBe(14);
+    expect(await column.locator('.setting').count()).toBe(15);
     await column.getByLabel('Anzahl Drucker').fill('3');
     await expect.poll(printers).toContain('3 von 3 frei');
     expect(await page.locator('.plan .slot').count()).toBe(7);
@@ -728,7 +734,7 @@ describe('the application in the browser', () => {
     // At the station its own assumptions stand; half a number changes nothing, the way back takes it back.
     expect(await chosen.locator('.setting label').allTextContents()).toEqual([
       'Anzahl Drucker',
-      'Dauer Drucken',
+      'Dauer Drucken (h)',
     ]);
     await chosen.getByLabel('Dauer Drucken').fill('');
     expect(await step(page).textContent()).not.toBe('0');
@@ -736,13 +742,13 @@ describe('the application in the browser', () => {
     await expect.poll(() => step(page).textContent()).toBe('0');
     await button(page, 'Zurück auf den Ausgangswert (2)').click();
     await expect.poll(printers).toContain('2 von 2 frei');
-    expect(await chosen.locator('.setting.changed label').allTextContents()).toEqual(['Dauer Drucken']);
+    expect(await chosen.locator('.setting.changed label').allTextContents()).toEqual(['Dauer Drucken (h)']);
     // Chosen in the net view, the element shows no assumptions. Closed, the list is there again.
     await page.locator('.net [role=button][aria-label*="Drucker frei"]').click();
     await expect.poll(() => chosen.locator('h2').textContent()).toBe('Stelle Drucker frei');
     expect(await chosen.locator('.setting').count()).toBe(0);
     await button(page, 'Auswahl aufheben').click();
-    await expect.poll(() => column.locator('.setting').count()).toBe(14);
+    await expect.poll(() => column.locator('.setting').count()).toBe(15);
     await button(page, 'Annahmen schließen').click();
     await expect.poll(() => page.locator('.side').count()).toBe(0);
     await page.close();
@@ -754,8 +760,12 @@ describe('the application in the browser', () => {
     const column = page.getByRole('complementary', { name: 'Annahmen' });
     const times = () =>
       column.locator('.setting', { hasText: 'Ankünfte je Zeitraum' }).locator('.origin').textContent();
-    // What the scenario of the print shop says: two more orders, both at time 6.
-    expect(await times()).toBe('2 im Lauf, zur Zeit 6, 6');
+    // What the scenario of the print shop says: two more orders, both at 6:00 of the first day.
+    expect(await times()).toBe('2 im Lauf, zur Zeit Tag 1, 6:00; Tag 1, 6:00');
+    // The rest of the test reads the bare numbers.
+    const bare = () => column.getByLabel('Zeiteinheit').selectOption('');
+    await bare();
+    await expect.poll(times).toBe('2 im Lauf, zur Zeit 6, 6');
     // Six per period of 24 units of time arrive at even distances.
     await column.getByLabel('Ankünfte je Zeitraum').fill('6');
     await column.getByLabel('Länge des Zeitraums').fill('24');
@@ -791,7 +801,8 @@ describe('the application in the browser', () => {
     await button(page, 'Beispiele').click();
     await button(page, /^J3 /).click();
     await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckerei-daten');
-    expect(await times()).toBe('2 im Lauf, zur Zeit 6, 6');
+    await bare();
+    await expect.poll(times).toBe('2 im Lauf, zur Zeit 6, 6');
     expect(await column.getByLabel('Fälle zu Beginn').inputValue()).toBe('4');
     await column.getByLabel('Länge des Zeitraums').fill('24');
     await column.getByLabel('Ankünfte je Zeitraum').fill('3');
@@ -823,6 +834,39 @@ describe('the application in the browser', () => {
     await expect.poll(() => page.locator('.plan.night').count()).toBe(1);
     await page.close();
   });
+
+  it('shows times with the unit of the scenario, as day and clock, and the bare numbers without one (H164)', async () => {
+    const page = await open({}, /^J3 /);
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckerei-daten');
+    const time = page.getByLabel('Zeit', { exact: true });
+    expect(await time.textContent()).toBe('Tag 1, 0:00');
+    await button(page, 'Annahmen des Laufs zeigen').click();
+    const column = page.getByRole('complementary', { name: 'Annahmen' });
+    expect(await column.getByLabel('Zeiteinheit').inputValue()).toBe('hours');
+    // Sunrise and sunset stay numbers in the unit, with the clock under the field.
+    const clock = (name: string) =>
+      column.locator('.setting', { hasText: name }).locator('.origin').textContent();
+    expect(await clock('Sonnenaufgang')).toBe('6:00');
+    expect(await clock('Sonnenuntergang')).toBe('20:00');
+    expect(await column.getByLabel('Dauer Drucken (h)').count()).toBe(1);
+    const figure = (name: string) =>
+      column.locator('.figures div', { hasText: name }).locator('dd').textContent();
+    await column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+    await expect
+      .poll(() => figure('Zeit bis zum Ende'), { timeout: 15_000 })
+      .toMatch(/^(\d+ Tage?)?( ?\d+(,\d)? h)?$/);
+    expect(await figure('Fertige Fälle je Stunde')).toMatch(/^\d/);
+    expect(await time.textContent()).toMatch(/^Tag \d+, \d+:\d\d$/);
+    // Without a unit the numbers are what they were.
+    await column.getByLabel('Zeiteinheit').selectOption('');
+    await expect.poll(() => time.textContent()).toBe('0');
+    await column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+    await expect.poll(() => figure('Zeit bis zum Ende'), { timeout: 15_000 }).toMatch(/^\d+$/);
+    expect(await figure('Fertige Fälle je Zeiteinheit')).toMatch(/^\d/);
+    expect(await column.getByLabel('Dauer Drucken').count()).toBe(1);
+    expect(await column.locator('.setting', { hasText: 'Sonnenaufgang' }).locator('.origin').count()).toBe(0);
+    await page.close();
+  }, 90_000);
 
   it('shows the energy of the print shop with data in kWh, and what it was before the sunset moved', async () => {
     const page = await open({}, /^J3 /);
@@ -856,21 +900,21 @@ describe('the application in the browser', () => {
     expect(await column.locator('.figures').count()).toBe(0);
     await finish();
     await expect.poll(() => step(page).textContent()).not.toBe('0');
-    expect(await figure('Zeit bis zum Ende')).toBe('55');
-    expect(await figure('Durchlaufzeit im Mittel')).toBe('35,17');
+    expect(await figure('Zeit bis zum Ende')).toBe('2 Tage 7 h');
+    expect(await figure('Durchlaufzeit im Mittel')).toBe('1 Tag 11,2 h');
     expect(await keep.count()).toBe(0);
     // A third printer: the figures that changed say what they were with two.
     await column.getByLabel('Anzahl Drucker').fill('3');
     await finish();
-    await expect.poll(() => figure('Zeit bis zum Ende')).toBe('49vorher 55');
+    await expect.poll(() => figure('Zeit bis zum Ende')).toBe('2 Tage 1 hvorher 2 Tage 7 h');
     expect(await figure('Auslastung Drucker')).toMatch(/^60\s%vorher 80\s%$/);
-    expect(await figure('Durchlaufzeit im Mittel')).toBe('32vorher 35,17');
+    expect(await figure('Durchlaufzeit im Mittel')).toBe('1 Tag 8 hvorher 1 Tag 11,2 h');
     // Kept as the comparison, the next change is measured by the three printers.
     await keep.click();
-    await expect.poll(() => figure('Zeit bis zum Ende')).toBe('49');
+    await expect.poll(() => figure('Zeit bis zum Ende')).toBe('2 Tage 1 h');
     await column.getByLabel('Dauer Drucken').fill('4');
     await finish();
-    await expect.poll(() => figure('Zeit bis zum Ende')).toMatch(/^\d+vorher 49$/);
+    await expect.poll(() => figure('Zeit bis zum Ende')).toMatch(/^.+vorher 2 Tage 1 h$/);
     await page.close();
   });
 
@@ -887,7 +931,7 @@ describe('the application in the browser', () => {
     // can be set, each with its source.
     await proposal.getByRole('button', { name: 'Bestätigen' }).click();
     const column = page.getByRole('complementary', { name: 'Annahmen' });
-    await expect.poll(() => column.locator('.setting').count()).toBe(14);
+    await expect.poll(() => column.locator('.setting').count()).toBe(15);
     expect(await column.locator('.tag').allTextContents()).toEqual(['geschätzt', 'geschätzt', 'geschätzt']);
     expect(await column.locator('.origin q').first().textContent()).toContain('vier Aufträge');
     expect(await page.getByRole('alert').count()).toBe(0);
@@ -977,7 +1021,7 @@ describe('the application in the browser', () => {
     await proposal.waitFor();
     expect(await proposal.locator('.setting').count()).toBe(9);
     expect(await proposal.textContent()).toContain('Sonne');
-    expect(await proposal.textContent()).toContain('von 6 bis 20, Periode 24, Schritte: Drucker');
+    expect(await proposal.textContent()).toContain('von 6:00 bis 20:00, Periode 1 Tag, Schritte: Drucker');
     expect(await proposal.textContent()).toContain('250 Watt');
     expect(await proposal.textContent()).toContain('drei Stunden');
     expect(await proposal.textContent()).toContain('Interview 2.3');
@@ -999,7 +1043,7 @@ describe('the application in the browser', () => {
     expect(await page.getByLabel('Name').first().inputValue()).toBe('Sonne');
     await button(page, 'Vorschlag erzeugen').click();
     const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
-    await proposal.getByText('von 6 bis 20, Periode 24, Schritte: Drucker').waitFor();
+    await proposal.getByText('von 6:00 bis 20:00, Periode 1 Tag, Schritte: Drucker').waitFor();
     await proposal.getByRole('button', { name: 'Bestätigen' }).click();
     const column = page.getByRole('complementary', { name: 'Annahmen' });
     const figure = (name: string) =>
@@ -1008,6 +1052,29 @@ describe('the application in the browser', () => {
     await column.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
     await expect.poll(() => figure('Energie'), { timeout: 15_000 }).toBe('28,0 kWh');
     expect(await figure('davon Netzstrom')).toBe('4,3 kWh');
+    await page.close();
+  }, 60_000);
+
+  it('proposes the unit of time that question 1.4 says, only where the scenario has none (H164)', async () => {
+    const page = await open();
+    await page
+      .locator('input[type=file]')
+      .setInputFiles(file('c1.interview.json', readExample('druckfertigung.interview.json')));
+    await button(page, 'Annahmen des Laufs zeigen').click();
+    await page.getByRole('complementary', { name: 'Annahmen' }).getByLabel('Zeiteinheit').selectOption('');
+    await button(page, 'Annahmen schließen').click();
+    await button(page, 'Interview zum Netz öffnen').click();
+    await button(page, 'Vorschlag erzeugen').click();
+    const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
+    await proposal.getByText('Dauer Drucker').waitFor();
+    expect(await proposal.locator('.setting').first().textContent()).toContain(
+      'ZeiteinheitStundenInterview 1.4',
+    );
+    // Confirmed, the column of the assumptions opens by itself.
+    await proposal.getByRole('button', { name: 'Bestätigen' }).click();
+    expect(
+      await page.getByRole('complementary', { name: 'Annahmen' }).getByLabel('Zeiteinheit').inputValue(),
+    ).toBe('hours');
     await page.close();
   }, 60_000);
 

@@ -35,6 +35,7 @@ import {
 } from './store.ts';
 import { Drawer } from './tabs.tsx';
 import { type Lang, TEXTS, type Texts } from './texts.ts';
+import { timeIn } from './time.ts';
 import { availableViews, type ViewBlock, type ViewProps, views } from './views.ts';
 
 /** One step of a run at speed 1, and the part of it in which the bundle is animated, in milliseconds. */
@@ -328,6 +329,7 @@ export function App() {
           </div>
           <RunBar
             state={state}
+            lang={prefs.lang}
             t={t}
             send={send}
             speed={speed}
@@ -706,6 +708,7 @@ function ViewFrame({
 /** The bar for the run (UI-04): beginning, step back, play or pause, step forward, counter, speed, seed, add a case. */
 function RunBar({
   state,
+  lang,
   t,
   send,
   speed,
@@ -714,6 +717,7 @@ function RunBar({
   basic,
 }: {
   state: AppState;
+  lang: Lang;
   t: Texts;
   send: ViewProps['send'];
   speed: number;
@@ -775,7 +779,7 @@ function RunBar({
       {countsTime(state) && (
         <div className="field">
           <span>{t.time}</span>
-          <output aria-label={t.time}>{time}</output>
+          <output aria-label={t.time}>{timeIn(t, lang, state.scenario?.unit).point(time)}</output>
         </div>
       )}
       <label className="field">

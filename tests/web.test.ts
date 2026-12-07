@@ -513,14 +513,14 @@ describe('the column for the selected element', () => {
     expect(markup).toContain('<span class="kind">Transition</span> Drucken');
     expect(figures(markup)).toEqual([
       ['Schaltungen', '11'],
-      ['Zeit in Arbeit', '88'],
+      ['Zeit in Arbeit', '3 Tage 16 h'],
       ['Im Mittel in Arbeit', '1,6'],
       ['Höchstens zugleich', '2'],
-      ['Dauer im Mittel', '8'],
+      ['Dauer im Mittel', '8 h'],
     ]);
     expect(markup.match(/class="row"/g)).toHaveLength(11);
-    expect(markup).toContain('<span class="seq">4</span><span>2–10</span>');
-    expect(markup).toContain('Stand: Schritt 79, Zeit 55.');
+    expect(markup).toContain('<span class="seq">4</span><span>Tag 1, 2:00–Tag 1, 10:00</span>');
+    expect(markup).toContain('Stand: Schritt 79, Zeit Tag 3, 7:00.');
     // Looking back from a position in the run: two prints so far, both still at work.
     const early = columnFor('t_druck', 7);
     expect(figures(early)[0]).toEqual(['Schaltungen', '2']);
@@ -538,9 +538,12 @@ describe('the column for the selected element', () => {
   it('lets the assumptions about an element be set unless it was chosen in the net view, and lists all on request', () => {
     const settings = (markup: string) =>
       [
-        ...markup.matchAll(
-          /<label[^>]*><span class="kind">([^<]*)<\/span>([^<]*)<\/label>(<button)?.*?<input[^>]*?(?:value="([^"]*)"|type="checkbox"([^>]*checked)?)/g,
-        ),
+        // The choice of the unit has a select, no input: it is looked at on its own.
+        ...markup
+          .replace(/<label[^>]*><span class="kind">Zeiteinheit<\/span><\/label><select.*?<\/select>/g, '')
+          .matchAll(
+            /<label[^>]*><span class="kind">([^<]*)<\/span>([^<]*)<\/label>(<button)?.*?<input[^>]*?(?:value="([^"]*)"|type="checkbox"([^>]*checked)?)/g,
+          ),
       ].map(
         ([, kind, name, back, value, checked]) =>
           `${kind}${name}: ${value ?? (checked ? 'ja' : 'nein')}${back ? ' (changed)' : ''}`,
@@ -548,7 +551,7 @@ describe('the column for the selected element', () => {
     // At the station: how many printers there are and how long printing takes, above what happened there.
     const station = columnFor('t_druck', 0, { origin: 'domain' });
     // Without a mapping the capacity has the name of its place.
-    expect(settings(station)).toEqual(['Anzahl Drucker frei: 2', 'Dauer Drucken: 8']);
+    expect(settings(station)).toEqual(['Anzahl Drucker frei: 2', 'Dauer Drucken (h): 8']);
     expect(station.indexOf('Annahmen')).toBeLessThan(station.indexOf('Im Lauf'));
     expect(settings(columnFor('r_drucker', 0))).toEqual(['Anzahl Drucker frei: 2']);
     expect(columnFor('t_druck', 0, { origin: 'net' })).not.toContain('class="settings"');
@@ -561,11 +564,15 @@ describe('the column for the selected element', () => {
     expect(settings(all).slice(0, 5)).toEqual([
       'Fälle zu Beginn: 4',
       'Ankünfte je Zeitraum: 2',
-      'Länge des Zeitraums: 6',
+      'Länge des Zeitraums (h): 6',
       'Zeiträume: 1',
       'zufällig verteilt: nein',
     ]);
-    expect(all).toContain('<p class="origin">2 im Lauf, zur Zeit 6, 6</p>');
+    expect(all).toContain('<p class="origin">2 im Lauf, zur Zeit Tag 1, 6:00; Tag 1, 6:00</p>');
+    // The unit of time comes first, and is chosen there; the example says hours.
+    expect(all).toMatch(
+      /<span class="kind">Zeiteinheit<\/span><\/label><select[^>]*><option value="">keine<\/option>.*<option value="hours" selected="">Stunden/,
+    );
     // They are assumptions about the place the cases arrive at.
     expect(settings(columnFor('p_eingang', 0, { origin: 'domain' }))).toHaveLength(5);
   });
@@ -630,9 +637,9 @@ describe('the column for the selected element', () => {
     // Cases, time, and per resource its use; of the places where cases wait the three with the most.
     expect(first.tiles).toEqual([
       'Fertige Fälle: 6 von 6',
-      'Zeit bis zum Ende: 55',
-      'Durchlaufzeit im Mittel: 35,17',
-      'Fertige Fälle je Zeiteinheit: 0,11',
+      'Zeit bis zum Ende: 2 Tage 7 h',
+      'Durchlaufzeit im Mittel: 1 Tag 11,2 h',
+      'Fertige Fälle je Stunde: 0,11',
       'Auslastung Annahme frei: 22 %',
       'Auslastung Drucker frei: 80 %',
       'Auslastung Prüfstation frei: 40 %',
@@ -651,8 +658,8 @@ describe('the column for the selected element', () => {
     const second = outcome(base);
     expect(second.tiles.slice(0, 3)).toEqual([
       'Fertige Fälle: 6 von 6',
-      'Zeit bis zum Ende: 49 | vorher 55',
-      'Durchlaufzeit im Mittel: 32 | vorher 35,17',
+      'Zeit bis zum Ende: 2 Tage 1 h | vorher 2 Tage 7 h',
+      'Durchlaufzeit im Mittel: 1 Tag 8 h | vorher 1 Tag 11,2 h',
     ]);
     expect(second.tiles).toContain('Auslastung Drucker frei: 60 % | vorher 80 %');
     expect(second.tiles).toContain(
