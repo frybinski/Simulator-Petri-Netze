@@ -2392,6 +2392,14 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Kennzahlen kommen ohne Energie. Z-3 neu gefasst: Zusätze eines Beispiels bleiben und erscheinen nur, wenn ein
   Szenario sie nennt; verallgemeinert wird erst, wenn ein zweites Beispiel etwas Ähnliches braucht. Die Umbenennung
   und der Test, der Wörter der Beispiele im Code sucht, entfallen.
+  Fabian darauf: „also wir hatten das ja auch einmal als eine Möglichkeit von LLMs gesehen, dass solche
+  Einflussfaktoren eben identifiziert und für einen gegebenen Kontext einbezogen werden können“ (vgl. seine Bemerkung
+  in H146 und H147). Z-3 und W-3 in `ZIEL.md` deshalb noch einmal neu gefasst: Einflüsse und Kennzahlen sind Vorschläge
+  des Sprachmodells für einen Kontext, mit Fundstelle und Bestätigung; das Werkzeug stellt allgemeine Bausteine mit
+  frei wählbarem Namen bereit. Heute sind es zwei unter festen Namen (`daylight`, `energy`). Folge, nicht gebaut: Beide
+  bekommen Namen und Einheit aus dem Szenario, damit ein Vorschlag sie für jeden Kontext füllen kann; was das
+  Sprachmodell erkennt und das Werkzeug nicht ausdrücken kann, wird als solches genannt. Damit kehrt die Umbenennung
+  zurück, mit anderem Grund als zuvor.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
