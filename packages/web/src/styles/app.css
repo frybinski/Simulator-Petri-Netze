@@ -2273,9 +2273,9 @@ code {
 }
 
 .result {
-  /* At most half of the room the views have, so that they keep the other half. */
+  /* Less than half of the room, so that the hall below still fits as a whole at 900 px height (H172). */
   flex: 0 1 auto;
-  max-height: 50%;
+  max-height: 45%;
   overflow: auto;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
@@ -2437,10 +2437,6 @@ code {
   text-align: left;
 }
 
-.result-head .compute {
-  margin-left: auto;
-}
-
 .runs tbody th:first-child {
   font-weight: 600;
 }
@@ -2549,4 +2545,75 @@ code {
 
 .iv-stale::before {
   content: "⚠ ";
+}
+
+/* Many runs per scenario (Q-2): the choice and the progress next to the button, the span under a figure. */
+.result-head .compute {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-left: auto;
+}
+
+.result-head .compute progress {
+  width: 10rem;
+  accent-color: var(--mark);
+}
+
+.tile .note.span,
+.runs small.span {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+  font-weight: 400;
+  white-space: normal;
+}
+
+.runs small.span {
+  display: block;
+}
+
+/* The span as a thin bar on a common scale: the stretch is where 8 of 10 runs lie, the tick the mean. */
+.tile .bars {
+  display: flex;
+  flex: 1 0 100%;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: var(--space-1);
+}
+
+.bar .track {
+  position: relative;
+  display: block;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--hover);
+}
+
+.bar .stretch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+  background: var(--mark);
+}
+
+.bar.then .stretch {
+  background: var(--ink-2);
+  opacity: 0.55;
+}
+
+.bar .mean {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+/* In the table a span is two numbers on one line under its mean (H172). */
+.result .runs td small.span {
+  display: block;
+  white-space: nowrap;
 }

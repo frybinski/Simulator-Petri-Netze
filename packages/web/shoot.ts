@@ -791,6 +791,29 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await text.evaluate((area) => area.scrollTo(0, 0));
     },
   ],
+  // Many runs per scenario (Q-2): the band with the mean and span of 10 runs on B1 as a JSON net, and while 100 runs compute.
+  ...(['68-ergebnis-viele-laeufe', '69-ergebnis-rechnet'] as const).map(
+    (name, index): (typeof shots)[number] => [
+      name,
+      1440,
+      900,
+      async (page) => {
+        await example(page, /^B1 /);
+        await page
+          .locator('input[type=file]')
+          .setInputFiles(join(import.meta.dirname, '../../examples/druckfertigung.interview.json'));
+        await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
+        await page.getByRole('button', { name: 'JSON-Netz bilden' }).click();
+        const column = page.getByRole('complementary', { name: 'Vorschlag' });
+        await column.getByRole('button', { name: 'Bestätigen' }).click();
+        await page.getByLabel('Läufe je Szenario').selectOption(index === 0 ? '10' : '100');
+        await page.getByRole('button', { name: 'Alle Szenarien rechnen' }).click();
+        if (index === 0) await page.getByRole('heading', { name: 'Mittel aus 10 Läufen' }).waitFor();
+        else await page.locator('.result progress').waitFor();
+        await page.waitForTimeout(index === 0 ? 800 : 150);
+      },
+    ],
+  ),
 ];
 
 if (import.meta.filename === process.argv[1]) {

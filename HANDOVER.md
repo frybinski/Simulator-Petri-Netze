@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 07.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171) ·
+Stand: 07.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -18,9 +18,9 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 783 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 792 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
-  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 45 bestanden, 2 übersprungen, grün in
+  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 47 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
@@ -2563,6 +2563,60 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
     70). Der Aufbau ist derselbe, unter `priority` sind die Zahlen gleich; der Kern für JSON-Netze zieht zusätzlich
     unter den Belegungen (FB-31), die Ziehungen laufen deshalb auseinander. Ein einzelner Lauf sagt also wenig; das
     spricht für viele Läufe je Szenario (Q-2 in `ZIEL.md`, Schritt 4 des MVP).
+
+- **H172 Viele Läufe je Szenario mit Mittelwert und Spanne (MVP Schritt 4; Auftrag Fabian, 07.12.2026, `ZIEL.md` Abschnitt 8;
+  Q-2 entschieden: ja).** Grund (H171): Mit der Zufallspolitik endet ein Lauf desselben Prozesses bei 117 Stunden im einfachen
+  Netz und bei 70 im JSON-Netz, nur wegen anderer Ziehungen. Gebaut:
+  1. **Kern, `packages/commands/src/outcome.ts`.** `figuresOfRuns(net, scenario, runs, onRun?)`: `runs` Läufe mit aufeinanderfolgenden
+     Startwerten ab dem des Szenarios (Überlauf bei 2^32, wie `batch`), jeder bis zum Ende innerhalb `OUTCOME_LIMIT`; die Zahlen
+     jedes Laufs, Läufe ohne Ende (Politik `manual`, Grenze erreicht) fehlen in der Liste. `onRun` meldet jeden fertigen Lauf (für
+     den Fortschritt; die Schleife bleibt im Kern). `statOf`/`summarize(list)`: je Zahl (Fälle fertig, eingegangen, Zeit, Durchlaufzeit,
+     Energie gesamt und Netz, Fertige je Zeiteinheit je Lauf gerechnet, Auslastung je Ressource, Wartende Mittel und Höchstwert je
+     Stelle) `{ mean, low, high, of }`, dazu je Grund des Endes die Zahl der Läufe und `runs`. `meanFigures` macht aus der Zusammenfassung
+     Zahlen „eines Laufs“, damit die Kacheln dieselbe Funktion nutzen. `figuresOfScenarios` ist `figuresOfRuns` mit 1 und bleibt.
+  2. **Spanne, eigene Festlegung.** 10. und 90. Perzentil nach dem nächsten Rang: von den sortierten Werten der mit Rang
+     ceil(p·n/100), von 1 gezählt (ganzzahlig gerechnet, `0,1·30` im Gleitkomma gäbe sonst Rang 4 statt 3). Bei weniger als 10 Läufen der
+     kleinste und der größte Wert. Bei 10 Läufen sind das also der 1. und der 9. Wert. Ein Lauf: Mittel = Spanne = der Wert. Sind alle
+     Werte gleich, ist das Mittel genau dieser Wert (keine Rundung der Summe). **Fehlt eine Zahl in manchen Läufen** (Durchlaufzeit, wenn
+     nicht alle Fälle fertig sind), zählt sie über die Läufe, die sie haben; `of` sagt, über wie viele, und die Oberfläche schreibt
+     „(bei 2 von 3 Läufen)“. Der Höchstwert in „höchstens N“ ist das 90. Perzentil der Höchstwerte.
+  3. **Im Worker.** `scenarios.worker.ts` (Muster `checks.worker.ts`, Jsonnet für JSON-Netze) bekommt Netz, die schon angewandten
+     Szenarien (Basis zuerst) und die Zahl der Läufe, meldet nach jedem Lauf `{ done, of }` und am Ende die Zahlen; `scenarioruns.ts`
+     (`useScenarioRuns`) startet ihn, `cancel` beendet ihn und ändert nichts. Auch bei einem Lauf je Szenario rechnet „Alle Szenarien
+     rechnen“ jetzt im Worker. Ein anderes Netz bricht eine laufende Rechnung ab. Nach dem Ende wird, wie bisher, der gezeigte Lauf ans Ende
+     gebracht.
+  4. **Oberfläche (`result.tsx`).** Auswahl „Läufe je Szenario“ 1, 10, 30, 100 neben dem Knopf, in den Einstellungen gemerkt (`runs`,
+     Vorgabe 1: wer nicht wählt, sieht nichts Neues). Beim Rechnen ersetzen `<progress>`, „12 von 90 Läufen“ und „Abbrechen“ Auswahl und
+     Knopf. Mit mehr als einem Lauf: Kopf „Mittel aus 30 Läufen“; Kachel mit Mittel groß, darunter „8 von 10 Läufen: a – b“ (unter 10
+     Läufen „kleinster und größter Wert: a – b“, bei gleichen Werten „in allen Läufen gleich“), dazu ein dünner Balken (Strecke = Spanne,
+     Strich = Mittel, Maßstab von 0 bis zum größten Wert der Kachel und des Vergleichs, darunter der Balken des Vergleichs; die Zahlen
+     stehen als Text für Screenreader). Der Chip vergleicht die Mittel. „Fertige Fälle“: „6 von 6“, wenn alle Läufe gleich enden, sonst das
+     Mittel mit einer Dezimale. Tabelle: Mittel und darunter klein die Spanne. Enden Läufe verschieden, steht darunter „28 von 30 Läufen: alle
+     Fälle am Ende; 2: Höchstzahl der Schritte erreicht“. Eine Zeile sagt, dass die Sichten einen der Läufe (Startwert des Szenarios)
+     zeigen. **Gemerkte Läufe:** Die Zahl der Läufe gehört zum Schlüssel (`…/seed` und `…/seedx30`), ein Eintrag mit mehreren Läufen
+     heißt „Basis · 30 Läufe“ bzw. „Lauf 3 · 30 Läufe“. Vergleich ist bei mehreren Läufen vorgabemäßig die Zusammenfassung der Basis. Die
+     Einträge zu einem Lauf desselben Szenarios bleiben in der Tabelle als eigene Zeilen („Lauf n“).
+  5. **Zeiten auf dieser Maschine** (Node, ein Kern, Zufallspolitik, 30 Läufe): J3 (`druckerei-daten`, ein Szenario) 3,3 s; B1 mit C1 als
+     JSON-Netz 8,7 s für alle drei Szenarien (je 2,9 s); dasselbe einfache Netz 0,13 s. 100 Läufe sind beim JSON-Netz also rund 10 s je
+     Szenario, für die drei Szenarien von B1 rund 30 s: Deshalb Worker, Fortschritt und Abbrechen.
+  6. **Geprüft.** `npm run check` (792; neu `tests/runs.test.ts` mit 8 auf zwei Beispielen aus verschiedenen Bereichen, Druckerei und
+     Sortierhalle: gleiche Liste beim zweiten Aufruf, Startwerte laufen bei 2^32 um, `priority` gibt gleiche Läufe und Spanne = Mittel;
+     Zusammenfassung von Hand gerechneter Zahlen für 3, 10 und 30 Läufe, einen Lauf und fehlende Zahlen; ein Test in `tests/web.test.ts`
+     für Kacheln und Tabelle mit Spanne, ohne Spanne bei einem Lauf), `npm run test:browser` (47 bestanden, 2 übersprungen; neu: B1 mit C1
+     als JSON-Netz, 100 Läufe starten, Fortschritt „von 300 Läufen“, Abbrechen lässt die Tabelle bei „–“, dann 10 Läufe mit Kopf, Spanne in
+     Kachel und Tabelle; Sortierhalle mit 10 Läufen), `npm run build`, `tests/golden` und `docs/schemas` unverändert. Bildschirmfotos 68
+     (Band mit 10 Läufen) und 69 (beim Rechnen) hell und dunkel angesehen. Bei 1440×900 bleibt die Fachsicht unter dem Band sichtbar (das
+     Band ist wie zuvor auf die Hälfte begrenzt und scrollt, die Tabelle wird dabei angeschnitten).
+     **Abweichung:** Im Browser-Test steht B1 mit C1 und „JSON-Netz bilden“ statt J3, denn J3 allein hat keine benannten Szenarien und damit
+     keinen Knopf „Alle Szenarien rechnen“. **Nicht gebaut:** Verläufe über die Zeit, Ziele, Streuung der Annahmen selbst, die Zahl der Läufe
+     in der Szenariodatei, etwas in der Kommandozeile.
+     **Nach der Durchsicht geändert** (gilt vor Punkt 4 und 6): Der Satz zur Spanne steht einmal im Band („Unter jedem Mittel steht die
+     Spanne, in der 8 von 10 Läufen liegen.“ bzw. „… stehen der kleinste und der größte Wert.“, zusammen mit dem Hinweis auf den gezeigten
+     Lauf), Kacheln und Zellen tragen nur noch „a – b“. Vorher stand der Satz in jeder Kachel und jeder Zelle, das Band wurde so hoch, dass
+     die Halle bei 1440×900 angeschnitten war. Die Spanne in der Tabelle steht in einer eigenen Zeile ohne Umbruch. Das Band ist auf 45 %
+     der Höhe begrenzt statt auf die Hälfte; mit offener Spalte „Annahmen“ scrollt die Tabelle bei 900 px Höhe im Band. Die Zeit in Punkt 5
+     war falsch gerechnet (100 Läufe sind rund 10 s je Szenario, nicht 30) und ist berichtigt. Bilder 59, 63 und 68 neu aufgenommen.
+     Nicht angesehen: die schmale Ansicht der Tabelle mit Spanne.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

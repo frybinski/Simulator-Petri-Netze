@@ -1160,6 +1160,49 @@ describe('the application in the browser', () => {
     await page.close();
   }, 90_000);
 
+  it('computes 10 runs per scenario of the JSON net with progress, shows mean and span, and cancels a longer one (Q-2)', async () => {
+    const page = await open();
+    await page
+      .locator('input[type=file]')
+      .setInputFiles(file('c1.interview.json', readExample('druckfertigung.interview.json')));
+    await button(page, 'Interview zum Netz öffnen').click();
+    await button(page, 'JSON-Netz bilden').click();
+    await page
+      .getByRole('complementary', { name: 'Vorschlag' })
+      .getByRole('button', { name: 'Bestätigen' })
+      .click();
+    const table = page.getByRole('table', { name: 'Szenarien im Vergleich' });
+    const runs = page.getByLabel('Läufe je Szenario');
+    expect(await runs.inputValue()).toBe('1');
+    // 100 runs of 3 scenarios take a while: the progress shows, and cancelling changes nothing.
+    await runs.selectOption('100');
+    await button(page, 'Alle Szenarien rechnen').click();
+    const progress = page.locator('.result progress');
+    await progress.waitFor();
+    expect(await progress.getAttribute('max')).toBe('300');
+    expect(await page.locator('.result .compute').textContent()).toMatch(/\d+ von 300 Läufen/);
+    await button(page, 'Abbrechen').click();
+    await button(page, 'Alle Szenarien rechnen').waitFor();
+    expect(await progress.count()).toBe(0);
+    expect(await table.locator('tbody td').last().textContent()).toBe('–');
+    expect(await runs.inputValue()).toBe('100');
+    // 10 runs: mean and span in the tiles and in the table.
+    await runs.selectOption('10');
+    await button(page, 'Alle Szenarien rechnen').click();
+    await expect
+      .poll(() => page.locator('.result h2').textContent(), { timeout: 60_000 })
+      .toBe('Mittel aus 10 Läufen');
+    expect(await page.locator('.result .hint', { hasText: '8 von 10 Läufen' }).count()).toBe(1);
+    expect(await page.locator('.result .tile .span', { hasText: ' – ' }).first().textContent()).toMatch(
+      / – /,
+    );
+    expect(await page.locator('.result .tile .bar .sr-only').first().textContent()).toMatch(/Spanne/);
+    expect(await table.locator('tbody small.span', { hasText: ' – ' }).first().textContent()).toMatch(/ – /);
+    expect(await table.locator('tbody td').allTextContents()).not.toContain('–');
+    expect(await page.locator('.result .hint').first().textContent()).toContain('einen der 10 Läufe');
+    await page.close();
+  }, 120_000);
+
   it('makes a JSON net from the PNML example without an interview and runs it to the end (M-4)', async () => {
     const page = await open({}, /^B7 /);
     await button(page, 'Interview zum Netz öffnen').click();
@@ -1187,6 +1230,17 @@ describe('the application in the browser', () => {
     await button(page, 'Alle Szenarien rechnen').click();
     await expect.poll(() => table.locator('tbody tr').nth(1).textContent()).toContain('23');
     expect(await table.locator('tbody th').allTextContents()).toEqual(['Basis', 'Dritter Scanplatz']);
+    await page.close();
+  }, 60_000);
+
+  it('computes 10 runs per scenario of the sorting hall (Q-2)', async () => {
+    const page = await open({}, /Sortierhalle/);
+    const table = page.getByRole('table', { name: 'Szenarien im Vergleich' });
+    await table.waitFor();
+    await page.getByLabel('Läufe je Szenario').selectOption('10');
+    await button(page, 'Alle Szenarien rechnen').click();
+    await expect.poll(() => page.locator('.result h2').textContent()).toBe('Mittel aus 10 Läufen');
+    expect(await table.locator('tbody small.span', { hasText: ' – ' }).first().textContent()).toMatch(/ – /);
     await page.close();
   }, 60_000);
 

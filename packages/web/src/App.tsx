@@ -2,10 +2,10 @@ import {
   type AppState,
   countsTime,
   endOf,
-  figuresOfScenarios,
   markingOf,
   nextTime,
   previewChange,
+  scenariosOf,
   streamOf,
   withSeed,
 } from '@petri/commands';
@@ -22,6 +22,7 @@ import { type EXAMPLES, exampleText, INTERVIEW_EXAMPLE, offeredExamples } from '
 import { Brand, Icon, IconButton } from './icons.tsx';
 import { InterviewPage } from './interview.tsx';
 import { Result, useFinished } from './result.tsx';
+import { useScenarioRuns } from './scenarioruns.ts';
 import { Side } from './side.tsx';
 import {
   app,
@@ -102,7 +103,12 @@ export function App() {
   const [copilotOpen, setCopilotOpen] = useState(false);
   const t = TEXTS[prefs.lang];
   /** The runs that reached their end, to compare the one shown with (H168). */
-  const finished = useFinished(state);
+  const runs = prefs.runs ?? 1;
+  const finished = useFinished(state, runs);
+  const computing = useScenarioRuns();
+  // A run of all scenarios belongs to its net: another net ends it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `cancel` is stable
+  useEffect(() => computing.cancel, [state.net]);
 
   useEffect(() => {
     writePrefs(prefs);
@@ -124,13 +130,25 @@ export function App() {
   // All scenarios are run on runs of their own and remembered; the run shown goes to its end as well, so that
   // its tiles show. A variant that cannot be applied is said in the bar and nothing is run.
   const computeAll = () => {
+    if (!state.net) return;
+    let applied: ReturnType<typeof scenariosOf>;
     try {
-      finished.add(figuresOfScenarios(state));
+      applied = scenariosOf(state);
     } catch (error) {
       setMessage({ kind: 'rejected', detail: (error as Error).message });
       return;
     }
-    send('run.finish');
+    computing.start(
+      { net: state.net, scenarios: applied.map((x) => x.scenario), runs },
+      (figures) => {
+        finished.add(
+          applied.map((x, i) => ({ ...x, runs: figures[i] })),
+          runs,
+        );
+        send('run.finish');
+      },
+      (detail) => setMessage({ kind: 'rejected', detail }),
+    );
   };
 
   const copilot = useCopilot({
@@ -328,6 +346,10 @@ export function App() {
                 setFolded={(resultFolded) => setPrefs({ ...prefs, resultFolded })}
                 send={send}
                 computeAll={computeAll}
+                runs={runs}
+                setRuns={(n) => setPrefs({ ...prefs, runs: n })}
+                progress={computing.progress}
+                cancel={computing.cancel}
               />
               <Views props={props} prefs={prefs} setPrefs={setPrefs} origin={origin} setOrigin={setOrigin} />
             </div>

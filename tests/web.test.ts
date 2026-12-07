@@ -6,8 +6,10 @@ import {
   createApp,
   domainOf,
   endOf,
+  figuresOfRuns,
   outcomeOf,
   previewChange,
+  scenariosOf,
   streamOf,
   withAssumption,
 } from '@petri/commands';
@@ -24,6 +26,7 @@ import {
   nothingKept,
   Result,
   remember,
+  rememberAll,
   Side,
   start,
   TEXTS,
@@ -634,6 +637,9 @@ describe('the column for the selected element', () => {
         setFolded: () => {},
         send: () => undefined,
         computeAll: () => {},
+        runs: 1,
+        setRuns: () => {},
+        cancel: () => {},
       };
       const markup = renderToStaticMarkup(createElement(Result, props)).replaceAll('\u00a0', ' ');
       const text = (html: string) =>
@@ -751,6 +757,9 @@ describe('the column for the selected element', () => {
         setFolded: () => {},
         send: () => undefined,
         computeAll: () => {},
+        runs: 1,
+        setRuns: () => {},
+        cancel: () => {},
       };
       return renderToStaticMarkup(createElement(Result, props));
     };
@@ -775,6 +784,55 @@ describe('the column for the selected element', () => {
     expect(column).toContain('Zur Basis');
     expect(column).toContain('lassen sich hier nicht ändern');
     expect(column).not.toMatch(/<input[^>]*type="number"(?![^>]*disabled)/);
+  });
+
+  it('shows the mean and the span of several runs per scenario, and nothing more for one run (Q-2)', () => {
+    const app = createApp();
+    for (const file of [
+      'sortierung.json',
+      'sortierung.scenario.json',
+      'sortierung.language.json',
+      'sortierung.mapping.json',
+    ])
+      for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+    const state = app.getState();
+    const band = (runs: number, ended = true) => {
+      const all = scenariosOf(state).map((x) => ({
+        ...x,
+        runs: figuresOfRuns(state.net as NonNullable<typeof state.net>, x.scenario, runs),
+      }));
+      const kept = rememberAll(nothingKept, state, all, runs);
+      const finished = { ...finishedOf(kept, state, undefined, undefined, runs), choose: () => {} };
+      return renderToStaticMarkup(
+        createElement(Result, {
+          state,
+          lang: 'de',
+          t: TEXTS.de,
+          finished,
+          folded: false,
+          setFolded: () => {},
+          send: () => undefined,
+          computeAll: () => {},
+          runs: ended ? runs : 1,
+          setRuns: () => {},
+          cancel: () => {},
+        }),
+      ).replaceAll('\u00a0', ' ');
+    };
+    const many = band(10);
+    expect(many).toContain('Mittel aus 10 Läufen');
+    // What the span is, is said once for the band; tiles and cells carry the two numbers.
+    expect(many.match(/8 von 10 Läufen/g)).toHaveLength(1);
+    expect(many).toContain('Die Sichten zeigen einen der 10 Läufe');
+    // The span is a bar with its numbers as text, and the table says it under the mean.
+    expect(many).toMatch(/class="bar"[^>]*>.*?Mittel .*?, Spanne .*? bis /);
+    expect(many).toMatch(/<td>[^<]*<small class="span">[^<]* – [^<]*<\/small>/);
+    expect(many).toContain('<option value="10" selected="">10</option>');
+    // With 3 runs the smallest and the largest value, with one run no span at all.
+    expect(band(3)).toContain('der kleinste und der größte Wert');
+    expect(band(3)).not.toContain('8 von 10 Läufen');
+    expect(band(1)).not.toContain('Spanne');
+    expect(band(1)).not.toContain('Mittel aus');
   });
 
   it('shows no band for a run where someone chooses by hand, and none before the end', () => {

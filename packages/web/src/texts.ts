@@ -113,7 +113,7 @@ const de = {
   outcomeDetails: 'Auslastung und Wartende',
   outcomeFold: 'Ergebnis zuklappen',
   outcomeUnfold: 'Ergebnis aufklappen',
-  ofEntered: (entered: number) => `von ${entered}`,
+  ofEntered: (entered: number | string) => `von ${entered}`,
   compared: (value: string) => `Vergleich: ${value}`,
   better: 'besser',
   worse: 'schlechter',
@@ -137,6 +137,34 @@ const de = {
   computeAllHint:
     'Rechnet die Basis und jedes Szenario bis zum Ende, ohne den gezeigten Lauf zu ändern, und bringt den gezeigten Lauf ans Ende.',
   scenariosHint: 'Noch nicht gerechnet: „Alle Szenarien rechnen“ füllt die Tabelle.',
+  // Many runs per scenario, with mean and span (Q-2)
+  runsPer: 'Läufe je Szenario',
+  outcomeMean: (n: number) => `Mittel aus ${n} Läufen`,
+  runsDone: (done: number, of: number) => `${done} von ${of} Läufen`,
+  computing: 'Läufe werden gerechnet',
+  span: (low: string, high: string) => `${low} – ${high}`,
+  spanEqual: 'in allen Läufen gleich',
+  spanOver: (of: number, runs: number) => `bei ${of} von ${runs} Läufen`,
+  spanBar: (mean: string, low: string, high: string) => `Mittel ${mean}, Spanne ${low} bis ${high}`,
+  barNow: 'Szenario',
+  barThen: 'Vergleich',
+  reasonShort: {
+    completed: 'alle Fälle am Ende',
+    dead: 'Verklemmung',
+    maxSteps: 'Höchstzahl der Schritte erreicht',
+  },
+  reasonsLine: (runs: number, parts: { count: number; reason: string }[]) =>
+    parts
+      .map((p, i) => (i === 0 ? `${p.count} von ${runs} Läufen: ${p.reason}` : `${p.count}: ${p.reason}`))
+      .join('; '),
+  // Said once for the whole band, so that tiles and cells carry only the two numbers.
+  viewsShowOne: (runs: number, seed: number) =>
+    `${
+      runs >= 10
+        ? 'Unter jedem Mittel steht die Spanne, in der 8 von 10 Läufen liegen.'
+        : 'Unter jedem Mittel stehen der kleinste und der größte Wert.'
+    } Die Sichten zeigen einen der ${runs} Läufe (Startwert ${seed}).`,
+  runsCount: (n: number) => `${n} Läufe`,
   variantLine: (name: string) => `Szenario: ${name}`,
   toBase: 'Zur Basis',
   variantReadOnly: (name: string) =>
@@ -556,6 +584,32 @@ const en: Texts = {
   computeAllHint:
     'Runs the base and every scenario to its end without changing the run that is shown, and takes the run shown to its end.',
   scenariosHint: 'Not run yet: "Run all scenarios" fills the table.',
+  runsPer: 'Runs per scenario',
+  outcomeMean: (n) => `Mean of ${n} runs`,
+  runsDone: (done, of) => `${done} of ${of} runs`,
+  computing: 'Runs are being computed',
+  span: (low, high) => `${low} – ${high}`,
+  spanEqual: 'the same in all runs',
+  spanOver: (of, runs) => `over ${of} of ${runs} runs`,
+  spanBar: (mean, low, high) => `mean ${mean}, span ${low} to ${high}`,
+  barNow: 'Scenario',
+  barThen: 'Comparison',
+  reasonShort: {
+    completed: 'all cases at the end',
+    dead: 'deadlock',
+    maxSteps: 'maximum number of steps reached',
+  },
+  reasonsLine: (runs, parts) =>
+    parts
+      .map((p, i) => (i === 0 ? `${p.count} of ${runs} runs: ${p.reason}` : `${p.count}: ${p.reason}`))
+      .join('; '),
+  viewsShowOne: (runs, seed) =>
+    `${
+      runs >= 10
+        ? 'Under each mean stands the span in which 8 of 10 runs lie.'
+        : 'Under each mean stand the smallest and the largest value.'
+    } The views show one of the ${runs} runs (start value ${seed}).`,
+  runsCount: (n) => `${n} runs`,
   variantLine: (name) => `Scenario: ${name}`,
   toBase: 'Back to the base',
   variantReadOnly: (name) =>
