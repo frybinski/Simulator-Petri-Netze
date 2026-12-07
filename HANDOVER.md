@@ -1,7 +1,7 @@
 # HANDOVER
 
-Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md` · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2 ·
-Nächster Schritt: Stufe C weiterbauen mit CP3 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Stand: 04.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md` · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4 ·
+Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,9 +18,9 @@ Nächster Schritt: Stufe C weiterbauen mit CP3 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 713 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 735 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
-  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: grün in
+  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 39 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
@@ -30,7 +30,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP3 (H151, Berichte: CP0 in H152 und 
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 53 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 55 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -2091,6 +2091,84 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   in Open WebUI. Vorgeschlagen und von Fabian ausgeführt („hat jetzt funktioniert“, nach einer Störung von sudo):
   die Zeile in der `.env` des Modelers auskommentiert, den Container neu erzeugt. Damit zeigen Modeler und Simulator
   dieselbe Liste, nämlich die Modelle, die das Konto sehen darf.
+
+- **H162 CP3 und CP4: Vorschläge des Copiloten (Auftrag an den Agenten, 07.12.2026). FC-10 bis FC-15, FC-20 bis FC-24,
+  FC-70, FC-71, RC-6, RC-7.**
+  **Umfang (Fabian):** Ein Satz in der Spalte ändert nur Annahmen (die Liste von `assumptionsOf`: Fälle, Ankünfte,
+  Zeitraum, Zeiträume, zufällig, Anzahl, Dauer, Sonnenaufgang, Sonnenuntergang, Leistung). Änderungen am Aufbau des
+  Netzes durch einen Satz (Änderungszeilen, Anreicherung) sind nicht gebaut; ein Satz, der eine braucht, bekommt eine
+  Rückfrage, die das sagt (FC-22 teilweise, Abweichung). Das LLM handelt nie: Seine Antwort wird ein Änderungssatz, den
+  der Mensch als Ganzes bestätigt oder verwirft (H120, L-C3).
+  Gebaut:
+  1. **Vorlage `sidebar`, Fassung 1** (`packages/copilot/src/sidebar.ts`, englisch, `TEMPLATE`): reine Funktion
+     `sidebarRequest` aus Klartext (Satz, Sprache, Annahmen mit Kennung `<Art>:<Element>`, Name und Wert, Netz mit
+     Beschriftungen, Interview, vorherige Rückfrage, Modell). Der Systemtext ist der von Fabian vorgegebene.
+  2. **Schema der Antwort** `Answer` (TypeBox): `kind`, `note`, `question`, `values[]` mit `assumption`, `value`,
+     `quote`, `from`, `estimated`; alle Objekte geschlossen, alles Pflicht, Auswahl als `{ type: 'string', enum }`
+     (`Type.Enum` lässt `type` weg, deshalb `Type.Unsafe`). Ein Test geht durch das Schema und scheitert an `oneOf`,
+     Grenzen, `pattern` und offenen Objekten.
+  3. **Lesen** (`parseAnswer`): reines JSON, JSON im Zaun ``` oder der erste `{…}`-Block; dann Prüfung gegen das
+     Schema, sonst `badResponse` mit dem Pfad. Eine Rückfrage ohne Text gilt auch als `badResponse`.
+  4. **Prüfen** (`checkValues`): Eine Kennung außerhalb der Liste lehnt die ganze Antwort ab (neuer Grund
+     `unknownAssumption`, in `REASONS` und `llmReasons`); eine Fundstelle, die nach Zusammenfassen von Leerraum nicht
+     in der genannten Quelle (Satz, Netz mit Kennungen, Interview) steht, verwirft den Wert mit Grund `quote`, auch eine
+     leere; ein Wert, der keine endliche ganze Zahl ab 0 ist, mit Grund `value`. `ask` fasst Anfrage, Aufruf, Lesen und
+     Prüfen zusammen und liefert Fehler, Rückfrage oder Vorschlag mit `kept` und `discarded`.
+  5. **Herkunft** (RC-6): `Provenance` und optionales `llm` in `ChangeSet` (`packages/model/src/changeset.ts`);
+     `change.propose` nimmt `llm` an und setzt dann `origin: 'llm'`, sonst `user`. `at` setzt die Oberfläche
+     (`new Date().toISOString()` in `copilot.tsx`), kein Kernpaket. `docs/schemas/commands.json` ändert sich mit Absicht.
+  6. **Vorschlagsdatei** (FC-15): Format `copilot-proposal`, Fassung 1 (`ProposalFile`, neu
+     `docs/schemas/copilot-proposal.schema.json`, `docs/FORMATS.md`). „Speichern“ an der Karte lädt
+     `<Netz>.proposal.json`. „Laden“ erkennt das Format (`isProposalFile`; `commandsFor` gibt dafür `[]` zurück, weil
+     die Spalte es durch ihre Pipeline führt): ein anderer Hash wird mit Meldung abgelehnt, sonst läuft die Antwort aus
+     der Datei durch den Baustein `recorded`, ohne Aufruf, zur selben Karte und zum selben Änderungssatz (mit der
+     Herkunft aus der Datei).
+  7. **Spalte** (`copilot.tsx`): Einstellungen in einem aufklappbaren Teil, der nach der ersten Antwort einklappt;
+     Verlauf der Sitzung (nicht gespeichert); Feld mit „Senden“ (Enter sendet, Umschalt+Enter Zeilenumbruch), ohne
+     Netz oder ohne funktionierenden Weg gesperrt mit Hinweis (FC-71). Anfrage aus dem lebenden Zustand
+     (`copilotContext` in `@petri/commands`, auch für den Test), Sprache der Oberfläche, Einwilligung mit dem vollständigen
+     Text (Kopf, System, Nutzer, Schema), Abbrechen, 300 s. Das Format der Antwort (`json_schema`, `json_object`, ohne)
+     wird je Adresse und Modell in `localStorage` gemerkt (`petri-simulator.mode.<Adresse>|<Modell>`, try/catch).
+     Rückfrage-Karte; Vorschlag-Karte mit Name, alt → neu, Fundstelle in „…“, Quelle, „geschätzt“, Verworfenen mit Grund,
+     Satz, Kennzeichen „LLM · Modell“, „Bestätigen“, „Verwerfen“, „Speichern“; danach der Status. Ohne behaltenen Wert
+     eine Karte „nichts vorgeschlagen“ ohne Änderungssatz. Fehler: Meldungsleiste wie in CP2 und eine Zeile im Verlauf.
+     Der Reiter „Änderungen“ nennt bei `llm` „Vom Copilot (Modell)“ (FC-70).
+     Eigene Entscheidungen und Abweichungen:
+  - **`withAssumptions`** (neu, `assumptions.ts`) wendet mehrere Werte nacheinander an und erneuert dazwischen den Lauf,
+    sonst ginge bei zwei Zahlen in einem Satz die erste verloren (`withAssumption` liest die Startmarkierung aus dem Lauf).
+  - **Neuer Grund `unknownAssumption`** in `REASONS`; der Vertragstest bleibt gültig.
+  - **Einstellungen klappen erst nach der ersten erfolgreichen Antwort ein**, nicht schon nach „Verbindung prüfen“; so
+    bleiben die Tests aus CP2 gültig und „funktioniert“ heißt: es kam eine geprüfte Antwort.
+  - **Quelle `net`** meint Beschriftungen und Kennungen des Netzes; eine Fundstelle in der vorherigen Rückfrage gilt nicht.
+  - Bei „Bestätigen“ aus der Karte wird der Stand nicht als „vorher“ für den Vergleich gemerkt (das tut nur die
+    Leiste der Annahmen bei `scenario.set`).
+  - Eine verworfene Fundstelle zeigt in der Karte die Kennung der Annahme, nicht deren Namen.
+  - Schlägt `change.propose` fehl, steht der Grund in der Meldungsleiste und es gibt keine Karte.
+    Geprüft: `npm run check` 735 Tests (713 vorher, 22 neu in `tests/copilot.test.ts`, dazu je ein Satz in
+    `tests/docs.test.ts` und `tests/web.test.ts`). Die aufgezeichneten Antworten sind **von Hand geschrieben** (EC-14).
+    C2 an J3: „ein dritter Drucker“ (`count:r_drucker` 3), „Sonnenuntergang um 22 Uhr“ (`sunset:u_sonne` 20 → 22),
+    „jeder Druck braucht 300 Watt“ (`power:t_druck` 250 → 300); jeder ändert genau diese Annahme, und nach dem Bestätigen
+    rechnet der Lauf damit. **Energie von Hand:** J3 druckt 50 Stunden, 3 davon außerhalb der Sonne; bei 250 W 12,5 kWh
+    gesamt und 0,75 kWh Netz (Test: 12 500 und 750 Wh), bei 300 W 50 h · 300 W = 15 kWh und 3 h · 300 W = 0,9 kWh
+    (Test: `{ total: 15000, grid: 900 }` Wh). C6: kein JSON, falsches Schema (Pfad), Fundstelle nicht im Satz (Wert
+    verworfen, Rest bleibt), unbekannte Kennung (alles abgelehnt), negativer Wert (verworfen); der Zustand bleibt in jedem
+    Fall dasselbe Objekt. Rückfrage, dann Satz mit der Rückfrage in der Anfrage. Vorschlagsdatei: Speichern, Laden,
+    gleicher Inhalt des Änderungssatzes, `recorded` mit einem `fetch`, das den Test scheitern ließe. Im Browser (6 neue
+    Tests, `page.route` für `/llm/v1/models` und `/llm/v1/chat/completions`; jetzt 39 bestanden, 2 übersprungen): Karte
+    „20 → 22“ mit Fundstelle, Bestätigen, die Annahme zeigt 22, Reiter „Änderungen“ nennt Modell; Verwerfen und die
+    Karte ohne Wert; Rückfrage und Folgesatz; Fehler; Speichern und Laden ohne zweiten Aufruf, anderes Netz abgelehnt;
+    Cloud fragt vorher, der Dialog enthält den Satz, „Abbrechen“ sendet nichts. Der Test „keine Anfrage an einen anderen
+    Server“ gilt weiter. Bildschirmfotos `docs/screens/53` (Karte auf J3, mit einem verworfenen Wert) und `54`
+    (Rückfrage), hell und dunkel, angesehen. Das Skript der Seite: 867 kB (vorher 853 kB).
+    **Nicht gebaut:** Änderungen am Netz durch einen Satz (Änderungszeilen, Anreicherung, JSON-Netz); Proben mit einem
+    echten LLM (kein Zugang hier, EC-14), deshalb ist offen, wie gut `gemma4:26b` die Vorlage befolgt und ob Open WebUI
+    `json_schema` weiterreicht (die Kette der Formate fängt es ab); ob der Proxy der Gruppe den Kopf `Origin` des
+    Browsers bei `POST /llm/v1/chat/completions` annimmt (H161), zeigt erst der erste echte Aufruf.
+    **Nach der Durchsicht geändert:** Ein verworfener Wert zeigte die Kennung (`power:t_druck`) statt des Namens. Er
+    zeigt jetzt Art und Name wie die übernommenen („Leistung · Drucken“); eine unbekannte Kennung lehnt ohnehin die
+    ganze Antwort ab. Die Energie von J3 bei 300 W selbst nachgezählt: 50 Stunden Druck, davon 3 ohne Sonne (H146),
+    also 15 000 Wh und 900 Wh aus dem Netz. Geprüft: `npm run check` (735), `npm run test:browser` (39 bestanden, 2
+    übersprungen), Foto 53 neu.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "net",
+    "sentence",
+    "llm"
+  ],
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "copilot-proposal"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "net": {
+      "type": "object",
+      "required": [
+        "id",
+        "hash"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "sentence": {
+      "type": "string"
+    },
+    "previous": {
+      "type": "string"
+    },
+    "llm": {
+      "type": "object",
+      "required": [
+        "route",
+        "model",
+        "params",
+        "template",
+        "request",
+        "answer",
+        "at"
+      ],
+      "properties": {
+        "route": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "patternProperties": {
+            "^.*$": {}
+          }
+        },
+        "template": {
+          "type": "object",
+          "required": [
+            "id",
+            "version"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "version": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        },
+        "request": {
+          "type": "object",
+          "required": [
+            "system",
+            "user"
+          ],
+          "properties": {
+            "system": {
+              "type": "string"
+            },
+            "user": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "answer": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

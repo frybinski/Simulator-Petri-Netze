@@ -20,6 +20,7 @@ import {
   type Finding,
   type Net,
   netHash,
+  Provenance,
   type Text,
 } from '@petri/model';
 import { checkScenario, defaultScenario, Scenario } from '@petri/scenario';
@@ -411,11 +412,13 @@ define({
       target: Type.Union([Type.Literal('net'), Type.Literal('scenario')]),
       content: Type.Unknown(),
       note: Type.Optional(Type.String()),
+      /** From the copilot: the provenance. With it the change set has the origin `llm`. */
+      llm: Type.Optional(Provenance),
     },
     closed,
   ),
   undoable: true,
-  run(state, { target, content, note = '' }) {
+  run(state, { target, content, note = '', llm }) {
     const { net, scenario } = loaded(state);
     // A change that cannot be applied is not recorded: it changes nothing and the error names the reason.
     if (target === 'scenario') createRun(net, checkScenario(content));
@@ -425,7 +428,9 @@ define({
       if (isEnrichment(content)) createRun(changed, enrichScenario(net, scenario, content));
     }
     const id = `c${state.changeSets.length + 1}`;
-    const change: ChangeSet = { id, target, content, origin: 'user', status: 'proposed', note };
+    const change: ChangeSet = llm
+      ? { id, target, content, origin: 'llm', status: 'proposed', note, llm }
+      : { id, target, content, origin: 'user', status: 'proposed', note };
     return { state: { changeSets: [...state.changeSets, change] }, result: id };
   },
 });

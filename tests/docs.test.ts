@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Enrichment, Interview } from '@petri/commands';
+import { ProposalFile } from '@petri/copilot';
 import { LanguageFile, MappingFile } from '@petri/domainview';
 import { StreamRecord } from '@petri/engine';
 import { JsonNetFile, NetFile } from '@petri/formats';
@@ -18,6 +19,7 @@ it.each([
   ['mapping', MappingFile],
   ['enrichment', Enrichment],
   ['interview', Interview],
+  ['copilot-proposal', ProposalFile],
 ])('docs/schemas/%s.schema.json is the schema the code checks against', async (name, schema) => {
   const text = `${JSON.stringify({ $schema: 'https://json-schema.org/draft/2020-12/schema', ...schema }, null, 2)}\n`;
   await expect(text).toMatchFileSnapshot(`../docs/schemas/${name}.schema.json`);

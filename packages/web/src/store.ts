@@ -126,6 +126,15 @@ export function writeDraft(interview: Interview): void {
   }
 }
 
+/** Whether a file is a saved proposal of the copilot: the column answers it from the file (FC-15). */
+export function isProposalFile(text: string): boolean {
+  try {
+    return (JSON.parse(text) as { format?: unknown } | null)?.format === 'copilot-proposal';
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The commands that load a file, by what the file is: a net in one of the registered formats, a scenario,
  * an event stream, a language, a mapping or an interview. Throws if the file is none of them.
@@ -141,6 +150,8 @@ export function commandsFor(file: string, text: string): Command[] {
     if (kind === 'mapping') return [{ name: 'mapping.load', args: { text } }];
     // What an interview adds to the net is proposed: it changes the net only when it is confirmed.
     if (kind === 'interview') return [{ name: 'interview.set', args: { interview: JSON.parse(text) } }];
+    // A saved proposal changes nothing by itself: the copilot column runs it through its pipeline, so no command.
+    if (kind === 'copilot-proposal') return [];
     if (kind === 'enrichment')
       return [{ name: 'change.propose', args: { target: 'net', content: JSON.parse(text), note: file } }];
   }

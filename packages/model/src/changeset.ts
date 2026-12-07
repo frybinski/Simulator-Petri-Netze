@@ -1,5 +1,24 @@
 import Type, { type Static } from 'typebox';
 
+/** Where a change set from the copilot comes from, and how to repeat it (RC-6). */
+export const Provenance = Type.Object(
+  {
+    /** The route of the call: `server`, `own` or `cloud`. */
+    route: Type.String(),
+    model: Type.String(),
+    /** What was set for the call, as the route reports it. */
+    params: Type.Record(Type.String(), Type.Unknown()),
+    template: Type.Object({ id: Type.String(), version: Type.Integer() }, { additionalProperties: false }),
+    request: Type.Object({ system: Type.String(), user: Type.String() }, { additionalProperties: false }),
+    /** The answer as text, unchanged. */
+    answer: Type.String(),
+    /** The time of the call as an ISO string. The interface sets it; no core package reads a clock (R-4). */
+    at: Type.String(),
+  },
+  { additionalProperties: false },
+);
+export type Provenance = Static<typeof Provenance>;
+
 /** A proposed change to the net or the scenario, with origin and status (FA-103). */
 export const ChangeSet = Type.Object(
   {
@@ -13,7 +32,7 @@ export const ChangeSet = Type.Object(
      * Scenario: the complete new scenario.
      */
     content: Type.Unknown(),
-    /** Who proposed the change. This stage only creates `user`. */
+    /** Who proposed the change: `user`, or `llm` with its provenance. */
     origin: Type.Union([
       Type.Literal('user'),
       Type.Literal('llm'),
@@ -22,6 +41,8 @@ export const ChangeSet = Type.Object(
     ]),
     status: Type.Union([Type.Literal('proposed'), Type.Literal('confirmed'), Type.Literal('rejected')]),
     note: Type.String(),
+    /** For `origin: 'llm'`: how the proposal came about (RC-6). */
+    llm: Type.Optional(Provenance),
   },
   { additionalProperties: false },
 );

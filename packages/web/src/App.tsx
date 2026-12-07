@@ -26,6 +26,7 @@ import {
   app,
   commandsFor,
   isJsonNetFile,
+  isProposalFile,
   type Prefs,
   prepareJsonnet,
   readPrefs,
@@ -100,14 +101,6 @@ export function App() {
   /** The scenario the outcome of the run is compared with. It belongs to the net it was kept for. */
   const [base, setBase] = useState<{ net: Net; scenario: Scenario }>();
   const t = TEXTS[prefs.lang];
-  const copilot = useCopilot({
-    open: copilotOpen && !interviewing,
-    prefs,
-    setPrefs,
-    lang: prefs.lang,
-    t,
-    fail: (reason, detail) => setMessage({ kind: 'llm', reason, detail }),
-  });
 
   useEffect(() => {
     writePrefs(prefs);
@@ -125,6 +118,17 @@ export function App() {
       return undefined;
     }
   }, []);
+
+  const copilot = useCopilot({
+    open: copilotOpen && !interviewing,
+    prefs,
+    setPrefs,
+    lang: prefs.lang,
+    t,
+    fail: (reason, detail) => setMessage({ kind: 'llm', reason, detail }),
+    state,
+    send,
+  });
 
   // The animation (UI-12): a beat that has just been added to the picture is shown in its middle first.
   // A beat is one bundle, or the bundles of one point in time of a run that counts time: what happens
@@ -233,7 +237,12 @@ export function App() {
     for (const file of files) {
       setMessage({ kind: 'loading', file: file.name });
       try {
-        await load(file.name, await file.text());
+        const text = await file.text();
+        // A saved proposal of the copilot is answered from the file by the column, not loaded as a file of the net.
+        if (isProposalFile(text)) {
+          setCopilotOpen(true);
+          await copilot.replay(text);
+        } else await load(file.name, text);
         loaded();
       } catch (error) {
         setMessage({ kind: 'failed', file: file.name, detail: (error as Error).message });
@@ -307,7 +316,15 @@ export function App() {
                 setBase(scenario && state.net ? { net: state.net, scenario } : undefined)
               }
             />
-            {copilotOpen && <CopilotColumn c={copilot} t={t} close={() => setCopilotOpen(false)} />}
+            {copilotOpen && (
+              <CopilotColumn
+                c={copilot}
+                t={t}
+                close={() => setCopilotOpen(false)}
+                state={state}
+                send={send}
+              />
+            )}
           </div>
           <RunBar
             state={state}

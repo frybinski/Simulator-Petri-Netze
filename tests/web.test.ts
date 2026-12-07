@@ -460,6 +460,8 @@ describe('the interface uses commands only (FA-100, acceptance of AP4)', () => {
     expect(commandsFor('a.json', '{"format":"language"}').map((c) => c.name)).toEqual(['language.load']);
     expect(commandsFor('a.json', '{"format":"mapping"}').map((c) => c.name)).toEqual(['mapping.load']);
     expect(commandsFor('a.json', '{"format":"interview"}').map((c) => c.name)).toEqual(['interview.set']);
+    // A saved proposal of the copilot is answered by the column from the file: no command loads it.
+    expect(commandsFor('a.json', '{"format":"copilot-proposal"}')).toEqual([]);
     expect(commandsFor('a.jsonl', '').map((c) => c.name)).toEqual(['events.load']);
     expect(() => commandsFor('a.txt', '')).toThrow(/no format for '.txt'/);
   });

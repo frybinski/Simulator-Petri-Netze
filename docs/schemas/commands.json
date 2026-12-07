@@ -435,6 +435,71 @@
         "content": {},
         "note": {
           "type": "string"
+        },
+        "llm": {
+          "type": "object",
+          "required": [
+            "route",
+            "model",
+            "params",
+            "template",
+            "request",
+            "answer",
+            "at"
+          ],
+          "properties": {
+            "route": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "params": {
+              "type": "object",
+              "patternProperties": {
+                "^.*$": {}
+              }
+            },
+            "template": {
+              "type": "object",
+              "required": [
+                "id",
+                "version"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "integer"
+                }
+              },
+              "additionalProperties": false
+            },
+            "request": {
+              "type": "object",
+              "required": [
+                "system",
+                "user"
+              ],
+              "properties": {
+                "system": {
+                  "type": "string"
+                },
+                "user": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "answer": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

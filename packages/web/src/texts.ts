@@ -314,6 +314,36 @@ const de = {
   consentText: 'Vollständiger Text',
   consentModels: (url: string, key: boolean) =>
     `Liste der Modelle abfragen: GET ${url}${key ? ' (mit dem Schlüssel im Kopf der Anfrage)' : ''}`,
+  // Copilot (CP4): the sentence field, the history and the cards of questions and proposals
+  copilotSettings: 'Einstellungen',
+  copilotHistory: 'Verlauf des Copilots',
+  copilotSentence: 'Satz für den Copilot',
+  copilotPlaceholder: 'z. B. „ein dritter Drucker“ oder „Sonnenuntergang um 22 Uhr“',
+  copilotKeys: 'Enter sendet, Umschalt+Enter ist ein Zeilenumbruch.',
+  copilotSetup:
+    'Zum Senden braucht der Copilot einen Weg zum Sprachmodell: oben unter „Einstellungen“ einen Weg wählen, ein Modell nennen und bei der Cloud den Schlüssel eingeben.',
+  copilotNeedsNet: 'Zum Senden ein Netz öffnen.',
+  copilotEmpty: 'Der Copilot ändert Annahmen des Laufs nach einem Satz. Er schlägt nur vor, Sie bestätigen.',
+  copilotWaiting: 'Wartet auf das Sprachmodell …',
+  you: 'Sie',
+  question: 'Rückfrage',
+  proposalCard: 'Vorschlag',
+  llmBadge: 'LLM',
+  fromCopilot: (model: string) => `Vom Copilot (${model})`,
+  fromSentence: 'aus dem Satz',
+  fromNet: 'aus dem Netz',
+  fromInterview: 'aus dem Interview',
+  estimatedValue: 'geschätzt',
+  discardedValues: 'Verworfen',
+  discardReason: {
+    quote: 'Die Fundstelle steht nicht wörtlich in der Quelle.',
+    value: 'Kein ganzer Wert ab 0.',
+  },
+  nothingProposed: 'Aus der Antwort ist nichts zu übernehmen. Es wird nichts vorgeschlagen.',
+  proposalSave: 'Speichern',
+  proposalSaveHint: 'Vorschlag mit Anfrage, Antwort und Herkunft als Datei speichern',
+  consentCall: (url: string, key: boolean) =>
+    `Anfrage an das Sprachmodell: POST ${url}${key ? ' (mit dem Schlüssel im Kopf der Anfrage)' : ''}`,
   llmReasons: {
     unreachable: 'Keine Verbindung zum Sprachmodell.',
     unauthorized: 'Das Sprachmodell lehnt die Anmeldung ab: Schlüssel prüfen.',
@@ -325,6 +355,7 @@ const de = {
     truncated: 'Die Antwort des Sprachmodells wurde abgeschnitten.',
     badResponse: 'Die Antwort des Sprachmodells hat nicht die erwartete Form.',
     httpError: 'Das Sprachmodell meldet einen Fehler.',
+    unknownAssumption: 'Das Sprachmodell nennt eine Annahme, die es nicht gibt. Nichts wird vorgeschlagen.',
   },
 };
 
@@ -632,6 +663,35 @@ const en: Texts = {
   consentText: 'Complete text',
   consentModels: (url, key) =>
     `Ask for the list of models: GET ${url}${key ? ' (with the key in the header)' : ''}`,
+  copilotSettings: 'Settings',
+  copilotHistory: 'History of the copilot',
+  copilotSentence: 'Sentence for the copilot',
+  copilotPlaceholder: 'e.g. “a third printer” or “sunset at 10 pm”',
+  copilotKeys: 'Enter sends, Shift+Enter is a new line.',
+  copilotSetup:
+    'To send, the copilot needs a route to a language model: choose one above under “Settings”, name a model and, for the cloud, enter the key.',
+  copilotNeedsNet: 'Open a net to send.',
+  copilotEmpty: 'The copilot changes assumptions of the run from a sentence. It only proposes; you confirm.',
+  copilotWaiting: 'Waiting for the language model …',
+  you: 'You',
+  question: 'Question',
+  proposalCard: 'Proposal',
+  llmBadge: 'LLM',
+  fromCopilot: (model) => `From the copilot (${model})`,
+  fromSentence: 'from the sentence',
+  fromNet: 'from the net',
+  fromInterview: 'from the interview',
+  estimatedValue: 'estimated',
+  discardedValues: 'Discarded',
+  discardReason: {
+    quote: 'The quote does not stand word for word in its source.',
+    value: 'Not a whole number from 0.',
+  },
+  nothingProposed: 'Nothing can be taken from the answer. Nothing is proposed.',
+  proposalSave: 'Save',
+  proposalSaveHint: 'Save the proposal with request, answer and origin as a file',
+  consentCall: (url, key) =>
+    `Call to the language model: POST ${url}${key ? ' (with the key in the header)' : ''}`,
   llmReasons: {
     unreachable: 'No connection to the language model.',
     unauthorized: 'The language model refuses the login: check the key.',
@@ -643,6 +703,7 @@ const en: Texts = {
     truncated: 'The answer of the language model was cut off.',
     badResponse: 'The answer of the language model is not in the expected form.',
     httpError: 'The language model reports an error.',
+    unknownAssumption: 'The language model names an assumption that does not exist. Nothing is proposed.',
   },
 };
 

@@ -1181,6 +1181,214 @@ describe('the application in the browser', () => {
     await page.close();
   }, 60_000);
 
+  // The answers below are written by hand after the template `sidebar`, version 1 (EC-14: no real call).
+  const proposal = (assumption: string, value: number, quote: string, note: string, from = 'sentence') =>
+    JSON.stringify({
+      kind: 'proposal',
+      note,
+      question: '',
+      values: [{ assumption, value, quote, from, estimated: false }],
+    });
+  const asking = JSON.stringify({
+    kind: 'question',
+    note: '',
+    question: 'Das ändert den Aufbau des Prozesses. Welche Annahme soll sich ändern?',
+    values: [],
+  });
+
+  /** The copilot on J3, with the models and the answers of the server of the page faked: one answer per call. */
+  async function sentencePage(answers: string[]) {
+    const made = await copilotPage(['gemma4:26b']);
+    const bodies: { messages: { content: string }[]; response_format?: { type: string } }[] = [];
+    await made.page.route('**/llm/v1/chat/completions', (route) => {
+      bodies.push(route.request().postDataJSON());
+      return route.fulfill({
+        json: {
+          model: 'gemma4:26b',
+          choices: [{ message: { role: 'assistant', content: answers.shift() }, finish_reason: 'stop' }],
+        },
+      });
+    });
+    await button(made.page, 'Beispiele').click();
+    await button(made.page, /^J3 /).click();
+    await expect.poll(() => made.page.locator('.netname b').textContent()).toBe('druckerei-daten');
+    const column = made.page.getByRole('complementary', { name: 'Copilot' });
+    await expect
+      .poll(() => column.getByRole('radio', { name: 'Server dieser Seite' }).isEnabled())
+      .toBe(true);
+    return { ...made, column, bodies };
+  }
+  const say = async (column: ReturnType<Page['locator']>, sentence: string) => {
+    await column.getByLabel('Satz für den Copilot').fill(sentence);
+    await column.getByLabel('Satz für den Copilot').press('Enter');
+  };
+
+  it('turns a sentence into a card with the old and the new value and its quote, and confirms it as a whole (FC-21, FC-24, C2)', async () => {
+    const { page, column, bodies } = await sentencePage([
+      proposal('sunset:u_sonne', 22, 'um 22 Uhr', 'Der Sonnenuntergang wird auf 22 Uhr gesetzt.'),
+    ]);
+    await say(column, 'Sonnenuntergang um 22 Uhr');
+    const card = column.getByRole('region', { name: 'Vorschlag' });
+    await card.waitFor();
+    const shown = (await card.textContent()) ?? '';
+    expect(shown).toContain('Sonnenuntergang');
+    expect(shown).toContain('20 → 22');
+    expect(shown).toContain('um 22 Uhr');
+    expect(shown).toContain('aus dem Satz');
+    expect(shown).toContain('LLM · gemma4:26b');
+    expect(shown).toContain('Der Sonnenuntergang wird auf 22 Uhr gesetzt.');
+    // The request carries the sentence and the list of assumptions; nothing is applied before "Bestätigen".
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].response_format?.type).toBe('json_schema');
+    expect(bodies[0].messages[1].content).toContain('Sentence: Sonnenuntergang um 22 Uhr');
+    expect(bodies[0].messages[1].content).toContain('- sunset:u_sonne | ');
+    // The settings are folded away once an answer came, and the format that worked is remembered.
+    expect(await column.getByRole('radio', { name: 'Server dieser Seite' }).isVisible()).toBe(false);
+    expect(await page.evaluate(() => localStorage.getItem('petri-simulator.mode./llm/v1|gemma4:26b'))).toBe(
+      'json_schema',
+    );
+
+    await button(page, 'Annahmen des Laufs zeigen').click();
+    const assumptions = page.getByRole('complementary', { name: 'Annahmen' });
+    expect(await assumptions.getByLabel('Sonnenuntergang').inputValue()).toBe('20');
+    await card.getByRole('button', { name: 'Bestätigen' }).click();
+    await expect.poll(() => assumptions.getByLabel('Sonnenuntergang').inputValue()).toBe('22');
+    expect(await card.getByText('bestätigt').count()).toBe(1);
+    expect(await card.getByRole('button', { name: 'Bestätigen' }).count()).toBe(0);
+
+    // The tab "Änderungen" says that the change set comes from the copilot, and from which model (FC-70).
+    await page.getByRole('tab', { name: /Änderungen/ }).click();
+    await page.getByText('Vom Copilot (gemma4:26b)').waitFor();
+    await page.close();
+  }, 90_000);
+
+  it('rejects a proposal as a whole, and says nothing is proposed where no value is left', async () => {
+    const { page, column } = await sentencePage([
+      proposal('power:t_druck', 300, 'jeder Druck braucht 300 Watt', 'Leistung 300 W.'),
+      proposal('power:t_druck', 300, 'nicht im Satz', 'Leistung 300 W.'),
+    ]);
+    await say(column, 'jeder Druck braucht 300 Watt');
+    const first = column.getByRole('region', { name: 'Vorschlag' });
+    await first.waitFor();
+    expect(await first.textContent()).toContain('250 → 300');
+    await first.getByRole('button', { name: 'Verwerfen' }).click();
+    await first.getByText('verworfen').waitFor();
+
+    // A quote that is not in the sentence is discarded with its reason; no change set is made.
+    await say(column, 'ein Druck mit mehr Strom');
+    const second = column.getByRole('region', { name: 'Vorschlag' }).nth(1);
+    await second.waitFor();
+    const shown = (await second.textContent()) ?? '';
+    expect(shown).toContain('Aus der Antwort ist nichts zu übernehmen');
+    expect(shown).toContain('Die Fundstelle steht nicht wörtlich in der Quelle.');
+    expect(await second.getByRole('button', { name: 'Bestätigen' }).count()).toBe(0);
+    await page.close();
+  }, 90_000);
+
+  it('shows a question, and the next sentence answers it (FC-23, EC-6)', async () => {
+    const { page, column, bodies } = await sentencePage([
+      asking,
+      proposal('power:t_druck', 300, '300 Watt', 'Leistung 300 W.'),
+    ]);
+    await say(column, 'ein neuer Schritt Nachbearbeiten');
+    const question = column.getByRole('region', { name: 'Rückfrage' });
+    await question.getByText('Welche Annahme soll sich ändern?').waitFor();
+    expect(bodies[0].messages[1].content).not.toContain('Previous question');
+    await say(column, 'Die Leistung beim Drucken: 300 Watt');
+    await column.getByRole('region', { name: 'Vorschlag' }).waitFor();
+    expect(bodies[1].messages[1].content).toContain(
+      'Previous question (the sentence answers it): Das ändert den Aufbau des Prozesses.',
+    );
+    await page.close();
+  }, 90_000);
+
+  it('shows a failure in the bar and as a line, and changes nothing (FC-06)', async () => {
+    const { page, column } = await sentencePage(['Das weiß ich nicht.']);
+    await say(column, 'ein dritter Drucker');
+    await page
+      .getByRole('alert')
+      .getByText(/nicht die erwartete Form/)
+      .waitFor();
+    expect(await column.getByRole('region').count()).toBe(0);
+    await page.getByRole('tab', { name: /Änderungen/ }).click();
+    await page.getByText('Noch keine Änderung.').waitFor();
+    await page.close();
+  }, 90_000);
+
+  it('saves a proposal and loads it again without a call, to the same card and change set (FC-15)', async () => {
+    const { page, column, bodies } = await sentencePage([
+      proposal('count:r_drucker', 3, 'ein dritter Drucker', 'Drei Drucker.'),
+    ]);
+    await say(column, 'ein dritter Drucker');
+    const card = column.getByRole('region', { name: 'Vorschlag' });
+    await card.waitFor();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      card.getByRole('button', { name: 'Speichern' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('druckerei-daten.proposal.json');
+    const saved = await readFile((await download.path()) as string, 'utf8');
+    expect(JSON.parse(saved)).toMatchObject({
+      format: 'copilot-proposal',
+      version: 1,
+      net: { id: 'druckerei-daten' },
+      sentence: 'ein dritter Drucker',
+      llm: { route: 'server', model: 'gemma4:26b', template: { id: 'sidebar', version: 1 } },
+    });
+    expect(JSON.parse(saved).llm.answer).toContain('ein dritter Drucker');
+
+    await page.locator('input[type=file]').setInputFiles(file('druckerei-daten.proposal.json', saved));
+    await expect.poll(() => column.getByRole('region', { name: 'Vorschlag' }).count()).toBe(2);
+    // No second call went to the server of the page.
+    expect(bodies).toHaveLength(1);
+    await page.getByRole('tab', { name: /Änderungen/ }).click();
+    await expect.poll(() => page.locator('.row.change').count()).toBe(2);
+    const rows = await page.locator('.row.change').allTextContents();
+    expect(rows[0].replace(/^c\d/, '')).toBe(rows[1].replace(/^c\d/, ''));
+
+    // A proposal for another net is refused with the reason.
+    await button(page, 'Beispiele').click();
+    await button(page, /^B1 /).click();
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckfertigung');
+    await page.locator('input[type=file]').setInputFiles(file('druckerei-daten.proposal.json', saved));
+    await page
+      .getByRole('alert')
+      .getByText(/belongs to another net/)
+      .waitFor();
+    await page.close();
+  }, 90_000);
+
+  it('asks before a sentence goes to the cloud, with the complete request in the dialog (FC-04, FC-21)', async () => {
+    const { page, cloud } = await copilotPage(undefined);
+    await button(page, 'Beispiele').click();
+    await button(page, /^J3 /).click();
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckerei-daten');
+    const column = page.getByRole('complementary', { name: 'Copilot' });
+    // Without a key the field is disabled and says how to set one up (FC-71).
+    expect(await column.getByLabel('Satz für den Copilot').isDisabled()).toBe(true);
+    expect(await column.getByText(/braucht der Copilot einen Weg/).count()).toBe(1);
+    await column.getByRole('radio', { name: /Anthropic/ }).check();
+    await column.getByLabel('Schlüssel').fill('sk-ant-secret-123');
+    await say(column, 'Sonnenuntergang um 22 Uhr');
+    const dialog = page.getByRole('dialog', { name: 'Diesen Aufruf senden?' });
+    await dialog.waitFor();
+    const shown = (await dialog.textContent()) ?? '';
+    expect(shown).toContain('Sentence: Sonnenuntergang um 22 Uhr');
+    expect(shown).toContain('- sunset:u_sonne | ');
+    expect(shown).toContain('POST https://api.anthropic.com/v1/messages');
+    expect(shown).not.toContain('sk-ant-secret-123');
+    await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    await page.waitForTimeout(500);
+    expect(cloud).toEqual([]);
+    // The sentence stays in the field, and nothing is in the history.
+    expect(await column.getByLabel('Satz für den Copilot').inputValue()).toBe('Sonnenuntergang um 22 Uhr');
+    expect(await column.getByRole('list', { name: 'Verlauf des Copilots' }).getByText('Sie:').count()).toBe(
+      0,
+    );
+    await page.close();
+  }, 90_000);
+
   it('asks no other server for anything (R-3)', () => {
     expect(requests.length).toBeGreaterThan(5);
     for (const url of requests) expect(url.startsWith(site.url) || url.startsWith('data:'), url).toBe(true);

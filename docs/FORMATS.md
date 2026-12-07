@@ -541,3 +541,38 @@ The answers of the interview page (`docs/INTERVIEW.md`), bound to the net they w
 - `net.hash` is the hash of the net. The command `interview.set` refuses an interview of another net or
   another version of it. Loading a net clears the interview; confirming an enrichment moves it to the new net.
 - Questions of text and choice kinds are not turned into values; they are kept for the copilot.
+
+## Saved proposal of the copilot (`"format": "copilot-proposal"`)
+
+A proposal of the copilot column with its sentence and provenance, saved as `<net>.proposal.json` from the
+card and loaded again with "Laden" (schema: `docs/schemas/copilot-proposal.schema.json`). Loaded, it makes no
+call: the saved answer goes through the same check as a live one and leads to the same card and change set.
+
+```json
+{
+  "format": "copilot-proposal",
+  "version": 1,
+  "net": { "id": "druckerei-daten", "hash": "…" },
+  "sentence": "jeder Druck braucht 300 Watt",
+  "previous": "…",
+  "llm": {
+    "route": "server",
+    "model": "gemma4:26b",
+    "params": { "stream": false, "response_format": "json_schema" },
+    "template": { "id": "sidebar", "version": 1 },
+    "request": { "system": "…", "user": "…" },
+    "answer": "{\"kind\":\"proposal\", … }",
+    "at": "2026-12-07T10:00:00.000Z"
+  }
+}
+```
+
+- `net` is the net it was made for. A file for another net or another version of it (another hash) is refused.
+- `previous` is the question of the copilot that the sentence answers, if there was one.
+- `llm` is the provenance of a change set from the copilot (RC-6): the `llm` field of a change set has the
+  same form. `answer` is the text as it came, `at` an ISO time set by the interface. The request holds the
+  system and the user text of the template; the schema of the answer belongs to the template version.
+- The answer is JSON `{ kind, note, question, values }` (`kind` is `proposal` or `question`); each value has
+  `assumption` (`<kind>:<element>`), `value`, `quote` (word for word from the source), `from` (`sentence`,
+  `net` or `interview`) and `estimated`.
+- A change set from the copilot has `origin: "llm"` and the field `llm`; a change set without it is `user`.

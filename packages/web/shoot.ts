@@ -556,6 +556,69 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.waitForTimeout(300);
     },
   ],
+  // CP4: the column with a proposal card on J3, and with a question; the answers are written by hand and faked.
+  ...(
+    [
+      [
+        '53-copilot-vorschlag',
+        'Sonnenuntergang um 22 Uhr',
+        {
+          kind: 'proposal',
+          note: 'Der Sonnenuntergang wird von 20 auf 22 Uhr gesetzt.',
+          question: '',
+          values: [
+            {
+              assumption: 'sunset:u_sonne',
+              value: 22,
+              quote: 'um 22 Uhr',
+              from: 'sentence',
+              estimated: false,
+            },
+            { assumption: 'power:t_druck', value: 300, quote: '300 Watt', from: 'sentence', estimated: true },
+          ],
+        },
+      ],
+      [
+        '54-copilot-rueckfrage',
+        'ein neuer Schritt Nachbearbeiten nach dem Drucken',
+        {
+          kind: 'question',
+          note: '',
+          question:
+            'Ein neuer Schritt ändert den Aufbau des Prozesses. Das kann ich hier nicht vorschlagen. Welche Annahme soll sich ändern?',
+          values: [],
+        },
+      ],
+    ] as const
+  ).map(([name, sentence, answer]): (typeof shots)[number] => [
+    name,
+    1440,
+    900,
+    async (page) => {
+      await page.route('**/llm/v1/models', (route) =>
+        route.fulfill({ json: { data: [{ id: 'gemma4:26b' }] } }),
+      );
+      await page.route('**/llm/v1/chat/completions', (route) =>
+        route.fulfill({
+          json: {
+            model: 'gemma4:26b',
+            choices: [
+              { message: { role: 'assistant', content: JSON.stringify(answer) }, finish_reason: 'stop' },
+            ],
+          },
+        }),
+      );
+      await example(page, /^J3 /);
+      await page.getByRole('button', { name: 'Copilot ein- oder ausblenden' }).click();
+      const column = page.getByRole('complementary', { name: 'Copilot' });
+      await column.getByRole('radio', { name: 'Server dieser Seite' }).waitFor();
+      await page.waitForTimeout(500);
+      await column.getByLabel('Satz für den Copilot').fill(sentence);
+      await column.getByLabel('Satz für den Copilot').press('Enter');
+      await column.getByRole('region').waitFor();
+      await page.waitForTimeout(300);
+    },
+  ]),
   // A definition changed in the column, before it is applied.
   [
     '22-json-anpassen',

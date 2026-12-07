@@ -1,11 +1,21 @@
+import { type AppState, assumptionsOf, copilotContext, withAssumptions } from '@petri/commands';
 import {
+  type AnswerValue,
+  ask,
   CALL_LIMIT_MS,
+  type Discarded,
   type FetchLike,
+  type LlmBlock,
   type LlmOptions,
   type LlmReason,
   llms,
   type ModelsResult,
+  ProposalFile,
+  type ResponseMode,
+  type SidebarInput,
+  sidebarRequest,
 } from '@petri/copilot';
+import { type Net, netHash, type Provenance, violation } from '@petri/model';
 import { useEffect, useRef, useState } from 'react';
 import './anthropic.ts';
 import { Icon, IconButton } from './icons.tsx';
@@ -44,6 +54,71 @@ interface Consent {
   answer: (send: boolean) => void;
 }
 
+/** The file of a download: a Blob and an anchor, nothing leaves the machine (R-3). */
+function download(name: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = name;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+const MODES: ResponseMode[] = ['json_schema', 'json_object', 'none'];
+const modeKey = (address: string, model: string) => `petri-simulator.mode.${address}|${model}`;
+
+/** The format of the answer that worked last for an address and model (H155): the next call starts there. */
+function rememberedMode(address: string, model: string): ResponseMode | undefined {
+  try {
+    const stored = localStorage.getItem(modeKey(address, model));
+    return MODES.find((mode) => mode === stored);
+  } catch {
+    return undefined;
+  }
+}
+
+function rememberMode(address: string, model: string, mode: unknown): void {
+  const known = MODES.find((m) => m === mode);
+  if (!known) return;
+  try {
+    localStorage.setItem(modeKey(address, model), known);
+  } catch {
+    // Without storage the call starts at the strictest mode again.
+  }
+}
+
+type Distribute<E> = E extends unknown ? Omit<E, 'id'> : never;
+
+/** One value of a proposal as the card shows it. */
+export interface Kept {
+  kind: string;
+  name: string;
+  old?: number;
+  value: number;
+  quote: string;
+  from: AnswerValue['from'];
+  estimated: boolean;
+}
+
+/** A question or a proposal of the copilot, or a line about what went wrong. */
+export type Entry = { id: number } & (
+  | { type: 'sentence'; text: string }
+  | { type: 'question'; question: string; model: string }
+  | {
+      type: 'proposal';
+      /** The change set; without one nothing was proposed. */
+      change?: string;
+      note: string;
+      model: string;
+      kept: Kept[];
+      discarded: (Discarded['value'] & { kind: string; name: string; reasonOf: Discarded['reason'] })[];
+      /** The file of "Speichern". */
+      file: string;
+      fileName: string;
+    }
+  | { type: 'failed'; reason: LlmReason }
+);
+
 export interface Copilot {
   route: Route;
   address: string;
@@ -56,6 +131,17 @@ export interface Copilot {
   consent?: Consent;
   where: string;
   asks: boolean;
+  /** Whether a call can be made: a route that works, and a net. */
+  ready: boolean;
+  history: Entry[];
+  /** Settings are open until the first answer came. */
+  settingsOpen: boolean;
+  setSettingsOpen(open: boolean): void;
+  /** Sends a sentence. Resolves to false if the user did not agree to the call. */
+  ask(sentence: string): Promise<boolean>;
+  /** Loads a saved proposal: the same pipeline, answered from the file (FC-15). Throws if it is not for this net. */
+  replay(text: string): Promise<void>;
+  save(entry: Extract<Entry, { type: 'proposal' }>): void;
   set(change: Partial<CopilotPrefs>): void;
   setModel(model: string): void;
   setKey(key: string): void;
@@ -74,6 +160,8 @@ export function useCopilot({
   lang,
   t,
   fail,
+  state,
+  send,
 }: {
   open: boolean;
   prefs: Prefs;
@@ -81,6 +169,9 @@ export function useCopilot({
   lang: Lang;
   t: Texts;
   fail: (reason: LlmReason, detail?: string) => void;
+  state: AppState;
+  /** Runs a command; returns its result, or undefined if it was rejected (the bar says why). */
+  send: (name: string, args?: unknown) => unknown;
 }): Copilot {
   const saved = prefs.copilot ?? {};
   const [server, setServer] = useState<Copilot['server']>('checking');
@@ -90,6 +181,11 @@ export function useCopilot({
   const [busy, setBusy] = useState(false);
   const [consent, setConsent] = useState<Consent>();
   const control = useRef<AbortController>(undefined);
+  const [history, setHistory] = useState<Entry[]>([]);
+  const [settingsOpen, setSettingsOpen] = useState(true);
+  const counter = useRef(0);
+  const add = (entry: Distribute<Entry>) =>
+    setHistory((all) => [...all, { ...entry, id: ++counter.current } as Entry]);
 
   const options = (route: Route, signal?: AbortSignal): LlmOptions => ({
     address: route === 'server' ? SERVER : route === 'own' ? (saved.address ?? OWN) : CLOUD,
@@ -163,6 +259,173 @@ export function useCopilot({
     else fail(result.reason, result.detail);
   }
 
+  /** A route works if a call can be made with it: the server answered, or a model (and for the cloud a key) is set. */
+  const ready =
+    state.net !== undefined &&
+    (route === 'server'
+      ? server !== 'checking' && server.ok
+      : model !== '' && (route !== 'cloud' || keys.cloud !== ''));
+
+  /** The input of the template from the live state (EC-7). */
+  const inputFor = (sentence: string, previous: string | undefined, model: string): SidebarInput => ({
+    ...copilotContext(state),
+    sentence,
+    language: lang,
+    previous,
+    model,
+  });
+
+  /**
+   * One sentence through the pipeline: call (live or from a file), check, card, change set. A failure is a
+   * line in the history and a message, and changes nothing else (FC-06).
+   */
+  async function exchange(
+    input: SidebarInput,
+    block: LlmBlock,
+    options: LlmOptions,
+    routeName: string,
+    saved?: Provenance,
+  ) {
+    const reply = await ask(input, block, options, routeName);
+    if (!reply.ok) {
+      add({ type: 'failed', reason: reply.reason });
+      if (reply.reason !== 'aborted') fail(reply.reason, reply.detail);
+      return;
+    }
+    setSettingsOpen(false);
+    const llm: Provenance = saved ?? { ...reply.llm, at: new Date().toISOString() };
+    if (!saved) rememberMode(options.address, input.model, llm.params.response_format);
+    if (reply.kind === 'question') {
+      add({ type: 'question', question: reply.question, model: llm.model });
+      return;
+    }
+    const list = assumptionsOf(state);
+    const found = (id: string) => list.find((a) => `${a.kind}:${a.element}` === id) as (typeof list)[number];
+    let change: string | undefined;
+    if (reply.kept.length > 0) {
+      try {
+        const scenario = withAssumptions(
+          state,
+          reply.kept.map((v) => ({
+            kind: found(v.assumption).kind,
+            element: found(v.assumption).element,
+            value: v.value,
+          })),
+        );
+        change = send('change.propose', { target: 'scenario', content: scenario, note: reply.note, llm }) as
+          | string
+          | undefined;
+      } catch (error) {
+        fail('badResponse', (error as Error).message);
+        return;
+      }
+      // The bar has said why the change set was refused.
+      if (change === undefined) return;
+    }
+    const net = state.net as Net;
+    const file: ProposalFile = {
+      format: 'copilot-proposal',
+      version: 1,
+      net: { id: net.id, hash: netHash(net) },
+      sentence: input.sentence,
+      ...(input.previous === undefined ? {} : { previous: input.previous }),
+      llm,
+    };
+    add({
+      type: 'proposal',
+      change,
+      note: reply.note,
+      model: llm.model,
+      kept: reply.kept.map((v) => ({
+        kind: found(v.assumption).kind,
+        name: found(v.assumption).name,
+        old: found(v.assumption).value,
+        value: v.value,
+        quote: v.quote,
+        from: v.from,
+        estimated: v.estimated,
+      })),
+      // An unknown id rejects the whole answer, so a discarded value always names a known assumption.
+      discarded: reply.discarded.map(({ value, reason }) => ({
+        ...value,
+        kind: found(value.assumption).kind,
+        name: found(value.assumption).name,
+        reasonOf: reason,
+      })),
+      file: `${JSON.stringify(file, null, 2)}\n`,
+      fileName: `${net.id}.proposal.json`,
+    });
+  }
+
+  /** The question the last card asked, if the next sentence answers it (EC-6). */
+  const previousQuestion = () => {
+    const card = [...history]
+      .reverse()
+      .find((entry) => entry.type === 'question' || entry.type === 'proposal');
+    return card?.type === 'question' ? card.question : undefined;
+  };
+
+  async function sendSentence(sentence: string): Promise<boolean> {
+    const input = inputFor(sentence, previousQuestion(), model);
+    const url = resolve(address)?.href.replace(/\/+$/, '') ?? address;
+    const block = llms.get(BLOCK[route]);
+    if (asks) {
+      const request = sidebarRequest(input);
+      const text = [
+        t.consentCall(
+          route === 'cloud' ? `${url}/v1/messages` : `${url}/chat/completions`,
+          keys[route] !== '',
+        ),
+        '',
+        '[system]',
+        request.system,
+        '',
+        '[user]',
+        request.user,
+        '',
+        '[schema]',
+        JSON.stringify(request.schema),
+      ].join('\n');
+      if (!(await confirm({ provider: block.names[lang], address: url, model, text }))) return false;
+    }
+    add({ type: 'sentence', text: sentence });
+    const stop = new AbortController();
+    control.current = stop;
+    setBusy(true);
+    await exchange(
+      input,
+      block,
+      { ...options(route, stop.signal), mode: rememberedMode(address, model) },
+      route,
+    );
+    setBusy(false);
+    return true;
+  }
+
+  async function replay(text: string) {
+    const file: unknown = JSON.parse(text);
+    const problem = violation(ProposalFile, file);
+    if (problem !== undefined) throw new Error(`copilot proposal: ${problem}`);
+    const saved = file as ProposalFile;
+    const net = state.net;
+    if (!net || saved.net.hash !== netHash(net))
+      throw new Error(`the proposal belongs to another net or another version of it ('${saved.net.id}')`);
+    add({ type: 'sentence', text: saved.sentence });
+    // No call: the saved text goes through the block `recorded`, then the same check as a live answer.
+    await exchange(
+      inputFor(saved.sentence, saved.previous, saved.llm.model),
+      llms.get('recorded'),
+      {
+        address: '',
+        fetch: (() => Promise.reject(new Error('no call'))) as FetchLike,
+        timeoutMs: CALL_LIMIT_MS,
+        answers: [saved.llm.answer],
+      },
+      saved.llm.route,
+      saved.llm,
+    );
+  }
+
   return {
     route,
     address,
@@ -174,6 +437,13 @@ export function useCopilot({
     consent,
     where: resolve(address)?.href ?? address,
     asks,
+    ready,
+    history,
+    settingsOpen,
+    setSettingsOpen,
+    ask: sendSentence,
+    replay,
+    save: (entry) => download(entry.fileName, entry.file),
     set,
     setModel: (model) => set({ models: { ...saved.models, [route]: model } }),
     setKey: (key) => setKeys({ ...keys, [route]: key }),
@@ -220,8 +490,20 @@ function ConsentDialog({ consent, t }: { consent: Consent; t: Texts }) {
   );
 }
 
-/** The column for the copilot at the right edge (EC-15). So far it holds the settings only. */
-export function CopilotColumn({ c, t, close }: { c: Copilot; t: Texts; close: () => void }) {
+/** The column for the copilot at the right edge (EC-15): the settings, the history and the field for a sentence. */
+export function CopilotColumn({
+  c,
+  t,
+  close,
+  state,
+  send,
+}: {
+  c: Copilot;
+  t: Texts;
+  close: () => void;
+  state: AppState;
+  send: (name: string, args?: unknown) => unknown;
+}) {
   const names: Record<Route, string> = { server: t.routeServer, own: t.routeOwn, cloud: t.routeCloud };
   const why = c.server !== 'checking' && !c.server.ok ? c.server : undefined;
   const modelSet = c.models.includes(c.model) || c.model === '' ? c.models : [...c.models, c.model];
@@ -234,102 +516,276 @@ export function CopilotColumn({ c, t, close }: { c: Copilot; t: Texts; close: ()
         <h2>{t.copilot}</h2>
         <IconButton icon="close" label={t.close} onClick={close} />
       </div>
-      <form className="copilot-form" onSubmit={(event) => event.preventDefault()}>
-        <fieldset>
-          <legend>{t.copilotRoute}</legend>
-          {(['server', 'own', 'cloud'] as Route[]).map((route) => (
-            <div key={route}>
-              <label className="choice">
+      <details
+        className="copilot-settings"
+        open={c.settingsOpen}
+        onToggle={(event) => c.setSettingsOpen(event.currentTarget.open)}
+      >
+        <summary>{t.copilotSettings}</summary>
+        <form className="copilot-form" onSubmit={(event) => event.preventDefault()}>
+          <fieldset>
+            <legend>{t.copilotRoute}</legend>
+            {(['server', 'own', 'cloud'] as Route[]).map((route) => (
+              <div key={route}>
+                <label className="choice">
+                  <input
+                    type="radio"
+                    name="route"
+                    checked={c.route === route}
+                    disabled={route === 'server' && (c.server === 'checking' || why !== undefined)}
+                    onChange={() => c.set({ route })}
+                  />
+                  {names[route]}
+                </label>
+                {/* Why the server cannot be chosen stands at the server, not under the route in use. */}
+                {route === 'server' && c.server === 'checking' && <p className="fine">{t.serverChecking}</p>}
+                {route === 'server' && why && (
+                  <p className="fine">
+                    {t.serverNone(
+                      SERVER,
+                      why.reason === 'notFound' ? '' : `${t.llmReasons[why.reason]} ${why.detail ?? ''}`,
+                    )}
+                  </p>
+                )}
+              </div>
+            ))}
+          </fieldset>
+          {c.route === 'own' && (
+            <>
+              <label>
+                {t.address}
                 <input
-                  type="radio"
-                  name="route"
-                  checked={c.route === route}
-                  disabled={route === 'server' && (c.server === 'checking' || why !== undefined)}
-                  onChange={() => c.set({ route })}
+                  className="mono"
+                  value={c.address}
+                  spellCheck={false}
+                  onChange={(event) => c.set({ address: event.target.value })}
                 />
-                {names[route]}
               </label>
-              {/* Why the server cannot be chosen stands at the server, not under the route in use. */}
-              {route === 'server' && c.server === 'checking' && <p className="fine">{t.serverChecking}</p>}
-              {route === 'server' && why && (
-                <p className="fine">
-                  {t.serverNone(
-                    SERVER,
-                    why.reason === 'notFound' ? '' : `${t.llmReasons[why.reason]} ${why.detail ?? ''}`,
-                  )}
-                </p>
-              )}
-            </div>
-          ))}
-        </fieldset>
-        {c.route === 'own' && (
-          <>
+              <p className="fine">{t.ownHint(location.origin)}</p>
+            </>
+          )}
+          {c.route !== 'server' && (
             <label>
-              {t.address}
+              {c.route === 'cloud' ? t.apiKey : t.apiKeyOptional}
               <input
+                type="password"
                 className="mono"
-                value={c.address}
+                autoComplete="off"
                 spellCheck={false}
-                onChange={(event) => c.set({ address: event.target.value })}
+                value={c.key}
+                onChange={(event) => c.setKey(event.target.value)}
               />
             </label>
-            <p className="fine">{t.ownHint(location.origin)}</p>
-          </>
-        )}
-        {c.route !== 'server' && (
-          <label>
-            {c.route === 'cloud' ? t.apiKey : t.apiKeyOptional}
-            <input
-              type="password"
-              className="mono"
-              autoComplete="off"
-              spellCheck={false}
-              value={c.key}
-              onChange={(event) => c.setKey(event.target.value)}
-            />
-          </label>
-        )}
-        {c.route !== 'server' && <p className="fine">{t.apiKeyHint}</p>}
-        {c.models.length > 0 ? (
-          <label>
-            {t.model}
-            <select value={c.model} onChange={(event) => c.setModel(event.target.value)}>
-              {modelSet.map((model) => (
-                <option key={model} value={model}>
-                  {model}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <label>
-            {t.model}
-            <input
-              className="mono"
-              value={c.model}
-              spellCheck={false}
-              onChange={(event) => c.setModel(event.target.value)}
-            />
-          </label>
-        )}
-        {c.models.length > 0 && <p className="fine">{t.modelsFound(c.models.length)}</p>}
-        <p className="where" aria-live="polite">
-          <b>{t.callsGoTo(c.where)}</b>
-          <br />
-          <span className="fine">{c.asks ? t.needsConsent : t.noConsent}</span>
-        </p>
-        <div className="actions">
-          <button type="button" className="button outlined" disabled={c.busy} onClick={c.check}>
-            {t.checkConnection}
-          </button>
-          {c.busy && (
-            <button type="button" className="button" onClick={c.cancel}>
-              {t.cancel}
-            </button>
           )}
-        </div>
-      </form>
+          {c.route !== 'server' && <p className="fine">{t.apiKeyHint}</p>}
+          {c.models.length > 0 ? (
+            <label>
+              {t.model}
+              <select value={c.model} onChange={(event) => c.setModel(event.target.value)}>
+                {modelSet.map((model) => (
+                  <option key={model} value={model}>
+                    {model}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label>
+              {t.model}
+              <input
+                className="mono"
+                value={c.model}
+                spellCheck={false}
+                onChange={(event) => c.setModel(event.target.value)}
+              />
+            </label>
+          )}
+          {c.models.length > 0 && <p className="fine">{t.modelsFound(c.models.length)}</p>}
+          <p className="where" aria-live="polite">
+            <b>{t.callsGoTo(c.where)}</b>
+            <br />
+            <span className="fine">{c.asks ? t.needsConsent : t.noConsent}</span>
+          </p>
+          <div className="actions">
+            <button type="button" className="button outlined" disabled={c.busy} onClick={c.check}>
+              {t.checkConnection}
+            </button>
+            {c.busy && (
+              <button type="button" className="button" onClick={c.cancel}>
+                {t.cancel}
+              </button>
+            )}
+          </div>
+        </form>
+      </details>
+      <ol className="copilot-history" aria-label={t.copilotHistory}>
+        {c.history.length === 0 && <li className="fine">{t.copilotEmpty}</li>}
+        {c.history.map((entry) => (
+          <li key={entry.id}>
+            <Line entry={entry} c={c} t={t} state={state} send={send} />
+          </li>
+        ))}
+      </ol>
+      <SentenceForm c={c} t={t} hasNet={state.net !== undefined} />
       {c.consent && <ConsentDialog consent={c.consent} t={t} />}
     </aside>
+  );
+}
+
+/** The field for a sentence: Enter sends, Shift+Enter is a new line. Without a working route it is disabled and says why (FC-71). */
+function SentenceForm({ c, t, hasNet }: { c: Copilot; t: Texts; hasNet: boolean }) {
+  const [text, setText] = useState('');
+  const can = c.ready && !c.busy;
+  const submit = () => {
+    const sentence = text.trim();
+    if (sentence === '' || !can) return;
+    c.ask(sentence).then((sent) => sent && setText(''));
+  };
+  return (
+    <form
+      className="copilot-send"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <label>
+        {t.copilotSentence}
+        <textarea
+          rows={3}
+          value={text}
+          disabled={!c.ready}
+          placeholder={t.copilotPlaceholder}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              submit();
+            }
+          }}
+        />
+      </label>
+      <p className="fine">{!hasNet ? t.copilotNeedsNet : c.ready ? t.copilotKeys : t.copilotSetup}</p>
+      {c.busy && <p className="fine">{t.copilotWaiting}</p>}
+      <div className="actions">
+        {c.busy && (
+          <button type="button" className="button" onClick={c.cancel}>
+            {t.cancel}
+          </button>
+        )}
+        <button type="submit" className="button primary" disabled={!can || text.trim() === ''}>
+          {t.send}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** One line of the history: the sentence, a question, a card with a proposal, or a failure. */
+function Line({
+  entry,
+  c,
+  t,
+  state,
+  send,
+}: {
+  entry: Entry;
+  c: Copilot;
+  t: Texts;
+  state: AppState;
+  send: (name: string, args?: unknown) => unknown;
+}) {
+  if (entry.type === 'sentence')
+    return (
+      <p className="said">
+        <b>{t.you}:</b> {entry.text}
+      </p>
+    );
+  if (entry.type === 'failed') return <p className="fine failed">{t.llmReasons[entry.reason]}</p>;
+  if (entry.type === 'question')
+    return (
+      <section className="card" aria-label={t.question}>
+        <h3>
+          {t.question}{' '}
+          <span className="llm-badge">
+            {t.llmBadge} · {entry.model}
+          </span>
+        </h3>
+        <p>{entry.question}</p>
+      </section>
+    );
+  const status = state.changeSets.find((change) => change.id === entry.change)?.status;
+  const source = { sentence: t.fromSentence, net: t.fromNet, interview: t.fromInterview };
+  return (
+    <section className="card" aria-label={t.proposalCard}>
+      <h3>
+        {t.proposalCard}{' '}
+        <span className="llm-badge">
+          {t.llmBadge} · {entry.model}
+        </span>
+      </h3>
+      {entry.kept.length === 0 && <p>{t.nothingProposed}</p>}
+      <ul className="kept">
+        {entry.kept.map((value, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the list is fixed once the card exists
+          <li key={i}>
+            <b>
+              {t.assumptionKinds[value.kind as keyof typeof t.assumptionKinds]} · {value.name}
+            </b>
+            <span className="change">
+              {value.old ?? t.fromData} → {value.value}
+            </span>
+            <q>{value.quote}</q>
+            <span className="fine">
+              {source[value.from]}
+              {value.estimated && ` · ${t.estimatedValue}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {entry.discarded.length > 0 && (
+        <>
+          <h4>{t.discardedValues}</h4>
+          <ul className="kept discarded">
+            {entry.discarded.map((value, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: the list is fixed once the card exists
+              <li key={i}>
+                <b>
+                  {t.assumptionKinds[value.kind as keyof typeof t.assumptionKinds]} · {value.name}
+                </b>
+                <span className="change">{value.value}</span>
+                <q>{value.quote}</q>
+                <span className="fine">{t.discardReason[value.reasonOf]}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {entry.note && <p>{entry.note}</p>}
+      <div className="actions">
+        {status && status !== 'proposed' && <span className="status">{t.status[status]}</span>}
+        {status === 'proposed' && (
+          <>
+            <button
+              type="button"
+              className="button outlined"
+              onClick={() => send('change.confirm', { id: entry.change })}
+            >
+              {t.confirm}
+            </button>
+            <button
+              type="button"
+              className="button"
+              onClick={() => send('change.reject', { id: entry.change })}
+            >
+              {t.reject}
+            </button>
+          </>
+        )}
+        <button type="button" className="button" title={t.proposalSaveHint} onClick={() => c.save(entry)}>
+          {t.proposalSave}
+        </button>
+      </div>
+    </section>
   );
 }

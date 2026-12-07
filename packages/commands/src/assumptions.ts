@@ -1,5 +1,5 @@
 import type { Domain } from '@petri/domainview';
-import { createRng, isTimed } from '@petri/engine';
+import { createRng, createRun, isTimed } from '@petri/engine';
 import { type Marking, tokenCount } from '@petri/kernel-api';
 import { analyzeRoles, isJsonNet, type Net } from '@petri/model';
 import type { Scenario } from '@petri/scenario';
@@ -296,6 +296,22 @@ export function withAssumption(
   return after;
 }
 
+/**
+ * The scenario with several assumptions set, one after the other. Each step starts from the run of the
+ * step before, so that a number of tokens set first is not lost when the next is written out.
+ */
+export function withAssumptions(
+  state: AppState,
+  changes: (Pick<Assumption, 'kind' | 'element'> & { value: number })[],
+): Scenario {
+  let now = state;
+  for (const { value, ...which } of changes) {
+    const scenario = withAssumption(now, which, value);
+    now = { ...now, scenario, run: createRun(now.net as Net, scenario) };
+  }
+  return now.scenario as Scenario;
+}
+
 const ARRIVING: Assumption['kind'][] = ['arrivals', 'period', 'periods', 'random'];
 
 function changed(
@@ -405,4 +421,25 @@ export function withSeed(state: AppState, seed: number): Scenario {
   if (period !== undefined) periodOf.set(scenario, period);
   const random = assumptionsOf(state).find((a) => a.kind === 'random' && a.value === 1);
   return random ? withAssumption({ ...state, scenario }, random, 1) : scenario;
+}
+
+/**
+ * What the copilot is told of the state, as plain data (EC-7): the assumptions with the id
+ * `<kind>:<element>` and their names in the domain view, the labels of the net, and the words of the interview.
+ */
+export function copilotContext(state: AppState) {
+  const net = state.net as Net;
+  const words = Object.values(state.interview?.answers ?? {})
+    .flatMap((answer) => [answer.text, answer.note])
+    .filter((text): text is string => !!text)
+    .join('\n');
+  return {
+    assumptions: assumptionsOf(state).map((a) => ({
+      id: `${a.kind}:${a.element}`,
+      name: a.name,
+      value: a.value,
+    })),
+    net: { id: net.id, labels: [...net.places, ...net.transitions].map((node) => node.label || node.id) },
+    interview: words || undefined,
+  };
 }

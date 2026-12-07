@@ -563,6 +563,7 @@ function Changes({ state, preview, lang, t, send, afterChange }: TabProps & { af
                       : t.scenario}
                   {change.note && ` (${change.note})`}
                 </code>
+                {change.llm && <span className="llm-badge">{t.fromCopilot(change.llm.model)}</span>}
                 {change.status === 'proposed' && (
                   <span className="group">
                     <button

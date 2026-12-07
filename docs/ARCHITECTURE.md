@@ -222,8 +222,34 @@ and leaves the state as it was.
   `enrichmentFromInterview` turns its structured answers into an enrichment, which is proposed as any other.
   The page keeps a draft per net hash in the browser; the questions are data in `interview.ts`.
 
-This is also the seam for a copilot of a later stage: it would produce the same commands and change sets,
-with another origin.
+- The copilot (CP3, CP4) produces the same commands and change sets, with the origin `llm`. `change.propose`
+  takes an optional `llm`, the provenance (`Provenance` in `@petri/model`): route, model, parameters set,
+  template with version, request, answer as text and the time, which the interface sets. With it the change
+  set has the origin `llm`; without it `user`.
+
+### The copilot pipeline
+
+Everything but the call is in core packages without DOM and network; the LLM never runs a net (RC-3) and
+never acts: its answer becomes a change set that a person confirms or rejects as a whole.
+
+1. `copilotContext(state)` (`@petri/commands`) reads the state as plain data: the assumptions of
+   `assumptionsOf` with the id `<kind>:<element>` and their names in the domain view, the labels of the net,
+   the words of the interview. A sentence changes assumptions only; a change of the structure gets a question back.
+2. `sidebarRequest` (`@petri/copilot`, template `sidebar` version 1, in English) builds the request from that and
+   the sentence, and the previous question if the sentence answers it. The schema `Answer` goes along.
+3. A block of `llms` makes the call (the interface brings `fetch`, the consent and the time limit).
+4. `parseAnswer` reads plain JSON, JSON in a fence or the first `{…}` block and validates it; failing that,
+   `badResponse` with the path of the error. `checkValues` rejects an answer that names an unknown assumption
+   (`unknownAssumption`) and discards a value whose quote is not word for word in the source it names
+   (whitespace collapsed) or that is not an integer of 0 or more. `ask` does all of it and returns a failure,
+   a question, or a proposal with what was kept and what was discarded.
+5. `withAssumptions` (`@petri/commands`) applies the kept values one after the other to a copy of the state;
+   the new scenario goes through `change.propose` with the provenance, and is confirmed or rejected as a whole.
+6. A saved proposal (`copilot-proposal`, `docs/FORMATS.md`) is loaded through the same steps 4 and 5, with the
+   block `recorded` answering from the saved text: no call.
+
+The column in `@petri/web` (`copilot.tsx`) does the call part: consent for routes that need it, abort, the time
+limit, and the memory of the answer format that worked for an address and model (`localStorage`).
 
 ## Domain view
 

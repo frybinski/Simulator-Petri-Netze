@@ -24,6 +24,8 @@ export const REASONS = [
   'truncated',
   'badResponse',
   'httpError',
+  /** The answer names an assumption that is not in the list (FC-12). */
+  'unknownAssumption',
 ] as const;
 export type LlmReason = (typeof REASONS)[number];
 
@@ -236,3 +238,5 @@ llms.register({
     return options.signal?.aborted ? { ok: false, reason: 'aborted' } : { ok: true, models: ['recorded'] };
   },
 });
+
+export * from './sidebar.ts';

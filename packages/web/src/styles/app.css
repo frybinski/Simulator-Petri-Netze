@@ -2102,3 +2102,147 @@ code {
   background: var(--mark);
   color: var(--mark-ink);
 }
+
+/* The copilot: settings folded away once a route works, the history, the field for a sentence. */
+.side.copilot {
+  display: flex;
+  flex-direction: column;
+}
+
+.copilot-settings > summary {
+  padding: var(--space-1) var(--space-4) var(--space-2);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.copilot-history {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  overflow: auto;
+  list-style: none;
+}
+
+.copilot-history .said {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.copilot-history .failed {
+  color: var(--ink-2);
+}
+
+.copilot-history .card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.copilot-history .card h3,
+.copilot-history .card h4,
+.copilot-history .card p {
+  margin: 0;
+}
+
+.copilot-history .card h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-m);
+}
+
+.copilot-history .card h4 {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.llm-badge {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
+  background: var(--mark-soft);
+  color: var(--mark-text);
+  font-size: var(--text-s);
+  font-weight: normal;
+  overflow-wrap: anywhere;
+}
+
+.kept {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kept li {
+  display: grid;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.kept .change {
+  font-variant-numeric: tabular-nums;
+}
+
+.kept q {
+  color: var(--ink-2);
+}
+
+.kept.discarded {
+  color: var(--ink-2);
+}
+
+.copilot-send .actions,
+.copilot-history .card .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.copilot-history .status {
+  margin-right: auto;
+  color: var(--ink-2);
+}
+
+.copilot-send {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--line);
+  background: var(--chrome);
+}
+
+.copilot-send label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--ink-2);
+}
+
+.copilot-send textarea {
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.copilot-send textarea:disabled {
+  background: var(--chrome);
+}
+
+.copilot-send .actions .button.primary {
+  background: var(--mark);
+  color: var(--mark-ink);
+}
