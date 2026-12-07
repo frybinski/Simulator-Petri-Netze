@@ -1,0 +1,50 @@
+# Ingress of the group's server: copy to /opt/containers/ingress-nginx/nginx/templates/ (see docs/DEPLOY.md).
+# Built after the one of the Petri Net Modeler (petri.http.conf.template).
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+
+    server_name                 simulator.aifb-bis-gpu01.aifb.kit.edu;
+    include                     /options/tls_ssl.conf;
+
+    access_log                  /var/log/nginx/simulator_access.log main;
+    error_log                   /var/log/nginx/simulator_error.log notice;
+
+    client_max_body_size        10m;
+
+    # Only the KIT network (IPv4 and IPv6), as for the Petri Net Modeler
+    allow 129.13.0.0/16;
+    allow 141.3.0.0/16;
+    allow 141.52.0.0/16;
+    allow 2a00:1398::/32;
+    allow 10.0.12.1;  # IPv6 clients through Docker's proxy, until IPv6 is set up in the ingress network
+    deny  all;
+
+    # In variables, so that nginx starts even while a service is down
+    set $upstream_simulator http://petri-simulator:8080;
+    set $upstream_pnm       http://pnm:8080;
+
+    location / {
+        proxy_pass                         $upstream_simulator;
+        proxy_http_version                 1.1;
+        proxy_set_header Connection        "";
+        proxy_set_header Host              $host;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # The copilot ("Server dieser Seite"): straight to the proxy of the Petri Net Modeler, which holds the key
+    # and checks the client's address itself (HANDOVER H154, H158)
+    location /llm/ {
+        proxy_pass                         $upstream_pnm;
+        proxy_http_version                 1.1;
+        proxy_set_header Connection        "";
+        proxy_set_header Host              $host;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering                    off;
+        proxy_read_timeout                 300s;
+        proxy_send_timeout                 300s;
+    }
+}

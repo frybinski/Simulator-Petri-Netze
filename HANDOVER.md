@@ -1998,6 +1998,26 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   Port des Proxys für `LLM_UPSTREAM`, und ob der Proxy des Modelers Aufrufe einer anderen Seite annimmt. Nicht
   geprüft: ein Lauf auf dem Server.
 
+- **H158 Vorlage für den Ingress des Servers (Fabian, 07.12.2026).** Fabian hat die Vorlage des Petri Net Modelers
+  gezeigt (`/opt/containers/ingress-nginx/nginx/templates/petri.http.conf.template`, Host `petri.…`, nur Netz des
+  KIT, Adressen in Variablen, Neuladen ohne Neustart). Gebaut nach ihrem Muster:
+  `deploy/ingress/simulator.http.conf.template` für `simulator.aifb-bis-gpu01.aifb.kit.edu`. `/` geht an den
+  Container `petri-simulator:8080` (in `deploy/compose.yml` umbenannt, vorher `simulator`), `/llm/` direkt an
+  `pnm:8080` mit denselben Einstellungen wie beim Modeler. Anleitung in `docs/DEPLOY.md` neu gefasst.
+  Ersetzt den Weg aus H157 für diesen Server: Ginge `/llm/v1` über den Container des Simulators, käme der Aufruf
+  bei pnm von dessen interner Adresse an, und die zweite Prüfung der Adresse dort (`PNM_ALLOWED_NETS`) lehnte ihn
+  vermutlich ab. Über den Ingress sieht pnm dieselbe Kette `X-Forwarded-For` wie beim Modeler. `LLM_UPSTREAM` bleibt
+  für einen Betrieb ohne diesen Ingress und ist hier leer.
+  Geprüft hier mit Docker: ein nachgestellter Ingress (`nginx:1.29-alpine`, eigenes Zertifikat, `resolver` in
+  einer Datei wie `tls_ssl.conf`) mit der Vorlage, dem Image des Simulators und einem nachgestellten pnm. Die Seite
+  kommt über HTTP/2; `GET /llm/v1/models` und `POST /llm/v1/chat/completions` kommen bei pnm mit unverändertem Pfad,
+  dem Host des Simulators und `X-Forwarded-For` an; der Befehl zum Neuladen läuft; ist pnm aus, bleibt die Seite
+  erreichbar (`/llm/` 502), ist der Simulator aus, 502. Für den Test geändert, weil die Umgebung es nicht anders
+  kann: `deny all` durch `allow all` ersetzt, `listen [::]:443` entfernt (hier kein IPv6).
+  Nicht geprüft: ob der Name `simulator.…` im DNS steht und das Zertifikat aus `tls_ssl.conf` ihn deckt (bei
+  `petri.…` und `ollama-webui.…` ist es so), ob pnm Aufrufe mit fremdem Host oder Origin annimmt, ein Lauf auf dem
+  Server.
+
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
 - **H120** Der Weg zum LLM soll beides bieten, Cloud und lokal, der Nutzer wählt. Für den Weg über die
