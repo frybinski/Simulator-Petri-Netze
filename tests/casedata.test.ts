@@ -9,6 +9,7 @@ import {
   caseDataProposal,
   convert,
   createApp,
+  elementsOf,
   emptyInterview,
   figuresOfScenarios,
   interviewConversion,
@@ -35,8 +36,8 @@ import { analyzeRoles, isJsonNet, type Net, netHash, violation } from '@petri/mo
 import type { Scenario } from '@petri/scenario';
 import { describe, expect, it } from 'vitest';
 import { commandsFor } from '../packages/web/src/store.ts';
-import { HALL_ANSWER, PRINT_SHOP } from './data-answers.ts';
-import { jsonnetWasm, readExample } from './examples.ts';
+import { HALL_ANSWER, PRINT_SHOP, RECLAIM, RECLAIM_STEPS } from './data-answers.ts';
+import { jsonnetWasm, readExample, readFixture } from './examples.ts';
 
 await prepareJsonKernel(jsonnetWasm());
 
@@ -900,6 +901,149 @@ describe('the running number of a case belongs to the tool', () => {
     const { net, scenario } = jsonOf(state);
     const data = caseDataFrom({ fields: [{ ...own, values: [1] }], guards: [], updates: [], delays: [] });
     expect(() => applyCaseData(net, scenario, data)).toThrow(/'case_id' is the running number of a case/);
+  });
+});
+
+describe('the whole path from a PNML file in the form pm4py writes', () => {
+  /** The file loaded and the interview answered, as a person would on the page. */
+  function complaints() {
+    const app = createApp();
+    const run = (name: string, args?: unknown) => app.dispatch({ name, args });
+    for (const command of commandsFor('reklamation.pnml', readFixture('reklamation.pnml')))
+      app.dispatch(command);
+    const net = app.getState().net as Net;
+    const step = (label: string) => net.transitions.find((t) => t.label === label)?.id as string;
+    let interview = emptyInterview(net);
+    const say = (key: string, answer: Parameters<typeof withAnswer>[2]) => {
+      interview = withAnswer(interview, key, answer);
+    };
+    say('1.4', { value: 'hours' });
+    say('2.2:source', { text: 'Reklamationen mit Warenwert und Grund.' });
+    for (const [label, who, count, hours] of [
+      ['Reklamation erfassen', 'Sachbearbeitung', 2, 1],
+      ['Ware prüfen', 'Lager', 1, 4],
+      ['Kulanz prüfen', 'Sachbearbeitung', 2, 2],
+      ['Entscheiden', 'Teamleitung', 1, 1],
+    ] as const) {
+      say(`2.3:${step(label)}`, { text: who, count });
+      say(`2.4:${step(label)}`, { value: hours });
+    }
+    say(`2.4:${step('Erstatten')}`, { value: 1, estimated: true });
+    say(`2.4:${step('Ablehnen')}`, { value: 1, estimated: true });
+    say(`2.4:${step('Rückfrage an Kunden')}`, { value: 8 });
+    say('2.5:p_6', {
+      text: 'Bei einem Warenwert unter 50 Euro wird immer erstattet. Sonst wird etwa jede dritte Reklamation abgelehnt, und bei jeder zehnten fragen wir einmal beim Kunden nach.',
+    });
+    say('2.6', { value: 5 });
+    say('3.2:arrivals', { value: 10 });
+    say('3.2:period', { value: 8 });
+    say('3.2:periods', { value: 1 });
+    say('3.4', { value: true });
+    say('3.4a:1', { text: 'Zweite Teamleitung', changes: [{ assumption: 'count:r_teamleitung', value: 2 }] });
+    run('interview.set', { interview });
+    return { run, state: (): AppState => app.getState() };
+  }
+
+  it('asks about the steps that do work, not about a silent one', () => {
+    const net = complaints().state().net as Net;
+    // The silent step of the discovered net has no label; the routing steps of the sorting hall have none either.
+    expect(elementsOf(net).transitions).toHaveLength(7);
+    expect(elementsOf(net).transitions).not.toContain('tau_split');
+    expect(elementsOf(hall().state().net as Net).transitions).toEqual([
+      't_scan',
+      't_sort',
+      't_tor_a',
+      't_tor_b',
+      't_tor_x',
+    ]);
+    // A net that names none of its steps is asked about all of them.
+    const bare = createApp();
+    const places = [
+      { id: 'p_a', kind: 'start', initialTokens: 0 },
+      { id: 'p_b', initialTokens: 0 },
+      { id: 'p_c', kind: 'end', initialTokens: 0 },
+    ];
+    const arcs = [
+      ['p_a', 't_1'],
+      ['t_1', 'p_b'],
+      ['p_b', 't_2'],
+      ['t_2', 'p_c'],
+    ].map(([source, target]) => ({ source, target, weight: 1 }));
+    const file = {
+      format: 'net',
+      version: 1,
+      id: 'bare',
+      places,
+      transitions: [{ id: 't_1' }, { id: 't_2' }],
+      arcs,
+    };
+    for (const command of commandsFor('bare.json', JSON.stringify(file))) bare.dispatch(command);
+    expect(elementsOf(bare.getState().net as Net).transitions).toEqual(['t_1', 't_2']);
+  });
+
+  it('becomes a JSON net from the answers alone, and its scenarios compute', () => {
+    const x = complaints();
+    const id = x.run('change.propose', { target: 'net', content: interviewConversion(x.state()) });
+    x.run('change.confirm', { id });
+    expect(isJsonNet(x.state().net as Net)).toBe(true);
+    const figures = figuresOfScenarios(x.state());
+    expect(figures.map((f) => [f.name, f.figures?.reason, f.figures?.left, f.figures?.entered])).toEqual([
+      [undefined, 'completed', 15, 15],
+      ['Zweite Teamleitung', 'completed', 15, 15],
+    ]);
+  });
+
+  it('takes data and rules with the ids of a discovered net, a join, a way back and a named resource', async () => {
+    const x = complaints();
+    const { reply, content } = await contentOf(x.state(), RECLAIM);
+    expect(reply.discarded).toEqual([]);
+    expect(proposalReport(x.state(), content)).toMatchObject({
+      reason: 'completed',
+      left: 15,
+      entered: 15,
+      failed: 0,
+      lost: [],
+    });
+    const id = x.run('change.propose', { target: 'net', content });
+    x.run('change.confirm', { id });
+    x.run('run.finish');
+    const state = x.state();
+    expect(outcomeOf(state)).toMatchObject({ reason: 'completed', left: 15, entered: 15 });
+    expect(state.run?.failures()).toEqual([]);
+    type Complaint = {
+      case_id: number;
+      warenwert: number;
+      ablehnen: boolean;
+      rueckfragen: number;
+      gefragt: number;
+      entschieden_von: string;
+    };
+    const done = state.run?.marking().sink as Complaint[];
+    expect(done.map((d) => d.case_id).sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 15 }, (_, i) => i + 1),
+    );
+    // Both branches meet again as one case, asked as often as its data says, decided by the one team lead.
+    for (const d of done) {
+      expect(d.gefragt).toBe(d.rueckfragen);
+      expect(d.entschieden_von).toBe('Teamleitung 1');
+    }
+    const fired = (transition: string) =>
+      (state.run?.bundles ?? []).flatMap((b) =>
+        b.events.flatMap((e) =>
+          e.type === 'start' && e.transition === transition
+            ? [(e as unknown as { binding: { case: Complaint } }).binding.case]
+            : [],
+        ),
+      );
+    expect(fired(RECLAIM_STEPS.ask)).toHaveLength(1);
+    expect(fired(RECLAIM_STEPS.reject).every((c) => c.warenwert >= 50 && c.ablehnen)).toBe(true);
+    expect(fired(RECLAIM_STEPS.refund).every((c) => c.warenwert < 50 || !c.ablehnen)).toBe(true);
+    expect(fired(RECLAIM_STEPS.reject).length + fired(RECLAIM_STEPS.refund).length).toBe(15);
+    // The scenario with a second team lead still computes on the net with data.
+    expect(figuresOfScenarios(state).map((f) => [f.name, f.figures?.left])).toEqual([
+      [undefined, 15],
+      ['Zweite Teamleitung', 15],
+    ]);
   });
 });
 

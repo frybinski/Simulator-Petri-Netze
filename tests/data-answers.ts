@@ -80,3 +80,71 @@ export const HALL_ANSWER: CaseDataAnswer = {
   delays: [],
   missing: [],
 };
+
+/** The steps of `tests/fixtures/reklamation.pnml` by what they do; their ids are those of a discovered net. */
+export const RECLAIM_STEPS = {
+  decide: 'c4e8d2a6-1b7f-4c93-a0e5-2d3f4a5b6c04',
+  refund: 'e9b1f3c7-6a2d-4e58-9c0b-7d8e9f0a1b05',
+  reject: 'a2c4e6f8-0b1d-4f3a-8e5c-9a7b6c5d4e06',
+  ask: 'f1e2d3c4-b5a6-4978-8a9b-0c1d2e3f4a07',
+};
+
+/** For the complaints: who is refunded, who is rejected, who is asked once, and who decided. */
+export const RECLAIM: CaseDataAnswer = {
+  note: 'Jede Reklamation trägt Warenwert, ob sie abgelehnt wird und ob nachgefragt wird.',
+  fields: [
+    {
+      name: 'warenwert',
+      type: 'integer',
+      values: ['30', '120', '45', '200', '80', '60'],
+      ...entry('Reklamationen mit Warenwert und Grund.', 'interview', true),
+    },
+    {
+      name: 'ablehnen',
+      type: 'boolean',
+      values: ['false', 'false', 'true'],
+      ...entry('etwa jede dritte Reklamation abgelehnt', 'interview', true),
+    },
+    {
+      name: 'rueckfragen',
+      type: 'integer',
+      values: ['0', '0', '0', '0', '0', '0', '0', '0', '0', '1'],
+      ...entry('bei jeder zehnten fragen wir einmal beim Kunden nach', 'interview', true),
+    },
+    { name: 'gefragt', type: 'integer', values: ['0'], ...entry('fragen wir einmal beim Kunden nach') },
+    { name: 'entschieden_von', type: 'string', values: ['offen'], ...entry('Teamleitung') },
+  ],
+  guards: [
+    {
+      transition: RECLAIM_STEPS.ask,
+      expression: 'case.gefragt < case.rueckfragen',
+      ...entry('bei jeder zehnten fragen wir einmal beim Kunden nach'),
+    },
+    {
+      transition: RECLAIM_STEPS.refund,
+      expression: 'case.gefragt >= case.rueckfragen && (case.warenwert < 50 || !case.ablehnen)',
+      ...entry('Bei einem Warenwert unter 50 Euro wird immer erstattet.'),
+    },
+    {
+      transition: RECLAIM_STEPS.reject,
+      expression: 'case.gefragt >= case.rueckfragen && case.warenwert >= 50 && case.ablehnen',
+      ...entry('Sonst wird etwa jede dritte Reklamation abgelehnt'),
+    },
+  ],
+  updates: [
+    {
+      transition: RECLAIM_STEPS.ask,
+      field: 'gefragt',
+      expression: 'case.gefragt + 1',
+      ...entry('fragen wir einmal beim Kunden nach'),
+    },
+    {
+      transition: RECLAIM_STEPS.decide,
+      field: 'entschieden_von',
+      expression: 'r_teamleitung.name',
+      ...entry('Teamleitung'),
+    },
+  ],
+  delays: [],
+  missing: [],
+};

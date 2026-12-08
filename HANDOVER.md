@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 08.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
+Stand: 08.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -18,7 +18,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 849 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 852 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 50 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -2740,6 +2740,32 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      früherer Vorschlag ins Netz geschrieben hat, sieht sie nicht (`shortcut:` im Code). (b) „Fall einlegen“ lehnt der Kern für ein
      JSON-Netz ab (wie bisher), es entsteht also kein Fall ohne Nummer. (c) Weiter keine Rückfragen und keine neuen Schritte durch das
      Sprachmodell; kein Test mit einem echten Sprachmodell.
+
+- **H175 Probelauf des ganzen Wegs mit einer PNML-Datei (Anlass: Fabian will mit einer PNML-Datei von vorne beginnen, 08.12.2026).**
+  Der Weg ab PNML war bisher nicht als Ganzes geprüft; die Tests begannen mit einem vorbereiteten Interview.
+  1. **Die Datei.** `tests/fixtures/reklamation.pnml`, von Hand in der Form geschrieben, die pm4py für ein entdecktes Netz schreibt (am
+     Quelltext des Exporters von pm4py 2.7.23 geprüft): Kennungen der Transitionen sind UUIDs, Stellen heißen `source`, `p_1`, …,
+     `sink`, ein stiller Schritt (`tau_split`, `$invisible$`), zwei nebenläufige Zweige, eine Auswahl aus drei Wegen, ein Rückweg,
+     `finalmarkings`. Bereich: Bearbeitung von Reklamationen, keine echten Daten. Keines der bisherigen Beispiele ist ein entdecktes Netz.
+  2. **In der Oberfläche durchgespielt** (gebaute Anwendung, Chromium, Eingaben getippt wie ein Nutzer): Datei laden, Interview in allen
+     drei Teilen ausfüllen (Einheit, Ressourcen, Dauern, Text zur Verzweigung, Fälle, Ankünfte, ein Szenario „Zweite Teamleitung“),
+     „JSON-Netz bilden“, Vorschau, Bestätigen, bis zum Ende rechnen (15 von 15), „Alle Szenarien rechnen“ mit 10 Läufen. Dann derselbe
+     Weg mit „Daten und Regeln vorschlagen“ und einer von Hand geschriebenen Antwort anstelle eines Sprachmodells: Probelauf 15 von 15,
+     kein gescheiterter Ausdruck, Bestätigen, Lauf 15 von 15. Keine Fehlermeldung, kein Fehler in der Konsole.
+  3. **Geändert.** Das Interview fragte auch beim stillen Schritt nach Ressource und Dauer. `elementsOf` nennt jetzt nur Schritte mit
+     Beschriftung (ein Schritt ohne Beschriftung ist nach dem Datenmodell still); hat ein Netz gar keine Beschriftung, bleiben alle. Das
+     trifft auch die drei Weichen der Sortierhalle (`t_zu_a`, `t_zu_b`, `t_zu_x`). Die Annahme „Dauer tau_split“ gibt es weiter.
+  4. **Als Tests festgehalten** (`tests/casedata.test.ts`, 3 neue; Antwort `RECLAIM` in `tests/data-answers.ts`): Schritte ohne den stillen;
+     JSON-Netz allein aus den Antworten, beide Szenarien 15 von 15; Daten und Regeln mit den Kennungen eines entdeckten Netzes: jede
+     Nummer 1 bis 15 einmal am Ende, nachgefragt so oft wie die Daten sagen (einmal), abgelehnt nur bei Warenwert ab 50 und Merkmal,
+     entschieden von „Teamleitung 1“. Stand: `npm run check` 852 Tests, `npm run test:browser` 50 bestanden, 2 übersprungen.
+  5. **Aufgefallen, nicht geändert.** (a) Der Knopf „Daten und Regeln vorschlagen“ im Interview ist erst frei, wenn die Spalte „Copilot“
+     einmal geöffnet war (erst dann fragt die Seite den eigenen Server nach Modellen, NC-01). (b) Ein entdecktes Netz hat Stellen ohne
+     sprechende Namen; das Interview fragt trotzdem zu jeder („Stelle p_2: Was wartet hier?“). (c) Der stille Schritt steht in der
+     Fachsicht als Station „tau_split“. (d) Wer in der ersten Sekunde nach dem Öffnen der Seite eine Datei lädt, bevor Jsonnet da ist,
+     dem ersetzt das Startbeispiel die Datei (`main.tsx` lädt es ohne Blick auf den Zustand). (e) Mit Daten rechnen 20 Läufe dieses
+     Netzes rund 8 s. (f) Ohne Regeln entscheidet an der Verzweigung der Zufall, der Rückweg von 8 Stunden prägt dann das Ergebnis; das
+     Szenario mit zweiter Teamleitung zeigt deshalb keinen Vorteil.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

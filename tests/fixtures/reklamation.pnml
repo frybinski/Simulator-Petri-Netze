@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Written by hand in the form pm4py writes a discovered net: ids that are no names, a silent step, two
+     concurrent branches, a choice and a way back. Handling of complaints; no real data. -->
+<pnml>
+  <net id="net1" type="http://www.pnml.org/version-2009/grammar/pnmlcoremodel">
+    <name><text>net1</text></name>
+    <page id="n0">
+      <place id="source"><name><text>source</text></name><initialMarking><text>1</text></initialMarking></place>
+      <place id="p_1"><name><text>p_1</text></name></place>
+      <place id="p_2"><name><text>p_2</text></name></place>
+      <place id="p_3"><name><text>p_3</text></name></place>
+      <place id="p_4"><name><text>p_4</text></name></place>
+      <place id="p_5"><name><text>p_5</text></name></place>
+      <place id="p_6"><name><text>p_6</text></name></place>
+      <place id="sink"><name><text>sink</text></name></place>
+      <transition id="0a6e5a2f-5c0d-4a60-9a51-0d2f3b3f8a11"><name><text>Reklamation erfassen</text></name></transition>
+      <transition id="tau_split"><name><text>tau_split</text></name><toolspecific tool="ProM" version="6.4" activity="$invisible$" localNodeID="b1"/></transition>
+      <transition id="3d1c7b9e-2f44-4f0e-8a5d-6c1e2b7a9c02"><name><text>Ware prüfen</text></name></transition>
+      <transition id="7f2a9c10-8b3e-4d7a-b6c2-91e4d5f0a303"><name><text>Kulanz prüfen</text></name></transition>
+      <transition id="c4e8d2a6-1b7f-4c93-a0e5-2d3f4a5b6c04"><name><text>Entscheiden</text></name></transition>
+      <transition id="e9b1f3c7-6a2d-4e58-9c0b-7d8e9f0a1b05"><name><text>Erstatten</text></name></transition>
+      <transition id="a2c4e6f8-0b1d-4f3a-8e5c-9a7b6c5d4e06"><name><text>Ablehnen</text></name></transition>
+      <transition id="f1e2d3c4-b5a6-4978-8a9b-0c1d2e3f4a07"><name><text>Rückfrage an Kunden</text></name></transition>
+      <arc id="a1" source="source" target="0a6e5a2f-5c0d-4a60-9a51-0d2f3b3f8a11"/>
+      <arc id="a2" source="0a6e5a2f-5c0d-4a60-9a51-0d2f3b3f8a11" target="p_1"/>
+      <arc id="a3" source="p_1" target="tau_split"/>
+      <arc id="a4" source="tau_split" target="p_2"/>
+      <arc id="a5" source="tau_split" target="p_3"/>
+      <arc id="a6" source="p_2" target="3d1c7b9e-2f44-4f0e-8a5d-6c1e2b7a9c02"/>
+      <arc id="a7" source="3d1c7b9e-2f44-4f0e-8a5d-6c1e2b7a9c02" target="p_4"/>
+      <arc id="a8" source="p_3" target="7f2a9c10-8b3e-4d7a-b6c2-91e4d5f0a303"/>
+      <arc id="a9" source="7f2a9c10-8b3e-4d7a-b6c2-91e4d5f0a303" target="p_5"/>
+      <arc id="a10" source="p_4" target="c4e8d2a6-1b7f-4c93-a0e5-2d3f4a5b6c04"/>
+      <arc id="a11" source="p_5" target="c4e8d2a6-1b7f-4c93-a0e5-2d3f4a5b6c04"/>
+      <arc id="a12" source="c4e8d2a6-1b7f-4c93-a0e5-2d3f4a5b6c04" target="p_6"/>
+      <arc id="a13" source="p_6" target="e9b1f3c7-6a2d-4e58-9c0b-7d8e9f0a1b05"/>
+      <arc id="a14" source="p_6" target="a2c4e6f8-0b1d-4f3a-8e5c-9a7b6c5d4e06"/>
+      <arc id="a15" source="p_6" target="f1e2d3c4-b5a6-4978-8a9b-0c1d2e3f4a07"/>
+      <arc id="a16" source="e9b1f3c7-6a2d-4e58-9c0b-7d8e9f0a1b05" target="sink"/>
+      <arc id="a17" source="a2c4e6f8-0b1d-4f3a-8e5c-9a7b6c5d4e06" target="sink"/>
+      <arc id="a18" source="f1e2d3c4-b5a6-4978-8a9b-0c1d2e3f4a07" target="p_1"/>
+    </page>
+    <finalmarkings><marking><place idref="sink"><text>1</text></place></marking></finalmarkings>
+  </net>
+</pnml>

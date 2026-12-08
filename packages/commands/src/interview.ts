@@ -179,7 +179,12 @@ export function elementsOf(net: Net): {
   return {
     casePlaces: caseFlow.filter((p) => kinds[p.id] !== 'end').map((p) => p.id),
     branches: caseFlow.filter((p) => net.arcs.filter((a) => a.source === p.id).length > 1).map((p) => p.id),
-    transitions: net.transitions.map((t) => t.id),
+    // A silent step (no label, such as the `tau` of a discovered net) does no work to ask about. A net
+    // without any label is asked about all of its steps.
+    transitions: (net.transitions.some((t) => t.label)
+      ? net.transitions.filter((t) => t.label)
+      : net.transitions
+    ).map((t) => t.id),
     known,
   };
 }
