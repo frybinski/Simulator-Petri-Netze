@@ -416,7 +416,8 @@ const de = {
     'Jeder Fall trägt diese Felder, die Regeln lesen sie. Das Werkzeug baut das Netz daraus; das Sprachmodell schreibt kein Netz.',
   dataFields: 'Daten je Fall',
   dataFieldLine: (name: string, type: string, values: string) => `${name} (${type}): ${values}`,
-  dataValuesInTurn: 'Die Fälle bekommen die Werte der Reihe nach.',
+  dataValuesInTurn:
+    'Die Fälle bekommen die Werte der Reihe nach. Dazu gibt das Werkzeug jedem Fall eine laufende Nummer (case_id): Wo Zweige zusammenlaufen, treffen sich nur Teile desselben Falls. Ressourcen bekommen Namen wie „Drucker 1“.',
   dataRules: 'Regeln an den Verzweigungen',
   dataBranch: (name: string) => `Verzweigung ${name}`,
   dataNoGuard: 'ohne Regel',
@@ -446,9 +447,10 @@ const de = {
   dataDiscard: {
     quote: 'Die Fundstelle steht nicht wörtlich in der Quelle.',
     value: 'Ein Wert passt nicht zum Typ des Feldes.',
-    name: 'Der Name ist kein Name für ein Feld oder kommt zweimal vor.',
+    name: 'Der Name ist kein Name für ein Feld, kommt zweimal vor oder gehört dem Werkzeug (case_id).',
     expression: 'Der Ausdruck lädt etwas von außen nach.',
-    field: 'Der Ausdruck braucht ein Feld, das es nicht gibt oder das verworfen wurde.',
+    field:
+      'Der Ausdruck braucht ein Feld, das es nicht gibt oder das verworfen wurde, oder eine Ressource, die dieser Schritt nicht nutzt.',
   },
   // Copilot (CP4): the sentence field, the history and the cards of questions and proposals
   copilotSettings: 'Einstellungen',
@@ -900,7 +902,8 @@ const en: Texts = {
     'Every case carries these fields, and the rules read them. The tool builds the net from them; the language model writes no net.',
   dataFields: 'Data per case',
   dataFieldLine: (name, type, values) => `${name} (${type}): ${values}`,
-  dataValuesInTurn: 'The cases get the values in turn.',
+  dataValuesInTurn:
+    'The cases get the values in turn. The tool also gives every case a running number (case_id): where branches join, only parts of the same case meet. Resources get names like "Printer 1".',
   dataRules: 'Rules at the branches',
   dataBranch: (name) => `Branch ${name}`,
   dataNoGuard: 'no rule',
@@ -925,9 +928,10 @@ const en: Texts = {
   dataDiscard: {
     quote: 'The quote does not stand word for word in its source.',
     value: 'A value does not fit the type of its field.',
-    name: 'The name is no name for a field, or it is there twice.',
+    name: 'The name is no name for a field, is there twice, or belongs to the tool (case_id).',
     expression: 'The expression loads something from outside.',
-    field: 'The expression needs a field that does not exist or was discarded.',
+    field:
+      'The expression needs a field that does not exist or was discarded, or a resource this step does not use.',
   },
   copilotSettings: 'Settings',
   copilotHistory: 'History of the copilot',

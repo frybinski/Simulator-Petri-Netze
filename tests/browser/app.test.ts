@@ -1700,7 +1700,9 @@ describe('the application in the browser', () => {
     const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
     await proposal.getByText('Probelauf').waitFor();
     expect(bodies).toHaveLength(1);
-    expect(bodies[0].messages[1].content).toContain('Steps (id | name | reads | writes | duration):');
+    expect(bodies[0].messages[1].content).toContain(
+      'Steps (id | name | reads | writes | duration | resources):',
+    );
     expect(bodies[0].messages[1].content).toContain(
       '- 2.5 p_entnommen: Etwa jedes fünfte Teil ist ein Fehldruck und wird neu gedruckt.',
     );
@@ -1731,7 +1733,7 @@ describe('the application in the browser', () => {
     expect(JSON.parse(saved)).toMatchObject({
       format: 'copilot-proposal',
       net: { id: 'druckfertigung' },
-      llm: { template: { id: 'case-data', version: 1 } },
+      llm: { template: { id: 'case-data', version: 2 } },
     });
     // Loaded again, the file gives the same card and a second change set, and no second call goes out (FC-15).
     await page.locator('input[type=file]').setInputFiles(file('druckfertigung.proposal.json', saved));

@@ -5,7 +5,7 @@ import type { LlmBlock, LlmOptions, LlmReason, LlmRequest } from './index.ts';
 import { choice, parseJson, squash } from './json.ts';
 
 /** The template of the data of the cases (MVP step 3). It changes only with a new version and an H-point: it decides the results. */
-export const TEMPLATE_DATA = { id: 'case-data', version: 1 } as const;
+export const TEMPLATE_DATA = { id: 'case-data', version: 2 } as const;
 
 const origin = { quote: Type.String(), from: choice('interview', 'net'), estimated: Type.Boolean() };
 const closed = { additionalProperties: false };
@@ -50,7 +50,15 @@ export type CaseDataAnswer = Static<typeof CaseDataAnswer>;
 export interface CaseDataInput {
   language: 'de' | 'en';
   unit?: string;
-  steps: { id: string; name: string; reads: string[]; writes: string[]; duration?: string }[];
+  /** `resources`: the resources the step uses, by the name under which an expression of that step reads them. */
+  steps: {
+    id: string;
+    name: string;
+    reads: string[];
+    writes: string[];
+    duration?: string;
+    resources: string[];
+  }[];
   branches: { place: string; name: string; steps: string[] }[];
   cases: { start: number; arriving: number };
   scenarios: { name: string; changes: string[] }[];
@@ -61,14 +69,15 @@ export interface CaseDataInput {
 }
 
 const SYSTEM = `You help turn a process model into a simulation with data. You see the steps and branches of a net and the answers of an interview about the process. Propose the data every case carries and the rules that use it. Answer only with JSON that follows the given schema.
-1. \`fields\`: the data of one case that the rules below need, or that the interview names for a case. Each has a \`name\` (letters, digits and _ only, starting with a letter), a \`type\` (integer, number, string or boolean) and \`values\`: one or more example values as text ("3", "true", "blue"). The cases get the values in turn, so how often a value occurs should match what the interview says about shares ("every fifth": four values of one kind, one of the other).
+1. \`fields\`: the data of one case that the rules below need, or that the interview names for a case. Each has a \`name\` (letters, digits and _ only, starting with a letter), a \`type\` (integer, number, string or boolean) and \`values\`: one or more example values as text ("3", "true", "blue"). The cases get the values in turn, so how often a value occurs should match what the interview says about shares ("every fifth": four values of one kind, one of the other). Every case has the field \`case_id\` already, its running number; do not propose it.
 2. \`guards\`: for a branch (a place with several steps after it), a condition per step that says which cases take it. Write the case as \`case\` and a field as \`case.<name>\`, with == != < <= > >= && || ! and numbers, true, false or "text". The conditions of the steps after one place must not overlap, and every case must fulfil one of them, or it gets stuck.
 3. \`updates\`: if a step changes a field of the case (it counts a repetition, it sets a result), name the step, the field and the expression for the new value, for example \`case.attempts + 1\`.
 4. \`delays\`: if the duration of a step depends on the case, an expression for it in the unit of time given, for example \`case.minutes\` or \`if case.large then 4 else 2\`. Leave out steps whose duration does not depend on the case.
-5. Work that is repeated must end: use a field that an update counts and a guard that compares it.
-6. Every entry needs \`quote\`: the exact words of the interview or the net it rests on, copied character for character, and \`from\`. Set \`estimated\` to true if the words give no exact value and you chose one. Use only step ids from the list.
-7. \`missing\`: what the interview or its scenarios ask for that fields, guards, updates and delays cannot express (a new step, a new resource). One short sentence each, in {language}. Empty if nothing is missing.
-8. \`note\`: one or two sentences in {language} on what you propose.`;
+5. An expression of a step may read the name of a resource that this step uses (column \`resources\`) as \`<resource>.name\`, for example in an update that notes who did the work.
+6. Work that is repeated must end: use a field that an update counts and a guard that compares it.
+7. Every entry needs \`quote\`: the exact words of the interview or the net it rests on, copied character for character, and \`from\`. Set \`estimated\` to true if the words give no exact value and you chose one. Use only step ids from the list.
+8. \`missing\`: what the interview or its scenarios ask for that fields, guards, updates and delays cannot express (a new step, a new resource). One short sentence each, in {language}. Empty if nothing is missing.
+9. \`note\`: one or two sentences in {language} on what you propose.`;
 
 const LANGUAGE = { de: 'German', en: 'English' };
 
@@ -76,9 +85,10 @@ const LANGUAGE = { de: 'German', en: 'English' };
 export function caseDataRequest(input: CaseDataInput): LlmRequest {
   const user = [
     `Unit of time: ${input.unit ?? 'not given'}`,
-    'Steps (id | name | reads | writes | duration):',
+    'Steps (id | name | reads | writes | duration | resources):',
     ...input.steps.map(
-      (s) => `${s.id} | ${s.name} | ${s.reads.join(', ')} | ${s.writes.join(', ')} | ${s.duration ?? '-'}`,
+      (s) =>
+        `${s.id} | ${s.name} | ${s.reads.join(', ')} | ${s.writes.join(', ')} | ${s.duration ?? '-'} | ${s.resources.join(', ') || '-'}`,
     ),
     'Branches (place (name): steps after it):',
     ...(input.branches.length === 0
@@ -102,6 +112,9 @@ export function caseDataRequest(input: CaseDataInput): LlmRequest {
     model: input.model,
   };
 }
+
+/** The running number of a case: the tool gives it, so an answer may read it and not propose it. */
+const CASE_ID = 'case_id';
 
 type Origin = { quote: string; from: 'interview' | 'net'; estimated: boolean };
 /** A field as it is kept: its values read as the type. */
@@ -162,7 +175,7 @@ export function checkCaseData(
     const values = field.values.map((text) => readValue(field.type, text));
     const reason = !quoted(field)
       ? 'quote'
-      : !isVariableName(field.name) || names.has(field.name)
+      : !isVariableName(field.name) || names.has(field.name) || field.name === CASE_ID
         ? 'name'
         : values.length === 0 || values.includes(undefined)
           ? 'value'
@@ -177,6 +190,12 @@ export function checkCaseData(
   // The fields an expression reads as `case.<name>` must be kept ones.
   const reads = (expression: string) =>
     [...expression.matchAll(/\bcase\.([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1]);
+  // A resource is read under its id, and only by a step that uses it.
+  const resources = new Map(input.steps.map((s) => [s.id, new Set(s.resources)]));
+  const foreign = (expression: string, step: string) =>
+    input.steps
+      .flatMap((s) => s.resources)
+      .some((r) => !resources.get(step)?.has(r) && new RegExp(`\\b${r}\\b`).test(expression));
   const seen = new Set<string>();
   for (const part of ['guards', 'updates', 'delays'] as const) {
     for (const entry of answer[part] as (KeptGuard & Partial<KeptUpdate>)[]) {
@@ -188,7 +207,8 @@ export function checkCaseData(
           : loadsFromOutside(entry.expression)
             ? 'expression'
             : (entry.field !== undefined && !names.has(entry.field)) ||
-                !reads(entry.expression).every((n) => names.has(n))
+                !reads(entry.expression).every((n) => names.has(n) || n === CASE_ID) ||
+                foreign(entry.expression, entry.transition)
               ? 'field'
               : undefined;
       if (reason) discarded.push({ part, entry, reason });

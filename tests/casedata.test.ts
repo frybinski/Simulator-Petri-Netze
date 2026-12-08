@@ -31,7 +31,7 @@ import {
 import { createRun } from '@petri/engine';
 import { checkJsonNet } from '@petri/json-data';
 import { prepareJsonKernel } from '@petri/kernel-json';
-import { isJsonNet, type Net, netHash, violation } from '@petri/model';
+import { analyzeRoles, isJsonNet, type Net, netHash, violation } from '@petri/model';
 import type { Scenario } from '@petri/scenario';
 import { describe, expect, it } from 'vitest';
 import { commandsFor } from '../packages/web/src/store.ts';
@@ -207,7 +207,12 @@ describe('B1 with C1: the proposal of the print shop (row C4)', () => {
     const doubled = scenariosOf(x.state())[2].scenario.initialMarking?.p_eingang as Record<string, unknown>[];
     expect(doubled).toHaveLength(8);
     for (const document of doubled)
-      expect(Object.keys(document).sort()).toEqual(['drucke', 'druckzeit', 'fehldrucke']);
+      expect(Object.keys(document).sort()).toEqual(['case_id', 'drucke', 'druckzeit', 'fehldrucke']);
+    // The copies do not share the number of the case they are copied from, nor one of an arrival.
+    const arriving = (scenariosOf(x.state())[2].scenario.arrivals ?? []).flatMap(
+      (a) => a.documents as Record<string, unknown>[],
+    );
+    expect([...doubled, ...arriving].map((d) => d.case_id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
 
   it('gives the values to the documents in turn: initial marking first, then the arrivals in the order listed', () => {
@@ -531,16 +536,17 @@ describe('what the tool refuses to build (FC-42)', () => {
       const after = applyCaseData(net, scenario, data);
       const arcsOf = (n: Net, transition: string) =>
         n.arcs.filter((a) => a.source === transition || a.target === transition);
-      // The first case input binds `case`; the output carries the updated case as `next`; resources stay as they were.
+      // The case input binds `case`; the output carries the updated case as `next`. The resource the step
+      // takes and gives back goes through it under the id of its place, and each of its documents has a name.
       const values = arcsOf(after.net, beginning).map((a) => [a.source, a.target, a.filter?.value]);
       expect(values).toContainEqual([first, beginning, 'case']);
       expect(values.filter(([, , value]) => value === 'next')).toHaveLength(1);
-      for (const arc of arcsOf(net, beginning).filter(
-        (a) => a.source.startsWith('r_') || a.target.startsWith('r_'),
-      ))
-        expect(
-          after.net.arcs.find((a) => a.source === arc.source && a.target === arc.target)?.filter,
-        ).toEqual(arc.filter);
+      const resource = arcsOf(net, beginning).find((a) => a.source.startsWith('r_'))?.source as string;
+      expect(values).toContainEqual([resource, beginning, resource]);
+      expect(values).toContainEqual([beginning, resource, resource]);
+      const label = net.places.find((p) => p.id === resource)?.label;
+      const tokens = after.scenario.initialMarking?.[resource] as { name: string }[];
+      expect(tokens.map((t) => t.name)).toEqual(tokens.map((_, i) => `${label} ${i + 1}`));
       expect(after.net.transitions.find((t) => t.id === beginning)?.inscription?.outputs).toEqual({
         next: 'case + { w: (case.w + 1) }',
       });
@@ -581,9 +587,17 @@ describe('what the tool refuses to build (FC-42)', () => {
       delays: [],
     });
     const after = applyCaseData(own, rest, data);
-    expect(after.net.places.find((p) => p.id === 'p_ein')?.marking).toEqual([{ ziel: 'X' }, { ziel: 'B' }]);
-    // The arrivals are counted from 0 again: the documents of the net are no part of the scenario.
-    expect(after.scenario.arrivals?.map((a) => (a.documents as { ziel: string }[])[0].ziel)[0]).toBe('A');
+    expect(after.net.places.find((p) => p.id === 'p_ein')?.marking).toEqual([
+      { case_id: 1, ziel: 'X' },
+      { case_id: 2, ziel: 'B' },
+    ]);
+    // The values of the arrivals are counted from 0 again: the documents of the net are no part of the
+    // scenario. Their numbers go on after those of the net, which start the run here.
+    const arriving = (after.scenario.arrivals ?? []).flatMap(
+      (a) => a.documents as { ziel: string; case_id: number }[],
+    );
+    expect(arriving[0].ziel).toBe('A');
+    expect(arriving.map((d) => d.case_id)).toEqual(arriving.map((_, i) => i + 3));
   });
 
   it.each(bases)('refuses what cannot be built, and says why: $area', ({ made, data, step }) => {
@@ -666,15 +680,238 @@ describe('a net that has rules of its own', () => {
   });
 });
 
+// Two areas with a split and a join: an order that is packed and invoiced (B4), and a patient who is sent
+// to the laboratory and to the X-ray, written here.
+const CLINIC = `start p_auf "Patient aufgenommen"
+place p_l "Labor offen"
+place p_r "Röntgen offen"
+place p_lf "Labor fertig"
+place p_rf "Röntgen fertig"
+end p_b "Befund fertig"
+
+t_teilen "Untersuchungen anordnen" : p_auf -> p_l, p_r
+t_labor "Labor" : p_l -> p_lf
+t_roentgen "Röntgen" : p_r -> p_rf
+t_befund "Befund schreiben" : p_lf, p_rf -> p_b
+`;
+const JOINS = [
+  {
+    area: 'order (B4)',
+    open: () => opened(['nebenlaeufigkeit.wfn']),
+    split: 't_s',
+    one: 't_x',
+    other: 't_y',
+    join: 't_j',
+    end: 'p_6',
+  },
+  {
+    area: 'clinic',
+    open: () => {
+      const app = createApp();
+      for (const command of commandsFor('klinik.wfn', CLINIC)) app.dispatch(command);
+      return { state: (): AppState => app.getState() };
+    },
+    split: 't_teilen',
+    one: 't_labor',
+    other: 't_roentgen',
+    join: 't_befund',
+    end: 'p_b',
+  },
+];
+
+describe.each(JOINS)('a join brings the parts of one case together: $area', (net) => {
+  const said = { quote: 'q', estimated: false };
+  const field = (
+    name: string,
+    type: 'integer' | 'boolean' | 'string',
+    values: (number | boolean | string)[],
+  ) => ({
+    name,
+    type,
+    values,
+    ...said,
+  });
+  const update = (transition: string, name: string, expression: string) => ({
+    transition,
+    field: name,
+    expression,
+    ...said,
+  });
+  /** Five cases under the random policy, with the data applied to the JSON net. */
+  const built = (data: CaseData, seed = 1) => {
+    const state = net.open().state();
+    return convert(
+      state.net as Net,
+      { ...(state.scenario as Scenario), cases: 5, seed, policy: { name: 'random' } },
+      { format: 'conversion', to: 'json-net', data },
+    );
+  };
+  const ended = ({ net: made, scenario }: { net: Net; scenario: Scenario }) => {
+    const run = createRun(made, scenario);
+    for (let i = 0; i < 500 && run.step(); i++);
+    expect(run.end()?.reason).toBe('completed');
+    expect(run.failures()).toEqual([]);
+    return run.marking()[net.end] as Record<string, unknown>[];
+  };
+  const inscription = (made: Net) => made.transitions.find((t) => t.id === net.join)?.inscription;
+
+  it('takes each field from the branch that changes it, and never mixes two cases', () => {
+    const data = caseDataFrom({
+      fields: [
+        field('nr', 'integer', [10, 20, 30, 40, 50]),
+        field('eins', 'boolean', [false]),
+        field('zwei', 'boolean', [false]),
+        field('stand', 'string', ['neu']),
+      ],
+      guards: [],
+      updates: [
+        update(net.split, 'stand', '"geteilt"'),
+        update(net.one, 'eins', 'true'),
+        update(net.other, 'zwei', 'true'),
+      ],
+      delays: [],
+    });
+    expect(inscription(built(data).net)).toEqual({
+      // `eins` is with the first part already; `stand` was set before the split and is the same in both.
+      preface: 'local case = part1 + { zwei: part2.zwei };',
+      outputs: { next: 'case' },
+      guard: 'part1.case_id == part2.case_id',
+    });
+    for (const seed of [1, 2, 3]) {
+      const done = ended(built(data, seed));
+      expect(done.map((d) => d.case_id).sort()).toEqual([1, 2, 3, 4, 5]);
+      for (const d of done)
+        expect(d).toEqual({
+          case_id: d.case_id,
+          nr: (d.case_id as number) * 10,
+          eins: true,
+          zwei: true,
+          stand: 'geteilt',
+        });
+    }
+  });
+
+  it('lets the first branch win where both change a field, and keeps a rule said for the join', () => {
+    const data = caseDataFrom({
+      fields: [field('stand', 'string', ['neu']), field('nr', 'integer', [1])],
+      guards: [{ transition: net.join, expression: 'case.nr > 0', ...said }],
+      updates: [
+        update(net.one, 'stand', '"eins"'),
+        update(net.other, 'stand', '"zwei"'),
+        update(net.join, 'nr', 'case.nr + 1'),
+      ],
+      delays: [],
+    });
+    const made = built(data);
+    expect(inscription(made.net)).toEqual({
+      preface: 'local case = part1;',
+      outputs: { next: 'case + { nr: (case.nr + 1) }' },
+      guard: 'part1.case_id == part2.case_id && (case.nr > 0)',
+    });
+    expect(ended(made).map((d) => [d.stand, d.nr])).toEqual(Array.from({ length: 5 }, () => ['eins', 2]));
+  });
+
+  it('applies the same data twice to the same net', () => {
+    const data = caseDataFrom({
+      fields: [field('zwei', 'boolean', [false])],
+      guards: [],
+      updates: [update(net.other, 'zwei', 'true')],
+      delays: [],
+    });
+    const once = built(data);
+    expect(applyCaseData(once.net, once.scenario, data)).toEqual(once);
+  });
+});
+
+describe.each([
+  {
+    area: 'print shop',
+    open: () => opened(B1),
+    step: 't_druck',
+    place: 'r_drucker',
+    elsewhere: 't_entnahme',
+    third: 1,
+  },
+  { area: 'sorting hall', open: hall, step: 't_scan', place: 'r_scanner', elsewhere: 't_sort', third: 1 },
+])('resources have names a rule can read (FC-41): $area', ({ open, step, place, elsewhere, third }) => {
+  // The quote is the name of the net: it stands in what the template is told of the net.
+  const said = { quote: (open().state().net as Net).id, from: 'net' as const, estimated: false };
+  const answer = (at: string): CaseDataAnswer => ({
+    note: '',
+    fields: [{ name: 'wer', type: 'string', values: ['?'], ...said }],
+    guards: [],
+    updates: [{ transition: at, field: 'wer', expression: `${place}.name`, ...said }],
+    delays: [],
+    missing: [],
+  });
+
+  it('notes at the step which one did the work, and a third one counts on', async () => {
+    const x = open();
+    const { reply, content } = await contentOf(x.state(), answer(step));
+    expect(reply.discarded).toEqual([]);
+    const id = x.run('change.propose', { target: 'net', content });
+    x.run('change.confirm', { id });
+    x.run('run.finish');
+    const state = x.state();
+    expect(state.run?.failures()).toEqual([]);
+    const label = (state.net as Net).places.find((p) => p.id === place)?.label;
+    const end = analyzeRoles(state.net as Net).ends[0];
+    const done = state.run?.marking()[end] as { wer: string }[];
+    expect(done.length).toBeGreaterThan(0);
+    const names = [`${label} 1`, `${label} 2`];
+    for (const d of done) expect(names).toContain(d.wer);
+    // The scenario with a third one: the copy an assumption makes counts the name on.
+    const more = scenariosOf(state)[third].scenario.initialMarking?.[place] as { name: string }[];
+    expect(more.map((t) => t.name)).toEqual([...names, `${label} 3`]);
+  });
+
+  it('discards a rule that reads a resource at a step that does not use it', async () => {
+    const { reply } = await contentOf(open().state(), answer(elsewhere));
+    expect(reply.discarded.map((d) => [d.part, d.reason])).toEqual([['updates', 'field']]);
+  });
+});
+
+describe('the running number of a case belongs to the tool', () => {
+  it.each(EXAMPLES)('is no field to propose, but a rule may read it: $area', ({ open, answer }) => {
+    const state = open().state();
+    const own = {
+      name: 'case_id',
+      type: 'integer' as const,
+      values: ['1'],
+      quote: answer.fields[0].quote,
+      from: answer.fields[0].from,
+      estimated: false,
+    };
+    const step = inputOf(state).steps[0].id;
+    const reads = {
+      transition: step,
+      expression: 'case.case_id > 0',
+      quote: answer.fields[0].quote,
+      from: answer.fields[0].from,
+      estimated: false,
+    };
+    const checked = checkCaseData(
+      { ...answer, fields: [...answer.fields, own], guards: [reads] },
+      inputOf(state),
+    );
+    if ('unknown' in checked) throw new Error('rejected');
+    expect(checked.discarded.map((d) => [d.part, d.reason])).toEqual([['fields', 'name']]);
+    expect(checked.kept.guards).toEqual([reads]);
+    const { net, scenario } = jsonOf(state);
+    const data = caseDataFrom({ fields: [{ ...own, values: [1] }], guards: [], updates: [], delays: [] });
+    expect(() => applyCaseData(net, scenario, data)).toThrow(/'case_id' is the running number of a case/);
+  });
+});
+
 describe('the request of the template (a change of it must be seen)', () => {
   const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 
-  it('is version 1, and its system text and schema are fixed', () => {
-    expect(TEMPLATE_DATA).toEqual({ id: 'case-data', version: 1 });
+  it('is version 2, and its system text and schema are fixed', () => {
+    expect(TEMPLATE_DATA).toEqual({ id: 'case-data', version: 2 });
     const request = caseDataRequest({ ...inputOf(hall().state()), language: 'en' });
-    expect(request.system.split('\n')).toHaveLength(9);
+    expect(request.system.split('\n')).toHaveLength(10);
     expect(request.system).toContain('in English');
-    expect(sha(request.system)).toBe('8e6e2a1034e688b4ebcb10d97c733859423c983c08e05ad7587f827cbea29769');
+    expect(sha(request.system)).toBe('f0c9f376db5840608970b83a6a412c5db55099ba511fed6bc9a2645737077e82');
     expect(sha(JSON.stringify(request.schema))).toBe(
       'c397e47195826a3e0767bd3e0adb4243d079343452db5b4c8b61ca366569c55c',
     );
@@ -684,15 +921,15 @@ describe('the request of the template (a change of it must be seen)', () => {
     const request = caseDataRequest({ ...inputOf(hall().state()), language: 'de' });
     expect(request.user.split('\n')).toEqual([
       'Unit of time: not given',
-      'Steps (id | name | reads | writes | duration):',
-      't_scan | Scanner | Eingangspuffer | Gescannt | 4',
-      't_sort | Sortierer | Gescannt | Sortiert | 2',
-      't_tor_a | Tor 1 | Puffer A | Verladen | 5',
-      't_tor_b | Tor 2 | Puffer B | Verladen | 5',
-      't_tor_x | Tor Express | Puffer Express | Verladen | 3',
-      't_zu_a | t_zu_a | Sortiert | Puffer A | -',
-      't_zu_b | t_zu_b | Sortiert | Puffer B | -',
-      't_zu_x | t_zu_x | Sortiert | Puffer Express | -',
+      'Steps (id | name | reads | writes | duration | resources):',
+      't_scan | Scanner | Eingangspuffer | Gescannt | 4 | r_scanner',
+      't_sort | Sortierer | Gescannt | Sortiert | 2 | -',
+      't_tor_a | Tor 1 | Puffer A | Verladen | 5 | -',
+      't_tor_b | Tor 2 | Puffer B | Verladen | 5 | -',
+      't_tor_x | Tor Express | Puffer Express | Verladen | 3 | -',
+      't_zu_a | t_zu_a | Sortiert | Puffer A | - | -',
+      't_zu_b | t_zu_b | Sortiert | Puffer B | - | -',
+      't_zu_x | t_zu_x | Sortiert | Puffer Express | - | -',
       'Branches (place (name): steps after it):',
       'p_sortiert (Sortiert): t_zu_a, t_zu_b, t_zu_x',
       'Cases at the start: 1. Cases arriving later: 7.',
@@ -713,8 +950,12 @@ describe('the request of the template (a change of it must be seen)', () => {
     const lines = caseDataRequest(inputOf(opened(B1).state())).user.split('\n');
     expect(lines.slice(0, 2)).toEqual([
       'Unit of time: hours',
-      'Steps (id | name | reads | writes | duration):',
+      'Steps (id | name | reads | writes | duration | resources):',
     ]);
+    // The printer is a resource of the step; the sun is not: a provider fills it.
+    expect(lines).toContain(
+      't_druck | Drucker | Auftrag wartet auf Druck | Ablage am Drucker | 8 | r_drucker',
+    );
     expect(lines).toContain('Cases at the start: 4. Cases arriving later: 2.');
     expect(lines).toContain('p_entnommen (Teil entnommen): t_fehl, t_gut');
     expect(lines).toContain('- Dritter Drucker: count:r_drucker = 3');

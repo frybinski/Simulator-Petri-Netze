@@ -4,7 +4,7 @@ import { type Marking, tokenCount } from '@petri/kernel-api';
 import { analyzeRoles, type ChangeSet, isJsonNet, type Net, netHash } from '@petri/model';
 import type { Scenario } from '@petri/scenario';
 import { type AppState, domainOf } from './app.ts';
-import type { CaseData } from './casedata.ts';
+import { type CaseData, numberCases } from './casedata.ts';
 import { type Conversion, convert, isConversion, isReplacement } from './conversion.ts';
 import { type Enrichment, enrichNet, enrichScenario, isEnrichment } from './enrichment.ts';
 
@@ -308,7 +308,8 @@ export function withAssumption(
   value?: number,
 ): Scenario {
   const before = state.scenario as Scenario;
-  const after = changed(state, assumption, value);
+  // Copies of cases would share the running number of their template (`case_id`).
+  const after = numberCases(state.net as Net, changed(state, assumption, value));
   // The period arrivals were said per stays with the scenario; a new length of the period replaces it.
   const period = assumption.kind === 'period' ? value && Math.max(1, value) : periodOf.get(before);
   if (period !== undefined && (value !== undefined || !ARRIVING.includes(assumption.kind)))

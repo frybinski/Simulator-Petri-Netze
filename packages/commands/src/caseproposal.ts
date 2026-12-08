@@ -3,7 +3,7 @@ import { analyzeRoles, isJsonNet, type Net, netHash } from '@petri/model';
 import type { Scenario } from '@petri/scenario';
 import { type AppState, domainOf } from './app.ts';
 import { assumptionId, assumptionsAfter } from './assumptions.ts';
-import type { CaseData } from './casedata.ts';
+import { type CaseData, capacitiesOf } from './casedata.ts';
 import { type Conversion, convert, isReplacement } from './conversion.ts';
 import type { Enrichment } from './enrichment.ts';
 import { elementsOf, enrichmentFromInterview } from './interview.ts';
@@ -52,7 +52,15 @@ function jsonOf(state: AppState): { net: Net; scenario: Scenario } {
 /** What the template `case-data` is told of the state, as plain data. */
 export interface CaseDataContext {
   unit?: string;
-  steps: { id: string; name: string; reads: string[]; writes: string[]; duration?: string }[];
+  /** `resources`: the capacities the step uses, by the id under which a rule of that step reads them. */
+  steps: {
+    id: string;
+    name: string;
+    reads: string[];
+    writes: string[];
+    duration?: string;
+    resources: string[];
+  }[];
   branches: { place: string; name: string; steps: string[] }[];
   cases: { start: number; arriving: number };
   scenarios: { name: string; changes: string[] }[];
@@ -72,6 +80,9 @@ export function caseDataContext(state: AppState): CaseDataContext {
   const node = (id: string) => [...net.places, ...net.transitions].find((n) => n.id === id);
   const named = (id: string) => domain?.entries[id]?.name ?? node(id)?.label ?? id;
   const { branches, casePlaces } = elementsOf(net);
+  // What a provider fills is no resource to name: it comes and goes with the provider.
+  const provided = new Set((scenario.providers ?? []).map((p) => p.place));
+  const capacities = new Set([...capacitiesOf(net)].filter((id) => !provided.has(id)));
   // The end place is a place of the case too, but `elementsOf` leaves it out of the places a question is asked about.
   const flow = new Set([...casePlaces, ...analyzeRoles(net).ends]);
   const documents = (place: string) =>
@@ -91,6 +102,7 @@ export function caseDataContext(state: AppState): CaseDataContext {
         name: named(t.id),
         reads: net.arcs.filter((a) => a.target === t.id && flow.has(a.source)).map((a) => named(a.source)),
         writes: net.arcs.filter((a) => a.source === t.id && flow.has(a.target)).map((a) => named(a.target)),
+        resources: net.arcs.filter((a) => a.target === t.id && capacities.has(a.source)).map((a) => a.source),
         ...(duration === undefined ? {} : { duration: String(duration) }),
       };
     }),

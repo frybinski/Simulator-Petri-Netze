@@ -633,5 +633,7 @@ call: the saved answer goes through the same check as a live one and leads to th
 - For the data of the cases (template `case-data`, H173) `llm.template.id` is `case-data`, `sentence` is empty and the answer is
   `{ note, fields, guards, updates, delays, missing }`; loading it makes no call and builds the same card and change set.
   The content of that change set is `{ format: "case-data", version: 1, fields, guards, updates, delays }` (a JSON net), or a
-  conversion with it as `data`.
+  conversion with it as `data`. Applying it also gives every case the field `case_id`, its running number (a field of that name
+  cannot be proposed; where branches join, only parts with the same number meet), and every document of a capacity a `name`
+  ("Drucker 1"), which a rule of a step that uses the capacity reads as `<place id>.name` (H174).
 - A change set from the copilot has `origin: "llm"` and the field `llm`; a change set without it is `user`.

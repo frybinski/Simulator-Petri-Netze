@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 07.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
+Stand: 08.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -18,7 +18,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 837 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 849 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 50 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -2694,6 +2694,52 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
       **Offen, bekannt:** Ein Vorschlag, der nach dem Bestätigen eines anderen nicht mehr passt (das Netz ist dann schon ein
       JSON-Netz), bleibt als „vorgeschlagen“ in Spalte und Liste stehen und lässt sich nur verwerfen. Der Fuß der Interviewseite hat
       jetzt vier Knöpfe und bricht bei 1440 px in zwei Zeilen um. Die schmale Ansicht der Vorschau ist nicht angesehen.
+
+- **H174 Zusammenführen über die Nummer des Falls, Namen der Ressourcen (Nachtrag zu H173; Auftrag Fabian, 08.12.2026).** Zwei der drei
+  Punkte, die H173 als Abweichung nannte, sind gebaut; der dritte war keine Abweichung. Beides macht das Werkzeug selbst
+  (`applyCaseData` in `packages/commands/src/casedata.ts`), ohne Sprachmodell.
+  1. **Laufende Nummer `case_id`.** Jeder Fall bekommt das Feld `case_id` (ganze Zahl): 1, 2, … über die Anfangsmarkierung des Szenarios
+     (gibt es keine, zählen die Marken des Netzes) und dann die Ankünfte in der Reihenfolge der Liste. Das Schema der Fallstellen verlangt
+     es. Der Name gehört dem Werkzeug: Ein Feld dieses Namens in einer Antwort wird verworfen (Grund `name`), `applyCaseData` lehnt es
+     ab; eine Regel darf `case.case_id` lesen. **Kopien:** Eine Annahme, die Fälle vermehrt („Doppelte Last“), kopiert Dokumente; die
+     Kopien trügen die Nummer ihrer Vorlage. `withAssumption` zählt deshalb danach neu durch (`numberCases`). Ein Szenario ohne
+     Dokument mit `case_id` bleibt dasselbe Objekt, die bisherigen Netze und Golden-Dateien sind nicht berührt.
+  2. **Zusammenführung.** Eine Transition mit mehreren Eingangskanten von Fallstellen bindet `part1`, `part2`, …; ihr Wächter beginnt
+     mit `part1.case_id == part2.case_id`, ein Wächter des Sprachmodells folgt in Klammern mit `&&`. Ihr Vorspann (`preface`) bildet
+     daraus `case`, sodass Regeln wie überall `case.<feld>` lesen: `local case = part1 + { feld: part2.feld };`. **Regel für die
+     Felder:** Ein Feld kommt aus dem Zweig, dessen Schritte es ändern. Ein Schritt gehört zu einem Zweig, wenn er eine Eingangsstelle
+     der Zusammenführung entlang der Fallstellen erreicht, aber nicht jede (wer jede erreicht, liegt vor der Aufteilung). Ändern mehrere
+     Zweige dasselbe Feld, gewinnt der erste in der Reihenfolge der Kanten. Alles Übrige kommt aus `part1`. Die Ausgangskante trägt `next`.
+     Die Grenze aus H173, Punkt 2 („das erste Falldokument geht weiter“) entfällt damit.
+  3. **Namen der Ressourcen (FC-41).** Eine Kapazität (dieselben Schritte nehmen und geben sie zurück) mit einer Kennung, die als
+     Variable stehen kann: Jedes ihrer Dokumente bekommt `name`, „<Beschriftung> <n>“ („Drucker 1“, „Drucker 2“), im Netz und in der
+     Anfangsmarkierung des Szenarios; ihre Kanten tragen das Dokument unter der Kennung der Stelle, es kommt also dasselbe zurück. Eine
+     Regel eines Schritts, der die Ressource nutzt, liest `r_drucker.name`. Eine dritte Ressource aus einer Annahme heißt „Drucker 3“
+     (die bestehende Regel für Kopien zählt eine Zahl am Ende weiter). **Abweichung von J3:** Auch eine einzelne Ressource trägt eine
+     Zahl („Annahme 1“), sonst hieße ihre Kopie gleich. Träger (genommen von einem Schritt, zurück von einem anderen) bleiben ohne
+     Namen. Eine Stelle, die ein Geber füllt (Sonne), bekommt Kante und Namen wie jede Kapazität, wird dem Sprachmodell aber nicht als
+     Ressource genannt: Was der Geber später einlegt, hat keinen Namen.
+  4. **Vorlage `case-data` Version 2** (die Vorlage entscheidet über Ergebnisse, deshalb neue Version): zwei Sätze mehr (jeder Fall hat
+     `case_id` schon; ein Ausdruck eines Schritts darf `<ressource>.name` lesen) und in der Liste der Schritte die Spalte `resources`.
+     Die Prüfung verwirft eine Regel, die eine Ressource an einem Schritt liest, der sie nicht nutzt (Grund `field`), sonst lehnte
+     `change.propose` den ganzen Vorschlag ab. Mit Version 1 gab es keinen echten Aufruf; eine gesicherte Datei der Version 1 lässt sich
+     weiter laden.
+  5. **Berichtigung zu H173, Punkt 8 (a):** „Keine Rückfragerunde“ ist keine Abweichung von Auftrag C. Rückfragen verlangt der Auftrag für
+     die Seitenleiste (FC-23, gebaut) und für die Hilfen auf der Interviewseite (FC-31, CP5, nicht gebaut), nicht für CP6.
+  6. **Oberfläche.** Die Vorschau sagt unter den Feldern in einem Satz, dass jeder Fall eine laufende Nummer bekommt, dass sich an
+     Zusammenführungen nur Teile desselben Falls treffen und dass Ressourcen Namen bekommen. Die Texte zu den Gründen `name` und `field`
+     nennen die neuen Fälle. Bild 70 neu aufgenommen und angesehen.
+  7. **Geprüft.** `npm run check` (849 Tests, 53 in `tests/casedata.test.ts`), `npm run build`, `npm run test:browser` (50 bestanden,
+     2 übersprungen), `tests/golden` und `docs/schemas` unverändert. Zusammenführung an zwei Beispielen aus verschiedenen Bereichen: B4
+     (`nebenlaeufigkeit.wfn`, Bestellung packen und Rechnung schreiben) und eine Klinik (Labor und Röntgen, im Test geschrieben): fünf
+     Fälle unter der Zufallspolitik mit drei Startwerten, am Ende jede Nummer genau einmal, jedes Dokument mit den Werten seines
+     Falls und den Änderungen beider Zweige; erster Zweig gewinnt bei gleichem Feld; Wächter des Sprachmodells bleibt; zweimal anwenden
+     ändert nichts. Namen an Druckfertigung und Sortierhalle: Der Fall hält fest, welcher Drucker bzw. Scanplatz ihn bearbeitet hat,
+     das Szenario mit der dritten Ressource zählt den Namen weiter. „Doppelte Last“: zehn Fälle mit den Nummern 1 bis 10.
+     **Bekannte Grenzen:** (a) Für die Regel an der Zusammenführung zählen nur die Änderungen dieses Vorschlags; Regeln, die ein
+     früherer Vorschlag ins Netz geschrieben hat, sieht sie nicht (`shortcut:` im Code). (b) „Fall einlegen“ lehnt der Kern für ein
+     JSON-Netz ab (wie bisher), es entsteht also kein Fall ohne Nummer. (c) Weiter keine Rückfragen und keine neuen Schritte durch das
+     Sprachmodell; kein Test mit einem echten Sprachmodell.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
