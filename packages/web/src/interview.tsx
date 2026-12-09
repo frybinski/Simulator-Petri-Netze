@@ -507,6 +507,7 @@ export function InterviewPage({
         </button>
         <button
           type="button"
+          id="iv-convert"
           className="button outlined"
           disabled={json}
           title={json ? t.interviewConvertJson : t.interviewConvertHint}

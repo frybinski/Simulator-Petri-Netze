@@ -2451,10 +2451,11 @@ code {
 }
 
 .runs thead th {
+  /* One line, as the cells are: a heading that wraps makes the row tall and pushes the first row out of
+     the band where room is short (H176). The box scrolls sideways when the table is wider. */
   color: var(--ink-2);
   font-size: var(--text-s);
   font-weight: 400;
-  white-space: normal;
   vertical-align: bottom;
 }
 
@@ -2643,4 +2644,218 @@ code {
 .result .runs td small.span {
   display: block;
   white-space: nowrap;
+}
+
+/* Start page: the application without a net. One column; the numbers carry the order of the steps. */
+.start {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-7) var(--space-4) var(--space-6);
+  background: var(--canvas);
+}
+
+.start-body {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.start h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: 650;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.start .lead {
+  margin: 0 0 var(--space-6);
+  font-size: var(--text-l);
+  color: var(--ink-2);
+}
+
+.start h2 {
+  margin: 0;
+  font-size: var(--text-l);
+  font-weight: 600;
+}
+
+.start-steps {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.start-steps > li {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  counter-increment: step;
+}
+
+.start-steps > li::before {
+  grid-row: 1;
+  content: counter(step);
+  color: var(--ink-2);
+  font-size: var(--text-l);
+  font-weight: 600;
+}
+
+.start-steps > li > :not(h2) {
+  grid-column: 2;
+}
+
+.start .note {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.start .drop {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px dashed var(--stroke);
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition:
+    background var(--quick) var(--ease),
+    border-color var(--quick) var(--ease);
+}
+
+.start .drop.over {
+  border-style: solid;
+  border-color: var(--mark);
+  background: var(--mark-soft);
+}
+
+.start .drop-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.start .drop .button.primary {
+  background: var(--mark);
+  color: var(--mark-ink);
+}
+
+.start .drop .button.primary:hover {
+  background: var(--mark-text);
+}
+
+.start .examples-lead {
+  margin: var(--space-3) 0 0;
+}
+
+.start .examples {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start .example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+/* The strip under the header: where the user is on the four steps. */
+.guide {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 2.25rem;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.guide-steps {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-steps li {
+  color: var(--ink-2);
+}
+
+.guide-step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--control);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--quick) var(--ease);
+}
+
+.guide-step:hover {
+  background: var(--hover);
+}
+
+.guide-steps li[aria-current="step"] {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.guide-steps .n {
+  display: inline-grid;
+  place-items: center;
+  width: 1rem;
+}
+
+.guide-steps li:has(svg) {
+  color: var(--ink);
+}
+
+.guide-now {
+  display: none;
+  font-weight: 650;
+}
+
+.guide-hint {
+  color: var(--ink-2);
+}
+
+.guide .button {
+  height: 1.75rem;
+  flex: none;
+}
+
+@media (max-width: 720px) {
+  .guide {
+    gap: var(--space-2);
+    padding: 0 var(--space-2);
+  }
+
+  .guide-steps,
+  .guide-hint {
+    display: none;
+  }
+
+  .guide-now {
+    display: inline;
+  }
+
+  .start {
+    padding: var(--space-5) var(--space-3);
+  }
 }

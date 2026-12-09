@@ -6,6 +6,10 @@ import { extname, join } from 'node:path';
 import { chromium, type Page } from 'playwright';
 import { PRINT_SHOP } from '../../tests/data-answers.ts';
 
+/** A control of the page itself: the guide strip under the header repeats the names of some of them. */
+const own = (page: Page, name: string) =>
+  page.getByRole('button', { name }).and(page.locator(':not(.guide *)'));
+
 const dist = join(import.meta.dirname, 'dist');
 const out = join(import.meta.dirname, '../../docs/screens');
 const types: Record<string, string> = {
@@ -277,10 +281,10 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     narrow ? 1400 : 1000,
     async (page) => {
       await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
-      await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+      await own(page, 'Bis zum Ende rechnen').click();
       await page.locator('.result').waitFor();
       await page.getByLabel('Anzahl Drucker').fill('3');
-      await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+      await own(page, 'Bis zum Ende rechnen').click();
       await page.locator('.result .chip').first().waitFor();
     },
   ]),
@@ -301,7 +305,9 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     1440,
     900,
     async (page) => {
+      // The bare address opens the start page since H176: the print shop with data is chosen there.
       await page.goto(page.url().split('?')[0]);
+      await page.getByRole('button', { name: 'Druckerei mit Daten', exact: true }).click();
       await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
       await page.getByRole('button', { name: 'Beispiele' }).click();
     },
@@ -342,7 +348,7 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.getByLabel('Zeiträume').fill('5');
       await page.getByLabel('zufällig verteilt').check();
       await page.getByLabel('Anzahl Drucker').fill('3');
-      await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+      await own(page, 'Bis zum Ende rechnen').click();
       await page.locator('.result').waitFor();
     },
   ],
@@ -354,7 +360,7 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     async (page) => {
       await example(page, /^J3 /);
       await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
-      await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+      await own(page, 'Bis zum Ende rechnen').click();
       await page.locator('.result').waitFor();
     },
   ],
@@ -366,7 +372,7 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     900,
     async (page) => {
       await example(page, /^J3 /);
-      await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+      await own(page, 'Bis zum Ende rechnen').click();
       await page.locator('.result').waitFor({ timeout: 15_000 });
     },
   ],
@@ -378,10 +384,10 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       async (page) => {
         await example(page, /^J3 /);
         await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
-        await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+        await own(page, 'Bis zum Ende rechnen').click();
         await page.locator('.result').waitFor({ timeout: 15_000 });
         await page.getByLabel('Sonnenuntergang').fill('23');
-        await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+        await own(page, 'Bis zum Ende rechnen').click();
         await page.locator('.result .chip').first().waitFor({ timeout: 15_000 });
         if (narrow) await page.getByRole('button', { name: 'Annahmen schließen' }).click();
       },
@@ -472,10 +478,10 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     async (page) => {
       await example(page, /^J3 /);
       await page.getByRole('button', { name: 'Annahmen des Laufs zeigen' }).click();
-      await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+      await own(page, 'Bis zum Ende rechnen').click();
       await page.locator('.result').waitFor({ timeout: 15_000 });
       await page.getByLabel('Sonnenuntergang').fill('23');
-      await page.getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+      await own(page, 'Bis zum Ende rechnen').click();
       await page
         .locator('.result .tile', { hasText: 'Netzstrom' })
         .locator('.chip')
@@ -643,11 +649,11 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
           .setInputFiles(join(import.meta.dirname, '../../examples/druckfertigung.interview.json'));
         await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
         if (index === 0) {
-          await page.getByRole('button', { name: 'JSON-Netz bilden' }).focus();
+          await own(page, 'JSON-Netz bilden').focus();
           await page.waitForTimeout(300);
           return;
         }
-        await page.getByRole('button', { name: 'JSON-Netz bilden' }).click();
+        await own(page, 'JSON-Netz bilden').click();
         const column = page.getByRole('complementary', { name: 'Vorschlag' });
         await column.waitFor();
         if (index === 1) {
@@ -804,7 +810,7 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
           .locator('input[type=file]')
           .setInputFiles(join(import.meta.dirname, '../../examples/druckfertigung.interview.json'));
         await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
-        await page.getByRole('button', { name: 'JSON-Netz bilden' }).click();
+        await own(page, 'JSON-Netz bilden').click();
         const column = page.getByRole('complementary', { name: 'Vorschlag' });
         await column.getByRole('button', { name: 'Bestätigen' }).click();
         await page.getByLabel('Läufe je Szenario').selectOption(index === 0 ? '10' : '100');
@@ -864,6 +870,47 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     ],
   ),
 ];
+
+// The start page (H176): at the bare address, wide, narrow, and with a file dragged over the area.
+shots.push(
+  ...(['72-startseite', '74-startseite-schmal'] as const).map((name, narrow): (typeof shots)[number] => [
+    name,
+    narrow ? 400 : 1440,
+    900,
+    async (page) => {
+      await page.goto(page.url().split('?')[0]);
+      await page.getByRole('heading', { level: 1 }).waitFor();
+      // Keyboard focus on the button of the file dialog.
+      await page.getByRole('button', { name: 'PNML-Datei wählen' }).focus();
+    },
+  ]),
+  [
+    '75-startseite-ziehen',
+    1440,
+    900,
+    async (page) => {
+      await page.goto(page.url().split('?')[0]);
+      await page.getByRole('heading', { level: 1 }).waitFor();
+      await page
+        .locator('.start .drop')
+        .dispatchEvent('dragover', { dataTransfer: await page.evaluateHandle(() => new DataTransfer()) });
+    },
+  ],
+  // The strip after a PNML file, on the simulation page, as the page opens it.
+  [
+    '73-leiste',
+    1440,
+    900,
+    async (page) => {
+      await page.goto(page.url().split('?')[0]);
+      await page
+        .locator('.start input[type=file]')
+        .setInputFiles(join(import.meta.dirname, '../../tests/fixtures/reklamation.pnml'));
+      await page.getByRole('navigation', { name: 'Weg durch das Werkzeug' }).waitFor();
+      await page.waitForTimeout(600);
+    },
+  ],
+);
 
 if (import.meta.filename === process.argv[1]) {
   const { url, close } = await serve();

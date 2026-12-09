@@ -4,6 +4,7 @@ import {
   endOf,
   markingOf,
   nextTime,
+  pathOf,
   previewChange,
   scenariosOf,
   streamOf,
@@ -13,7 +14,7 @@ import type { LlmReason } from '@petri/copilot';
 import { stateAfter, stateWithin } from '@petri/domainview';
 import type { Bundle } from '@petri/engine';
 import { tokenCount } from '@petri/kernel-api';
-import { type Finding, isJsonNet } from '@petri/model';
+import { type Finding, isJsonNet, type Net } from '@petri/model';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, type CanvasHandle } from './Canvas.tsx';
 import { type Copilot, CopilotColumn, useCopilot } from './copilot.tsx';
@@ -24,6 +25,7 @@ import { InterviewPage } from './interview.tsx';
 import { Result, useFinished } from './result.tsx';
 import { useScenarioRuns } from './scenarioruns.ts';
 import { Side } from './side.tsx';
+import { GuideStrip, StartPage } from './startpage.tsx';
 import {
   app,
   commandsFor,
@@ -88,8 +90,14 @@ function useMedia(query: string): boolean {
   return matches;
 }
 
-export function App() {
+export function App({ booting }: { booting?: Promise<void> }) {
   const state = useAppState();
+  /** The page opens with an example (`?examples` in the address): the start page waits until it is there. */
+  const [starting, setStarting] = useState(booting !== undefined);
+  /** The dialog of the file input in the header; the first step of the strip opens it too. */
+  const fileInput = useRef<HTMLInputElement>(null);
+  /** The strip asked to put the focus on "JSON-Netz bilden" as soon as the interview page shows it. */
+  const [focusConvert, setFocusConvert] = useState(false);
   const [prefs, setPrefs] = useState(readPrefs);
   const [message, setMessage] = useState<Message>();
   const [speed, setSpeed] = useState(1);
@@ -109,6 +117,18 @@ export function App() {
   // A run of all scenarios belongs to its net: another net ends it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `cancel` is stable
   useEffect(() => computing.cancel, [state.net]);
+
+  useEffect(() => {
+    booting
+      ?.then(undefined, (error) => setMessage({ kind: 'failed', detail: (error as Error).message }))
+      .finally(() => setStarting(false));
+  }, [booting]);
+
+  useEffect(() => {
+    if (!focusConvert || !interviewing) return;
+    document.getElementById('iv-convert')?.focus();
+    setFocusConvert(false);
+  }, [focusConvert, interviewing]);
 
   useEffect(() => {
     writePrefs(prefs);
@@ -302,7 +322,26 @@ export function App() {
         }}
         onFiles={loadFiles}
         onExample={open}
+        input={fileInput}
       />
+      {state.net && (
+        <GuideStrip
+          state={state}
+          t={t}
+          interviewing={interviewing}
+          setInterviewing={setInterviewing}
+          finish={() => send('run.finish')}
+          computeAllName={t.computeAll}
+          onStep={(step) => {
+            if (step === 1) fileInput.current?.click();
+            else if (step === 2) setInterviewing(true);
+            else if (step === 3 && !isJsonNet(state.net as Net) && pathOf(state).step === 2) {
+              setInterviewing(true);
+              setFocusConvert(true);
+            } else setInterviewing(false);
+          }}
+        />
+      )}
       {message && (
         <div className={`message ${message.kind}`} role={message.kind === 'loading' ? 'status' : 'alert'}>
           {message.kind !== 'loading' && <Icon name="warning" />}
@@ -327,7 +366,28 @@ export function App() {
         </div>
       )}
       {/* The workspace: the views, and to their right the column for the selected element (UI-07). */}
-      {interviewing && state.net ? (
+      {!state.net ? (
+        !starting && (
+          <StartPage
+            t={t}
+            examples={[
+              {
+                example: INTERVIEW_EXAMPLE,
+                name: t.startExampleInterview,
+                note: t.startExampleInterviewNote,
+              },
+              ...offeredExamples().map((example) => ({
+                example,
+                ...(example.net === 'druckerei-daten.json'
+                  ? { name: t.startExampleData, note: t.startExampleDataNote }
+                  : { name: t.exampleTitles[example.title ?? example.net] ?? example.net }),
+              })),
+            ]}
+            onFiles={loadFiles}
+            onExample={open}
+          />
+        )
+      ) : interviewing ? (
         <InterviewScreen
           props={props}
           close={() => setInterviewing(false)}
@@ -405,6 +465,7 @@ function Header({
   setCopilotOpen,
   onFiles,
   onExample,
+  input,
 }: {
   state: AppState;
   prefs: Prefs;
@@ -418,8 +479,8 @@ function Header({
   setCopilotOpen: (on: boolean) => void;
   onFiles: (files: File[]) => void;
   onExample: (example: (typeof EXAMPLES)[number]) => void;
+  input: React.RefObject<HTMLInputElement | null>;
 }) {
-  const input = useRef<HTMLInputElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const dark = useMedia('(prefers-color-scheme: dark)');
   return (
@@ -428,10 +489,12 @@ function Header({
         <Brand />
         <span className="wide">{t.name}</span>
       </span>
-      <span className="netname">
-        <span>{t.net}</span>
-        <b>{state.net?.id}</b>
-      </span>
+      {state.net && (
+        <span className="netname">
+          <span>{t.net}</span>
+          <b>{state.net.id}</b>
+        </span>
+      )}
       <span className="group">
         <button
           type="button"
@@ -490,6 +553,7 @@ function Header({
         aria-label={t.assumptionsShow}
         title={t.assumptionsShow}
         aria-pressed={overview}
+        disabled={!state.net}
         onClick={() => setOverview(!overview)}
       >
         <Icon name="sliders" />
@@ -515,7 +579,7 @@ function Header({
         aria-label={t.copilotShow}
         title={t.copilotShow}
         aria-pressed={copilotOpen}
-        disabled={interviewing}
+        disabled={interviewing || !state.net}
         onClick={() => setCopilotOpen(!copilotOpen)}
       >
         <Icon name="copilot" />

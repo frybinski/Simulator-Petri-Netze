@@ -7,14 +7,14 @@ import './netview.tsx';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App, openExample } from './App.tsx';
-import { offeredExamples } from './examples.ts';
+import { offeredExamples, opensWithExample } from './examples.ts';
 
-// The page opens with the first example it offers (UI-02). A simple net is loaded before the first
-// picture; a JSON net follows as soon as Jsonnet is there.
-void openExample(offeredExamples()[0]);
+// The page opens on the start page. Only with `?examples` in the address it opens with the first example it
+// offers, as the tests and the acceptance expect (UI-02, H176).
+const booting = opensWithExample() ? openExample(offeredExamples()[0]) : undefined;
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
-    <App />
+    <App booting={booting} />
   </StrictMode>,
 );

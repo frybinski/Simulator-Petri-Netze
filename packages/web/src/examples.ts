@@ -56,6 +56,10 @@ export const offeredExamples = (search = globalThis.location?.search ?? ''): typ
     ? EXAMPLES
     : EXAMPLES.filter((example) => example.net === 'druckerei-daten.json');
 
+/** Whether the address asks for the examples of the tests and the acceptance: the page then opens with one. */
+export const opensWithExample = (search = globalThis.location?.search ?? ''): boolean =>
+  new URLSearchParams(search).has('examples');
+
 /**
  * B1 before the interview: the simple net with the names and pictures of the print shop, and nothing an
  * interview adds. The interview page offers it, not the menu of the simulation (H149).

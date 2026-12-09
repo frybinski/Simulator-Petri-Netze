@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 08.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
+Stand: 09.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -18,9 +18,9 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 852 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 861 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
-  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 50 bestanden, 2 übersprungen, grün in
+  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 54 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
@@ -30,7 +30,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 70 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 78 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -2766,6 +2766,65 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      dem ersetzt das Startbeispiel die Datei (`main.tsx` lädt es ohne Blick auf den Zustand). (e) Mit Daten rechnen 20 Läufe dieses
      Netzes rund 8 s. (f) Ohne Regeln entscheidet an der Verzweigung der Zufall, der Rückweg von 8 Stunden prägt dann das Ergebnis; das
      Szenario mit zweiter Teamleitung zeigt deshalb keinen Vorteil.
+
+- **H176 Startseite mit Hochladen und Leiste durch die vier Schritte (Anlass: Fabian vermisst einen Ausgangspunkt zum Hochladen, 09.12.2026).**
+  Die Seite öffnete mit einem fertigen Beispiel, „Laden“ war ein Knopf unter vielen. Die vier Schritte des Werkzeugs: 1 Netz laden,
+  2 Interview, 3 JSON-Netz bilden (aus Netz und Antworten, auf Wunsch mit Daten und Regeln vom Sprachmodell; Vorschlag mit Vorschau,
+  der bestätigt wird), 4 Simulieren und Szenarien vergleichen.
+  1. **Kern.** `pathOf(state)` in `packages/commands/src/path.ts`: Schritt 1 ohne Netz; Schritt 3, wenn ein Änderungssatz mit Status
+     `proposed` wartet, dessen Inhalt das Netz ersetzt (`isReplacement`); Schritt 4 bei einem JSON-Netz; sonst Schritt 2. Dazu `ended`
+     (der gezeigte Lauf ist zu Ende, `endOf`). Aus dem Zustand abgeleitet, nichts wird gespeichert.
+  2. **Startseite** (`startpage.tsx`), statt des Arbeitsbereichs, solange kein Netz geladen ist. Eine Spalte, links bündig: Überschrift,
+     ein Satz, die vier Schritte als geordnete Liste. Schritt 1 hält die Fläche zum Hochladen (Knopf „PNML-Datei wählen“, die einzige
+     Schaltfläche in der Akzentfarbe, `accept=".wfn,.pnml,.json,.jsonl"`, Zeile zu Formaten und Datenschutz) und darunter, als zweiter
+     Weg, „Keine eigene Datei? Mit einem Beispiel beginnen:“ mit „Druckfertigung, vor dem Interview“ (`INTERVIEW_EXAMPLE`, „der ganze
+     Weg zum Ausprobieren“) und „Druckerei mit Daten“ („fertig zum Rechnen“); mit `?examples=all` folgen die übrigen Beispiele mit den
+     Namen des Menüs. Schritte 2 bis 4 sind je eine ruhige Zeile. Eine Datei geht durch das vorhandene `loadFiles`; eine Datei, die sich
+     nicht lesen lässt, ergibt die vorhandene Meldung, die Startseite bleibt. Die Fläche nimmt auch eine hineingezogene Datei an und
+     zeigt das mit Akzentrand und -tönung (Zusatz der Umsetzung, kein Wunsch von Fabian; gebaut und getestet, deshalb geblieben).
+     Der Kopf bleibt; ohne Netz sind „Annahmen“, „Interview“ und „Copilot“ gesperrt, der Netzname fehlt.
+  3. **Leiste** (`GuideStrip`), eine Zeile unter dem Kopf, auf Simulations- und Interviewseite, solange ein Netz da ist, im Basis-
+     und im Expertenmodus (siehe Punkt 7). Die vier Schritte als Liste, der aktuelle mit `aria-current="step"` und fett, erledigte
+     mit Haken, spätere ruhig. Rechts ein Hinweis und höchstens ein Knopf: Schritt 2, Simulationsseite: „Als Nächstes: das Interview.“
+     - „Interview öffnen“; Schritt 2, Interviewseite: Hinweis ohne Knopf; Schritt 3, Simulationsseite: Hinweis ohne Knopf; Schritt 3,
+       Interviewseite: „Ein Vorschlag wartet.“ + „Zum Vorschlag“; Schritt 4: „Das Netz ist bereit.“ + „Bis zum Ende rechnen“ (derselbe
+       Befehl `run.finish` wie die Laufleiste, nicht bei Wiedergabe und bei Hand-Auswahl), nach dem Ende „Das Ergebnis steht oben.“,
+       bei Varianten mit dem Hinweis auf „Alle Szenarien rechnen“.
+  4. **Die Schritte sind Knöpfe (Fabian, nach dem ersten Entwurf).** Immer alle vier anklickbar. Schritt 1 öffnet den Dialog der
+     Datei wie „Laden“ im Kopf. Schritt 2 öffnet die Interviewseite. Schritt 3: wartet ein ersetzender Vorschlag, die Simulationsseite
+     (dort steht die Vorschau); bei einem einfachen Netz ohne Vorschlag die Interviewseite mit dem Fokus auf „JSON-Netz bilden“; ist das
+     Netz schon ein JSON-Netz, die Simulationsseite. Schritt 4: Simulationsseite. Im schmalen Bild (720 Pixel) schrumpft die Liste auf
+     den aktuellen Schritt („Schritt 2 von 4 · Interview“) und den Knopf: **die anderen Schritte sind dort aus der Leiste nicht
+     erreichbar**, der Hinweis entfällt. Das schmale Bild ist nicht erweitert.
+  5. **Entscheidungen.** Die Startseite ist die Anwendung ohne Netz; es gibt keinen eigenen Zustand dafür. Die Schritte kommen aus dem Zustand.
+  6. **Abweichung von UI-02 und H144.** Die Seite öffnete mit dem ersten angebotenen Beispiel. Jetzt öffnet die bloße Adresse die
+     Startseite; nur mit dem Parameter `examples` (Tests, Abnahme: `?examples=all`) öffnet sie wie bisher mit dem ersten Beispiel, und
+     die Startseite erscheint nicht, solange es unterwegs ist (`opensWithExample`, `booting` in `main.tsx`). Das bekannte Problem H175
+     5(d) (das Startbeispiel ersetzt eine früh geladene Datei) entsteht an der bloßen Adresse nicht mehr.
+  7. **Nach der Durchsicht geändert: Die Leiste steht in beiden Modi.** Der Entwurf zeigte sie nur außerhalb des Expertenmodus. Die
+     Grundeinstellung ist nach H142 aber „Experte“: Wer die Seite öffnet und eine Datei lädt, hätte die Leiste nie gesehen. Die
+     Bedingung `prefs.basic` in `App.tsx` ist gestrichen. Folge für die Tests: „Bis zum Ende rechnen“ gibt es jetzt bei einem JSON-Netz
+     zweimal (Laufleiste und Leiste). Der Helfer `button` der Browser-Tests meint deshalb die Bedienelemente der Seite ohne die Leiste
+     (`:not(.guide *)`); wer die Leiste meint, greift sie über ihre Rolle (`navigation`); ebenso `own` in `shoot.ts`. Bild 73 zeigt
+     die Seite, wie sie öffnet. **Platz:** Die Leiste nimmt eine Zeile. In der engsten Ansicht (Bild 68: zehn Läufe, Spalte „Annahmen“
+     offen, 1440 mal 900) brach eine Spaltenüberschrift der Tabelle um und machte deren Kopf drei Zeilen hoch; die Überschriften stehen
+     jetzt in einer Zeile (`.runs thead th`), damit ist dort mit Leiste die erste Zeile der Tabelle zu sehen, vorher ohne Leiste nur ihr
+     Kopf. Die Tabelle scrollt dort weiter im Band. Alle Szenen von `shoot.ts` laufen mit Leiste durch; neu aufgenommen sind nur 59, 63,
+     68 und 72 bis 75, die übrigen Bilder zeigen den Stand vor der Leiste.
+  8. **Geprüft.** Kern: `tests/path.test.ts` (6): B1 und Reklamationsnetz je 2, nach Vorschlag 3, nach Bestätigen 4, nach `run.finish`
+     beendet; abgelehnter Vorschlag zurück auf 2; leere Anwendung 1; J3 ist 4. `tests/web.test.ts` (3 neu): Startseite, Leiste mit
+     vier Knöpfen und aktuellem Schritt, jede Lage mit Hinweis und Knopf. `tests/browser/app.test.ts` (4 neu): ganzer Weg ab
+     `reklamation.pnml` durch die Startseite mit Klicks auf die Schritte (Schritt 3 landet auf der Interviewseite mit Fokus auf
+     „JSON-Netz bilden“, Schritt 4 zurück, Schritt 1 öffnet den Dialog), Ablegen einer Datei, Beispiel von der Startseite, unlesbare
+     Datei. Angepasst: die zwei Tests an der bloßen Adresse (bisher „öffnet mit Druckerei mit Daten“ und „Interview auf B1“): sie
+     beginnen jetzt auf der Startseite und öffnen „Druckerei mit Daten“ von dort. Stand: `npm run check` 861 Tests,
+     `npm run test:browser` 54 bestanden, 2 übersprungen. Bildschirmfotos 72 (Startseite), 73 (Leiste), 74 (schmal), 75 (Datei darüber
+     gezogen), hell und dunkel. Gesehen: Kontrast, Fokusring am Knopf, Zustand beim Ziehen, 400 Pixel ohne Überlauf. Der Saal in 59, 63
+     und 68 bei 1440 mal 900 ist mit der Leiste ganz zu sehen; der Deckel des Ergebnisbands
+     blieb unverändert. In 68 ist die Tabelle der Szenarien schon ohne Leiste angeschnitten und scrollt im Band, mit Leiste etwas mehr.
+  9. **Nicht gebaut.** Kein Weg zurück zur Startseite außer dem Neuladen. In der Leiste ist im schmalen Bild nur der aktuelle Schritt
+     zu sehen. Nicht in Firefox und WebKit geprüft. Mit sichtbarer Leiste tragen zwei Knöpfe denselben Namen (Schritt 3 und der
+     Knopf im Interview „JSON-Netz bilden“; „Bis zum Ende rechnen“ in Leiste und Laufleiste), siehe Punkt 7.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

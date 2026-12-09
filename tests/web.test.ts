@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  type AppState,
   assumptionsOf,
   commandDirectory,
   createApp,
@@ -41,6 +42,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import Type from 'typebox';
 import { describe, expect, it } from 'vitest';
 import { type Copilot, CopilotColumn, type Entry } from '../packages/web/src/copilot.tsx';
+import { INTERVIEW_EXAMPLE, offeredExamples } from '../packages/web/src/examples.ts';
+import { GuideStrip, StartPage } from '../packages/web/src/startpage.tsx';
 import { EXAMPLES, jsonnetWasm, loadExample, readExample, readFixture } from './examples.ts';
 
 // The column shows the bindings of a transition of a JSON net: its kernel needs Jsonnet.
@@ -1157,5 +1160,103 @@ describe('data and rules for the cases (CP6)', () => {
     expect(markup).toContain('LLM · gemma4:26b');
     // The button of the column is there because the interview has words.
     expect(markup).toContain('Daten und Regeln vorschlagen');
+  });
+});
+
+describe('the start page and the strip of the four steps (H176)', () => {
+  const t = TEXTS.de;
+  const never = () => {};
+  const startHtml = (lang: 'de' | 'en' = 'de') =>
+    renderToStaticMarkup(
+      createElement(StartPage, {
+        t: TEXTS[lang],
+        examples: [
+          { example: INTERVIEW_EXAMPLE, name: t.startExampleInterview, note: t.startExampleInterviewNote },
+          ...offeredExamples('').map((example) => ({ example, name: t.startExampleData })),
+        ],
+        onFiles: never,
+        onExample: never,
+      }),
+    );
+
+  it('shows the heading, the four steps, the file control and the example buttons', () => {
+    const html = startHtml();
+    expect(html).toContain('<h1>Vom Petri-Netz zum Vergleich von Szenarien</h1>');
+    expect(html.match(/<li>/g)).toHaveLength(4);
+    for (const step of t.pathSteps) expect(html).toContain(step.name);
+    expect(html).toContain('type="file"');
+    expect(html).toContain('accept=".wfn,.pnml,.json,.jsonl"');
+    expect(html).toContain('PNML-Datei wählen');
+    expect(html).toContain('oder die Datei hierher ziehen');
+    expect(html).toContain('Keine eigene Datei? Mit einem Beispiel beginnen:');
+    expect(html).toContain('Druckfertigung, vor dem Interview');
+    expect(html).toContain('der ganze Weg zum Ausprobieren');
+    expect(html).toContain('Druckerei mit Daten');
+    expect(startHtml('en')).toContain('Choose PNML file');
+  });
+
+  /** The strip for a state, as the page draws it. */
+  const strip = (state: AppState, interviewing: boolean) =>
+    renderToStaticMarkup(
+      createElement(GuideStrip, {
+        state,
+        t,
+        interviewing,
+        setInterviewing: never,
+        finish: never,
+        computeAllName: t.computeAll,
+        onStep: never,
+      }),
+    );
+  const simple = () => {
+    const app = createApp();
+    for (const file of [
+      'druckfertigung.wfn',
+      'druckfertigung.scenario.json',
+      'druckfertigung.interview.json',
+    ])
+      for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+    return app;
+  };
+
+  it('has the four steps as buttons in a list, and marks the current one', () => {
+    const html = strip(simple().getState(), false);
+    expect(html.match(/<li/g)).toHaveLength(4);
+    expect(html.match(/<button type="button" class="guide-step"/g)).toHaveLength(4);
+    expect(html).toMatch(/<li aria-current="step"><button[^>]*><span class="n">2<\/span>Interview<\/button>/);
+    // A step that is done shows a check and says so.
+    expect(html).toMatch(/<svg[^>]*>.*?<\/svg><span class="sr-only">erledigt: <\/span>Netz laden/);
+    for (const step of t.pathSteps) expect(html).toContain(step.name);
+  });
+
+  it('gives each situation its hint and its button', () => {
+    const app = simple();
+    expect(strip(app.getState(), false)).toContain('Als Nächstes: das Interview.');
+    expect(strip(app.getState(), false)).toContain('Interview öffnen');
+    expect(strip(app.getState(), true)).toContain('Antworten Sie, so weit Sie können.');
+    expect(strip(app.getState(), true)).not.toContain('Interview öffnen');
+    app.dispatch({
+      name: 'change.propose',
+      args: { target: 'net', content: interviewConversion(app.getState()) },
+    });
+    expect(strip(app.getState(), false)).toContain('Prüfen Sie den Vorschlag rechts und bestätigen Sie ihn.');
+    expect(strip(app.getState(), false)).not.toContain('Zum Vorschlag');
+    expect(strip(app.getState(), true)).toContain('Ein Vorschlag wartet.');
+    expect(strip(app.getState(), true)).toContain('Zum Vorschlag');
+    app.dispatch({ name: 'change.confirm', args: { id: 'c1' } });
+    expect(strip(app.getState(), false)).toContain('Das Netz ist bereit.');
+    expect(strip(app.getState(), false)).toContain('Bis zum Ende rechnen');
+    app.dispatch({ name: 'run.finish' });
+    const ended = strip(app.getState(), false);
+    expect(ended).toContain('Das Ergebnis steht oben.');
+    expect(ended).not.toContain('<button type="button" class="button');
+    // The scenario of B1 has variants: the hint names the button that compares them.
+    expect(ended).toContain('„Alle Szenarien rechnen“ vergleicht die Szenarien.');
+    // The scenario of J3 has none.
+    const single = createApp();
+    for (const file of ['druckerei-daten.json', 'druckerei-daten.scenario.json'])
+      for (const command of commandsFor(file, readExample(file))) single.dispatch(command);
+    single.dispatch({ name: 'run.finish' });
+    expect(strip(single.getState(), false)).not.toContain('vergleicht');
   });
 });

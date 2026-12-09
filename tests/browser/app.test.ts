@@ -55,7 +55,9 @@ describe('the application in the browser', () => {
   const tile = (page: Page, name: string) => page.locator('.result .tile', { hasText: name }).first();
   const figure = (page: Page, name: string) => tile(page, name).locator('.value').textContent();
   const step = (page: Page) => page.locator('.runbar output').first();
-  const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
+  // A control of the page itself: the guide strip under the header repeats the names of some of them.
+  const button = (page: Page, name: string | RegExp) =>
+    page.getByRole('button', { name, exact: true }).and(page.locator(':not(.guide *)'));
   /** The text alternative of a view: its elements, one line each. */
   const lines = (page: Page, view = 'Netzsicht') =>
     page.locator(`section[aria-label="${view}"] .sr-only li`).allTextContents();
@@ -463,9 +465,13 @@ describe('the application in the browser', () => {
     await page.close();
   }, 60_000);
 
-  it('offers and opens the print shop with data alone, unless the address asks for all examples', async () => {
+  it('offers the print shop with data alone, unless the address asks for all examples (H176)', async () => {
     const page = await browser.newPage();
     await page.goto(site.url);
+    // The bare address opens the start page, no longer the print shop (H144 before H176).
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    expect(await page.locator('.netname').count()).toBe(0);
+    await button(page, 'Druckerei mit Daten').click();
     await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
     expect(await page.locator('.netname b').textContent()).toBe('druckerei-daten');
     // Chosen from the menu, it is loaded anew.
@@ -483,6 +489,8 @@ describe('the application in the browser', () => {
   it('starts the interview on B1 from the interview page, not from the menu of the simulation (H149)', async () => {
     const page = await browser.newPage();
     await page.goto(site.url);
+    // The bare address has no net now (H176): open the print shop with data from the start page first.
+    await button(page, 'Druckerei mit Daten').click();
     await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
     await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
     await page.getByRole('button', { name: 'Beispiel: Ist-Prozess der Druckerei' }).click();
@@ -1810,6 +1818,115 @@ describe('the application in the browser', () => {
     const data = button(page, 'Daten und Regeln vorschlagen');
     expect(await data.isDisabled()).toBe(true);
     expect(await data.getAttribute('title')).toContain('in der Spalte „Copilot“');
+    await page.close();
+  }, 60_000);
+
+  /** The bare address: the start page, no net. */
+  async function startPage(): Promise<Page> {
+    const page = await browser.newPage();
+    page.on('request', (request) => requests.push(request.url()));
+    await page.goto(site.url);
+    await page
+      .getByRole('heading', { level: 1, name: 'Vom Petri-Netz zum Vergleich von Szenarien' })
+      .waitFor();
+    return page;
+  }
+  const guide = (page: Page) => page.getByRole('navigation', { name: 'Weg durch das Werkzeug' });
+
+  it('opens on the start page without a net, and leads from a PNML file through the four steps (H176)', async () => {
+    const page = await startPage();
+    expect(await page.locator('.netname').count()).toBe(0);
+    expect(await page.locator('.start-steps > li').count()).toBe(4);
+    expect(await page.locator('.start input[type=file]').getAttribute('accept')).toBe(
+      '.wfn,.pnml,.json,.jsonl',
+    );
+    expect(await button(page, 'Interview zum Netz öffnen').isDisabled()).toBe(true);
+    // The strip comes with a net: the start page shows the steps itself.
+    expect(await guide(page).count()).toBe(0);
+
+    await page
+      .locator('.start input[type=file]')
+      .setInputFiles(file('reklamation.pnml', readFixture('reklamation.pnml')));
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('net1');
+    expect(await page.locator('.start').count()).toBe(0);
+    const now = guide(page).locator('[aria-current=step]');
+    await expect.poll(() => now.textContent()).toContain('Interview');
+    await expect.poll(() => guide(page).textContent()).toContain('Als Nächstes: das Interview.');
+    // The steps are buttons: step 4 and step 1 lead somewhere too, step 2 is the way to the interview.
+    await guide(page)
+      .getByRole('button', { name: /Simulieren und vergleichen/ })
+      .click();
+    expect(await page.locator('.interview').count()).toBe(0);
+    await guide(page)
+      .getByRole('button', { name: /^2 Interview/ })
+      .click();
+    await page.locator('.interview').waitFor();
+    await guide(page)
+      .getByRole('button', { name: /Simulieren und vergleichen/ })
+      .click();
+    await page.locator('.interview').waitFor({ state: 'detached' });
+    // Step 3 of a simple net opens the interview page with the button that forms the JSON net in focus.
+    await guide(page)
+      .getByRole('button', { name: /JSON-Netz bilden/ })
+      .click();
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.textContent))
+      .toBe('JSON-Netz bilden');
+    const dialog = page.waitForEvent('filechooser');
+    await guide(page)
+      .getByRole('button', { name: /Netz laden/ })
+      .click();
+    await dialog;
+    await expect.poll(() => guide(page).textContent()).toContain('Antworten Sie, so weit Sie können.');
+    await button(page, 'JSON-Netz bilden').click();
+    await expect.poll(() => now.textContent()).toContain('JSON-Netz bilden');
+    const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
+    await proposal.getByRole('button', { name: 'Bestätigen' }).click();
+    await expect.poll(() => now.textContent()).toContain('Simulieren und vergleichen');
+    await expect.poll(() => guide(page).textContent()).toContain('Das Netz ist bereit.');
+    await guide(page).getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
+    await page.locator('.result .tile').first().waitFor();
+    await expect.poll(() => guide(page).textContent()).toContain('Das Ergebnis steht oben.');
+    expect(await guide(page).locator('.button').count()).toBe(0);
+    await page.close();
+  }, 90_000);
+
+  it('loads a file that is dropped on the area of the start page, and shows the area while it is dragged over', async () => {
+    const page = await startPage();
+    const drop = page.locator('.start .drop');
+    const data = await page.evaluateHandle((text) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([text], 'eigenes.wfn'));
+      return transfer;
+    }, 'start p_a "Anfang"\nend p_b "Ende"\nt_x "Tun" : p_a -> p_b\n');
+    await drop.dispatchEvent('dragover', { dataTransfer: data });
+    expect(await drop.getAttribute('class')).toContain('over');
+    await drop.dispatchEvent('drop', { dataTransfer: data });
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('eigenes');
+    await page.close();
+  }, 60_000);
+
+  it('opens an example from the start page', async () => {
+    const page = await startPage();
+    expect(await page.locator('.start .examples button').allTextContents()).toEqual([
+      'Druckfertigung, vor dem Interview',
+      'Druckerei mit Daten',
+    ]);
+    await button(page, 'Druckfertigung, vor dem Interview').click();
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckfertigung');
+    await page.close();
+  }, 60_000);
+
+  it('says why a file cannot be read and stays on the start page', async () => {
+    const page = await startPage();
+    await page
+      .locator('.start input[type=file]')
+      .setInputFiles(file('kaputt.wfn', 'start p_a "Anfang"\nt_x "Tun" : p_a -> p_fehlt\n'));
+    await expect
+      .poll(() => page.getByRole('alert').textContent())
+      .toMatch(/kaputt\.wfn wurde nicht geladen:.*line 2/);
+    expect(await page.getByRole('heading', { level: 1 }).count()).toBe(1);
+    expect(await page.locator('.netname').count()).toBe(0);
     await page.close();
   }, 60_000);
 
