@@ -11,7 +11,7 @@ import {
   scenariosOf,
   summarize,
 } from '@petri/commands';
-import type { RunFigures } from '@petri/domainview';
+import { gatesOf, type RunFigures } from '@petri/domainview';
 import { type Net, neighbours, netHash } from '@petri/model';
 import { scenarioHash } from '@petri/scenario';
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
@@ -461,6 +461,17 @@ function Table({
     return [t.resultPartial(c.label, t.reasonsLine(runs, parts))];
   });
 
+  // A resource behind an influence (working hours, daylight) is measured over the time the influence holds.
+  const gates = gatesOf(
+    net,
+    ((state.variant?.base ?? state.scenario)?.providers ?? []).map((p) => p.place),
+  );
+  const behind = new Map<string, string[]>();
+  if (timed)
+    for (const place of resources.filter((r) => r in gates))
+      behind.set(gates[place], [...(behind.get(gates[place]) ?? []), nameOf(place)]);
+  const gated = [...behind].map(([gate, names]) => t.resultGated(names.join(', '), nameOf(gate)));
+
   const notes = [
     allDone ? t.resultAllDone(sameEntered ? entered : undefined) : '',
     columns.length > 1 && runs > 1 ? t.resultBaseMark : '',
@@ -571,7 +582,7 @@ function Table({
         </table>
       </section>
       {notes && <p className="oc-note">{notes}</p>}
-      {partial.map((line) => (
+      {[...gated, ...partial].map((line) => (
         <p key={line} className="oc-note">
           {line}
         </p>

@@ -1,6 +1,13 @@
 import '@petri/kernel-pt';
-import { enrichmentFromInterview, enrichNet, enrichScenario, keyOf, withAnswer } from '@petri/commands';
-import { runFigures } from '@petri/domainview';
+import {
+  emptyInterview,
+  enrichmentFromInterview,
+  enrichNet,
+  enrichScenario,
+  keyOf,
+  withAnswer,
+} from '@petri/commands';
+import { gatesOf, runFigures } from '@petri/domainview';
 import { createRun } from '@petri/engine';
 import { prepareJsonKernel } from '@petri/kernel-json';
 import { checkScenario, defaultScenario } from '@petri/scenario';
@@ -116,5 +123,112 @@ describe('an influence from outside and the energy, from the interview (CP1)', (
       supply: 'u_sonne',
     });
     expect(energy).toEqual({ total: 28000, grid: 4250 });
+  });
+});
+
+describe('the use of a resource that can only work while an influence holds (H178)', () => {
+  it('print shop: the two printers are measured over the hours of the sun, counted by hand', () => {
+    const e = enrichmentFromInterview(c1, b1, scenario);
+    const net = enrichNet(b1, e);
+    const run = createRun(net, enrichScenario(b1, scenario, e));
+    while (run.step()) {
+      // to the end
+    }
+    const end = run.end() as NonNullable<ReturnType<typeof run.end>>;
+    // Only printing waits for the sun, so only the printers stand behind it.
+    expect(gatesOf(net, ['u_sonne'])).toEqual({ r_drucker: 'u_sonne' });
+    const { use, time } = runFigures({ header: run.header, bundles: run.bundles, end }, net, ['u_sonne']);
+    // The run ends after the fifth day of sun (102-116) and before the sixth (126): five days of 14 hours for
+    // two printers are 140 printer hours. Of the fourteen prints above, inside the sun: 6-14 twice 8, 14-22
+    // twice 6, 30-38 twice 8, 38-46 twice 6, 54-62 twice 8, 62-70 6, 78-86 8, 91-99 1, 104-112 8: 95 hours.
+    expect(time).toBeGreaterThanOrEqual(116);
+    expect(time).toBeLessThan(126);
+    expect(use.r_drucker).toBeCloseTo(95 / 140, 10);
+    // Over the whole clock the same printers would look idle: 14 prints of 8 hours on two printers.
+    expect(use.r_drucker).toBeGreaterThan((14 * 8) / (2 * time));
+    // The desk works at any hour: it is measured over the whole run, as before (three... orders of 2 hours each).
+    const desk = run.bundles.flatMap((b) =>
+      b.events.flatMap((x) =>
+        x.type === 'start' && x.transition === 't_eingang' ? [(x.until as number) - b.time] : [],
+      ),
+    );
+    expect(use.r_annahme).toBeCloseTo(desk.reduce((a, n) => a + n, 0) / time, 10);
+  });
+
+  it('complaints: with working hours the storekeeper is the bottleneck, and a second one relieves it', () => {
+    const net = loadExample('reklamation.pnml');
+    const base = { ...defaultScenario(net), policy: { name: 'priority' } };
+    /** The complaints with working hours from 8 to 17 for every step, and so many storekeepers. */
+    const useOf = (stores: number) => {
+      let interview = emptyInterview(net);
+      const say = (key: string, answer: Parameters<typeof withAnswer>[2]) => {
+        interview = withAnswer(interview, key, answer);
+      };
+      for (const [t, who, count, hours] of [
+        ['t_erfassen', 'Sachbearbeitung', 2, 1],
+        ['t_ware', 'Lager', stores, 4],
+        ['t_kulanz', 'Sachbearbeitung', 2, 2],
+        ['t_entscheiden', 'Teamleitung', 1, 1],
+      ] as const) {
+        say(keyOf('2.3', t), { text: who, count });
+        say(keyOf('2.4', t), { value: hours });
+      }
+      say('2.6', { value: 5 });
+      say(keyOf('3.2', 'arrivals'), { value: 10 });
+      say(keyOf('3.2', 'period'), { value: 8 });
+      say('1.5', { value: true });
+      say(keyOf('1.5a', 'name'), { text: 'Arbeitszeit' });
+      say(keyOf('1.5a', 'from'), { value: 8 });
+      say(keyOf('1.5a', 'until'), { value: 17 });
+      say(keyOf('1.5a', 'period'), { value: 24 });
+      say(keyOf('1.5a', 'steps'), { value: net.transitions.map((t) => t.id) });
+      const e = enrichmentFromInterview(interview, net, base as never);
+      const made = enrichNet(net, e);
+      const run = createRun(made, enrichScenario(net, base as never, e));
+      while (run.step()) {
+        // to the end
+      }
+      const end = run.end() as NonNullable<ReturnType<typeof run.end>>;
+      const stream = { header: run.header, bundles: run.bundles, end };
+      return {
+        gates: gatesOf(made, ['u_arbeitszeit']),
+        gated: runFigures(stream, made, ['u_arbeitszeit']).use,
+        // Without a departure in the stream no gate would be known and the whole clock would count; the
+        // share of the working hours of a day is the most a resource can then reach, plus what runs on after 17.
+        clock: 1 - meanHeld(stream, 'r_lager') / stores,
+      };
+    };
+    /** The tokens a place held on average over the whole run, from the stream. */
+    const meanHeld = (stream: Parameters<typeof runFigures>[0], place: string) => {
+      const marking = { ...stream.header.initialMarking } as Record<string, number>;
+      let [time, held] = [0, 0];
+      for (const bundle of stream.bundles) {
+        held += (marking[place] ?? 0) * (bundle.time - time);
+        time = bundle.time;
+        for (const event of bundle.events) {
+          const { consumed = {}, produced = {} } = event as {
+            consumed?: Record<string, number>;
+            produced?: Record<string, number>;
+          };
+          for (const [p, n] of Object.entries(consumed)) marking[p] = (marking[p] ?? 0) - n;
+          for (const [p, n] of Object.entries(produced)) marking[p] = (marking[p] ?? 0) + n;
+        }
+      }
+      return held / time;
+    };
+    const one = useOf(1);
+    const two = useOf(2);
+    // Every step waits for the working hours, so every resource stands behind them.
+    expect(one.gates).toEqual({
+      r_lager: 'u_arbeitszeit',
+      r_sachbearbeitung: 'u_arbeitszeit',
+      r_teamleitung: 'u_arbeitszeit',
+    });
+    // Over the whole clock the one storekeeper looks half idle; within the working hours it is the bottleneck.
+    expect(one.clock).toBeLessThan(0.6);
+    expect(one.gated.r_lager).toBeGreaterThan(0.9);
+    expect(one.gated.r_lager).toBeLessThanOrEqual(1);
+    expect(two.gated.r_lager).toBeLessThan(one.gated.r_lager);
+    for (const share of Object.values(one.gated)) expect(share).toBeGreaterThanOrEqual(0);
   });
 });

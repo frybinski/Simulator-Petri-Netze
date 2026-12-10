@@ -107,7 +107,10 @@ export interface RunFigures {
   left?: number;
   /** The mean time from entering to leaving. Only if every case that entered has left. */
   cycle?: number;
-  /** Per resource place the share of its tokens that was in use, over the time of the run. */
+  /**
+   * Per resource place the share of its tokens that was in use, over the time of the run. A resource that can
+   * only work while a place of the environment holds a token (`gatesOf`) is measured over that time alone.
+   */
   use: Record<string, number>;
   /** Per place of the case flow before the end the tokens it held on average and at most: what waits there. */
   waiting: Record<string, { mean: number; most: number }>;
@@ -123,6 +126,26 @@ export interface RunFigures {
 export interface EnergyMetric {
   power: Record<string, number>;
   supply?: string;
+}
+
+/**
+ * The resources that can only work while a place of the environment holds a token, each with that place:
+ * every step that takes the resource reads the place too (working hours, daylight). Outside that time the
+ * resource stands still by rule, so its use over the whole clock says little about how busy it is.
+ */
+export function gatesOf(net: Net, environment: Iterable<string>): Record<string, string> {
+  const { kinds } = analyzeRoles(net);
+  const reads = (place: string) => net.arcs.filter((a) => a.source === place).map((a) => a.target);
+  const gates = [...environment].map((place) => [place, new Set(reads(place))] as const);
+  return Object.fromEntries(
+    net.places.flatMap(({ id }) => {
+      if (kinds[id] !== 'capacity' && kinds[id] !== 'carrier') return [];
+      const steps = reads(id);
+      const gate =
+        steps.length > 0 && gates.find(([place, at]) => place !== id && steps.every((t) => at.has(t)));
+      return gate ? [[id, gate[0]]] : [];
+    }),
+  );
 }
 
 /**
@@ -144,6 +167,9 @@ export function runFigures(
   ]);
   const initial = Object.fromEntries(places.map((place) => [place, tokenCount(marking[place])]));
   const held = Object.fromEntries(places.map((place) => [place, 0]));
+  // For a resource behind a gate: the time the gate was open, and the tokens it held in that time.
+  const gates = Object.entries(gatesOf(net, environment));
+  const open = Object.fromEntries(gates.map(([place]) => [place, { time: 0, held: 0 }]));
   const most = { ...initial };
   // The sum of the times at which cases entered and left: their difference is the time all cases spent.
   let [time, arrived, enteredAt, leftAt] = [0, 0, 0, 0];
@@ -154,6 +180,11 @@ export function runFigures(
   let emptySince = supply !== undefined && tokenCount(marking[supply]) === 0 ? 0 : undefined;
   for (const bundle of stream.bundles) {
     for (const place of places) held[place] += tokenCount(marking[place]) * (bundle.time - time);
+    for (const [place, gate] of gates)
+      if (tokenCount(marking[gate]) > 0) {
+        open[place].time += bundle.time - time;
+        open[place].held += tokenCount(marking[place]) * (bundle.time - time);
+      }
     time = bundle.time;
     for (const event of bundle.events) {
       if (event.type === 'start' && event.until !== undefined && metric && event.transition in metric.power)
@@ -207,7 +238,16 @@ export function runFigures(
     use: Object.fromEntries(
       places
         .filter((place) => own(place) && resource(place) && initial[place] > 0)
-        .map((place) => [place, 1 - mean(place) / initial[place]]),
+        .map((place) => [
+          place,
+          1 -
+            (place in open
+              ? open[place].time > 0
+                ? open[place].held / open[place].time
+                : initial[place]
+              : mean(place)) /
+              initial[place],
+        ]),
     ),
     waiting: Object.fromEntries(
       places

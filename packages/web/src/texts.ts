@@ -193,6 +193,8 @@ const de = {
   waitBefore: (step: string) => `vor „${step}“`,
   chipSame: 'gleich',
   chipPoints: 'Pkt.',
+  resultGated: (resources: string, influence: string) =>
+    `Auslastung von ${resources}: Anteil der Zeit, in der „${influence}“ gilt.`,
   resultAllDone: (n?: number) =>
     n === undefined
       ? 'Alle Fälle wurden in allen Läufen fertig.'
@@ -748,6 +750,8 @@ const en: Texts = {
   waitBefore: (step) => `before "${step}"`,
   chipSame: 'same',
   chipPoints: 'pts',
+  resultGated: (resources, influence) =>
+    `Utilisation of ${resources}: share of the time in which “${influence}” holds.`,
   resultAllDone: (n) =>
     n === undefined
       ? 'All cases were completed in all runs.'

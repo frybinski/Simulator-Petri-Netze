@@ -912,6 +912,10 @@ describe('the column for the selected element', () => {
       expect(text(html)).toMatch(/Alle Fälle wurden in allen Läufen fertig: \d+ von \d+ je Szenario\./);
       // Then the cases need no row of their own.
       expect(html).not.toContain('>Fertige Fälle<');
+      // Printing waits for the sun, so the printers are measured over the hours of the sun, and the page says so.
+      expect(text(html)).toContain('Auslastung von Drucker frei: Anteil der Zeit, in der „Sonne“ gilt.');
+      // The sorting hall has no influence from outside: no such note.
+      expect(page(hall(), 1)).not.toContain('Anteil der Zeit, in der');
     });
 
     it('works for a simple net that counts no time: steps instead of times', () => {

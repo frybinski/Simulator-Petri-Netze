@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 10.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); eigene Seite „Ergebnis“ für den Vergleich der Szenarien und ein klares Ende des Interviews (H177); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
+Stand: 10.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); eigene Seite „Ergebnis“ für den Vergleich der Szenarien und ein klares Ende des Interviews (H177); Auslastung in der Zeit, in der gearbeitet werden kann (H178); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168, der Vergleich der Szenarien seit H177 auf eigener Seite; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -18,7 +18,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 885 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 887 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 60 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -2935,6 +2935,30 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
       Angesehen: Seite breit und bei 400 Pixeln, Zustand beim Rechnen (Bild 69), Ende des Interviews. **Aufgefallen, nicht geändert:**
       Beim ersten Rechnen ist die Seite unter dem Kopf leer, bis die Läufe fertig sind. Der Knopf „JSON-Netz bilden“ steht jetzt unten
       rechts unter der Netzsicht, nicht mehr unter dem Formular.
+
+- **H178 Auslastung in der Zeit, in der gearbeitet werden kann (Auftrag Fabian, 10.12.2026; offen aus H177, Punkt 10).** Die Auslastung
+  einer Ressource war ihr belegter Anteil über die ganze Laufzeit. Hängen ihre Schritte von einem Einfluss ab (Arbeitszeit 8 bis 17
+  Uhr, Sonne), steht sie außerhalb dieser Zeit per Regel still: Der Engpass „Lager“ des Reklamations-Beispiels zeigte 42 %.
+  1. **Regel** (`gatesOf` und `runFigures` in `packages/domainview/src/figures.ts`). Eine Ressource steht „hinter“ einer Stelle der
+     Umgebung, wenn jeder Schritt, der die Ressource nimmt, auch diese Stelle liest. Ihre Auslastung zählt dann nur die Zeit, in der die
+     Stelle eine Marke trägt: belegte Zeit in diesem Fenster geteilt durch verfügbare Zeit in diesem Fenster. Wann das Fenster offen ist,
+     steht im Ereignisstrom (Ankunft und Abgang des Gebers), die Zahlen des Szenarios braucht es dafür nicht. Eine Ressource, deren
+     Schritte nur zum Teil vom Einfluss abhängen, wird wie bisher über die ganze Laufzeit gemessen. Ohne Einfluss ändert sich nichts.
+  2. **Was die Zahl nicht sagt.** Ein Schritt, der im Fenster beginnt, läuft im Prozessmodell auch nach dessen Ende weiter (H164: der
+     Einfluss sperrt nur den Beginn). Diese Zeit zählt weder als belegt noch als verfügbar. Die Auslastung liegt damit zwischen 0 und
+     100 %; die Arbeit nach 17 Uhr ist in ihr nicht zu sehen.
+  3. **Oberfläche.** Die Ergebnisseite sagt unter der Tabelle, worauf sich die Zahl bezieht: „Auslastung von Lager, Sachbearbeitung,
+     Teamleitung: Anteil der Zeit, in der „Arbeitszeit“ gilt.“ Die Zahl ist überall dieselbe (Ergebnisseite, Band, Kennzahlen der
+     Läufe), denn sie kommt aus einer Funktion. Im Band der Simulationsseite steht der Hinweis nicht.
+  4. **Geprüft.** `tests/influence.test.ts`, 2 neu, an zwei Beispielen aus verschiedenen Bereichen. Druckfertigung mit Sonne, von Hand
+     gezählt: 14 Drucke, davon 95 Druckerstunden in der Sonnenzeit, bei zwei Druckern und fünf Tagen zu 14 Stunden 140 verfügbare
+     Stunden, also 95/140 = 67,9 %; die Annahme hängt nicht an der Sonne und wird über die ganze Laufzeit gemessen. Reklamationen mit
+     Arbeitszeit 8 bis 17 Uhr für alle Schritte: alle drei Ressourcen stehen hinter der Arbeitszeit, das Lager liegt über 90 % (über die
+     ganze Uhr unter 60 %), mit einem zweiten Lagermitarbeiter darunter. Ein Test in `tests/web.test.ts` für den Hinweis (Druckerei mit
+     Daten: ja; Sortierhalle: nein). Stand: `npm run check` 887 Tests, `npm run test:browser` 60 bestanden, 2 übersprungen, `tests/golden`
+     und `docs/schemas` unverändert. Kein bestehender Test erwartete einen Wert, der sich geändert hat. Bilder 63 und 68 neu.
+     **Nicht gebaut:** Arbeit, die außerhalb des Fensters ruht (das wäre eine Änderung am Lauf, nicht an der Kennzahl); der Hinweis im
+     Band; Wochenenden.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
