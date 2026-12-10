@@ -53,6 +53,26 @@ describe.each([
     x.run('change.reject', { id });
     expect(pathOf(x.state())).toEqual({ step: 2, ended: false });
   });
+
+  it('rejects the other proposals that replace the net when one is confirmed, and gets them back with undo', () => {
+    const x = open();
+    const first = x.run('change.propose', { target: 'net', content: interviewConversion(x.state()) });
+    const second = x.run('change.propose', { target: 'net', content: interviewConversion(x.state()) });
+    expect(pathOf(x.state()).step).toBe(3);
+    x.run('change.confirm', { id: first });
+    const status = () => x.state().changeSets.map((c) => [c.id, c.status]);
+    expect(status()).toEqual([
+      [first, 'confirmed'],
+      [second, 'rejected'],
+    ]);
+    expect(pathOf(x.state()).step).toBe(4);
+    x.run('undo');
+    expect(status()).toEqual([
+      [first, 'proposed'],
+      [second, 'proposed'],
+    ]);
+    expect(pathOf(x.state()).step).toBe(3);
+  });
 });
 
 describe('where the user is on the path: the ends', () => {

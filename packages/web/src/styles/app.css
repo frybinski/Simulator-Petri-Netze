@@ -1510,7 +1510,7 @@ code {
   flex: 1;
   grid-template-areas:
     "side form net"
-    "side actions net";
+    "side actions actions";
   grid-template-columns: 14rem minmax(0, 1.2fr) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   min-height: 0;
@@ -1624,6 +1624,41 @@ code {
 .iv-actions .button.primary {
   background: var(--mark);
   color: var(--mark-ink);
+}
+
+/* Save stands at the left; what leads on stands at the right. */
+.iv-actions .iv-save {
+  margin-right: auto;
+}
+
+.iv-actions {
+  align-items: center;
+}
+
+.iv-quiet {
+  color: var(--ink-2);
+  font-size: var(--text-m);
+}
+
+.iv-enrich {
+  flex-wrap: wrap;
+}
+
+/* The words of the person behind an answer, asked for when wanted. */
+.iv-more {
+  align-self: flex-start;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--text-m);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.iv-more:hover {
+  color: var(--ink);
 }
 
 .iv-net {
@@ -2435,6 +2470,207 @@ code {
   margin: var(--space-2) 0 0;
 }
 
+/* The page of the result (step 4): all scenarios side by side, one row per key figure (H177). */
+.oc {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-5) var(--space-4) var(--space-6);
+  background: var(--canvas);
+}
+
+.oc-body {
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.oc-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.oc h1 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xl);
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.oc-sub {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.oc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.oc-progress {
+  width: 10rem;
+  accent-color: var(--ink-2);
+}
+
+.oc-findings {
+  margin: var(--space-4) 0;
+  font-size: var(--text-l);
+}
+
+.oc-findings b {
+  font-weight: 650;
+}
+
+.oc-hint {
+  margin: var(--space-3) 0;
+}
+
+/* The table scrolls sideways inside its box; the first column stays. */
+.oc-box {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.oc-table {
+  --label: 11rem;
+  width: 100%;
+  min-width: calc(var(--label) + var(--cols) * 14rem);
+  border-spacing: 0;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.oc-c {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.oc-h {
+  border-top: 0;
+}
+
+.oc-lead {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: var(--label);
+  background: var(--surface);
+}
+
+.oc-g {
+  padding: var(--space-2) var(--space-4) var(--space-1);
+  background: var(--chrome);
+  color: var(--ink-2);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+.oc-col {
+  font-weight: 400;
+}
+
+.oc-colhead {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.oc-colhead b {
+  font-size: var(--text-l);
+  font-weight: 650;
+}
+
+.oc-colhead .button {
+  flex: none;
+}
+
+.oc-change {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-2);
+}
+
+.oc-value {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.oc-value b {
+  font-size: var(--text-l);
+  font-weight: 650;
+}
+
+/* A bar on a scale shared by the row: the span is the stretch, the mean a tick, the base a dashed line. */
+.oc-bar {
+  position: relative;
+  height: 6px;
+  margin: 4px 0 3px;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+.oc-bar .range {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: color-mix(in oklch, var(--ink) 45%, var(--track));
+}
+
+.oc-bar .mean {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+.oc-bar .base {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 0;
+  border-left: 1px dashed var(--ink-2);
+}
+
+.oc-span {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.oc-note {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-m);
+}
+
+@media (max-width: 720px) {
+  .oc {
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .oc-table {
+    --label: 7rem;
+  }
+
+  .oc-table th,
+  .oc-table td {
+    padding: var(--space-2) var(--space-3);
+  }
+}
+
 /* The runs side by side; on a narrow screen the table scrolls inside its box. */
 .table-box {
   margin-top: var(--space-3);
@@ -2481,12 +2717,6 @@ code {
 
 .runs tbody th:first-child {
   font-weight: 600;
-}
-
-/* With scenarios the second column holds the button that shows one, the third the choice of the comparison. */
-.runs.scenarios td:nth-child(3),
-.runs.scenarios thead th:nth-child(3) {
-  text-align: left;
 }
 
 .runs tr.current {
@@ -2589,75 +2819,12 @@ code {
   content: "⚠ ";
 }
 
-/* Many runs per scenario (Q-2): the choice and the progress next to the button, the span under a figure. */
-.result-head .compute {
+/* The band with variants: only the way to the page of the result (H177). */
+.result .band-compare {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
-  margin-left: auto;
-}
-
-.result-head .compute progress {
-  width: 10rem;
-  accent-color: var(--mark);
-}
-
-.tile .note.span,
-.runs small.span {
-  color: var(--ink-2);
-  font-size: var(--text-s);
-  font-weight: 400;
-  white-space: normal;
-}
-
-.runs small.span {
-  display: block;
-}
-
-/* The span as a thin bar on a common scale: the stretch is where 8 of 10 runs lie, the tick the mean. */
-.tile .bars {
-  display: flex;
-  flex: 1 0 100%;
-  flex-direction: column;
-  gap: 3px;
-  margin-top: var(--space-1);
-}
-
-.bar .track {
-  position: relative;
-  display: block;
-  height: 5px;
-  border-radius: 2px;
-  background: var(--hover);
-}
-
-.bar .stretch {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-radius: 2px;
-  background: var(--mark);
-}
-
-.bar.then .stretch {
-  background: var(--ink-2);
-  opacity: 0.55;
-}
-
-.bar .mean {
-  position: absolute;
-  top: -2px;
-  bottom: -2px;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--ink);
-}
-
-/* In the table a span is two numbers on one line under its mean (H172). */
-.result .runs td small.span {
-  display: block;
-  white-space: nowrap;
+  gap: var(--space-3);
 }
 
 /* Start page: the application without a net. One column; the numbers carry the order of the steps. */
@@ -2830,7 +2997,11 @@ code {
   background: var(--hover);
 }
 
-.guide-steps li[aria-current="step"] {
+.guide-steps li:has(svg) {
+  color: var(--ink);
+}
+
+.guide-steps li:has([aria-current="step"]) {
   color: var(--ink);
   font-weight: 650;
 }
@@ -2839,10 +3010,6 @@ code {
   display: inline-grid;
   place-items: center;
   width: 1rem;
-}
-
-.guide-steps li:has(svg) {
-  color: var(--ink);
 }
 
 .guide-now {

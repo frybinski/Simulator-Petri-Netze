@@ -113,42 +113,40 @@ export function GuideStrip({
   state,
   t,
   interviewing,
-  setInterviewing,
-  finish,
-  computeAllName,
+  resulting,
   onStep,
 }: {
   state: AppState;
   t: Texts;
   interviewing: boolean;
-  setInterviewing: (on: boolean) => void;
-  /** Runs the shown run to its end, as the control of the run bar does. */
-  finish: () => void;
-  computeAllName: string;
-  /** A click on a step: App decides where it leads. */
+  /** The page of the result is shown: the strip has no hint and no button. */
+  resulting: boolean;
+  /** A click on a step, or on the button of the strip, which leads where its step does: App decides where. */
   onStep: (step: 1 | 2 | 3 | 4) => void;
 }) {
-  const { step, ended } = pathOf(state);
-  const canFinish = !state.replay && state.scenario?.policy.name !== 'manual';
-  const compares = ((state.variant?.base ?? state.scenario)?.variants?.length ?? 0) > 0;
-  const [hint, action]: [string, { label: string; run: () => void } | undefined] =
-    step === 2
+  const { step } = pathOf(state);
+  const [hint, action]: [string | undefined, { label: string; run: () => void } | undefined] = resulting
+    ? [undefined, undefined]
+    : step === 2
       ? interviewing
         ? [t.hintAnswer, undefined]
-        : [t.hintInterview, { label: t.openInterview, run: () => setInterviewing(true) }]
+        : [t.hintInterview, { label: t.openInterview, run: () => onStep(2) }]
       : step === 3
         ? interviewing
-          ? [t.hintProposalWaits, { label: t.toProposal, run: () => setInterviewing(false) }]
+          ? [t.hintProposalWaits, { label: t.toProposal, run: () => onStep(3) }]
           : [t.hintProposalHere, undefined]
-        : ended
-          ? [compares ? t.hintResultCompare(computeAllName) : t.hintResult, undefined]
-          : [t.hintReady, canFinish ? { label: t.finishRun, run: finish } : undefined];
+        : [t.hintReady, { label: t.toResult, run: () => onStep(4) }];
   return (
     <nav className="guide" aria-label={t.pathLabel}>
       <ol className="guide-steps">
         {t.pathSteps.map((entry, i) => (
-          <li key={entry.name} aria-current={i + 1 === step ? 'step' : undefined}>
-            <button type="button" className="guide-step" onClick={() => onStep((i + 1) as 1 | 2 | 3 | 4)}>
+          <li key={entry.name}>
+            <button
+              type="button"
+              className="guide-step"
+              aria-current={i + 1 === step ? 'step' : undefined}
+              onClick={() => onStep((i + 1) as 1 | 2 | 3 | 4)}
+            >
               {i + 1 < step ? (
                 <>
                   <Icon name="check" />
@@ -164,7 +162,7 @@ export function GuideStrip({
       </ol>
       <span className="guide-now">{t.pathNarrow(step, t.pathSteps[step - 1].name)}</span>
       <span className="spacer" />
-      <span className="guide-hint">{hint}</span>
+      {hint && <span className="guide-hint">{hint}</span>}
       {action && (
         <button type="button" className="button outlined" onClick={action.run}>
           {action.label}

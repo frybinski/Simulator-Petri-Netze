@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { chromium, type Page } from 'playwright';
+import { complaintsInterview } from '../../tests/complaints.ts';
 import { PRINT_SHOP } from '../../tests/data-answers.ts';
 
 /** A control of the page itself: the guide strip under the header repeats the names of some of them. */
@@ -37,6 +38,47 @@ export async function serve() {
   const { port } = server.address() as { port: number };
   return { url: `http://127.0.0.1:${port}/`, close: () => server.close() };
 }
+
+/** The guide strip's way to the page of the result, and the wait until its table stands. */
+const toResult = async (page: Page, timeout = 60_000) => {
+  await page
+    .getByRole('navigation', { name: 'Weg durch das Werkzeug' })
+    .getByRole('button', { name: 'Zum Ergebnis' })
+    .click();
+  await page.getByRole('table', { name: 'Szenarien im Vergleich' }).waitFor({ timeout });
+};
+/** B1 with the interview C1, made a JSON net without a language model and confirmed: its scenarios have names. */
+const jsonB1 = async (page: Page) => {
+  await example(page, /^B1 /);
+  await page
+    .locator('input[type=file]')
+    .setInputFiles(join(import.meta.dirname, '../../examples/druckfertigung.interview.json'));
+  await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
+  await own(page, 'JSON-Netz bilden').click();
+  await page
+    .getByRole('complementary', { name: 'Vorschlag' })
+    .getByRole('button', { name: 'Bestätigen' })
+    .click();
+};
+/** The complaints of examples/reklamation.pnml from the start page, answered with two scenarios, a JSON net, confirmed. */
+const complaints = async (page: Page) => {
+  await page.goto(page.url().split('?')[0]);
+  await page
+    .locator('.start input[type=file]')
+    .setInputFiles(join(import.meta.dirname, '../../examples/reklamation.pnml'));
+  await page.getByRole('navigation', { name: 'Weg durch das Werkzeug' }).waitFor();
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'reklamation.interview.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(complaintsInterview())),
+  });
+  await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
+  await own(page, 'JSON-Netz bilden').click();
+  await page
+    .getByRole('complementary', { name: 'Vorschlag' })
+    .getByRole('button', { name: 'Bestätigen' })
+    .click();
+};
 
 const probe = join(import.meta.dirname, '../../docs/design/probe');
 const forward = (page: Page) => page.getByRole('button', { name: /^(Schritt vor|Step forward)$/ });
@@ -522,6 +564,10 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await say('Schritt Drucker').getByLabel('Name').fill('Drucker');
       await say('Schritt Drucker').getByLabel('Anzahl').fill('2');
       await say('Schritt Drucker').getByLabel('Dauer in Stunden').fill('8');
+      // The field for the words is folded until it is asked for.
+      await say('Schritt Drucker')
+        .getByRole('button', { name: 'Wie lange dauert der Schritt?: + Wortlaut dazu' })
+        .click();
       await say('Schritt Drucker')
         .getByLabel('Wie lange dauert der Schritt?: Wortlaut')
         .fill('Ein Druck läuft im Schnitt acht Stunden.');
@@ -542,7 +588,7 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await page.getByLabel('Zeiträume').fill('2');
       await page.getByLabel('zufällig verteilt').check();
       if (propose) {
-        await page.getByRole('button', { name: 'Vorschlag erzeugen' }).click();
+        await own(page, 'JSON-Netz bilden').click();
         await page.getByRole('complementary', { name: 'Vorschlag' }).waitFor();
         return;
       }
@@ -581,7 +627,7 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
         .setInputFiles(join(import.meta.dirname, '../../examples/druckfertigung.interview.json'));
       await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
       if (propose) {
-        await page.getByRole('button', { name: 'Vorschlag erzeugen' }).click();
+        await own(page, 'JSON-Netz bilden').click();
         const column = page.getByRole('complementary', { name: 'Vorschlag' });
         await column.waitFor();
         // The influence and the power come last: the column shows its end.
@@ -593,7 +639,7 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     },
   ]),
   // Scenarios with a name (H170): the interview C1 on B1 with its two scenarios (part 3), the proposal that lists
-  // them, the band with the table of scenarios after "Alle Szenarien rechnen", and the column while one is shown.
+  // them, the page of the result with the scenarios side by side (H177), and the column while one is shown.
   ...(
     [
       ['61-interview-szenarien', 900],
@@ -618,7 +664,7 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
         await page.waitForTimeout(300);
         return;
       }
-      await page.getByRole('button', { name: 'Vorschlag erzeugen' }).click();
+      await own(page, 'JSON-Netz bilden').click();
       const column = page.getByRole('complementary', { name: 'Vorschlag' });
       await column.waitFor();
       if (index === 1) {
@@ -629,9 +675,8 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
         return;
       }
       await column.getByRole('button', { name: 'Bestätigen' }).click();
-      await page.getByRole('button', { name: 'Alle Szenarien rechnen' }).click();
-      await page.getByRole('table', { name: 'Szenarien im Vergleich' }).waitFor();
-      if (index === 3) await page.getByRole('button', { name: 'Zeigen: Dritter Drucker' }).click();
+      await toResult(page);
+      if (index === 3) await page.getByRole('button', { name: 'Lauf ansehen: Dritter Drucker' }).click();
       await page.waitForTimeout(300);
     },
   ]),
@@ -798,26 +843,23 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
       await text.evaluate((area) => area.scrollTo(0, 0));
     },
   ],
-  // Many runs per scenario (Q-2): the band with the mean and span of 10 runs on B1 as a JSON net, and while 100 runs compute.
+  // Many runs per scenario (Q-2): the page of the result with the mean and span of 10 runs on B1 as a JSON net, and
+  // while 100 runs compute (H177).
   ...(['68-ergebnis-viele-laeufe', '69-ergebnis-rechnet'] as const).map(
     (name, index): (typeof shots)[number] => [
       name,
       1440,
       900,
       async (page) => {
-        await example(page, /^B1 /);
-        await page
-          .locator('input[type=file]')
-          .setInputFiles(join(import.meta.dirname, '../../examples/druckfertigung.interview.json'));
-        await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
-        await own(page, 'JSON-Netz bilden').click();
-        const column = page.getByRole('complementary', { name: 'Vorschlag' });
-        await column.getByRole('button', { name: 'Bestätigen' }).click();
-        await page.getByLabel('Läufe je Szenario').selectOption(index === 0 ? '10' : '100');
-        await page.getByRole('button', { name: 'Alle Szenarien rechnen' }).click();
-        if (index === 0) await page.getByRole('heading', { name: 'Mittel aus 10 Läufen' }).waitFor();
-        else await page.locator('.result progress').waitFor();
-        await page.waitForTimeout(index === 0 ? 800 : 150);
+        await jsonB1(page);
+        await toResult(page);
+        if (index === 0) {
+          await page.waitForTimeout(500);
+          return;
+        }
+        await page.getByLabel('Läufe je Szenario').selectOption('100');
+        await page.locator('.oc progress').waitFor();
+        await page.waitForTimeout(150);
       },
     ],
   ),
@@ -855,7 +897,12 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
           .locator('input[type=file]')
           .setInputFiles(join(import.meta.dirname, '../../examples/druckfertigung.interview.json'));
         await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
-        const data = page.getByRole('button', { name: 'Daten und Regeln vorschlagen' });
+        // The checkbox beside the button is on while a route is ready, so the one button asks the model.
+        const data = own(page, 'JSON-Netz bilden');
+        await page.getByRole('checkbox', { name: /vom Sprachmodell ergänzen/ }).waitFor();
+        await page.waitForFunction(
+          () => document.querySelector<HTMLInputElement>('.iv-enrich input')?.checked,
+        );
         if (index === 1) {
           await data.focus();
           await page.waitForTimeout(300);
@@ -870,6 +917,55 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
     ],
   ),
 ];
+
+// The page of the result for the complaints with two scenarios (H177), wide and at 400 px, and the end of the
+// interview with the one primary button and the checkbox, with a route to a language model ready (faked) or not.
+shots.push(
+  ...(['76-ergebnis-seite', '76-ergebnis-seite-schmal'] as const).map(
+    (name, narrow): (typeof shots)[number] => [
+      name,
+      narrow ? 400 : 1440,
+      narrow ? 1400 : 1100,
+      async (page) => {
+        await complaints(page);
+        await toResult(page);
+        await page.waitForTimeout(400);
+      },
+    ],
+  ),
+  ...(
+    [
+      ['77-interview-ende', 1440, true],
+      ['77-interview-ende-ohne-weg', 1440, false],
+      ['77-interview-ende-schmal', 400, true],
+    ] as const
+  ).map(([name, width, route]): (typeof shots)[number] => [
+    name,
+    width,
+    width > 500 ? 900 : 800,
+    async (page) => {
+      if (route)
+        await page.route('**/llm/v1/models', (r) => r.fulfill({ json: { data: [{ id: 'gemma4:31b' }] } }));
+      await page.goto(page.url().split('?')[0]);
+      await page
+        .locator('.start input[type=file]')
+        .setInputFiles(join(import.meta.dirname, '../../examples/reklamation.pnml'));
+      await page.getByRole('navigation', { name: 'Weg durch das Werkzeug' }).waitFor();
+      await page.locator('input[type=file]').setInputFiles({
+        name: 'reklamation.interview.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(complaintsInterview())),
+      });
+      await page.getByRole('button', { name: 'Interview zum Netz öffnen' }).click();
+      await page.getByRole('tab', { name: /Gewünschte Simulation/ }).click();
+      if (route)
+        await page.waitForFunction(
+          () => document.querySelector<HTMLInputElement>('.iv-enrich input')?.checked,
+        );
+      await page.waitForTimeout(400);
+    },
+  ]),
+);
 
 // The start page (H176): at the bare address, wide, narrow, and with a file dragged over the area.
 shots.push(

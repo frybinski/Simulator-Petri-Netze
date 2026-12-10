@@ -17,18 +17,21 @@ import {
 } from '@petri/commands';
 import { stateAfter, stateWithin } from '@petri/domainview';
 import { prepareJsonKernel } from '@petri/kernel-json';
+import { netHash } from '@petri/model';
 import type { Scenario } from '@petri/scenario';
 import {
   availableViews,
+  changeOf,
   commandsFor,
+  comparisonKey,
   finishedOf,
   // Under its own name a linter takes `fit(` for a focused test.
   fit as fitWhole,
   layoutNet,
   nothingKept,
   Result,
+  ResultPage,
   remember,
-  rememberAll,
   Side,
   start,
   TEXTS,
@@ -43,6 +46,7 @@ import Type from 'typebox';
 import { describe, expect, it } from 'vitest';
 import { type Copilot, CopilotColumn, type Entry } from '../packages/web/src/copilot.tsx';
 import { INTERVIEW_EXAMPLE, offeredExamples } from '../packages/web/src/examples.ts';
+import { InterviewPage } from '../packages/web/src/interview.tsx';
 import { GuideStrip, StartPage } from '../packages/web/src/startpage.tsx';
 import { EXAMPLES, jsonnetWasm, loadExample, readExample, readFixture } from './examples.ts';
 
@@ -640,11 +644,7 @@ describe('the column for the selected element', () => {
         finished,
         folded: false,
         setFolded: () => {},
-        send: () => undefined,
-        computeAll: () => {},
-        runs: 1,
-        setRuns: () => {},
-        cancel: () => {},
+        toResult: () => {},
       };
       const markup = renderToStaticMarkup(createElement(Result, props)).replaceAll('\u00a0', ' ');
       const text = (html: string) =>
@@ -741,7 +741,7 @@ describe('the column for the selected element', () => {
     expect(dead.markup).toContain(TEXTS.de.ended.dead);
   });
 
-  it('shows the scenarios of the file in the band before the run ends, and the column read only (H170)', () => {
+  it('leaves the comparison of scenarios to the page of the result: the band holds one line with the way there (H177)', () => {
     const app = createApp();
     for (const file of [
       'sortierung.json',
@@ -752,29 +752,34 @@ describe('the column for the selected element', () => {
       for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
     const band = () => {
       const state = app.getState();
-      const finished = { ...finishedOf(nothingKept, state, undefined), choose: () => {} };
-      const props = {
-        state,
-        lang: 'de' as const,
-        t: TEXTS.de,
-        finished,
-        folded: false,
-        setFolded: () => {},
-        send: () => undefined,
-        computeAll: () => {},
-        runs: 1,
-        setRuns: () => {},
-        cancel: () => {},
-      };
-      return renderToStaticMarkup(createElement(Result, props));
+      const figures = endOf(state) ? outcomeOf(state) : undefined;
+      const finished = { ...finishedOf(nothingKept, state, figures), choose: () => {} };
+      return renderToStaticMarkup(
+        createElement(Result, {
+          state,
+          lang: 'de',
+          t: TEXTS.de,
+          finished,
+          folded: false,
+          setFolded: () => {},
+          toResult: () => {},
+        }),
+      );
     };
     const before = band();
-    expect(before).toContain('<caption>Szenarien im Vergleich</caption>');
-    expect(before).toContain('Alle Szenarien rechnen');
-    expect(before).toContain('aria-label="Zeigen: Dritter Scanplatz"');
+    // Before the run ends the line is all there is; no table, no choice of runs, no "Alle Szenarien rechnen".
+    expect(before).toContain('Die Szenarien werden auf der Seite „Ergebnis“ verglichen.');
+    expect(before).toContain('Zum Ergebnis');
     expect(before).not.toContain('class="tiles"');
+    for (const gone of ['<table', 'Alle Szenarien rechnen', 'Läufe je Szenario', '<select'])
+      expect(before).not.toContain(gone);
+    // At the end of the run the tiles stand above the line, and still no table.
+    app.dispatch({ name: 'run.finish', args: {} });
+    const after = band();
+    expect(after).toContain('class="tiles"');
+    expect(after).toContain('Zum Ergebnis');
+    expect(after).not.toContain('<table');
     app.dispatch({ name: 'scenario.variant', args: { name: 'Dritter Scanplatz' } });
-    expect(band()).toContain('wird gezeigt');
     const column = renderToStaticMarkup(
       createElement(Side, {
         state: app.getState(),
@@ -791,53 +796,161 @@ describe('the column for the selected element', () => {
     expect(column).not.toMatch(/<input[^>]*type="number"(?![^>]*disabled)/);
   });
 
-  it('shows the mean and the span of several runs per scenario, and nothing more for one run (Q-2)', () => {
-    const app = createApp();
-    for (const file of [
-      'sortierung.json',
-      'sortierung.scenario.json',
-      'sortierung.language.json',
-      'sortierung.mapping.json',
-    ])
-      for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
-    const state = app.getState();
-    const band = (runs: number, ended = true) => {
-      const all = scenariosOf(state).map((x) => ({
-        ...x,
-        runs: figuresOfRuns(state.net as NonNullable<typeof state.net>, x.scenario, runs),
-      }));
-      const kept = rememberAll(nothingKept, state, all, runs);
-      const finished = { ...finishedOf(kept, state, undefined, undefined, runs), choose: () => {} };
+  describe('the page of the result (H177)', () => {
+    const noop = () => undefined;
+    const text = (html: string) =>
+      html
+        .replaceAll(' ', ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const hall = () => {
+      const app = createApp();
+      for (const file of [
+        'sortierung.json',
+        'sortierung.scenario.json',
+        'sortierung.language.json',
+        'sortierung.mapping.json',
+      ])
+        for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+      return app.getState();
+    };
+    /** The page as the interface draws it, with what was computed for `runs` runs, or before anything was. */
+    const page = (
+      state: AppState,
+      runs: number,
+      how: { computed?: boolean; progress?: { done: number; of: number }; cancelled?: boolean } = {},
+    ) => {
+      const net = state.net as NonNullable<typeof state.net>;
+      const applied = scenariosOf(state);
+      const kept =
+        how.computed === false
+          ? undefined
+          : {
+              key: comparisonKey(netHash(net), applied, runs),
+              runs,
+              all: applied.map((x) => ({ ...x, runs: figuresOfRuns(net, x.scenario, runs) })),
+            };
       return renderToStaticMarkup(
-        createElement(Result, {
+        createElement(ResultPage, {
           state,
           lang: 'de',
           t: TEXTS.de,
-          finished,
-          folded: false,
-          setFolded: () => {},
-          send: () => undefined,
-          computeAll: () => {},
-          runs: ended ? runs : 1,
-          setRuns: () => {},
-          cancel: () => {},
+          runs,
+          setRuns: noop,
+          view: noop,
+          job: { kept, progress: how.progress, cancelled: how.cancelled ?? false, run: noop, cancel: noop },
         }),
-      ).replaceAll('\u00a0', ' ');
+      ).replaceAll(' ', ' ');
     };
-    const many = band(10);
-    expect(many).toContain('Mittel aus 10 Läufen');
-    // What the span is, is said once for the band; tiles and cells carry the two numbers.
-    expect(many.match(/8 von 10 Läufen/g)).toHaveLength(1);
-    expect(many).toContain('Die Sichten zeigen einen der 10 Läufe');
-    // The span is a bar with its numbers as text, and the table says it under the mean.
-    expect(many).toMatch(/class="bar"[^>]*>.*?Mittel .*?, Spanne .*? bis /);
-    expect(many).toMatch(/<td>[^<]*<small class="span">[^<]* – [^<]*<\/small>/);
-    expect(many).toContain('<option value="10" selected="">10</option>');
-    // With 3 runs the smallest and the largest value, with one run no span at all.
-    expect(band(3)).toContain('der kleinste und der größte Wert');
-    expect(band(3)).not.toContain('8 von 10 Läufen');
-    expect(band(1)).not.toContain('Spanne');
-    expect(band(1)).not.toContain('Mittel aus');
+
+    it('has the head, the sentence of findings, one column per scenario and the rows in groups', () => {
+      const html = page(hall(), 10);
+      expect(html).toContain('<h1 id="oc-h">Ergebnis</h1>');
+      expect(text(html)).toContain(
+        'Mittel aus 10 Läufen je Szenario. Unter jedem Wert steht die Spanne, in der 8 von 10 Läufen liegen.',
+      );
+      expect(html).toContain('<option value="10" selected="">10</option>');
+      expect(html).toContain('Neu rechnen');
+      // The sentence is made by the tool, the first clause strong.
+      expect(html).toMatch(
+        /<p class="oc-findings">.*(Dritter Scanplatz|ändert sie nicht|verkürzt|verlängert)/,
+      );
+      // A real table with scope on its headers: a column per scenario, a row group per group.
+      expect(html.match(/<th scope="col"/g)).toHaveLength(2);
+      expect(html).toContain('<th scope="rowgroup"');
+      expect(html.match(/<th scope="row"/g)?.length).toBeGreaterThan(3);
+      expect(html).toContain('<b>Basis</b>');
+      expect(html).toContain('<b>Dritter Scanplatz</b>');
+      expect(html).toMatch(/<p class="oc-change">Anzahl Scanplätze 2 → 3<\/p>/);
+      expect(html.match(/>Lauf ansehen</g)).toHaveLength(2);
+      expect(html).toContain('aria-label="Lauf ansehen: Dritter Scanplatz"');
+      for (const group of ['Zeit', 'Durchsatz', 'Auslastung'])
+        expect(html).toContain(`class="oc-c oc-lead oc-g">${group}</th>`);
+      // A chip with the change against the base in the cells of the variant only; the base has none.
+      const [base, variant] = html.split('<b>Dritter Scanplatz</b>');
+      expect(base).not.toContain('class="chip');
+      expect(variant).toMatch(/class="chip (better|worse|neutral)"/);
+      // The span stands under each value as text; the bar is decoration.
+      expect(html).toMatch(/<small class="oc-span">[^<]+ – [^<]+<\/small>/);
+      expect(html).toContain('<div class="oc-bar" aria-hidden="true">');
+      expect(html).toContain('class="base"');
+      // Under the table: what the dashed line is.
+      expect(text(html)).toContain(
+        'Der gestrichelte Strich in den Balken der Szenarien zeigt den Wert der Basis.',
+      );
+    });
+
+    it('says "kaum Streuung" where both ends of the span read the same', () => {
+      expect(page(hall(), 10)).toContain('kaum Streuung');
+    });
+
+    it('tells the span as the smallest and the largest value below 10 runs, and has no span for one run', () => {
+      expect(text(page(hall(), 3))).toContain(
+        'Mittel aus 3 Läufen je Szenario. Unter jedem Wert stehen der kleinste und der größte Wert.',
+      );
+      const one = page(hall(), 1);
+      expect(text(one)).toContain('Ein Lauf je Szenario.');
+      expect(one).not.toContain('oc-span');
+      expect(one).not.toContain('class="range"');
+      expect(one).not.toContain('gestrichelte');
+      // The tick of the mean and the line of the base are still there.
+      expect(one).toContain('class="mean"');
+      expect(one).toContain('class="base"');
+    });
+
+    it('shows one column and no sentence for a net without variants, and a note where every case was done', () => {
+      const app = createApp();
+      for (const file of ['druckerei-daten.json', 'druckerei-daten.scenario.json'])
+        for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+      const html = page(app.getState(), 3);
+      expect(html.match(/<th scope="col"/g)).toHaveLength(1);
+      expect(html).toContain('<b>Basis</b>');
+      expect(html).not.toContain('oc-findings');
+      expect(html).not.toContain('class="chip');
+      expect(html).not.toContain('class="base"');
+      expect(text(html)).toMatch(/Alle Fälle wurden in allen Läufen fertig: \d+ von \d+ je Szenario\./);
+      // Then the cases need no row of their own.
+      expect(html).not.toContain('>Fertige Fälle<');
+    });
+
+    it('works for a simple net that counts no time: steps instead of times', () => {
+      const html = page(appFor('folge.wfn', 0).props().state, 1);
+      expect(html).toContain('Schritte bis zum Ende');
+      expect(html).not.toContain('Durchlaufzeit');
+      expect(html).not.toContain('Auslastung');
+    });
+
+    it('shows "–" and the reason for a scenario whose runs did not end', () => {
+      const state = hall();
+      const scenario = state.scenario as Scenario;
+      const app = createApp();
+      for (const file of [
+        'sortierung.json',
+        'sortierung.scenario.json',
+        'sortierung.language.json',
+        'sortierung.mapping.json',
+      ])
+        for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+      app.dispatch({ name: 'scenario.set', args: { scenario: { ...scenario, policy: { name: 'manual' } } } });
+      const html = page(app.getState(), 2);
+      expect(html).toContain('>–</td>');
+      expect(html).toContain(TEXTS.de.noOutcome);
+      expect(html).not.toContain('oc-findings');
+    });
+
+    it('shows the progress and "Abbrechen" in place of the controls, and says after a cancel that it was cancelled', () => {
+      const computing = page(hall(), 10, { computed: false, progress: { done: 12, of: 30 } });
+      expect(computing).toContain('12 von 30 Läufen');
+      expect(computing).toContain('Abbrechen');
+      expect(computing).not.toContain('Neu rechnen');
+      expect(computing).not.toContain('<table');
+      const cancelled = page(hall(), 10, { computed: false, cancelled: true });
+      expect(cancelled).toContain('Die Rechnung wurde abgebrochen.');
+      expect(cancelled).toContain('Neu rechnen');
+      // An earlier computation stays visible while a new one runs.
+      expect(page(hall(), 10, { progress: { done: 1, of: 30 } })).toContain('<table');
+    });
   });
 
   it('shows no band for a run where someone chooses by hand, and none before the end', () => {
@@ -1196,15 +1309,13 @@ describe('the start page and the strip of the four steps (H176)', () => {
   });
 
   /** The strip for a state, as the page draws it. */
-  const strip = (state: AppState, interviewing: boolean) =>
+  const strip = (state: AppState, interviewing: boolean, resulting = false) =>
     renderToStaticMarkup(
       createElement(GuideStrip, {
         state,
         t,
         interviewing,
-        setInterviewing: never,
-        finish: never,
-        computeAllName: t.computeAll,
+        resulting,
         onStep: never,
       }),
     );
@@ -1223,7 +1334,9 @@ describe('the start page and the strip of the four steps (H176)', () => {
     const html = strip(simple().getState(), false);
     expect(html.match(/<li/g)).toHaveLength(4);
     expect(html.match(/<button type="button" class="guide-step"/g)).toHaveLength(4);
-    expect(html).toMatch(/<li aria-current="step"><button[^>]*><span class="n">2<\/span>Interview<\/button>/);
+    expect(html).toMatch(
+      /<li><button type="button" class="guide-step" aria-current="step"><span class="n">2<\/span>Interview<\/button>/,
+    );
     // A step that is done shows a check and says so.
     expect(html).toMatch(/<svg[^>]*>.*?<\/svg><span class="sr-only">erledigt: <\/span>Netz laden/);
     for (const step of t.pathSteps) expect(html).toContain(step.name);
@@ -1244,19 +1357,156 @@ describe('the start page and the strip of the four steps (H176)', () => {
     expect(strip(app.getState(), true)).toContain('Ein Vorschlag wartet.');
     expect(strip(app.getState(), true)).toContain('Zum Vorschlag');
     app.dispatch({ name: 'change.confirm', args: { id: 'c1' } });
+    // A JSON net that is not on the page of the result: the way to it, at the end of the run too.
     expect(strip(app.getState(), false)).toContain('Das Netz ist bereit.');
-    expect(strip(app.getState(), false)).toContain('Bis zum Ende rechnen');
+    expect(strip(app.getState(), false)).toContain('Zum Ergebnis');
+    expect(strip(app.getState(), false)).not.toContain('Bis zum Ende rechnen');
     app.dispatch({ name: 'run.finish' });
-    const ended = strip(app.getState(), false);
-    expect(ended).toContain('Das Ergebnis steht oben.');
-    expect(ended).not.toContain('<button type="button" class="button');
-    // The scenario of B1 has variants: the hint names the button that compares them.
-    expect(ended).toContain('„Alle Szenarien rechnen“ vergleicht die Szenarien.');
-    // The scenario of J3 has none.
-    const single = createApp();
-    for (const file of ['druckerei-daten.json', 'druckerei-daten.scenario.json'])
-      for (const command of commandsFor(file, readExample(file))) single.dispatch(command);
-    single.dispatch({ name: 'run.finish' });
-    expect(strip(single.getState(), false)).not.toContain('vergleicht');
+    expect(strip(app.getState(), false)).toContain('Zum Ergebnis');
+    // On the page of the result step 4 is the current one, and the strip has no hint and no button.
+    const there = strip(app.getState(), false, true);
+    expect(there).toMatch(
+      /<li><button[^>]*aria-current="step"[^>]*><span class="n">4<\/span>Simulieren und vergleichen/,
+    );
+    expect(there).not.toContain('guide-hint');
+    expect(there).not.toContain('<button type="button" class="button');
+  });
+});
+
+describe('the end of the interview (H177)', () => {
+  const t = TEXTS.de;
+  const noop = () => undefined;
+  const open = (files: string[]) => {
+    const app = createApp();
+    for (const file of files)
+      for (const command of commandsFor(file, readExample(file))) app.dispatch(command);
+    return app.getState();
+  };
+  const simple = () => open(['druckfertigung.wfn', 'druckfertigung.scenario.json']);
+  const json = () => open(['druckerei-daten.json', 'druckerei-daten.scenario.json']);
+  /** The page with a route to a language model that is ready or not; `on` is the user's own choice of the checkbox. */
+  const page = (state: AppState, ready: boolean, on?: boolean) => {
+    const copilot = {
+      ready,
+      busy: false,
+      model: 'gemma4:31b',
+      proposeData: async () => 'none',
+    } as unknown as Copilot;
+    const props = {
+      state,
+      shown: { marking: {}, busy: {} },
+      lang: 'de',
+      t,
+      send: noop,
+    } as unknown as ViewProps;
+    const html = renderToStaticMarkup(
+      createElement(InterviewPage, {
+        props,
+        close: noop,
+        copilot,
+        showCard: noop,
+        enrich: { on, set: noop },
+      }),
+    );
+    return html.slice(html.indexOf('class="iv-actions"'));
+  };
+
+  it('has one primary button for a simple net, Save at the left, and a checkbox that is on while a route is ready', () => {
+    const footer = page(simple(), true);
+    expect(footer.match(/class="button primary"/g)).toHaveLength(1);
+    expect(footer).toMatch(
+      /<button type="button" id="iv-convert" class="button primary"[^>]*>.*JSON-Netz bilden/,
+    );
+    // Save comes first and is outlined; "Vorschlag erzeugen" and the extra button are gone.
+    expect(footer.indexOf('Speichern')).toBeLessThan(
+      footer.indexOf('Daten und Regeln vom Sprachmodell ergänzen'),
+    );
+    expect(footer).toMatch(/class="button outlined iv-save"/);
+    expect(footer).not.toContain('Vorschlag erzeugen');
+    expect(footer).not.toContain('Daten und Regeln vorschlagen');
+    expect(footer).toMatch(/<input type="checkbox" checked=""\/>Daten und Regeln vom Sprachmodell ergänzen/);
+    expect(footer).toContain('<span class="iv-quiet">gemma4:31b</span>');
+  });
+
+  it('turns the checkbox off and disables it without a route, with a hint where to choose one', () => {
+    const footer = page(simple(), false);
+    expect(footer).toMatch(/<input type="checkbox" disabled=""\/>/);
+    expect(footer).not.toContain('checked=""');
+    expect(footer).toContain(t.interviewEnrichNoRoute);
+    expect(footer).not.toContain('gemma4:31b');
+    // Even a user who chose it on cannot have it on without a route.
+    expect(page(simple(), false, true)).not.toContain('checked=""');
+  });
+
+  it('lets the choice of the user win over the default', () => {
+    expect(page(simple(), true, false)).not.toContain('checked=""');
+    expect(page(simple(), true, false)).not.toMatch(/<input type="checkbox" disabled/);
+    expect(page(simple(), true, true)).toContain('checked=""');
+  });
+
+  it('keeps "Vorschlag erzeugen" as outlined and makes "Daten und Regeln vorschlagen" the primary button for a JSON net', () => {
+    const ready = page(json(), true);
+    expect(ready.match(/class="button primary"/g)).toHaveLength(1);
+    expect(ready).toMatch(/class="button primary"[^>]*>.*Daten und Regeln vorschlagen/);
+    expect(ready).toMatch(/class="button outlined"[^>]*>.*Vorschlag erzeugen/);
+    expect(ready).not.toContain('id="iv-convert"');
+    expect(ready).not.toContain('type="checkbox"');
+    const without = page(json(), false);
+    expect(without).toMatch(/class="button primary" disabled=""/);
+    expect(without).toContain(t.interviewDataNoRoute);
+  });
+
+  it('folds the field for the words of a person into "+ Wortlaut dazu" until there is text', () => {
+    const html = (state: AppState) =>
+      renderToStaticMarkup(
+        createElement(InterviewPage, {
+          props: {
+            state,
+            shown: { marking: {}, busy: {} },
+            lang: 'de',
+            t,
+            send: noop,
+          } as unknown as ViewProps,
+          close: noop,
+          copilot: { ready: false, busy: false } as unknown as Copilot,
+          showCard: noop,
+          enrich: { on: undefined, set: noop },
+        }),
+      );
+    const empty = html(simple());
+    expect(empty).toContain('>+ Wortlaut dazu</button>');
+    expect(empty).not.toContain('placeholder="Wortlaut"');
+    // The interview of the print shop has words behind the sun: that field shows, the others stay folded.
+    const filled = html(
+      open(['druckfertigung.wfn', 'druckfertigung.scenario.json', 'druckfertigung.interview.json']),
+    );
+    expect(filled).toContain('value="Die Dachanlage liefert Strom, solange die Sonne scheint."');
+    expect(filled.match(/placeholder="Wortlaut"/g)).toHaveLength(1);
+    expect(filled).toContain('>+ Wortlaut dazu</button>');
+  });
+});
+
+describe('the chip of a change against the base (H177)', () => {
+  const t = TEXTS.de;
+  const lower = { better: -1 as const, show: String };
+  // Ten runs of the base: mean 100, eight of ten between 60 and 130.
+  const base = { mean: 100, low: 60, high: 130, of: 10 };
+
+  it('says better or worse only outside the span of the runs of the base, and the number in any case', () => {
+    expect(changeOf(lower, 50, base, t)).toMatchObject({ kind: 'better', text: '−50 %' });
+    expect(changeOf(lower, 150, base, t)).toMatchObject({ kind: 'worse', text: '+50 %' });
+    expect(changeOf(lower, 85, base, t)).toEqual({ kind: 'neutral', text: '−15 %', said: undefined });
+    expect(changeOf(lower, 120, base, t)).toMatchObject({ kind: 'neutral', text: '+20 %' });
+    expect(changeOf(lower, 101, base, t)).toMatchObject({ kind: 'neutral', text: t.chipSame });
+  });
+
+  it('takes every change of 3 % for one run, which has no span, and tells utilisation in points', () => {
+    const one = { mean: 100, low: 100, high: 100, of: 1 };
+    expect(changeOf(lower, 96, one, t)).toMatchObject({ kind: 'better', text: '−4 %' });
+    const share = { mean: 0.4, low: 0.4, high: 0.4, of: 1 };
+    expect(changeOf({ better: 0, points: true, show: String }, 0.55, share, t)).toMatchObject({
+      kind: 'neutral',
+      text: `+15 ${t.chipPoints}`,
+    });
   });
 });

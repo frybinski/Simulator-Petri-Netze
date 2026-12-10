@@ -1,7 +1,7 @@
 # HANDOVER
 
-Stand: 10.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
-Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
+Stand: 10.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); eigene Seite „Ergebnis“ für den Vergleich der Szenarien und ein klares Ende des Interviews (H177); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
+Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168, der Vergleich der Szenarien seit H177 auf eigener Seite; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
 
@@ -18,9 +18,9 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 861 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 885 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
-  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 55 bestanden, 2 übersprungen, grün in
+  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 60 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
@@ -30,7 +30,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
   Cookie, derselbe Lauf und die Auswahl in beiden Sichten, Sprache und Abbildung mit verworfenem Eintrag,
   besetzte Station bei getrenntem Start und Ende, Darstellungsmodi, Netz ohne Fachsicht, alle 15
   Beispiele ohne Fehler auf der Seite, und dass keine Anfrage an einen anderen Server geht.
-- Angesehen: 78 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
+- Angesehen: 83 Bildschirmfotos der gebauten Anwendung unter `docs/screens` (hell und dunkel, breit und
   schmal, Deutsch und Englisch). Neu erzeugen: `npm run build`, dann `node packages/web/shoot.ts`. Das
   Ansehen hat zwei Fehler gefunden, die kein Test gemeldet hatte (H91, H92).
 - Die Tests fanden einen Fehler in der Ablaufsteuerung, der behoben ist: Beim Zurückgehen wurde der Zustand
@@ -2834,6 +2834,107 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
       und schließt die Startseite. Geprüft: ein neuer Browser-Test (Beispiel laden, einen Schritt tun, zur Startseite, zurück: der Lauf
       steht noch bei Schritt 1; dann von der Startseite ein anderes Beispiel). Stand: `npm run check` 861 Tests, `npm run test:browser`
       55 bestanden, 2 übersprungen. Hell und dunkel angesehen. Kein eigenes Bild unter `docs/screens`.
+
+- **H177 Eigene Seite für das Ergebnis und ein klares Ende des Interviews (Anlass: Fabian findet das Werkzeug unübersichtlich, es ist unklar, was wo getan und eingegeben wird, und die Ergebnisse am Ende sind schwer zu lesen; 10.12.2026, nach den Entwürfen, die er abgenommen hat).**
+  Zwei Ursachen sind behoben. Erstens stand das Ergebnis als Band über der Halle, in der Höhe begrenzt, und seine Tabelle mischte Szenarien mit
+  gemerkten Einzelläufen. Zweitens endete das Interview mit vier Knöpfen, und der hervorgehobene („Vorschlag erzeugen“) war nicht der, der weiterführt.
+  1. **Seite „Ergebnis“** (`packages/web/src/comparison.tsx`, `ResultPage`). Wie die Interviewseite nimmt sie den Platz des Arbeitsbereichs ein (keine
+     Halle, keine Spalten, keine Laufleiste, keine Reiter unten). Der Kopf bleibt; „Annahmen“ und „Copilot“ ruhen (gesperrt), „Interview“ öffnet die
+     Interviewseite. Erreichbar über den Schritt 4 der Leiste und über deren Knopf „Zum Ergebnis“ (Hinweis „Das Netz ist bereit.“; er ersetzt „Bis zum
+     Ende rechnen“ in der Leiste). Auf der Seite zeigt die Leiste weder Hinweis noch Knopf; der aktuelle Schritt bleibt der, auf dem der Zustand steht (bei einem einfachen Netz der zweite). Beim Öffnen rechnet die Seite die
+     Basis und alle Szenarien (`scenariosOf`) im vorhandenen Worker mit Fortschritt („12 von 30 Läufen“) und „Abbrechen“. Das Ergebnis bleibt für
+     dasselbe Netz, dieselben Szenarien und dieselbe Zahl der Läufe stehen (Schlüssel aus Hash des Netzes, Hashes der angewandten Szenarien und Zahl
+     der Läufe, `comparisonKey`); wer über „Lauf ansehen“ oder die Leiste zurückkommt, wartet nicht. „Neu rechnen“ rechnet neu; die Auswahl der Läufe
+     rechnet sofort neu. Nach „Abbrechen“ steht eine Zeile, die das sagt. Die Rechnung gehört der Oberfläche (`useComparison` in `App.tsx`), nicht
+     der Seite, ein neues Netz beendet sie wie bisher. Jedes Szenario hat „Lauf ansehen“: `scenario.variant` (die Basis ohne Namen) und zurück auf die
+     Simulationsseite.
+  2. **Inhalt.** `h1` „Ergebnis“, darunter „Mittel aus 10 Läufen je Szenario. Unter jedem Wert steht die Spanne, in der 8 von 10 Läufen liegen.“ (unter 10
+     Läufen „… stehen der kleinste und der größte Wert.“, bei einem Lauf „Ein Lauf je Szenario.“ und keine Spannen). Rechts „Läufe je Szenario“ (1, 10,
+     30, 100) und „Neu rechnen“.
+     **Ein Satz zum Befund, vom Werkzeug gebildet** (kein Sprachmodell; die Urteile in `packages/commands/src/findings.ts`, `findingsOf`, rein und getestet,
+     der Wortlaut in `texts.ts`): Maß ist die mittlere Durchlaufzeit; hat ein Szenario keine, die Zeit bis zum Ende (ohne Zeit die Schritte). Das Szenario
+     mit der größten Verkürzung von mindestens 3 % gegenüber der Basis steht vorn („X“ verkürzt die Durchlaufzeit im Mittel um 37 %, von 3 Tagen 11 h auf
+     2 Tage 5 h.), bei gleicher Verkürzung das erste. Danach je anderes Szenario: unter 3 % in beide Richtungen „ändert sie nicht“, sonst „verkürzt sie um
+     12 %“ oder „verlängert sie um 20 %“. Verkürzt keines um 3 %: „Kein Szenario verkürzt die Durchlaufzeit.“ und dieselben kurzen Sätze. Ein Szenario, dessen
+     Läufe nicht endeten, fehlt im Satz; ohne Szenario (nur Basis) gibt es keinen Satz. Eine Basis von 0 kann nicht verkürzt werden.
+     **Tabelle** (echte `<table>`, `scope` an den Köpfen): eine Spalte je Szenario, eine Zeile je Kennzahl, in Gruppen, die es nur mit Zeilen gibt. Spaltenkopf:
+     Name, darunter was das Szenario ändert in den Worten des Vorschlags („Anzahl Lager 1 → 2“; die Basis „wie im Interview“, wenn der Zustand ein Interview
+     hat), und „Lauf ansehen“. Gruppen: „Zeit“ (Durchlaufzeit im Mittel, Zeit bis zum Ende), „Durchsatz“ (Fertige Fälle je Einheit; „Fertige Fälle“ nur, wenn nicht
+     jeder Lauf jedes Szenarios jeden Fall beendete), „Energie“ (nur mit der Metrik: insgesamt und davon Netzstrom), „Auslastung“ (eine Zeile je Ressource), „Wartende,
+     höchstens“ (die bis zu drei Stellen mit dem größten Wert in der Basis, mindestens 2; „vor „Schritt““, wenn genau ein Schritt danach folgt, sonst der Name der Stelle).
+     Zelle: das Mittel fett; bei Varianten ein Chip mit der Änderung gegen die Basis (in Prozent bei Kennzahlen mit Richtung, kürzer ist besser bei Zeiten und Wartenden,
+     mehr bei Durchsatz; in „Pkt.“ und neutral bei der Auslastung; unter 3 % „gleich“ und neutral; Klassen `better`, `worse`, `neutral`), ein dünner Balken auf dem Maßstab der Zeile
+     von 0 bis zum größten Wert (Spanne als neutrale Fläche, Mittel als Strich, in den Zellen der Varianten ein gestrichelter Strich beim Mittel der Basis; `aria-hidden`, die Zahlen stehen
+     als Text) und darunter die Spanne klein, oder „kaum Streuung“, wenn beide Enden gleich lauten. Bei einem Lauf weder Spanne noch Spannentext. Ein Szenario ohne Ende zeigt „–“ und im Kopf den
+     Grund (Hand-Auswahl: der vorhandene Text zum Ergebnis, sonst „Höchstzahl der Schritte erreicht“). Unter der Tabelle: „Alle Fälle wurden in allen Läufen fertig: 15 von 15 je Szenario.“ (ohne Zahlen, wenn die
+     Szenarien verschieden viele Fälle haben) und, bei Varianten und mehr als einem Lauf, der Satz zum gestrichelten Strich; endeten Läufe nicht alle am Ende, je Szenario eine Zeile dazu. Breite
+     etwa 72 rem, mittig; bei vielen Szenarien rollt die Tabelle im Kasten, die erste Spalte bleibt; im schmalen Bild rollt nichts außer dem Kasten.
+  3. **Band der Simulationsseite.** Hat das Szenario Varianten, zeigt das Band die Kacheln des gezeigten Laufs und eine Zeile mit „Zum Ergebnis“; die Tabelle der Szenarien, die Auswahl der
+     Läufe und „Alle Szenarien rechnen“ sind dort entfallen, auch die Tabelle „Läufe im Vergleich“ (der Vergleich steht an einer Stelle). Ohne Varianten bleibt das Band, wie es war. Mit dem Wegfall
+     sind auch die Mittel und Spannen in den Kacheln, ihre Balken, die gemerkten Zusammenfassungen (`rememberAll`, `ScenarioRuns` im Band) und `viewsShowOne` entfallen: Das Band zeigt nur noch den
+     gezeigten Lauf.
+  4. **Ende des Interviews.** Für ein **einfaches Netz**: links „Speichern“ (umrandet); rechts ein Kästchen „Daten und Regeln vom Sprachmodell ergänzen“ mit dem Namen des Modells in leiser Schrift und der
+     **eine Hauptknopf „JSON-Netz bilden“** (`iv-convert`, die Leiste setzt den Fokus dorthin). Mit Kreuz tut er, was „Daten und Regeln vorschlagen“ tat (`proposeData`, mit Einwilligung, Wartezeile und
+     Fehlermeldung wie bisher), ohne Kreuz, was „JSON-Netz bilden“ tat. Das Kreuz ist gesetzt, wenn ein Weg zum Sprachmodell bereit ist, sonst aus, gesperrt, mit leisem Hinweis auf die Spalte „Copilot“. Die
+     Wahl der Person gilt vor der Vorgabe und bleibt für die Sitzung (Zustand der Oberfläche, nicht in den Einstellungen). **„Vorschlag erzeugen“ ist für ein einfaches Netz aus der Fußleiste entfallen** (die
+     Anreicherung eines einfachen Netzes, ohne es zum JSON-Netz zu machen); der Befehl, das Dateiformat und das Laden einer Anreicherungsdatei bleiben. Für ein **JSON-Netz** bleibt „Vorschlag erzeugen“
+     umrandet, „Daten und Regeln vorschlagen“ ist der Hauptknopf (gesperrt ohne bereiten Weg, mit Hinweis); „JSON-Netz bilden“ gibt es dort nicht (der Hinweis „Das Netz ist schon ein JSON-Netz“ entfällt mit ihm).
+     **„Wortlaut“:** Das Feld unter einer Frage steht nur, wenn es Text hat oder die Person es wollte; sonst ein leiser Textknopf „+ Wortlaut dazu“ (mit der Frage im Namen für Screenreader), der das Feld öffnet und
+     in es springt. Überall gleich, auch bei den Szenarien.
+  5. **Lesart von NC-01.** Die Prüfung des eigenen Servers der Seite (`/llm/v1/models`, es verlassen keine Daten die Seite) läuft jetzt auch beim Öffnen der Interviewseite, wie bisher beim Öffnen der Spalte
+     „Copilot“ (`open: copilotOpen || interviewing` in `App.tsx`). Damit ist das Kästchen ohne Umweg bereit; vorher war „Daten und Regeln vorschlagen“ erst frei, wenn die Spalte einmal offen war
+     (H175 Punkt 5 (a)). Ein Aufruf an ein Sprachmodell geschieht weiter nur auf den Druck des Knopfes und mit Einwilligung.
+  6. **Entscheidungen.** Die Seite ist eine eigene Seite (nicht ein Reiter). Vorgabe dort 10 Läufe (`prefs.runs ?? 10`; 1, 10, 30, 100 sind wählbar und werden gemerkt; die Vorgabe der Simulationsseite „1“ gibt es nicht
+     mehr, da das Band keine Läufe je Szenario mehr rechnet). Das Band gehört seit H177 nur dem gezeigten Lauf. Auslastung und „Wartende, höchstens“ stehen nur bei Läufen mit Zeit.
+  7. **Was verschoben ist oder entfällt (ändert H168, H170, H172, H176, H171, H173).** Der Vergleich der Szenarien, die Auswahl „Läufe je Szenario“ und „Alle Szenarien rechnen“ stehen nicht mehr im Band, sondern auf der
+     Seite „Ergebnis“ (H168 Punkte 5 und 6, H170, H172 Punkt 4). „Bis zum Ende rechnen“ in der Leiste ist durch „Zum Ergebnis“ ersetzt (H176 Punkt 3; die Laufleiste behält es). „Vorschlag erzeugen“ ist aus der
+     Fußleiste eines einfachen Netzes entfallen und „Daten und Regeln vorschlagen“ dort in das Kästchen gewandert (H171, H173). Die Felder „Wortlaut“ sind eingeklappt. Die Texte `hintResult`, `hintResultCompare`, `computeAll`,
+     `computeAllHint`, `scenariosHint`, `scenarioShow` und weitere sind entfallen.
+  8. **Korrekturen an H176 aus einer Durchsicht** (sieben, auf Wunsch von Fabian in diesem Schritt mitgebaut, weil sie in denselben Dateien liegen).
+     (a) _Veraltete Vorschläge hielten die Leiste bei Schritt 3._ Warten zwei Vorschläge, die das Netz ersetzen (zweimal „JSON-Netz bilden“, oder einer schlicht und einer mit Daten), und
+     einer wird bestätigt, blieb der andere `proposed`, ließ sich nie bestätigen (das Netz ist schon ein JSON-Netz) und `pathOf` sagte weiter Schritt 3. `change.confirm` setzt jetzt im selben Befehl
+     jeden anderen Änderungssatz, der `proposed` ist und das Netz ersetzt (`isReplacement`), auf `rejected`. Rückgängig bringt sie mit dem Netz zurück (der Verlauf wird neu abgespielt; geprüft).
+     (b) _Eine Datei neben der Fläche zum Hochladen._ Der Browser öffnete die Datei, die Anwendung war weg. `App` hört auf `window` auf `dragover` und `drop` und ruft `preventDefault()`, für die ganze Anwendung;
+     der Listener wird beim Entfernen abgemeldet; die Fläche der Startseite arbeitet weiter, ihre eigenen Handler laufen zuerst. (c) _Szenario, Interview oder gespeicherter Vorschlag auf der Startseite
+     über einem geladenen Netz_ änderte nichts Sichtbares, weil die Startseite nur bei einem anderen Netz wich: `loadFiles` verlässt sie nach jeder Datei, die ohne Fehler geladen wurde.
+     (d) _Ein laufender Lauf lief hinter der Startseite weiter:_ der Weg zur Startseite hält ihn zuerst an (`run.pause`). (e) `aria-current="step"` steht jetzt am Knopf in der Leiste, nicht am Listenpunkt
+     (Selektor in `app.css`: `li:has([aria-current="step"])`). (f) Der Knopf oben links hat den Namen „Petri-Netz-Simulator: zur Startseite“ (englisch „Petri Net Simulator: to the start page“), der sichtbare
+     Text ist Teil des Namens, das `title` bleibt; die Tests, die ihn anklicken, sind angepasst. (g) `GuideStrip` bekommt keinen Text mehr von außen und wechselt die Seite nur noch über `onStep`: die Knöpfe
+     „Interview öffnen“, „Zum Vorschlag“ und „Zum Ergebnis“ rufen `onStep(2)`, `onStep(3)` und `onStep(4)`; die Eigenschaften `setInterviewing` und `toResult` sind entfallen.
+     Tests: `tests/path.test.ts` (neu: zwei Vorschläge, einer bestätigt, der andere abgelehnt und Schritt 4, nach Rückgängig beide `proposed` und Schritt 3; auf B1 und dem Reklamationsnetz),
+     `tests/browser/app.test.ts` (drei neu: Anhalten auf dem Weg zur Startseite, Szenario auf der Startseite, `drop` und `dragover` auf `document.body` auf Startseite und Simulationsseite).
+  9. **Geprüft.** `npm run check`: 882 Tests, alle grün (neu `tests/findings.test.ts` mit 8: die Urteile hinter dem Satz auf Handzahlen, Grenze bei 3 % in beide Richtungen, kein Szenario verbessert, Gleichstand,
+     Rückfall auf die Zeit bis zum Ende, Basis 0, und aus gerechneten Läufen auf zwei Beispielen aus verschiedenen Bereichen, Druckfertigung B1 mit C1 und die Reklamationen mit zwei Szenarien, dort
+     „Zweiter Lagermitarbeiter“ verkürzt um mehr als 30 %, „Zweite Teamleitung“ ändert nichts; `tests/web.test.ts`: die Seite „Ergebnis“ mit Kopf, Satz, Spalten, Gruppen, Chips, Spannen, „kaum Streuung“, ein Lauf,
+     ohne Varianten, ohne Zeit, ohne Ende, beim Rechnen und nach dem Abbrechen; das Band mit der einen Zeile; das Ende des Interviews für einfaches Netz und JSON-Netz; „+ Wortlaut dazu"). `npm run test:browser`: 60 bestanden, 2 übersprungen (neu u. a.: Weg ab `reklamation.pnml` bis zur Seite „Ergebnis“ mit Fortschritt, Satz, Tabelle, „Lauf ansehen“, Rückkehr ohne neu zu rechnen, „Abbrechen" bei 100 Läufen; Kästchen mit aufgezeichneter Antwort; Prüfung des Servers beim Öffnen der Interviewseite; die drei Tests zu den Korrekturen an H176). `npm run build` ohne Fehler, `tests/golden` und `docs/schemas` unverändert.
+     Bei den Tests, die das Band benutzten, ist angepasst: der Vergleich der Szenarien (C1, M-4, Sortierhalle) läuft über die Seite „Ergebnis“; die Tests, die auf einem einfachen Netz „Vorschlag erzeugen“
+     drückten, drücken „JSON-Netz bilden“ (die Werte stehen im Vorschlag der Umschreibung, Interview 2.3 usw.; Anreicherung eines einfachen Netzes geschieht weiter über den Befehl und die Datei
+     `druckfertigung.enrichment.json`, ihr Test in `tests/web.test.ts` ist unverändert); der Test „Energie aus C1“ liest jetzt das JSON-Netz: 18,0 kWh und 1,5 kWh Netzstrom statt 28,0 und 4,3, weil der Lauf des
+     JSON-Netzes die Fehldrucke anders zieht (H171). Die Antworten des Reklamationsnetzes für den Weg ab der Startseite kommen als Interview-Datei aus `tests/complaints.ts` (dieselbe Hilfe liefert die Bilder);
+     die Antworten per Hand zu tippen prüfen die Interview-Tests weiter oben. Bilder: 76 (Seite „Ergebnis“, breit und 400 Pixel, hell und dunkel) und 77 (Ende des Interviews, mit Weg, ohne Weg, 400 Pixel) neu,
+     63, 64, 68, 69 auf die neue Seite umgestellt, 59 und die Bilder mit der Fußleiste des Interviews (43 bis 50, 55, 61, 62, 65, 66, 70, 71) neu aufgenommen, alle hell und dunkel angesehen.
+     **Gesehen:** Die Seite entspricht dem Entwurf (Kopf, Satz, Spalten mit Änderungszeile und „Lauf ansehen“, Gruppen, Chips, Balken mit gestricheltem Strich der Basis). Abweichungen: Zahlen und Satz sind die
+     des echten Laufs (41 % statt 37 %); „Annahmen“ und „Copilot“ ruhen und sind ausgegraut (im Entwurf war „Annahmen“ gedrückt); die Spaltenköpfe brechen lange Namen um; in der Gruppe „Wartende“ stehen drei
+     Zeilen. Bei 400 Pixel rollt die Tabelle im Kasten, die erste Spalte (7 rem) bleibt, die Seite rollt nicht seitwärts. Beim Ansehen fiel auf: die Fußleiste des Interviews brach in einer Spalte der Breite des Formulars
+     in zwei Zeilen um; sie nimmt jetzt die Breite von Formular und Netzsicht ein (`grid-template-areas`), der Hinweis ohne Weg ist auf „Weg in der Spalte „Copilot“ wählen“ gekürzt. Nicht angesehen: der Fokusring der neuen
+     Knöpfe auf der Seite „Ergebnis“ (nur über die Tests); die englische Seite.
+  10. **Nicht gebaut / offen.** Bekannt und offen: Die Auslastung ist gegen die ganze Uhr gemessen. Mit Arbeitszeiten zeigt deshalb eine Ressource, die den Engpass bildet, einen niedrigen Wert; das wird in einem
+      eigenen Schritt berichtigt. Nicht gebaut: ein Satz zu anderen Kennzahlen als der Durchlaufzeit, Ziele, Verläufe über die Zeit, ein Export der Tabelle, das Merken des Ergebnisses über ein Neuladen der Seite hinaus,
+      die Prüfung in Firefox und WebKit.
+
+  11. **Nach der Durchsicht geändert: Was innerhalb der Streuung liegt, heißt nicht besser oder schlechter.** Der Entwurf färbte jede
+      Abweichung ab 3 % als besser oder schlechter. In Bild 76 stand so bei „Wartende vor Reklamation erfassen“ 7,5 gegen 7,8 eine rote
+      Marke „+4 %“, obwohl beide Spannen 5 bis 9 sind: Rauschen. Regel jetzt (`inSpan` in `findings.ts`, eine Stelle für Satz und Marken):
+      Liegt das Mittel eines Szenarios innerhalb der Spanne der Läufe der Basis, bleibt die Zahl stehen, die Marke ist aber neutral, und
+      im Satz wird das Szenario nicht als Befund genannt, sondern mit dem Zusatz „Das liegt in der Streuung der Basis.“ Gibt es nur
+      solche Verkürzungen: „Kein Szenario verkürzt die Durchlaufzeit über die Streuung der Basis hinaus.“ Bei einem Lauf je Szenario gibt
+      es keine Spanne, dort gilt weiter die Grenze von 3 %. Die zwei gleichnamigen Grenzen (3 im Web, 0,03 im Kern) sind eine. **Das ist
+      eine Faustregel und kein Test auf Signifikanz:** Ein Unterschied der Mittel kann echt sein und trotzdem in der Spanne von 8 von 10
+      Läufen der Basis liegen; mehr Läufe machen die Mittel sicherer, die Spanne aber nicht enger. Tests: 1 in `tests/findings.test.ts`,
+      2 in `tests/web.test.ts`. Stand: `npm run check` 885 Tests, `npm run test:browser` 60 bestanden, 2 übersprungen; Bilder 76 neu.
+      Angesehen: Seite breit und bei 400 Pixeln, Zustand beim Rechnen (Bild 69), Ende des Interviews. **Aufgefallen, nicht geändert:**
+      Beim ersten Rechnen ist die Seite unter dem Kopf leer, bis die Läufe fertig sind. Der Knopf „JSON-Netz bilden“ steht jetzt unten
+      rechts unter der Netzsicht, nicht mehr unter dem Formular.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

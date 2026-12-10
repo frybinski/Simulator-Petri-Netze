@@ -566,7 +566,13 @@ define({
             : state.interview,
         ...freshRun(net, scenario),
         selection: state.selection.filter((element) => ids.has(element)),
-        changeSets: withStatus(state, id, 'confirmed'),
+        // A change that replaces the net is confirmed once: the other proposals that replace it can no longer be
+        // confirmed (the net is a JSON net now) and are rejected with it. Undo brings them back with the net.
+        changeSets: withStatus(state, id, 'confirmed').map((c) =>
+          converted && c.id !== id && c.status === 'proposed' && isReplacement(c.content)
+            ? { ...c, status: 'rejected' as const }
+            : c,
+        ),
       },
       // So that who confirms can tell a confirmed change from a rejected command.
       result: id,

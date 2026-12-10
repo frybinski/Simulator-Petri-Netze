@@ -5,6 +5,7 @@ export * from './caseproposal.ts';
 export * from './changes.ts';
 export * from './conversion.ts';
 export * from './enrichment.ts';
+export * from './findings.ts';
 export * from './interview.ts';
 export * from './outcome.ts';
 export * from './path.ts';

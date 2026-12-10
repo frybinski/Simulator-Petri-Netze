@@ -7,6 +7,7 @@ import { type Browser, chromium, type Page } from 'playwright';
 import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { serve } from '../../packages/web/shoot.ts';
+import { complaintsInterview } from '../complaints.ts';
 import { PRINT_SHOP } from '../data-answers.ts';
 import { loadExample, readExample, readFixture } from '../examples.ts';
 
@@ -61,6 +62,7 @@ describe('the application in the browser', () => {
   /** The text alternative of a view: its elements, one line each. */
   const lines = (page: Page, view = 'Netzsicht') =>
     page.locator(`section[aria-label="${view}"] .sr-only li`).allTextContents();
+  const guide = (page: Page) => page.getByRole('navigation', { name: 'Weg durch das Werkzeug' });
   const file = (name: string, text: string) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(text) });
 
   it('opens with B1, and step, back, play, pause, adding a case and firing by hand work', async () => {
@@ -1006,6 +1008,12 @@ describe('the application in the browser', () => {
     await printing.getByLabel('geschätzt').check();
     const picking = page.getByRole('group', { name: /Schritt Teil entnehmen/ });
     await picking.getByLabel('Dauer in Zeiteinheiten').fill('3');
+    // The field for the words is folded: a quiet button asks for it and puts the focus in it.
+    expect(await picking.getByLabel('Wie lange dauert der Schritt?: Wortlaut').count()).toBe(0);
+    await picking.getByRole('button', { name: 'Wie lange dauert der Schritt?: + Wortlaut dazu' }).click();
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label')))
+      .toBe('Wie lange dauert der Schritt?: Wortlaut');
     await picking.getByLabel('Wie lange dauert der Schritt?: Wortlaut').fill('drei Stunden');
     await page.getByLabel('Wie viele Fälle sind zu Beginn im Prozess?', { exact: true }).fill('5');
     await page.getByRole('tab', { name: /Gewünschte Simulation/ }).click();
@@ -1054,8 +1062,10 @@ describe('the application in the browser', () => {
       await page.getByLabel('Wie viele Fälle sind zu Beginn im Prozess?', { exact: true }).inputValue(),
     ).toBe('5');
 
-    // A proposal like a loaded enrichment, with the words of the answers as sources.
-    await button(page, 'Vorschlag erzeugen').click();
+    // A simple net has no "Vorschlag erzeugen" any more: "JSON-Netz bilden" proposes the same values inside the
+    // conversion, with the words of the answers as sources.
+    expect(await button(page, 'Vorschlag erzeugen').count()).toBe(0);
+    await button(page, 'JSON-Netz bilden').click();
     const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
     await proposal.waitFor();
     expect(await proposal.locator('.setting').count()).toBe(9);
@@ -1080,18 +1090,46 @@ describe('the application in the browser', () => {
     await button(page, 'Interview zum Netz öffnen').click();
     // The scenario of B1 says no influence: it is asked, with the answers of the file.
     expect(await page.getByLabel('Name').first().inputValue()).toBe('Sonne');
-    await button(page, 'Vorschlag erzeugen').click();
+    await button(page, 'JSON-Netz bilden').click();
     const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
     await proposal.getByText('von 6:00 bis 20:00, Periode 1 Tag, Schritte: Drucker').waitFor();
     await proposal.getByRole('button', { name: 'Bestätigen' }).click();
-    // 14 prints of 8 hours at 250 W, 17 hours of them outside the sun (tests/influence.test.ts).
+    // The net is a JSON net now, whose run draws the failed prints differently from the simple net's (14 prints, 28,0 kWh,
+    // tests/influence.test.ts): 9 prints of 8 hours at 250 W are 18,0 kWh, and the part outside the sun is the grid's.
     await button(page, 'Bis zum Ende rechnen').click();
-    await expect.poll(() => figure(page, 'Energie'), { timeout: 15_000 }).toBe('28,0 kWh');
-    expect(await figure(page, 'davon Netzstrom')).toBe('4,3 kWh');
+    await expect.poll(() => figure(page, 'Energie'), { timeout: 15_000 }).toBe('18,0 kWh');
+    expect(await figure(page, 'davon Netzstrom')).toBe('1,5 kWh');
     await page.close();
   }, 60_000);
 
-  it('compares the scenarios of the interview C1: runs them all, shows one read-only, and returns to the base (H170)', async () => {
+  /** The page of the result: a click on "Zum Ergebnis" in the strip, and the wait until the table stands. */
+  async function resultPage(page: Page, timeout = 60_000, viaStep = false) {
+    // A JSON net has the button; a simple net (the sorting hall) reaches the page by step 4 of the strip.
+    await guide(page)
+      .getByRole('button', { name: viaStep ? /Simulieren und vergleichen/ : 'Zum Ergebnis' })
+      .click();
+    const table = page.getByRole('table', { name: 'Szenarien im Vergleich' });
+    await table.waitFor({ timeout });
+    return table;
+  }
+
+  /** B1 with the interview C1, made a JSON net without a language model and confirmed: its scenarios have names. */
+  async function jsonB1() {
+    const page = await open();
+    await page
+      .locator('input[type=file]')
+      .setInputFiles(file('c1.interview.json', readExample('druckfertigung.interview.json')));
+    await button(page, 'Interview zum Netz öffnen').click();
+    await button(page, 'JSON-Netz bilden').click();
+    await page
+      .getByRole('complementary', { name: 'Vorschlag' })
+      .getByRole('button', { name: 'Bestätigen' })
+      .click();
+    return page;
+  }
+
+  it('compares the scenarios of the interview C1 on the page of the result, shows one read-only, and returns to the base (H170, H177)', async () => {
+    // The scenarios of C1 become part of the JSON net; "JSON-Netz bilden" is the way on from the interview.
     const page = await open();
     await page
       .locator('input[type=file]')
@@ -1099,46 +1137,52 @@ describe('the application in the browser', () => {
     await button(page, 'Interview zum Netz öffnen').click();
     await page.getByRole('tab', { name: /Gewünschte Simulation/ }).click();
     expect(await page.getByLabel('Name des Szenarios').first().inputValue()).toBe('Dritter Drucker');
-    await button(page, 'Vorschlag erzeugen').click();
+    await button(page, 'JSON-Netz bilden').click();
     const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
     await proposal.getByText('Anzahl Drucker: 2 → 3').waitFor();
     expect(await proposal.textContent()).toContain('Fälle zu Beginn: 4 → 8');
     await proposal.getByRole('button', { name: 'Bestätigen' }).click();
-    // Before the run is at its end the band holds the table alone, with dashes.
-    const table = page.getByRole('table', { name: 'Szenarien im Vergleich' });
-    await table.waitFor();
-    expect(await table.locator('tbody td').last().textContent()).toBe('–');
-    await button(page, 'Alle Szenarien rechnen').click();
-    await expect.poll(() => step(page).textContent(), { timeout: 15_000 }).not.toBe('0');
-    expect(await table.locator('tbody th').allTextContents()).toEqual([
+    // The band holds the way to the page, not the table: the comparison stands in one place.
+    expect(await page.locator('.result .band-compare').textContent()).toContain('Zum Ergebnis');
+    expect(await page.locator('.result table').count()).toBe(0);
+    const table = await resultPage(page);
+    expect(await page.getByRole('heading', { level: 1, name: 'Ergebnis' }).count()).toBe(1);
+    expect(await table.locator('thead th b').allTextContents()).toEqual([
       'Basis',
       'Dritter Drucker',
       'Doppelte Last',
     ]);
-    expect(await table.locator('tbody tr').nth(2).textContent()).toContain('10 von 10');
+    // The header stays; the assumptions and the copilot rest; the hall, the run bar and the drawer are gone.
+    expect(await button(page, 'Annahmen des Laufs zeigen').isDisabled()).toBe(true);
+    expect(await button(page, 'Copilot ein- oder ausblenden').isDisabled()).toBe(true);
+    expect(await page.locator('.runbar').count()).toBe(0);
+    expect(await page.locator('.views').count()).toBe(0);
     expect(await table.locator('tbody td').allTextContents()).not.toContain('–');
-    expect(await figure(page, 'Fertige Fälle')).toBe('6 von 6');
-    // One scenario is shown: its values in the column, read only, with the way back.
-    await button(page, 'Zeigen: Dritter Drucker').click();
+    // What a scenario changes, in the words of the tool.
+    expect(await table.locator('thead').textContent()).toContain('Anzahl Drucker 2 → 3');
+    expect(await table.locator('thead').textContent()).toContain('Fälle zu Beginn 4 → 8');
+    // One scenario is shown on the simulation page: its values in the column, read only, with the way back.
+    await button(page, 'Lauf ansehen: Dritter Drucker').click();
+    await page.locator('.oc').waitFor({ state: 'detached' });
+    // The column of the assumptions was opened by the confirmation of the proposal and is still there.
     const column = page.getByRole('complementary', { name: 'Annahmen' });
     await column.getByText('Szenario: Dritter Drucker').waitFor();
     expect(await column.getByLabel('Anzahl Drucker').inputValue()).toBe('3');
     expect(await column.getByLabel('Anzahl Drucker').isDisabled()).toBe(true);
     expect(await column.textContent()).toContain('lassen sich hier nicht ändern');
-    expect(await table.locator('tbody tr').nth(1).textContent()).toContain('wird gezeigt');
     await button(page, 'Zur Basis').click();
     await expect.poll(() => column.getByLabel('Anzahl Drucker').inputValue()).toBe('2');
     expect(await column.getByLabel('Anzahl Drucker').isDisabled()).toBe(false);
     await page.close();
-  }, 90_000);
+  }, 120_000);
 
-  it('makes a JSON net from B1 and the interview C1, shows its documents, and computes all scenarios (M-4)', async () => {
+  it('makes a JSON net from B1 and the interview C1, shows its documents, and compares all scenarios (M-4)', async () => {
     const page = await open();
     await page
       .locator('input[type=file]')
       .setInputFiles(file('c1.interview.json', readExample('druckfertigung.interview.json')));
     await button(page, 'Interview zum Netz öffnen').click();
-    // Both buttons stand in the footer; the net is a simple one, so the new one is not disabled.
+    // One primary button stands in the footer; the net is a simple one, so it is not disabled.
     expect(await button(page, 'JSON-Netz bilden').isDisabled()).toBe(false);
     await button(page, 'JSON-Netz bilden').click();
     const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
@@ -1159,64 +1203,57 @@ describe('the application in the browser', () => {
     await page.keyboard.press('Enter');
     await expect.poll(() => page.locator('.data pre[data-index]').allTextContents()).toEqual(['{}', '{}']);
     await button(page, 'Auswahl aufheben').click();
-    await button(page, 'Alle Szenarien rechnen').click();
-    const table = page.getByRole('table', { name: 'Szenarien im Vergleich' });
-    await expect
-      .poll(() => table.locator('tbody td').allTextContents(), { timeout: 30_000 })
-      .not.toContain('–');
-    expect(await table.locator('tbody tr').nth(2).textContent()).toContain('10 von 10');
-    expect(await figure(page, 'Fertige Fälle')).toBe('6 von 6');
+    const table = await resultPage(page, 90_000);
+    expect(await table.locator('tbody td').allTextContents()).not.toContain('–');
+    // Every case was done in every run, so the cases need no row; the line under the table says so.
+    expect(await table.locator('tbody th[scope=row]').allTextContents()).not.toContain('Fertige Fälle');
+    expect(await page.locator('.oc-note').first().textContent()).toContain(
+      'Alle Fälle wurden in allen Läufen fertig.',
+    );
     await page.close();
-  }, 90_000);
+  }, 150_000);
 
-  it('computes 10 runs per scenario of the JSON net with progress, shows mean and span, and cancels a longer one (Q-2)', async () => {
-    const page = await open();
-    await page
-      .locator('input[type=file]')
-      .setInputFiles(file('c1.interview.json', readExample('druckfertigung.interview.json')));
-    await button(page, 'Interview zum Netz öffnen').click();
-    await button(page, 'JSON-Netz bilden').click();
-    await page
-      .getByRole('complementary', { name: 'Vorschlag' })
-      .getByRole('button', { name: 'Bestätigen' })
-      .click();
+  it('computes 10 runs per scenario of the JSON net with progress, shows mean and span, and cancels a longer one (Q-2, H177)', async () => {
+    const page = await jsonB1();
+    // The page starts with 10 runs per scenario and computes at once, with the progress.
+    await guide(page).getByRole('button', { name: 'Zum Ergebnis' }).click();
+    const progress = page.locator('.oc progress');
+    await progress.waitFor();
+    expect(await progress.getAttribute('max')).toBe('30');
+    expect(await page.locator('.oc-controls').textContent()).toMatch(/\d+ von 30 Läufen/);
     const table = page.getByRole('table', { name: 'Szenarien im Vergleich' });
-    const runs = page.getByLabel('Läufe je Szenario');
-    expect(await runs.inputValue()).toBe('1');
-    // 100 runs of 3 scenarios take a while: the progress shows, and cancelling changes nothing.
-    await runs.selectOption('100');
-    await button(page, 'Alle Szenarien rechnen').click();
-    const progress = page.locator('.result progress');
+    await table.waitFor({ timeout: 90_000 });
+    expect(await progress.count()).toBe(0);
+    expect(await page.locator('.oc-sub').textContent()).toBe(
+      'Mittel aus 10 Läufen je Szenario. Unter jedem Wert steht die Spanne, in der 8 von 10 Läufen liegen.',
+    );
+    expect(await page.getByLabel('Läufe je Szenario').inputValue()).toBe('10');
+    expect(await table.locator('tbody .oc-span', { hasText: ' – ' }).first().textContent()).toMatch(/ – /);
+    expect(await table.locator('tbody td').allTextContents()).not.toContain('–');
+    // 100 runs of 3 scenarios take a while: choosing them starts them, and cancelling says so and keeps nothing running.
+    await page.getByLabel('Läufe je Szenario').selectOption('100');
     await progress.waitFor();
     expect(await progress.getAttribute('max')).toBe('300');
-    expect(await page.locator('.result .compute').textContent()).toMatch(/\d+ von 300 Läufen/);
     await button(page, 'Abbrechen').click();
-    await button(page, 'Alle Szenarien rechnen').waitFor();
+    await button(page, 'Neu rechnen').waitFor();
     expect(await progress.count()).toBe(0);
-    expect(await table.locator('tbody td').last().textContent()).toBe('–');
-    expect(await runs.inputValue()).toBe('100');
-    // 10 runs: mean and span in the tiles and in the table.
-    await runs.selectOption('10');
-    await button(page, 'Alle Szenarien rechnen').click();
+    expect(await page.getByText('Die Rechnung wurde abgebrochen.').count()).toBe(1);
+    expect(await page.getByLabel('Läufe je Szenario').inputValue()).toBe('100');
+    // 1 run: no span, and the line says so.
+    await page.getByLabel('Läufe je Szenario').selectOption('1');
     await expect
-      .poll(() => page.locator('.result h2').textContent(), { timeout: 60_000 })
-      .toBe('Mittel aus 10 Läufen');
-    expect(await page.locator('.result .hint', { hasText: '8 von 10 Läufen' }).count()).toBe(1);
-    expect(await page.locator('.result .tile .span', { hasText: ' – ' }).first().textContent()).toMatch(
-      / – /,
-    );
-    expect(await page.locator('.result .tile .bar .sr-only').first().textContent()).toMatch(/Spanne/);
-    expect(await table.locator('tbody small.span', { hasText: ' – ' }).first().textContent()).toMatch(/ – /);
-    expect(await table.locator('tbody td').allTextContents()).not.toContain('–');
-    expect(await page.locator('.result .hint').first().textContent()).toContain('einen der 10 Läufe');
+      .poll(() => page.locator('.oc-sub').textContent(), { timeout: 60_000 })
+      .toBe('Ein Lauf je Szenario.');
+    expect(await page.locator('.oc-span').count()).toBe(0);
     await page.close();
-  }, 120_000);
+  }, 240_000);
 
   it('makes a JSON net from the PNML example without an interview and runs it to the end (M-4)', async () => {
     const page = await open({}, /^B7 /);
     await button(page, 'Interview zum Netz öffnen').click();
-    // No answer: nothing to propose from them, but the net can be rewritten alone.
-    expect(await button(page, 'Vorschlag erzeugen').isDisabled()).toBe(true);
+    // No answer: nothing to propose from them, but the net can be rewritten alone. "Vorschlag erzeugen" is for a
+    // JSON net only; a simple net has the one button.
+    expect(await button(page, 'Vorschlag erzeugen').count()).toBe(0);
     await button(page, 'JSON-Netz bilden').click();
     const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
     expect(await proposal.textContent()).toContain('Das Netz wird ein JSON-Netz');
@@ -1224,34 +1261,50 @@ describe('the application in the browser', () => {
     await expect.poll(() => lines(page)).toContain('Stelle Paletten: 2 Marken');
     await button(page, 'Bis zum Ende rechnen').click();
     await expect.poll(() => figure(page, 'Fertige Fälle'), { timeout: 15_000 }).toBe('1 von 1');
-    // A JSON net cannot be rewritten again: the button says why.
+    // A JSON net cannot be rewritten again: its footer has no such button, but the others, and "Vorschlag erzeugen"
+    // is there, disabled without an answer.
     await button(page, 'Interview zum Netz öffnen').click();
-    const again = button(page, 'JSON-Netz bilden');
-    expect(await again.isDisabled()).toBe(true);
-    expect(await again.getAttribute('title')).toBe('Das Netz ist schon ein JSON-Netz');
+    expect(await button(page, 'JSON-Netz bilden').count()).toBe(0);
+    expect(await button(page, 'Vorschlag erzeugen').isDisabled()).toBe(true);
     await page.close();
   }, 60_000);
 
-  it('computes the variant of the sorting hall (H170)', async () => {
+  it('compares the variant of the sorting hall on the page of the result (H170, H177)', async () => {
     const page = await open({}, /Sortierhalle/);
-    const table = page.getByRole('table', { name: 'Szenarien im Vergleich' });
-    await table.waitFor();
-    await button(page, 'Alle Szenarien rechnen').click();
-    await expect.poll(() => table.locator('tbody tr').nth(1).textContent()).toContain('23');
-    expect(await table.locator('tbody th').allTextContents()).toEqual(['Basis', 'Dritter Scanplatz']);
+    // Before the page is opened the band holds the line with the way there.
+    expect(await page.locator('.result .band-compare').count()).toBe(1);
+    const table = await resultPage(page, 60_000, true);
+    expect(await table.locator('thead th b').allTextContents()).toEqual(['Basis', 'Dritter Scanplatz']);
+    expect(await page.locator('.oc-findings').textContent()).toContain('„Dritter Scanplatz“');
+    expect(await table.locator('thead').textContent()).toContain('Anzahl Scanplätze 2 → 3');
+    // The strip keeps the step the state is at (a simple net: the interview), without a hint and a button; "Interview" leaves the page.
+    expect(await guide(page).locator('[aria-current=step]').textContent()).toContain('Interview');
+    expect(await guide(page).locator('.button').count()).toBe(0);
+    await button(page, 'Interview zum Netz öffnen').click();
+    await page.locator('.interview').waitFor();
+    expect(await page.locator('.oc').count()).toBe(0);
     await page.close();
-  }, 60_000);
+  }, 120_000);
 
-  it('computes 10 runs per scenario of the sorting hall (Q-2)', async () => {
+  it('keeps what was computed for the same scenarios, and computes again for "Neu rechnen" (H177)', async () => {
     const page = await open({}, /Sortierhalle/);
-    const table = page.getByRole('table', { name: 'Szenarien im Vergleich' });
-    await table.waitFor();
-    await page.getByLabel('Läufe je Szenario').selectOption('10');
-    await button(page, 'Alle Szenarien rechnen').click();
-    await expect.poll(() => page.locator('.result h2').textContent()).toBe('Mittel aus 10 Läufen');
-    expect(await table.locator('tbody small.span', { hasText: ' – ' }).first().textContent()).toMatch(/ – /);
+    const table = await resultPage(page, 60_000, true);
+    const before = await table.locator('tbody').first().textContent();
+    // To the simulation page and back by step 4 of the strip: the table is there at once, nothing computes.
+    await button(page, 'Lauf ansehen: Dritter Scanplatz').click();
+    await page.locator('.oc').waitFor({ state: 'detached' });
+    await guide(page)
+      .getByRole('button', { name: /Simulieren und vergleichen/ })
+      .click();
+    await page.getByRole('table', { name: 'Szenarien im Vergleich' }).waitFor({ timeout: 1000 });
+    expect(await page.locator('.oc progress').count()).toBe(0);
+    expect(await table.locator('tbody').first().textContent()).toBe(before);
+    // "Neu rechnen" computes again.
+    await button(page, 'Neu rechnen').click();
+    await page.locator('.oc progress').waitFor();
+    await expect.poll(() => page.locator('.oc progress').count(), { timeout: 60_000 }).toBe(0);
     await page.close();
-  }, 60_000);
+  }, 120_000);
 
   it('proposes the unit of time that question 1.4 says, only where the scenario has none (H164)', async () => {
     const page = await open();
@@ -1262,7 +1315,7 @@ describe('the application in the browser', () => {
     await page.getByRole('complementary', { name: 'Annahmen' }).getByLabel('Zeiteinheit').selectOption('');
     await button(page, 'Annahmen schließen').click();
     await button(page, 'Interview zum Netz öffnen').click();
-    await button(page, 'Vorschlag erzeugen').click();
+    await button(page, 'JSON-Netz bilden').click();
     const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
     await proposal.getByText('Dauer Drucker').waitFor();
     expect(await proposal.locator('.setting').first().textContent()).toContain(
@@ -1699,12 +1752,16 @@ describe('the application in the browser', () => {
 
   it('proposes data and rules from the interview, shows quotes and the trial run, and confirms (CP6, C4)', async () => {
     const { page, column, bodies } = await dataPage([JSON.stringify(PRINT_SHOP)]);
-    // The column offers the call as soon as the interview has words; so does the footer of the interview page.
+    // The column offers the call as soon as the interview has words. The footer of the interview page of a simple
+    // net has the one button; the checkbox beside it is on because the route is ready.
     expect(await column.getByRole('button', { name: 'Daten und Regeln vorschlagen' }).isEnabled()).toBe(true);
     await button(page, 'Interview zum Netz öffnen').click();
-    expect(await button(page, 'Daten und Regeln vorschlagen').isDisabled()).toBe(false);
-    await button(page, 'Daten und Regeln vorschlagen').click();
-    // As "JSON-Netz bilden": back on the simulation page, with the proposal in the column.
+    const enrich = page.getByRole('checkbox', { name: 'Daten und Regeln vom Sprachmodell ergänzen' });
+    await expect.poll(() => enrich.isChecked()).toBe(true);
+    expect(await page.locator('.iv-enrich .iv-quiet').textContent()).toBe('gemma4:26b');
+    expect(await button(page, 'Daten und Regeln vorschlagen').count()).toBe(0);
+    await button(page, 'JSON-Netz bilden').click();
+    // Back on the simulation page, with the proposal in the column.
     const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
     await proposal.getByText('Probelauf').waitFor();
     expect(bodies).toHaveLength(1);
@@ -1791,7 +1848,7 @@ describe('the application in the browser', () => {
     await column.getByRole('textbox', { name: 'Adresse' }).fill('http://llm.example/v1');
     await column.getByLabel('Modell').fill('m');
     await button(page, 'Interview zum Netz öffnen').click();
-    await button(page, 'Daten und Regeln vorschlagen').click();
+    await button(page, 'JSON-Netz bilden').click();
     // The dialog stands on the interview page, with the complete request.
     const dialog = page.getByRole('dialog', { name: 'Diesen Aufruf senden?' });
     await dialog.waitFor();
@@ -1801,23 +1858,56 @@ describe('the application in the browser', () => {
     await dialog.waitFor({ state: 'hidden' });
     await page.waitForTimeout(300);
     expect(sent).toEqual([]);
-    expect(await button(page, 'Daten und Regeln vorschlagen').isVisible()).toBe(true);
-    await button(page, 'Daten und Regeln vorschlagen').click();
+    expect(await button(page, 'JSON-Netz bilden').isVisible()).toBe(true);
+    await button(page, 'JSON-Netz bilden').click();
     await dialog.getByRole('button', { name: 'Senden' }).click();
     await page.getByRole('complementary', { name: 'Vorschlag' }).getByText('Probelauf').waitFor();
     expect(sent).toHaveLength(1);
     await page.close();
   }, 90_000);
 
-  it('disables the button of the interview page while no route is ready, and says where to choose one', async () => {
+  it('turns the checkbox of the interview page off and disables it while no route is ready, and says where to choose one', async () => {
     const { page } = await copilotPage(undefined);
     await button(page, 'Beispiele').click();
     await button(page, /^B1 /).click();
     await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckfertigung');
     await button(page, 'Interview zum Netz öffnen').click();
-    const data = button(page, 'Daten und Regeln vorschlagen');
-    expect(await data.isDisabled()).toBe(true);
-    expect(await data.getAttribute('title')).toContain('in der Spalte „Copilot“');
+    const enrich = page.getByRole('checkbox', { name: 'Daten und Regeln vom Sprachmodell ergänzen' });
+    expect(await enrich.isDisabled()).toBe(true);
+    expect(await enrich.isChecked()).toBe(false);
+    expect(await page.locator('.iv-actions').textContent()).toContain('in der Spalte „Copilot“');
+    // The one button still makes the JSON net, without the language model.
+    expect(await button(page, 'JSON-Netz bilden').isDisabled()).toBe(false);
+    await page.close();
+  }, 60_000);
+
+  it('asks the server of the page when the interview page opens, so that the checkbox is on without a detour (NC-01)', async () => {
+    const page = await browser.newPage();
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/llm/v1/models')) asked.push(request.url());
+    });
+    await page.route('**/llm/v1/models', (route) =>
+      route.fulfill({ json: { data: [{ id: 'gemma4:31b' }] } }),
+    );
+    await page.goto(`${site.url}?examples=all`);
+    await page.getByRole('group', { name: /Fachsicht/ }).waitFor();
+    await button(page, 'Beispiele').click();
+    await button(page, /^B1 /).click();
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckfertigung');
+    // Nothing is asked before the interview page or the column opens.
+    expect(asked).toEqual([]);
+    await button(page, 'Interview zum Netz öffnen').click();
+    const enrich = page.getByRole('checkbox', { name: 'Daten und Regeln vom Sprachmodell ergänzen' });
+    await expect.poll(() => enrich.isChecked()).toBe(true);
+    expect(asked).toHaveLength(1);
+    expect(await page.locator('.iv-enrich .iv-quiet').textContent()).toBe('gemma4:31b');
+    // The choice of the user wins over the default, and stays while the page is left and opened again.
+    await enrich.uncheck();
+    await button(page, 'Zur Simulation').click();
+    await button(page, 'Interview zum Netz öffnen').click();
+    expect(await enrich.isChecked()).toBe(false);
+    expect(await enrich.isEnabled()).toBe(true);
     await page.close();
   }, 60_000);
 
@@ -1831,7 +1921,6 @@ describe('the application in the browser', () => {
       .waitFor();
     return page;
   }
-  const guide = (page: Page) => page.getByRole('navigation', { name: 'Weg durch das Werkzeug' });
 
   it('opens on the start page without a net, and leads from a PNML file through the four steps (H176)', async () => {
     const page = await startPage();
@@ -1884,12 +1973,92 @@ describe('the application in the browser', () => {
     await proposal.getByRole('button', { name: 'Bestätigen' }).click();
     await expect.poll(() => now.textContent()).toContain('Simulieren und vergleichen');
     await expect.poll(() => guide(page).textContent()).toContain('Das Netz ist bereit.');
-    await guide(page).getByRole('button', { name: 'Bis zum Ende rechnen' }).click();
-    await page.locator('.result .tile').first().waitFor();
-    await expect.poll(() => guide(page).textContent()).toContain('Das Ergebnis steht oben.');
+    // The strip leads to the page of the result; there it has no hint and no button.
+    await guide(page).getByRole('button', { name: 'Zum Ergebnis' }).click();
+    await page.getByRole('table', { name: 'Szenarien im Vergleich' }).waitFor({ timeout: 60_000 });
     expect(await guide(page).locator('.button').count()).toBe(0);
+    expect(await guide(page).locator('.guide-hint').count()).toBe(0);
     await page.close();
   }, 90_000);
+
+  it('leads from the PNML file of the complaints through the answers to the page of the result, and back (H177)', async () => {
+    const page = await startPage();
+    await page
+      .locator('.start input[type=file]')
+      .setInputFiles(file('reklamation.pnml', readExample('reklamation.pnml')));
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('reklamation');
+    // The answers: the interview of the complaints, with two scenarios, loaded as a file (the answers by hand are
+    // the same questions; typing them all is what the interview tests above do).
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'reklamation.interview.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(complaintsInterview())),
+    });
+    await button(page, 'Interview zum Netz öffnen').click();
+    // No route to a language model: the checkbox is off, the one button makes the JSON net.
+    expect(
+      await page.getByRole('checkbox', { name: 'Daten und Regeln vom Sprachmodell ergänzen' }).isChecked(),
+    ).toBe(false);
+    await button(page, 'JSON-Netz bilden').click();
+    const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
+    await proposal.getByText('Zweiter Lagermitarbeiter').first().waitFor();
+    await proposal.getByRole('button', { name: 'Bestätigen' }).click();
+    // The net is ready: the strip says so and has the button to the result.
+    await expect.poll(() => guide(page).textContent()).toContain('Das Netz ist bereit.');
+    await guide(page).getByRole('button', { name: 'Zum Ergebnis' }).click();
+    // The page computes, with the progress of 3 scenarios times 10 runs.
+    const progress = page.locator('.oc progress');
+    await progress.waitFor();
+    expect(await page.locator('.oc-controls').textContent()).toMatch(/\d+ von 30 Läufen/);
+    const table = page.getByRole('table', { name: 'Szenarien im Vergleich' });
+    await table.waitFor({ timeout: 90_000 });
+    // The sentence of findings, computed by the tool, and the columns with what each scenario changes.
+    expect(await page.locator('.oc-findings').textContent()).toMatch(
+      /^„Zweiter Lagermitarbeiter“ verkürzt die Durchlaufzeit im Mittel um \d+ %, von .+ auf .+\. „Zweite Teamleitung“ ändert sie nicht\.$/,
+    );
+    expect(await table.locator('thead th b').allTextContents()).toEqual([
+      'Basis',
+      'Zweite Teamleitung',
+      'Zweiter Lagermitarbeiter',
+    ]);
+    const head = (await table.locator('thead').textContent()) ?? '';
+    expect(head).toContain('wie im Interview');
+    expect(head).toContain('Anzahl Teamleitung 1 → 2');
+    expect(head).toContain('Anzahl Lager 1 → 2');
+    expect(await table.locator('tbody th[scope=rowgroup]').allTextContents()).toEqual([
+      'Zeit',
+      'Durchsatz',
+      'Auslastung',
+      'Wartende, höchstens',
+    ]);
+    // The cell of the second storekeeper has a chip with the change, in percent and better.
+    expect(
+      await table.locator('tbody tr').nth(1).locator('td').nth(2).locator('.chip.better').textContent(),
+    ).toMatch(/^−\d+ %/);
+    expect(await page.locator('.oc-note').first().textContent()).toContain(
+      'Alle Fälle wurden in allen Läufen fertig',
+    );
+    // "Lauf ansehen" shows that scenario on the simulation page.
+    await button(page, 'Lauf ansehen: Zweiter Lagermitarbeiter').click();
+    await page.locator('.oc').waitFor({ state: 'detached' });
+    await page
+      .getByRole('complementary', { name: 'Annahmen' })
+      .getByText('Szenario: Zweiter Lagermitarbeiter')
+      .waitFor();
+    // Step 4 of the strip comes back to the table at once, without computing again.
+    await guide(page)
+      .getByRole('button', { name: /Simulieren und vergleichen/ })
+      .click();
+    await table.waitFor({ timeout: 1000 });
+    expect(await progress.count()).toBe(0);
+    // 100 runs are cancelled; nothing computes afterwards.
+    await page.getByLabel('Läufe je Szenario').selectOption('100');
+    await progress.waitFor();
+    await button(page, 'Abbrechen').click();
+    await page.getByText('Die Rechnung wurde abgebrochen.').waitFor();
+    expect(await progress.count()).toBe(0);
+    await page.close();
+  }, 240_000);
 
   it('loads a file that is dropped on the area of the start page, and shows the area while it is dragged over', async () => {
     const page = await startPage();
@@ -1924,7 +2093,7 @@ describe('the application in the browser', () => {
     // Something done to the net, to see that it is still there afterwards.
     await button(page, 'Schritt vor').click();
     await expect.poll(() => step(page).textContent()).toBe('1');
-    await button(page, 'Zur Startseite').click();
+    await button(page, 'Petri-Netz-Simulator: zur Startseite').click();
     await page.locator('.start').waitFor();
     // The controls of a net rest on the start page, as they do without a net.
     expect(await guide(page).count()).toBe(0);
@@ -1934,12 +2103,59 @@ describe('the application in the browser', () => {
     await page.locator('.start').waitFor({ state: 'detached' });
     expect(await step(page).textContent()).toBe('1');
     // Another example from the start page takes the place of the net.
-    await button(page, 'Zur Startseite').click();
+    await button(page, 'Petri-Netz-Simulator: zur Startseite').click();
     await button(page, 'Druckerei mit Daten').click();
     await expect
       .poll(() => page.locator('.netname b').textContent(), { timeout: 20_000 })
       .toBe('druckerei-daten');
     expect(await page.locator('.start').count()).toBe(0);
+    await page.close();
+  }, 60_000);
+
+  it('pauses a playing run on the way to the start page, and leaves it paused (H177)', async () => {
+    const page = await startPage();
+    await button(page, 'Druckfertigung, vor dem Interview').click();
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckfertigung');
+    await button(page, 'Lauf').click();
+    await expect.poll(() => step(page).textContent()).not.toBe('0');
+    await button(page, 'Petri-Netz-Simulator: zur Startseite').click();
+    await page.locator('.start').waitFor();
+    await button(page, 'Zurück zum Netz „druckfertigung“').click();
+    const at = await step(page).textContent();
+    expect(await button(page, 'Lauf').isVisible()).toBe(true);
+    await page.waitForTimeout(1800);
+    expect(await step(page).textContent()).toBe(at);
+    await page.close();
+  }, 60_000);
+
+  it('loads a scenario on the start page over a net, and the start page gives way (H177)', async () => {
+    const page = await startPage();
+    await button(page, 'Druckfertigung, vor dem Interview').click();
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckfertigung');
+    await button(page, 'Petri-Netz-Simulator: zur Startseite').click();
+    await page.locator('.start').waitFor();
+    await page
+      .locator('.start input[type=file]')
+      .setInputFiles(file('druckfertigung.scenario.json', readExample('druckfertigung.scenario.json')));
+    await page.locator('.start').waitFor({ state: 'detached' });
+    expect(await page.locator('.netname b').textContent()).toBe('druckfertigung');
+    await page.close();
+  }, 60_000);
+
+  it('keeps the browser from opening a file that is dropped beside the drop area (H177)', async () => {
+    const page = await startPage();
+    const prevented = (type: string) =>
+      page.evaluate((kind) => {
+        const event = new Event(kind, { bubbles: true, cancelable: true });
+        document.body.dispatchEvent(event);
+        return event.defaultPrevented;
+      }, type);
+    expect(await prevented('dragover')).toBe(true);
+    expect(await prevented('drop')).toBe(true);
+    await button(page, 'Druckfertigung, vor dem Interview').click();
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckfertigung');
+    expect(await prevented('dragover')).toBe(true);
+    expect(await prevented('drop')).toBe(true);
     await page.close();
   }, 60_000);
 

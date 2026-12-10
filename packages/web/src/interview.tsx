@@ -18,7 +18,7 @@ import {
   withAnswer,
 } from '@petri/commands';
 import { isJsonNet, type Net, netHash } from '@petri/model';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { ConsentDialog, type Copilot, Waiting } from './copilot.tsx';
 import { domainShown } from './domainview.tsx';
 import { Icon } from './icons.tsx';
@@ -46,6 +46,7 @@ export function InterviewPage({
   props,
   picture,
   close,
+  enrich,
   example,
   copilot,
   showCard,
@@ -53,6 +54,8 @@ export function InterviewPage({
   props: ViewProps;
   picture?: ReactNode;
   close: () => void;
+  /** The user's choice of the checkbox beside the button, if they made one; else it follows the route. */
+  enrich: { on: boolean | undefined; set: (on: boolean) => void };
   /** The copilot of the page: it proposes data and rules from the answers (MVP step 3). */
   copilot: Copilot;
   /** Leaves the page for the column of the copilot, where the card of an answer that proposed nothing stands. */
@@ -114,19 +117,39 @@ export function InterviewPage({
     }
   }, [enrichment, state, interview.answers]);
   const nothing = enrichmentIsEmpty(enrichment);
+  // The checkbox follows the route until the user chooses; without a route that works it is off and cannot be on.
+  const enriching = copilot.ready && (enrich.on ?? true);
+
+  function convert() {
+    send('select', { elements: [] });
+    const content = interviewConversion(state);
+    // The run of a JSON net needs Jsonnet; a failure to load it is said by the proposal that follows.
+    prepareJsonnet()
+      .catch(() => undefined)
+      .then(() => {
+        if (send('change.propose', { target: 'net', content, note: 'Interview' })) close();
+      });
+  }
+
+  function proposeData() {
+    send('select', { elements: [] });
+    copilot.proposeData().then((result) => {
+      if (result === 'proposed') close();
+      else if (result === 'nothing') showCard();
+    });
+  }
 
   const field = (q: Question, element?: string): ReactNode => {
     const key = keyOf(q.id, element);
     const answer = get(key);
     const ask = t.interviewQuestions[q.id];
     const note = (target = key) => (
-      <input
-        className="iv-note"
-        type="text"
-        aria-label={`${ask}: ${t.interviewNote}`}
-        placeholder={t.interviewNote}
+      <Note
+        ask={ask}
         value={get(target).note ?? ''}
-        onChange={(event) => patch(target, { note: event.target.value })}
+        set={(text) => patch(target, { note: text })}
+        t={t}
+        className="iv-note"
       />
     );
     const number = (target: string, label: string, min = 0, shown = true) => (
@@ -498,70 +521,133 @@ export function InterviewPage({
         )}
         <button
           type="button"
-          className="button outlined"
+          className="button outlined iv-save"
           title={t.interviewSaveHint}
           onClick={() => download(`${net.id}.interview.json`, `${JSON.stringify(interview, null, 2)}\n`)}
         >
           <Icon name="load" />
           {t.interviewSave}
         </button>
-        <button
-          type="button"
-          id="iv-convert"
-          className="button outlined"
-          disabled={json}
-          title={json ? t.interviewConvertJson : t.interviewConvertHint}
-          onClick={() => {
-            send('select', { elements: [] });
-            const content = interviewConversion(state);
-            // The run of a JSON net needs Jsonnet; a failure to load it is said by the proposal that follows.
-            prepareJsonnet()
-              .catch(() => undefined)
-              .then(() => {
-                if (send('change.propose', { target: 'net', content, note: 'Interview' })) close();
-              });
-          }}
-        >
-          <Icon name="braces" />
-          {t.interviewConvert}
-        </button>
-        <button
-          type="button"
-          className="button outlined"
-          disabled={!copilot.ready || copilot.busy}
-          title={copilot.ready ? t.interviewDataHint : t.interviewDataNoRoute}
-          onClick={() => {
-            send('select', { elements: [] });
-            copilot.proposeData().then((result) => {
-              if (result === 'proposed') close();
-              else if (result === 'nothing') showCard();
-            });
-          }}
-        >
-          <Icon name="copilot" />
-          {t.interviewData}
-        </button>
-        <button
-          type="button"
-          className="button primary"
-          disabled={nothing}
-          title={nothing ? t.interviewNothing : t.interviewProposeHint}
-          onClick={() => {
-            send('select', { elements: [] });
-            if (
-              enrichment &&
-              send('change.propose', { target: 'net', content: enrichment, note: 'Interview' })
-            )
-              close();
-          }}
-        >
-          <Icon name="check" />
-          {t.interviewPropose}
-        </button>
+        {json ? (
+          <>
+            {!copilot.ready && <span className="iv-quiet">{t.interviewDataNoRoute}</span>}
+            <button
+              type="button"
+              className="button outlined"
+              disabled={nothing}
+              title={nothing ? t.interviewNothing : t.interviewProposeHint}
+              onClick={() => {
+                send('select', { elements: [] });
+                if (
+                  enrichment &&
+                  send('change.propose', { target: 'net', content: enrichment, note: 'Interview' })
+                )
+                  close();
+              }}
+            >
+              <Icon name="check" />
+              {t.interviewPropose}
+            </button>
+            <button
+              type="button"
+              className="button primary"
+              disabled={!copilot.ready || copilot.busy}
+              title={copilot.ready ? t.interviewDataHint : t.interviewDataNoRoute}
+              onClick={proposeData}
+            >
+              <Icon name="copilot" />
+              {t.interviewData}
+            </button>
+          </>
+        ) : (
+          <>
+            <label className="iv-check iv-enrich" title={copilot.ready ? t.interviewDataHint : undefined}>
+              <input
+                type="checkbox"
+                checked={enriching}
+                disabled={!copilot.ready}
+                onChange={(event) => enrich.set(event.target.checked)}
+              />
+              {t.interviewEnrich}
+              {copilot.ready && copilot.model && <span className="iv-quiet">{copilot.model}</span>}
+            </label>
+            {!copilot.ready && <span className="iv-quiet">{t.interviewEnrichNoRoute}</span>}
+            <button
+              type="button"
+              id="iv-convert"
+              className="button primary"
+              disabled={copilot.busy}
+              title={enriching ? t.interviewDataHint : t.interviewConvertHint}
+              onClick={enriching ? proposeData : convert}
+            >
+              <Icon name="braces" />
+              {t.interviewConvert}
+            </button>
+          </>
+        )}
       </div>
       {picture && <aside className="iv-net">{picture}</aside>}
       {copilot.consent && <ConsentDialog consent={copilot.consent} t={t} />}
     </div>
+  );
+}
+
+/**
+ * The words of the person behind an answer. Folded to a quiet button until there is text or the person asks for
+ * the field; asking puts the focus in it, and it stays while it is used.
+ */
+function Note({
+  ask,
+  value,
+  set,
+  t,
+  className,
+  labelled,
+}: {
+  ask: string;
+  value: string;
+  set: (text: string) => void;
+  t: ViewProps['t'];
+  className: string;
+  /** The field has its own visible label, as in a scenario. */
+  labelled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (asked) field.current?.focus();
+  }, [asked]);
+  if (!open && value === '' && !asked)
+    return (
+      <button
+        type="button"
+        className="iv-more"
+        aria-label={`${ask}: ${t.interviewNoteAdd}`}
+        onClick={() => setAsked(true)}
+      >
+        {t.interviewNoteAdd}
+      </button>
+    );
+  const common = {
+    ref: field,
+    type: 'text',
+    value,
+    onFocus: () => setOpen(true),
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => set(event.target.value),
+  };
+  return labelled ? (
+    <label className={className}>
+      <span>{t.interviewNote}</span>
+      <input {...common} />
+    </label>
+  ) : (
+    <input
+      {...common}
+      className={className}
+      aria-label={`${ask}: ${t.interviewNote}`}
+      placeholder={t.interviewNote}
+    />
   );
 }
 
@@ -611,14 +697,14 @@ function Scenarios({
                   onChange={(event) => patch(key, { text: event.target.value })}
                 />
               </label>
-              <label className="iv-num iv-words">
-                <span>{t.interviewNote}</span>
-                <input
-                  type="text"
-                  value={answer.note ?? ''}
-                  onChange={(event) => patch(key, { note: event.target.value })}
-                />
-              </label>
+              <Note
+                ask={answer.text || t.interviewScenario(index + 1)}
+                value={answer.note ?? ''}
+                set={(text) => patch(key, { note: text })}
+                t={t}
+                className="iv-num iv-words"
+                labelled
+              />
             </div>
             {changes.map((change, at) => {
               const known = offered.find((a) => assumptionId(a) === change.assumption);

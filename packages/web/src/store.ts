@@ -74,7 +74,7 @@ export interface Prefs {
   basic?: boolean;
   /** The band with the outcome of the run is folded away. */
   resultFolded?: boolean;
-  /** The runs per scenario of "Alle Szenarien rechnen"; without a choice one. */
+  /** The runs per scenario of the page of the result; without a choice ten. */
   runs?: number;
   copilot?: CopilotPrefs;
 }
@@ -92,7 +92,7 @@ export function readPrefs(): Prefs {
         : undefined,
       basic: stored.basic === true,
       resultFolded: stored.resultFolded === true,
-      runs: [10, 30, 100].includes(stored.runs) ? stored.runs : undefined,
+      runs: [1, 10, 30, 100].includes(stored.runs) ? stored.runs : undefined,
       copilot: readCopilot(stored.copilot),
     };
   } catch {

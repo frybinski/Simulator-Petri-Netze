@@ -6,7 +6,6 @@ import {
   nextTime,
   pathOf,
   previewChange,
-  scenariosOf,
   streamOf,
   withSeed,
 } from '@petri/commands';
@@ -17,13 +16,13 @@ import { tokenCount } from '@petri/kernel-api';
 import { type Finding, isJsonNet, type Net } from '@petri/model';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, type CanvasHandle } from './Canvas.tsx';
+import { ResultPage, RUNS_DEFAULT, useComparison } from './comparison.tsx';
 import { type Copilot, CopilotColumn, useCopilot } from './copilot.tsx';
 import { domainFor } from './domainview.tsx';
 import { type EXAMPLES, exampleText, INTERVIEW_EXAMPLE, offeredExamples } from './examples.ts';
 import { Brand, Icon, IconButton } from './icons.tsx';
 import { InterviewPage } from './interview.tsx';
 import { Result, useFinished } from './result.tsx';
-import { useScenarioRuns } from './scenarioruns.ts';
 import { Side } from './side.tsx';
 import { GuideStrip, StartPage } from './startpage.tsx';
 import {
@@ -107,6 +106,10 @@ export function App({ booting }: { booting?: Promise<void> }) {
   const [overview, setOverview] = useState(false);
   /** Whether the interview page takes the place of the views and the column. */
   const [interviewing, setInterviewing] = useState(false);
+  /** Whether the page of the result takes their place (step 4); like the interview page it replaces the workspace. */
+  const [resulting, setResulting] = useState(false);
+  /** The user's own choice of the checkbox for data and rules from the language model; without one it follows the route. */
+  const [enrich, setEnrich] = useState<boolean>();
   /** Whether the column of the copilot is open at the right edge of the simulation page (EC-15). */
   const [copilotOpen, setCopilotOpen] = useState(false);
   /** Whether the start page is shown although a net is loaded: the net and what was done to it stay. */
@@ -117,12 +120,30 @@ export function App({ booting }: { booting?: Promise<void> }) {
   const working = state.net !== undefined && !atStart;
   const t = TEXTS[prefs.lang];
   /** The runs that reached their end, to compare the one shown with (H168). */
-  const runs = prefs.runs ?? 1;
-  const finished = useFinished(state, runs);
-  const computing = useScenarioRuns();
-  // A run of all scenarios belongs to its net: another net ends it.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `cancel` is stable
-  useEffect(() => computing.cancel, [state.net]);
+  const finished = useFinished(state);
+  /** The runs per scenario of the page of the result, and what was computed there (H177). */
+  const runs = prefs.runs ?? RUNS_DEFAULT;
+  const job = useComparison(state.net, (detail) => setMessage({ kind: 'rejected', detail }));
+  // The pages take each other's place: opening one closes the other.
+  const showInterview = (on: boolean) => {
+    setInterviewing(on);
+    if (on) setResulting(false);
+  };
+  const showResult = () => {
+    setResulting(true);
+    setInterviewing(false);
+  };
+
+  // A file dropped beside the drop area would be opened by the browser, and the page would be gone.
+  useEffect(() => {
+    const keep = (event: Event) => event.preventDefault();
+    window.addEventListener('dragover', keep);
+    window.addEventListener('drop', keep);
+    return () => {
+      window.removeEventListener('dragover', keep);
+      window.removeEventListener('drop', keep);
+    };
+  }, []);
 
   useEffect(() => {
     booting
@@ -153,32 +174,9 @@ export function App({ booting }: { booting?: Promise<void> }) {
     }
   }, []);
 
-  // All scenarios are run on runs of their own and remembered; the run shown goes to its end as well, so that
-  // its tiles show. A variant that cannot be applied is said in the bar and nothing is run.
-  const computeAll = () => {
-    if (!state.net) return;
-    let applied: ReturnType<typeof scenariosOf>;
-    try {
-      applied = scenariosOf(state);
-    } catch (error) {
-      setMessage({ kind: 'rejected', detail: (error as Error).message });
-      return;
-    }
-    computing.start(
-      { net: state.net, scenarios: applied.map((x) => x.scenario), runs },
-      (figures) => {
-        finished.add(
-          applied.map((x, i) => ({ ...x, runs: figures[i] })),
-          runs,
-        );
-        send('run.finish');
-      },
-      (detail) => setMessage({ kind: 'rejected', detail }),
-    );
-  };
-
   const copilot = useCopilot({
-    open: copilotOpen && !interviewing,
+    // The page of the interview checks the server of the page too, so that its checkbox knows the route (NC-01).
+    open: copilotOpen || interviewing,
     prefs,
     setPrefs,
     lang: prefs.lang,
@@ -301,6 +299,8 @@ export function App({ booting }: { booting?: Promise<void> }) {
           setCopilotOpen(true);
           await copilot.replay(text);
         } else await load(file.name, text);
+        // Whatever loaded is to be seen: the start page, if it stands over a net, gives way.
+        setAtStart(false);
         loaded();
       } catch (error) {
         setMessage({ kind: 'failed', file: file.name, detail: (error as Error).message });
@@ -318,7 +318,8 @@ export function App({ booting }: { booting?: Promise<void> }) {
         t={t}
         overview={overview}
         interviewing={interviewing && state.net !== undefined}
-        setInterviewing={setInterviewing}
+        resulting={resulting && state.net !== undefined}
+        setInterviewing={showInterview}
         copilotOpen={copilotOpen}
         setCopilotOpen={setCopilotOpen}
         setOverview={(on) => {
@@ -330,23 +331,29 @@ export function App({ booting }: { booting?: Promise<void> }) {
         onExample={open}
         input={fileInput}
         working={working}
-        toStart={() => setAtStart(true)}
+        toStart={() => {
+          // A run that plays does not go on behind the start page.
+          if (state.playing) send('run.pause');
+          setAtStart(true);
+        }}
       />
       {working && (
         <GuideStrip
           state={state}
           t={t}
           interviewing={interviewing}
-          setInterviewing={setInterviewing}
-          finish={() => send('run.finish')}
-          computeAllName={t.computeAll}
+          resulting={resulting}
           onStep={(step) => {
             if (step === 1) fileInput.current?.click();
-            else if (step === 2) setInterviewing(true);
+            else if (step === 2) showInterview(true);
             else if (step === 3 && !isJsonNet(state.net as Net) && pathOf(state).step === 2) {
-              setInterviewing(true);
+              showInterview(true);
               setFocusConvert(true);
-            } else setInterviewing(false);
+            } else if (step === 4) showResult();
+            else {
+              setInterviewing(false);
+              setResulting(false);
+            }
           }}
         />
       )}
@@ -396,10 +403,24 @@ export function App({ booting }: { booting?: Promise<void> }) {
             onExample={open}
           />
         )
+      ) : resulting ? (
+        <ResultPage
+          state={state}
+          lang={prefs.lang}
+          t={t}
+          runs={runs}
+          setRuns={(n) => setPrefs({ ...prefs, runs: n })}
+          job={job}
+          view={(name) => {
+            send('scenario.variant', name === undefined ? {} : { name });
+            setResulting(false);
+          }}
+        />
       ) : interviewing ? (
         <InterviewScreen
           props={props}
           close={() => setInterviewing(false)}
+          enrich={{ on: enrich, set: setEnrich }}
           example={state.net.id === 'druckfertigung' ? undefined : () => open(INTERVIEW_EXAMPLE)}
           copilot={copilot}
           showCard={() => {
@@ -418,12 +439,7 @@ export function App({ booting }: { booting?: Promise<void> }) {
                 finished={finished}
                 folded={prefs.resultFolded === true}
                 setFolded={(resultFolded) => setPrefs({ ...prefs, resultFolded })}
-                send={send}
-                computeAll={computeAll}
-                runs={runs}
-                setRuns={(n) => setPrefs({ ...prefs, runs: n })}
-                progress={computing.progress}
-                cancel={computing.cancel}
+                toResult={showResult}
               />
               <Views props={props} prefs={prefs} setPrefs={setPrefs} origin={origin} setOrigin={setOrigin} />
             </div>
@@ -469,6 +485,7 @@ function Header({
   overview,
   setOverview,
   interviewing,
+  resulting,
   setInterviewing,
   copilotOpen,
   setCopilotOpen,
@@ -485,6 +502,8 @@ function Header({
   overview: boolean;
   setOverview: (on: boolean) => void;
   interviewing: boolean;
+  /** The page of the result is shown: the assumptions and the copilot rest, as on the interview page. */
+  resulting: boolean;
   setInterviewing: (on: boolean) => void;
   copilotOpen: boolean;
   setCopilotOpen: (on: boolean) => void;
@@ -573,7 +592,7 @@ function Header({
         aria-label={t.assumptionsShow}
         title={t.assumptionsShow}
         aria-pressed={overview}
-        disabled={!working}
+        disabled={!working || resulting}
         onClick={() => setOverview(!overview)}
       >
         <Icon name="sliders" />
@@ -599,7 +618,7 @@ function Header({
         aria-label={t.copilotShow}
         title={t.copilotShow}
         aria-pressed={copilotOpen}
-        disabled={interviewing || !working}
+        disabled={interviewing || resulting || !working}
         onClick={() => setCopilotOpen(!copilotOpen)}
       >
         <Icon name="copilot" />
@@ -665,12 +684,14 @@ function Header({
 function InterviewScreen({
   props,
   close,
+  enrich,
   example,
   copilot,
   showCard,
 }: {
   props: ViewProps;
   close: () => void;
+  enrich: { on: boolean | undefined; set: (on: boolean) => void };
   example?: () => void;
   copilot: Copilot;
   showCard: () => void;
@@ -686,6 +707,7 @@ function InterviewScreen({
     <InterviewPage
       props={props}
       close={close}
+      enrich={enrich}
       example={example}
       copilot={copilot}
       showCard={showCard}

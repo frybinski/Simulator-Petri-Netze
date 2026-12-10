@@ -98,7 +98,7 @@ const de = {
   startPrivacy: 'Auch wfn und JSON. Die Datei wird in Ihrem Browser gelesen und nicht hochgeladen.',
   startExamples: 'Keine eigene Datei? Mit einem Beispiel beginnen:',
   startBack: (net: string) => `Zurück zum Netz „${net}“`,
-  toStartPage: 'Zur Startseite',
+  toStartPage: 'Petri-Netz-Simulator: zur Startseite',
   startExampleInterview: 'Druckfertigung, vor dem Interview',
   startExampleInterviewNote: 'der ganze Weg zum Ausprobieren',
   startExampleData: 'Druckerei mit Daten',
@@ -125,8 +125,7 @@ const de = {
   hintProposalWaits: 'Ein Vorschlag wartet.',
   toProposal: 'Zum Vorschlag',
   hintReady: 'Das Netz ist bereit.',
-  hintResult: 'Das Ergebnis steht oben.',
-  hintResultCompare: (all: string) => `Das Ergebnis steht oben. „${all}“ vergleicht die Szenarien.`,
+  toResult: 'Zum Ergebnis',
   assumptionKinds: {
     cases: 'Fälle zu Beginn',
     arrivals: 'Ankünfte je Zeitraum',
@@ -162,30 +161,58 @@ const de = {
   runMore: (n: number) => `+${n}`,
   thisRun: 'dieser Lauf',
   compareWith: 'Vergleich',
-  // Scenarios with a name (M-3, M-5, M-6)
+  // Scenarios with a name (M-3, M-5, M-6), compared on the page "Ergebnis"
   scenariosCompared: 'Szenarien im Vergleich',
   baseScenario: 'Basis',
-  scenarioColumn: 'Szenario',
-  scenarioShow: 'Anzeigen',
-  scenarioFigures: 'Zahlen',
-  showScenario: 'Zeigen',
-  showScenarioNamed: (name: string) => `Zeigen: ${name}`,
-  scenarioShown: 'wird gezeigt',
-  computeAll: 'Alle Szenarien rechnen',
-  computeAllHint:
-    'Rechnet die Basis und jedes Szenario bis zum Ende, ohne den gezeigten Lauf zu ändern, und bringt den gezeigten Lauf ans Ende.',
-  scenariosHint: 'Noch nicht gerechnet: „Alle Szenarien rechnen“ füllt die Tabelle.',
-  // Many runs per scenario, with mean and span (Q-2)
+  bandCompared: 'Die Szenarien werden auf der Seite „Ergebnis“ verglichen.',
   runsPer: 'Läufe je Szenario',
-  outcomeMean: (n: number) => `Mittel aus ${n} Läufen`,
   runsDone: (done: number, of: number) => `${done} von ${of} Läufen`,
   computing: 'Läufe werden gerechnet',
   span: (low: string, high: string) => `${low} – ${high}`,
-  spanEqual: 'in allen Läufen gleich',
+  spanNone: 'kaum Streuung',
   spanOver: (of: number, runs: number) => `bei ${of} von ${runs} Läufen`,
-  spanBar: (mean: string, low: string, high: string) => `Mittel ${mean}, Spanne ${low} bis ${high}`,
-  barNow: 'Szenario',
-  barThen: 'Vergleich',
+  resultTitle: 'Ergebnis',
+  resultMean: (n: number) =>
+    n === 1
+      ? 'Ein Lauf je Szenario.'
+      : n < 10
+        ? `Mittel aus ${n} Läufen je Szenario. Unter jedem Wert stehen der kleinste und der größte Wert.`
+        : `Mittel aus ${n} Läufen je Szenario. Unter jedem Wert steht die Spanne, in der 8 von 10 Läufen liegen.`,
+  resultRerun: 'Neu rechnen',
+  resultCancelled: 'Die Rechnung wurde abgebrochen.',
+  resultNothing:
+    'Ein geladener Ereignisstrom wird nicht neu gerechnet, deshalb gibt es hier nichts zu vergleichen.',
+  resultBaseAsInterview: 'wie im Interview',
+  viewRun: 'Lauf ansehen',
+  viewRunNamed: (name: string) => `Lauf ansehen: ${name}`,
+  variantChange: (label: string, from: string, to: string) => `${label} ${from} → ${to}`,
+  groupTime: 'Zeit',
+  energyTotal: 'insgesamt',
+  groupThroughput: 'Durchsatz',
+  groupWaiting: 'Wartende, höchstens',
+  waitBefore: (step: string) => `vor „${step}“`,
+  chipSame: 'gleich',
+  chipPoints: 'Pkt.',
+  resultAllDone: (n?: number) =>
+    n === undefined
+      ? 'Alle Fälle wurden in allen Läufen fertig.'
+      : `Alle Fälle wurden in allen Läufen fertig: ${n} von ${n} je Szenario.`,
+  resultBaseMark: 'Der gestrichelte Strich in den Balken der Szenarien zeigt den Wert der Basis.',
+  resultPartial: (name: string, line: string) => `${name}: ${line}`,
+  // The sentence of findings, made by the tool from the means of the scenarios (no language model)
+  findingWhat: {
+    cycle: { long: 'die Durchlaufzeit im Mittel', short: 'die Durchlaufzeit' },
+    time: { long: 'die Zeit bis zum Ende im Mittel', short: 'die Zeit bis zum Ende' },
+    steps: { long: 'die Schritte bis zum Ende im Mittel', short: 'die Schritte bis zum Ende' },
+  },
+  findingBest: (name: string, what: string, percent: string) => `„${name}“ verkürzt ${what} um ${percent}`,
+  findingFromTo: (from: string, to: string) => `, von ${from} auf ${to}.`,
+  findingSame: (name: string) => `„${name}“ ändert sie nicht.`,
+  findingShorter: (name: string, percent: string) => `„${name}“ verkürzt sie um ${percent}.`,
+  findingLonger: (name: string, percent: string) => `„${name}“ verlängert sie um ${percent}.`,
+  findingNone: (what: string) => `Kein Szenario verkürzt ${what}.`,
+  findingNoneClear: (what: string) => `Kein Szenario verkürzt ${what} über die Streuung der Basis hinaus.`,
+  findingWithin: 'Das liegt in der Streuung der Basis.',
   reasonShort: {
     completed: 'alle Fälle am Ende',
     dead: 'Verklemmung',
@@ -195,14 +222,6 @@ const de = {
     parts
       .map((p, i) => (i === 0 ? `${p.count} von ${runs} Läufen: ${p.reason}` : `${p.count}: ${p.reason}`))
       .join('; '),
-  // Said once for the whole band, so that tiles and cells carry only the two numbers.
-  viewsShowOne: (runs: number, seed: number) =>
-    `${
-      runs >= 10
-        ? 'Unter jedem Mittel steht die Spanne, in der 8 von 10 Läufen liegen.'
-        : 'Unter jedem Mittel stehen der kleinste und der größte Wert.'
-    } Die Sichten zeigen einen der ${runs} Läufe (Startwert ${seed}).`,
-  runsCount: (n: number) => `${n} Läufe`,
   variantLine: (name: string) => `Szenario: ${name}`,
   toBase: 'Zur Basis',
   variantReadOnly: (name: string) =>
@@ -374,6 +393,7 @@ const de = {
   interviewCount: 'Anzahl',
   interviewDuration: (unit: string) => `Dauer in ${unit}`,
   interviewNote: 'Wortlaut',
+  interviewNoteAdd: '+ Wortlaut dazu',
   interviewInNet: (what: string) => `Im Netz: ${what}`,
   interviewInScenario: (what: string) => `Im Szenario: ${what}`,
   interviewFrom: (unit: string) => `von (${unit})`,
@@ -390,7 +410,6 @@ const de = {
   interviewConvert: 'JSON-Netz bilden',
   interviewConvertHint:
     'Das Netz als JSON-Netz vorschlagen, mit den Angaben der Antworten; wird bestätigt oder verworfen',
-  interviewConvertJson: 'Das Netz ist schon ein JSON-Netz',
   interviewProposeHint:
     'Aus den Antworten einen Vorschlag für das Netz machen, der bestätigt oder verworfen wird',
   interviewNothing:
@@ -444,6 +463,8 @@ const de = {
     `Liste der Modelle abfragen: GET ${url}${key ? ' (mit dem Schlüssel im Kopf der Anfrage)' : ''}`,
   // Data and rules for the cases from the interview, by a language model (MVP step 3, CP6)
   interviewData: 'Daten und Regeln vorschlagen',
+  interviewEnrich: 'Daten und Regeln vom Sprachmodell ergänzen',
+  interviewEnrichNoRoute: 'Weg in der Spalte „Copilot“ wählen',
   interviewDataHint:
     'Ein Sprachmodell schlägt aus den Antworten Daten je Fall und Regeln an den Verzweigungen vor, mit Fundstellen; Sie prüfen die Vorschau und bestätigen',
   interviewDataNoRoute:
@@ -634,7 +655,7 @@ const en: Texts = {
   startPrivacy: 'Also wfn and JSON. The file is read in your browser and not uploaded.',
   startExamples: 'No file of your own? Begin with an example:',
   startBack: (net) => `Back to the net "${net}"`,
-  toStartPage: 'To the start page',
+  toStartPage: 'Petri Net Simulator: to the start page',
   startExampleInterview: 'Print production, before the interview',
   startExampleInterviewNote: 'the whole path to try out',
   startExampleData: 'Print shop with data',
@@ -661,8 +682,7 @@ const en: Texts = {
   hintProposalWaits: 'A proposal is waiting.',
   toProposal: 'To the proposal',
   hintReady: 'The net is ready.',
-  hintResult: 'The result is above.',
-  hintResultCompare: (all: string) => `The result is above. “${all}” compares the scenarios.`,
+  toResult: 'To the result',
   assumptionKinds: {
     cases: 'Cases at the start',
     arrivals: 'Arrivals per period',
@@ -700,26 +720,53 @@ const en: Texts = {
   compareWith: 'Comparison',
   scenariosCompared: 'Scenarios compared',
   baseScenario: 'Base',
-  scenarioColumn: 'Scenario',
-  scenarioShow: 'Show',
-  scenarioFigures: 'Figures',
-  showScenario: 'Show',
-  showScenarioNamed: (name) => `Show: ${name}`,
-  scenarioShown: 'is shown',
-  computeAll: 'Run all scenarios',
-  computeAllHint:
-    'Runs the base and every scenario to its end without changing the run that is shown, and takes the run shown to its end.',
-  scenariosHint: 'Not run yet: "Run all scenarios" fills the table.',
+  bandCompared: 'The scenarios are compared on the page "Result".',
   runsPer: 'Runs per scenario',
-  outcomeMean: (n) => `Mean of ${n} runs`,
   runsDone: (done, of) => `${done} of ${of} runs`,
   computing: 'Runs are being computed',
   span: (low, high) => `${low} – ${high}`,
-  spanEqual: 'the same in all runs',
+  spanNone: 'hardly any spread',
   spanOver: (of, runs) => `over ${of} of ${runs} runs`,
-  spanBar: (mean, low, high) => `mean ${mean}, span ${low} to ${high}`,
-  barNow: 'Scenario',
-  barThen: 'Comparison',
+  resultTitle: 'Result',
+  resultMean: (n) =>
+    n === 1
+      ? 'One run per scenario.'
+      : n < 10
+        ? `Mean of ${n} runs per scenario. Under each value stand the smallest and the largest value.`
+        : `Mean of ${n} runs per scenario. Under each value stands the span in which 8 of 10 runs lie.`,
+  resultRerun: 'Run again',
+  resultCancelled: 'The computation was cancelled.',
+  resultNothing: 'A loaded event stream is not run again, so there is nothing to compare here.',
+  resultBaseAsInterview: 'as in the interview',
+  viewRun: 'View run',
+  viewRunNamed: (name) => `View run: ${name}`,
+  variantChange: (label, from, to) => `${label} ${from} → ${to}`,
+  groupTime: 'Time',
+  energyTotal: 'total',
+  groupThroughput: 'Throughput',
+  groupWaiting: 'Waiting, at most',
+  waitBefore: (step) => `before "${step}"`,
+  chipSame: 'same',
+  chipPoints: 'pts',
+  resultAllDone: (n) =>
+    n === undefined
+      ? 'All cases were completed in all runs.'
+      : `All cases were completed in all runs: ${n} of ${n} per scenario.`,
+  resultBaseMark: 'The dashed line in the bars of the scenarios shows the value of the base.',
+  resultPartial: (name, line) => `${name}: ${line}`,
+  findingWhat: {
+    cycle: { long: 'the mean throughput time', short: 'the throughput time' },
+    time: { long: 'the mean time to the end', short: 'the time to the end' },
+    steps: { long: 'the mean steps to the end', short: 'the steps to the end' },
+  },
+  findingBest: (name, what, percent) => `“${name}” shortens ${what} by ${percent}`,
+  findingFromTo: (from, to) => `, from ${from} to ${to}.`,
+  findingSame: (name) => `“${name}” does not change it.`,
+  findingShorter: (name, percent) => `“${name}” shortens it by ${percent}.`,
+  findingLonger: (name, percent) => `“${name}” lengthens it by ${percent}.`,
+  findingNone: (what) => `No scenario shortens ${what}.`,
+  findingNoneClear: (what) => `No scenario shortens ${what} beyond the spread of the base.`,
+  findingWithin: 'That lies within the spread of the base.',
   reasonShort: {
     completed: 'all cases at the end',
     dead: 'deadlock',
@@ -729,13 +776,6 @@ const en: Texts = {
     parts
       .map((p, i) => (i === 0 ? `${p.count} of ${runs} runs: ${p.reason}` : `${p.count}: ${p.reason}`))
       .join('; '),
-  viewsShowOne: (runs, seed) =>
-    `${
-      runs >= 10
-        ? 'Under each mean stands the span in which 8 of 10 runs lie.'
-        : 'Under each mean stand the smallest and the largest value.'
-    } The views show one of the ${runs} runs (start value ${seed}).`,
-  runsCount: (n) => `${n} runs`,
   variantLine: (name) => `Scenario: ${name}`,
   toBase: 'Back to the base',
   variantReadOnly: (name) =>
@@ -901,6 +941,7 @@ const en: Texts = {
   interviewCount: 'Number',
   interviewDuration: (unit) => `Duration in ${unit}`,
   interviewNote: 'Own words',
+  interviewNoteAdd: '+ Add own words',
   interviewInNet: (what) => `In the net: ${what}`,
   interviewInScenario: (what) => `In the scenario: ${what}`,
   interviewFrom: (unit) => `from (${unit})`,
@@ -917,7 +958,6 @@ const en: Texts = {
   interviewConvert: 'Make a JSON net',
   interviewConvertHint:
     'Propose the net as a JSON net, with what the answers say; it is confirmed or rejected',
-  interviewConvertJson: 'The net is a JSON net already',
   interviewProposeHint: 'Turn the answers into a proposal for the net, to be confirmed or rejected',
   interviewNothing:
     'No answer yet that a proposal could come from: number, duration, cases at the start, arrivals, influence from outside, power or a scenario',
@@ -968,6 +1008,8 @@ const en: Texts = {
     `Ask for the list of models: GET ${url}${key ? ' (with the key in the header)' : ''}`,
   // Data and rules for the cases from the interview, by a language model (MVP step 3, CP6)
   interviewData: 'Propose data and rules',
+  interviewEnrich: 'Add data and rules with the language model',
+  interviewEnrichNoRoute: 'choose a route in the column "Copilot"',
   interviewDataHint:
     'A language model proposes data per case and rules at the branches from the answers, with quotes; you check the preview and confirm',
   interviewDataNoRoute: 'First choose a way to the language model in the column "Copilot" and name a model.',
