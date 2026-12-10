@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- B9: Bearbeitung von Reklamationen. Zwei Prüfungen laufen nebeneinander, die Entscheidung hat drei Wege,
+     eine Rückfrage führt zurück. Zum Ausprobieren des Wegs vom Hochladen bis zum Vergleich von Szenarien. -->
+<pnml>
+  <net id="reklamation" type="http://www.pnml.org/version-2009/grammar/pnmlcoremodel">
+    <page id="page">
+      <place id="p_eingang"><name><text>Reklamation eingegangen</text></name><initialMarking><text>1</text></initialMarking></place>
+      <place id="p_erfasst"><name><text>Reklamation erfasst</text></name></place>
+      <place id="p_ware"><name><text>Ware zu prüfen</text></name></place>
+      <place id="p_kulanz"><name><text>Kulanz zu prüfen</text></name></place>
+      <place id="p_ware_geprueft"><name><text>Ware geprüft</text></name></place>
+      <place id="p_kulanz_geprueft"><name><text>Kulanz geprüft</text></name></place>
+      <place id="p_entscheidung"><name><text>Entscheidung getroffen</text></name></place>
+      <place id="p_abgeschlossen"><name><text>Reklamation abgeschlossen</text></name></place>
+      <transition id="t_erfassen"><name><text>Reklamation erfassen</text></name></transition>
+      <transition id="t_anstossen"><name><text>Prüfungen anstoßen</text></name></transition>
+      <transition id="t_ware"><name><text>Ware prüfen</text></name></transition>
+      <transition id="t_kulanz"><name><text>Kulanz prüfen</text></name></transition>
+      <transition id="t_entscheiden"><name><text>Entscheiden</text></name></transition>
+      <transition id="t_erstatten"><name><text>Erstatten</text></name></transition>
+      <transition id="t_ablehnen"><name><text>Ablehnen</text></name></transition>
+      <transition id="t_rueckfrage"><name><text>Rückfrage an Kunden</text></name></transition>
+      <arc id="a1" source="p_eingang" target="t_erfassen"/>
+      <arc id="a2" source="t_erfassen" target="p_erfasst"/>
+      <arc id="a3" source="p_erfasst" target="t_anstossen"/>
+      <arc id="a4" source="t_anstossen" target="p_ware"/>
+      <arc id="a5" source="t_anstossen" target="p_kulanz"/>
+      <arc id="a6" source="p_ware" target="t_ware"/>
+      <arc id="a7" source="t_ware" target="p_ware_geprueft"/>
+      <arc id="a8" source="p_kulanz" target="t_kulanz"/>
+      <arc id="a9" source="t_kulanz" target="p_kulanz_geprueft"/>
+      <arc id="a10" source="p_ware_geprueft" target="t_entscheiden"/>
+      <arc id="a11" source="p_kulanz_geprueft" target="t_entscheiden"/>
+      <arc id="a12" source="t_entscheiden" target="p_entscheidung"/>
+      <arc id="a13" source="p_entscheidung" target="t_erstatten"/>
+      <arc id="a14" source="p_entscheidung" target="t_ablehnen"/>
+      <arc id="a15" source="p_entscheidung" target="t_rueckfrage"/>
+      <arc id="a16" source="t_erstatten" target="p_abgeschlossen"/>
+      <arc id="a17" source="t_ablehnen" target="p_abgeschlossen"/>
+      <arc id="a18" source="t_rueckfrage" target="p_erfasst"/>
+    </page>
+  </net>
+</pnml>

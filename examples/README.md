@@ -17,6 +17,7 @@ scenario and enrichment, the as-is process before the interview (H149).
 | B6  | `doppelte-endmarke.wfn` | Not sound: two tokens in the end place                                                                     |
 | B7  | `ressourcen.pnml`       | Resources: circulating pallets and a machine as capacity                                                   |
 | B8  | `zwanzig-zweige.wfn`    | Split into 20 concurrent branches with two stations each: soundness is not decided within the limits       |
+| B9  | `reklamation.pnml`      | Handling of complaints: two concurrent checks, a choice of three ways, a way back. For trying the upload   |
 
 `druckfertigung.language.json` and `druckfertigung.mapping.json` are a language and a mapping for B1, written by
 hand. They put a picture of faces on every footprint (an order desk, a 3D printer, a robot arm, a measuring
