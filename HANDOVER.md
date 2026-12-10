@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 09.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
+Stand: 10.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -20,7 +20,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
   und Tests (Vitest) in einem Lauf. Stand: 861 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
-  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 54 bestanden, 2 übersprungen, grün in
+  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 55 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
@@ -2822,9 +2822,18 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      gezogen), hell und dunkel. Gesehen: Kontrast, Fokusring am Knopf, Zustand beim Ziehen, 400 Pixel ohne Überlauf. Der Saal in 59, 63
      und 68 bei 1440 mal 900 ist mit der Leiste ganz zu sehen; der Deckel des Ergebnisbands
      blieb unverändert. In 68 ist die Tabelle der Szenarien schon ohne Leiste angeschnitten und scrollt im Band, mit Leiste etwas mehr.
-  9. **Nicht gebaut.** Kein Weg zurück zur Startseite außer dem Neuladen. In der Leiste ist im schmalen Bild nur der aktuelle Schritt
+  9. **Nicht gebaut.** In der Leiste ist im schmalen Bild nur der aktuelle Schritt
      zu sehen. Nicht in Firefox und WebKit geprüft. Mit sichtbarer Leiste tragen zwei Knöpfe denselben Namen (Schritt 3 und der
      Knopf im Interview „JSON-Netz bilden“; „Bis zum Ende rechnen“ in Leiste und Laufleiste), siehe Punkt 7.
+
+  10. **Weg zurück zur Startseite (Fabian, 10.12.2026: nach „Beispiele“ kam er nicht mehr zurück).** Der Name „Petri-Netz-Simulator“ mit
+      dem Zeichen oben links ist jetzt ein Knopf „Zur Startseite“. Die Startseite steht dann über dem geladenen Netz: Netz, Szenario,
+      Lauf und Änderungen bleiben, wie sie sind (`atStart` in `App.tsx`, kein Befehl, nichts wird entladen). Sie zeigt oben den Knopf
+      „Zurück zum Netz „…““. Solange sie steht, ruhen die Bedienelemente eines Netzes wie ohne Netz (Annahmen, Interview, Copilot
+      gesperrt, keine Leiste, kein Netzname). Eine Datei oder ein Beispiel, das von dort oder aus dem Kopf geladen wird, ersetzt das Netz
+      und schließt die Startseite. Geprüft: ein neuer Browser-Test (Beispiel laden, einen Schritt tun, zur Startseite, zurück: der Lauf
+      steht noch bei Schritt 1; dann von der Startseite ein anderes Beispiel). Stand: `npm run check` 861 Tests, `npm run test:browser`
+      55 bestanden, 2 übersprungen. Hell und dunkel angesehen. Kein eigenes Bild unter `docs/screens`.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

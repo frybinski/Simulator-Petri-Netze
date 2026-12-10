@@ -109,6 +109,12 @@ export function App({ booting }: { booting?: Promise<void> }) {
   const [interviewing, setInterviewing] = useState(false);
   /** Whether the column of the copilot is open at the right edge of the simulation page (EC-15). */
   const [copilotOpen, setCopilotOpen] = useState(false);
+  /** Whether the start page is shown although a net is loaded: the net and what was done to it stay. */
+  const [atStart, setAtStart] = useState(false);
+  // A net that was loaded, from the start page or the header, is what the user wants to see.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the effect follows the net, it does not read it
+  useEffect(() => setAtStart(false), [state.net]);
+  const working = state.net !== undefined && !atStart;
   const t = TEXTS[prefs.lang];
   /** The runs that reached their end, to compare the one shown with (H168). */
   const runs = prefs.runs ?? 1;
@@ -323,8 +329,10 @@ export function App({ booting }: { booting?: Promise<void> }) {
         onFiles={loadFiles}
         onExample={open}
         input={fileInput}
+        working={working}
+        toStart={() => setAtStart(true)}
       />
-      {state.net && (
+      {working && (
         <GuideStrip
           state={state}
           t={t}
@@ -366,10 +374,11 @@ export function App({ booting }: { booting?: Promise<void> }) {
         </div>
       )}
       {/* The workspace: the views, and to their right the column for the selected element (UI-07). */}
-      {!state.net ? (
+      {!working || !state.net ? (
         !starting && (
           <StartPage
             t={t}
+            back={state.net && { name: state.net.id, go: () => setAtStart(false) }}
             examples={[
               {
                 example: INTERVIEW_EXAMPLE,
@@ -466,6 +475,8 @@ function Header({
   onFiles,
   onExample,
   input,
+  working,
+  toStart,
 }: {
   state: AppState;
   prefs: Prefs;
@@ -480,16 +491,25 @@ function Header({
   onFiles: (files: File[]) => void;
   onExample: (example: (typeof EXAMPLES)[number]) => void;
   input: React.RefObject<HTMLInputElement | null>;
+  /** Whether a net is loaded and shown: on the start page the controls of a net rest. */
+  working: boolean;
+  toStart: () => void;
 }) {
   const menu = useRef<HTMLDivElement>(null);
   const dark = useMedia('(prefers-color-scheme: dark)');
   return (
     <header className="header">
-      <span className="brand">
+      <button
+        type="button"
+        className="brand"
+        aria-label={t.toStartPage}
+        title={t.toStartPage}
+        onClick={toStart}
+      >
         <Brand />
         <span className="wide">{t.name}</span>
-      </span>
-      {state.net && (
+      </button>
+      {working && state.net && (
         <span className="netname">
           <span>{t.net}</span>
           <b>{state.net.id}</b>
@@ -553,7 +573,7 @@ function Header({
         aria-label={t.assumptionsShow}
         title={t.assumptionsShow}
         aria-pressed={overview}
-        disabled={!state.net}
+        disabled={!working}
         onClick={() => setOverview(!overview)}
       >
         <Icon name="sliders" />
@@ -566,7 +586,7 @@ function Header({
         aria-label={t.interviewShow}
         title={t.interviewShow}
         aria-pressed={interviewing}
-        disabled={!state.net}
+        disabled={!working}
         onClick={() => setInterviewing(!interviewing)}
       >
         <Icon name="interview" />
@@ -579,7 +599,7 @@ function Header({
         aria-label={t.copilotShow}
         title={t.copilotShow}
         aria-pressed={copilotOpen}
-        disabled={interviewing || !state.net}
+        disabled={interviewing || !working}
         onClick={() => setCopilotOpen(!copilotOpen)}
       >
         <Icon name="copilot" />

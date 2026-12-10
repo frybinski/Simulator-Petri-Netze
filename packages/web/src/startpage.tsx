@@ -12,8 +12,11 @@ export function StartPage({
   examples,
   onFiles,
   onExample,
+  back,
 }: {
   t: Texts;
+  /** The net that stays loaded behind the start page, and the way back to it. */
+  back?: { name: string; go: () => void };
   /** Buttons that open an example, with the name each carries. */
   examples: { example: Example; name: string; note?: string }[];
   onFiles: (files: File[]) => void;
@@ -26,6 +29,14 @@ export function StartPage({
       <div className="start-body">
         <h1>{t.startTitle}</h1>
         <p className="lead">{t.startLead}</p>
+        {back && (
+          <p className="back">
+            <button type="button" className="button outlined" onClick={back.go}>
+              <Icon name="back" />
+              {t.startBack(back.name)}
+            </button>
+          </p>
+        )}
         <ol className="start-steps">
           {t.pathSteps.map((step, i) => (
             <li key={step.name}>

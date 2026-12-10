@@ -79,11 +79,25 @@ body {
 }
 
 .brand {
+  /* A button: it leads to the start page. */
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  height: var(--control);
+  padding: 0 var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
   font-weight: 650;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.brand:hover {
+  background: var(--hover);
 }
 
 .brand svg {
@@ -2672,6 +2686,11 @@ code {
   margin: 0 0 var(--space-6);
   font-size: var(--text-l);
   color: var(--ink-2);
+}
+
+/* The way back to the net that is still loaded, before the steps. */
+.start .back {
+  margin: calc(-1 * var(--space-3)) 0 var(--space-6);
 }
 
 .start h2 {

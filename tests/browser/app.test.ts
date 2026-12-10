@@ -1917,6 +1917,32 @@ describe('the application in the browser', () => {
     await page.close();
   }, 60_000);
 
+  it('leads back to the start page from a loaded net, keeps the net, and returns to it', async () => {
+    const page = await startPage();
+    await button(page, 'Druckfertigung, vor dem Interview').click();
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckfertigung');
+    // Something done to the net, to see that it is still there afterwards.
+    await button(page, 'Schritt vor').click();
+    await expect.poll(() => step(page).textContent()).toBe('1');
+    await button(page, 'Zur Startseite').click();
+    await page.locator('.start').waitFor();
+    // The controls of a net rest on the start page, as they do without a net.
+    expect(await guide(page).count()).toBe(0);
+    expect(await page.locator('.netname').count()).toBe(0);
+    expect(await button(page, 'Interview zum Netz öffnen').isDisabled()).toBe(true);
+    await button(page, 'Zurück zum Netz „druckfertigung“').click();
+    await page.locator('.start').waitFor({ state: 'detached' });
+    expect(await step(page).textContent()).toBe('1');
+    // Another example from the start page takes the place of the net.
+    await button(page, 'Zur Startseite').click();
+    await button(page, 'Druckerei mit Daten').click();
+    await expect
+      .poll(() => page.locator('.netname b').textContent(), { timeout: 20_000 })
+      .toBe('druckerei-daten');
+    expect(await page.locator('.start').count()).toBe(0);
+    await page.close();
+  }, 60_000);
+
   it('says why a file cannot be read and stays on the start page', async () => {
     const page = await startPage();
     await page
