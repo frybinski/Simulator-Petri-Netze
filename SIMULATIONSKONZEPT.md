@@ -1,6 +1,6 @@
 # Simulationskonzept für JSON-Netze
 
-**Stand:** 11.12.2026 · **Status:** vom Agenten entworfen, zur Freigabe durch Fabian. Streichen und ergänzen erwünscht · Die Abschnitte 2 bis 8 beschreiben das Konzept ohne Bezug auf das Werkzeug. Abschnitt 9 sagt, was davon gebaut ist. Abschnitt 10 nennt, was Fabian entscheiden muss.
+**Stand:** 11.12.2026 · **Status:** vom Agenten entworfen, zur Freigabe durch Fabian. Streichen und ergänzen erwünscht · **Fassung 2:** Zufall als Ziehung, Vergleich in Paaren und Gültigkeit sind ausgearbeitet · Die Abschnitte 2 bis 9 beschreiben das Konzept ohne Bezug auf das Werkzeug, Abschnitt 10 zeigt es an einem Beispiel. Abschnitt 11 sagt, was davon gebaut ist. Abschnitt 12 nennt, was Fabian entscheiden muss.
 
 ## 1 Zweck
 
@@ -15,7 +15,7 @@ Eine Simulation ist kein Beweis. Sie sagt, was unter den Annahmen in den gerechn
 | Begriff        | sagt                                         | enthält                                                                                                                                |
 | -------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | **Netz**       | was geschehen kann                           | Stellen mit Schema, Kanten mit Filter, Transitionen mit Wächter und Ausdrücken. Regeln über die Daten eines Falls oder einer Ressource |
-| **Szenario**   | unter welchen Annahmen                       | Fälle und Ankünfte, Ressourcen, Parameter (Dauern, Anteile, Leistungen), Kalender, Verteilungen, Startwert des Zufalls, Ende           |
+| **Szenario**   | unter welchen Annahmen                       | Fälle und Ankünfte, Ressourcen, Parameter (Dauern, Anteile, Leistungen), Kalender, Ziehungen, Startwert des Zufalls, Ende              |
 | **Lauf**       | was geschehen ist                            | den Ereignisstrom: jede Schaltung, jede Ankunft, jeden Wechsel der Umwelt, mit Zeit                                                    |
 | **Experiment** | was sich daraus über den Prozess sagen lässt | mehrere Szenarien, je Szenario mehrere Läufe, Kennzahlen und ihr Vergleich                                                             |
 
@@ -31,7 +31,7 @@ Beispiel Arbeitszeit. Welche Schritte von ihr abhängen, sagt das Netz: Sie lese
 
 ## 3 Zustand und Ablauf eines Laufs
 
-**Zustand.** Ein Lauf ist zu jedem Zeitpunkt beschrieben durch vier Dinge: die verfügbare Markierung, die wartenden Marken mit dem Zeitpunkt, ab dem sie verfügbar sind, die Zeit und den Zustand des Zufallsgenerators. Mehr gibt es nicht. Deshalb lässt sich jeder Schritt zurücknehmen.
+**Zustand.** Ein Lauf ist zu jedem Zeitpunkt beschrieben durch vier Dinge: die verfügbare Markierung, die wartenden Marken mit dem Zeitpunkt, ab dem sie verfügbar sind, die Zeit und den Stand der Zufallsfolgen. Mehr gibt es nicht. Deshalb lässt sich jeder Schritt zurücknehmen.
 
 **Zeit an den Marken.** Eine Schaltung geschieht in einem Augenblick. Sie entfernt ihre Marken sofort. Was sie erzeugt, wird erst nach ihrer Dauer verfügbar. Bis dahin sind Fall und Ressource gebunden. Nichts ist „in“ einer Transition, der Zustand bleibt eine Markierung.
 
@@ -53,7 +53,7 @@ Beispiel Arbeitszeit. Welche Schritte von ihr abhängen, sagt das Netz: Sie lese
 
 ## 4 Zeit: Dauer, Arbeit und Kalender
 
-**Dauer.** Die Dauer einer Schaltung ist der Wert eines Ausdrucks beim Beginn, eine ganze Zahl ab 0. Der Ausdruck darf drei Dinge lesen: die Bindung (Daten des Falls und der Ressource), die Parameter des Szenarios und einen gezogenen Wert (Abschnitt 5). Eine feste Dauer ist der einfachste Fall.
+**Dauer.** Die Dauer einer Schaltung ist der Wert eines Ausdrucks beim Beginn, eine ganze Zahl ab 0. Der Ausdruck darf drei Dinge lesen: die Bindung (Daten des Falls und der Ressource), die Parameter des Szenarios und die Ziehungen des Schritts (Abschnitt 5). Die einfachsten Fälle sind eine feste Zahl und genau ein gezogener Wert.
 
 **Kalender.** Ein Kalender ist eine Menge von Zeitfenstern, die sich nach einer Periode wiederholt. Er hängt an einer Stelle der Umwelt: Die Stelle hält ihre Marken, solange ein Fenster offen ist, sonst ist sie leer. Schaltungen lesen diese Stelle nur. Ein Schritt, der sie liest, kann also nur in einem offenen Fenster beginnen.
 
@@ -64,22 +64,32 @@ Beispiel Arbeitszeit. Welche Schritte von ihr abhängen, sagt das Netz: Sie lese
 
 Sonne, Schicht, Öffnungszeit und Lieferfenster sind derselbe Baustein mit anderem Namen.
 
-## 5 Zufall und Auswahl
+## 5 Zufall: Ziehungen
 
-**Grundsatz.** Die Ausdrücke des Netzes sind frei von Zufall. Aller Zufall kommt aus dem Generator des Laufs, ist im Szenario als Annahme genannt und erreicht das Netz nur als Wert.
+**Grundsatz.** Die Ausdrücke des Netzes sind frei von Zufall. Aller Zufall steht im Szenario als **Ziehung**: eine Annahme mit einem Namen, einem Ort und einer Verteilung. Der Lauf zieht den Wert und reicht ihn dem Netz als Wert. Ob ein Schritt schalten kann, hängt nie vom Zufall ab, nur von der Markierung.
 
-| Quelle des Zufalls    | wann gezogen                | wie es das Netz erreicht            |
-| --------------------- | --------------------------- | ----------------------------------- |
-| Ankünfte              | beim Bilden des Szenarios   | als Zeitpunkte der Ankünfte         |
-| Daten eines Falls     | wenn der Fall entsteht      | als Felder im Dokument des Falls    |
-| Dauer einer Schaltung | beim Beginn                 | als Wert im Ausdruck der Dauer      |
-| Auswahl               | wenn mehreres schalten kann | als gewählte Transition und Bindung |
+**Drei Orte.**
 
-**Verzweigungen** gibt es in drei Arten. _Nach Daten:_ Ein Wächter liest den Fall, der Zufall steckt dann in den Daten des Falls. _Nach Anteilen:_ Gewichte an den Transitionen, eine Annahme des Szenarios. _Von Hand:_ Ein Mensch wählt.
+| Ort          | wann gezogen                                                  | wie der Wert das Netz erreicht              | Beispiele                           |
+| ------------ | ------------------------------------------------------------- | ------------------------------------------- | ----------------------------------- |
+| am Fall      | einmal, wenn der Fall entsteht (am Anfang oder durch Ankunft) | als Feld im Dokument des Falls              | Produkt, Menge, Eilauftrag          |
+| am Schritt   | einmal je Schaltung, beim Beginn                              | als Variable in den Ausdrücken des Schritts | Dauer, „gelungen oder misslungen“   |
+| an Ankünften | einmal je Lauf                                                | als Zeitpunkte, zu denen Fälle entstehen    | sechs Aufträge je Tag, unregelmäßig |
 
-**Wer zuerst.** Warten mehrere Fälle auf eine Ressource, entscheidet eine Regel: der Reihe nach, nach einem Vorrang aus den Daten des Falls oder zufällig.
+Das Netz bestimmt weiter allein, welche Dokumente ein Schritt erzeugt. Soll ein am Schritt gezogener Wert bleiben, schreibt ihn der Schritt in den Fall.
 
-**Startwert.** Jede Quelle zieht aus einer eigenen Folge, die aus dem Startwert abgeleitet ist. Ändert eine Variante eine Annahme, verschieben sich die Ziehungen der anderen Quellen nicht. Basis und Variante sehen dann dieselben Ankünfte und dieselben Fälle, und ihr Unterschied kommt aus der Annahme.
+**Zwei Verteilungen.** Sie decken ab, was ein Interview hergibt.
+
+- _Dreipunkt_ über ganze Zahlen: mindestens, meist, höchstens. „Meist“ ist am wahrscheinlichsten, nach beiden Seiten fällt die Wahrscheinlichkeit gleichmäßig ab. Der Mittelwert liegt bei etwa einem Drittel der Summe der drei Zahlen, also nicht bei „meist“. Sind alle drei gleich, ist der Wert fest.
+- _Anteile:_ eine Liste von Werten mit Gewichten („gelungen 9, misslungen 1“ oder „Produkt A 60, B 30, C 10“).
+
+Gezogen wird mit ganzen Zahlen, damit jeder Rechner dasselbe zieht.
+
+**Verzweigung.** Eine Verzweigung ist immer ein Wächter über Daten. Der Zufall steckt in dem Feld, das der Wächter liest: einer Eigenschaft des Falls von Anfang an (Ziehung am Fall) oder dem Ergebnis eines Schritts davor (Ziehung am Schritt, in den Fall geschrieben). Die Entscheidung steht also fest, bevor der Fall an der Verzweigung wartet. Gewichte an den Transitionen leisten das nicht: Braucht ein Zweig eine Ressource, die gerade belegt ist, gewinnt der andere Zweig häufiger, als sein Anteil sagt.
+
+**Wer zuerst.** Warten mehrere Fälle auf dieselbe Ressource, entscheidet eine Regel des Szenarios: der Reihe nach, nach einem Vorrang aus den Daten des Falls oder zufällig.
+
+**Zufallsfolgen.** Jede Ziehung, die Ankünfte und die Auswahl haben je eine eigene Folge, abgeleitet aus dem Startwert des Laufs und ihrem Namen. Lauf Nummer i hat den Startwert des Szenarios plus i. Daraus folgt zweierlei. Ändert eine Variante eine Annahme, bleiben die Ziehungen aller anderen gleich. Und Lauf i der Basis und Lauf i der Variante sehen dieselben Ankünfte und dieselben Eigenschaften der Fälle: Sie bilden ein Paar (Abschnitt 8).
 
 ## 6 Fälle, Ressourcen, Umwelt und Parameter als Daten
 
@@ -97,53 +107,83 @@ Der Lauf schreibt nur den Ereignisstrom. Jede Kennzahl ist eine Funktion von Ere
 - **Je Lauf:** Dauer des Laufs, Fälle hinein und heraus, mittlere Durchlaufzeit, Wartende je Stelle (im Mittel und höchstens).
 - **Je Ressource:** Auslastung, gemessen über die Zeit, in der die Ressource arbeiten kann.
 - **Verbrauch:** eine Größe je Schritt mal Arbeitszeit (Leistung mal Zeit gibt Energie), auf Wunsch getrennt nach der Zeit, in der eine Stelle der Umwelt leer ist (Netzstrom ohne Sonne).
-- **Je Fall** (über die Nummer des Falls): Durchlaufzeit jedes Falls, ihre Verteilung und der Anteil der Fälle innerhalb eines Zielwerts („90 % in 24 Stunden“).
+- **Je Fall** (über die Nummer des Falls): Der Eintritt ist der Zeitpunkt, zu dem das Dokument des Falls entsteht. Der Austritt ist der Zeitpunkt, zu dem ein Dokument mit seiner Nummer die Endstelle erreicht. Die Durchlaufzeit ist die Differenz. Daraus folgen ihr Mittel, ihr Median, ihr 90. Perzentil und der Anteil der Fälle innerhalb eines Zielwerts („90 % in 24 Stunden“).
 
 ## 8 Experiment: wiederholen und vergleichen
 
 - **Feste Last.** Ein Lauf rechnet eine bestimmte Menge von Fällen: die am Anfang und die Ankünfte über eine Zahl von Perioden. Er endet, wenn sie abgearbeitet sind. Einen eingeschwungenen Dauerbetrieb mit Anlaufphase betrachtet das Konzept nicht.
 - **Wiederholung.** Je Szenario mehrere Läufe mit aufeinanderfolgenden Startwerten. Je Kennzahl der Mittelwert und die Spanne, in der 8 von 10 Läufen liegen.
-- **Variante.** Ein Szenario mit Namen, das sich von der Basis in genannten Annahmen unterscheidet. Es rechnet mit denselben Startwerten wie die Basis.
-- **Urteil.** Eine Variante gilt als anders, wenn ihr Mittelwert um mindestens 3 % abweicht und außerhalb der Spanne der Basis liegt. Sonst steht die Zahl da, aber ohne Urteil: Ein weiterer Lauf der Basis hätte sie auch ergeben können.
-- **Herkunft.** Jede Annahme trägt, woher sie stammt: gesagt (mit Fundstelle im Interview), geschätzt (vom Sprachmodell) oder gemessen. Ein Ergebnis ist nur so gut wie die schwächste Annahme, die es bestimmt.
-- **Prüfung des Simulators.** Gleiche Eingabe gibt gleichen Strom, auch auf anderen Rechnern. Kleine Netze sind von Hand nachgezählt. Erwartete Ströme sind als Dateien hinterlegt.
+- **Variante.** Ein Szenario mit Namen, das sich von der Basis in genannten Annahmen unterscheidet.
+- **Paare.** Lauf i der Basis und Lauf i der Variante haben denselben Startwert und damit dieselben Ankünfte und Fälle (Abschnitt 5). Verglichen wird je Paar. Was beide Läufe gleichermaßen trifft, etwa ein Tag mit vielen Aufträgen, hebt sich dabei auf.
+- **Urteil.** Eine Variante gilt als besser oder schlechter, wenn sie in mindestens 9 von 10 Paaren in dieselbe Richtung abweicht und im Mittel um mindestens 3 %. Sonst steht die Zahl ohne Urteil da. Wären Basis und Variante gleich gut, käme „9 von 10 besser“ durch Zufall in etwa einem von hundert Fällen vor (11 von 1024). Unter 10 Läufen gibt es kein Urteil.
 
-## 9 Stand im Werkzeug
+## 9 Gültigkeit: was die Zahlen mit der Wirklichkeit verbindet
 
-| Baustein                         | heute                                                                           | Lücke gegenüber dem Konzept                                                                            |
-| -------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Zustand, Reihenfolge, Ende (3)   | gebaut wie beschrieben, mit Schritt zurück                                      | keine                                                                                                  |
-| Dauer (4)                        | feste ganze Zahl je Transition, oder im JSON-Netz ein Ausdruck über die Bindung | keine gezogene Dauer; eine Dauer in einem Ausdruck ist keine Annahme mehr (H173)                       |
-| Kalender (4)                     | ein Fenster je Periode (`daylight`), Arbeit ruht auf Wunsch (H179)              | mehrere Fenster je Periode, Wochenende, Kalender je Ressource                                          |
-| Ankünfte (5)                     | Rate je Periode, gleichmäßig verteilt oder zufällig gezogen, einmal je Szenario | bei mehreren Läufen je Lauf neu ziehen: Heute sind die Ankünfte in allen Läufen eines Szenarios gleich |
-| Daten eines Falls (5)            | Werte je Feld reihum (H173)                                                     | Ziehen nach Anteilen                                                                                   |
-| Verzweigung (5)                  | Wächter über Daten; Gewichte nur in der Szenario-Datei                          | Anteile als Annahme und im Interview. Ohne Wächter sind heute alle Zweige gleich wahrscheinlich        |
-| Wer zuerst (5)                   | zufällig oder die erste Bindung                                                 | der Reihe nach, Vorrang nach Daten                                                                     |
-| Zufallsfolgen (5)                | eine für die Auswahl, eine für die Ankünfte                                     | je Quelle eine; nötig, sobald Dauern oder Daten gezogen werden                                         |
-| Fall und Ressource als Daten (6) | Fall mit Nummer und Feldern (H174), Ressource mit Namen                         | weitere Felder der Ressource schlägt niemand vor                                                       |
-| Parameter (6)                    | nicht gebaut                                                                    | das Dokument der Parameter                                                                             |
-| Kennzahlen (7)                   | je Lauf, je Ressource, Energie (H178, H179)                                     | je Fall, Zielwerte, Verläufe über die Zeit (ZIEL Q-3); Verbrauch heißt fest `energy`                   |
-| Experiment (8)                   | gebaut (H172, H177)                                                             | Abgleich mit gemessenen Werten aus einem Ereignisprotokoll                                             |
+Eine richtige Rechnung mit falschen Annahmen gibt falsche Zahlen. Vier Stufen machen ein Ergebnis belastbar. Jede baut auf der vorigen auf.
 
-**Die wichtigste Folge.** Heute unterscheiden sich die Läufe eines Szenarios nur durch die Auswahl: welcher Zweig, welcher Fall zuerst. Ankünfte, Dauern und Daten der Fälle sind in jedem Lauf gleich. Die Spanne auf der Ergebnisseite ist deshalb enger, als sie in der Wirklichkeit wäre, und ein Urteil „anders als die Basis“ fällt zu leicht.
+1. **Herkunft.** Jede Annahme trägt, woher sie stammt: _gesagt_ (mit Fundstelle im Interview), _geschätzt_ (vom Sprachmodell, oder vom Befragten als unsicher genannt) oder _gemessen_ (aus Aufzeichnungen des Prozesses).
+2. **Abgleich der Basis.** Bevor eine Variante zählt, muss die Basis den Ist-Prozess treffen. Dazu nennt das Interview **Vergleichswerte**, die man vom wirklichen Prozess kennt: wie lange ein Fall heute im Mittel braucht, wie viele Fälle je Periode fertig werden, wie stark eine Ressource ausgelastet ist. Der Lauf benutzt sie nicht. Das Ergebnis stellt die Basis daneben. Weicht sie um mehr als eine genannte Toleranz ab, passen die Annahmen nicht zusammen, und das steht vor jedem Vergleich.
+3. **Empfindlichkeit.** Für jede geschätzte Annahme wird geprüft, ob das Urteil kippt, wenn sie um einen Anteil größer oder kleiner ist. Kippt es, hängt das Ergebnis an einer Schätzung, und das steht beim Urteil.
+4. **Gemessene Annahmen.** Liegt ein Ereignisprotokoll des Prozesses vor, lassen sich Dauern, Anteile und Ankünfte daraus bestimmen statt erfragen. Das Netz stammt oft schon aus einem solchen Protokoll.
 
-## 10 Entscheidungen für Fabian
+Davon getrennt ist die **Prüfung des Simulators** selbst: Gleiche Eingabe gibt gleichen Strom, auch auf anderen Rechnern. Kleine Netze sind von Hand nachgezählt. Erwartete Ströme sind als Dateien hinterlegt.
 
-| Nr. | Frage                                                                               | Vorschlag                                                                                                                                         |
-| --- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S-1 | Trägt die Zuordnungsregel aus Abschnitt 2?                                          | Ja. Sie erklärt H179 und entscheidet die folgenden Punkte.                                                                                        |
-| S-2 | Gezogene Dauern?                                                                    | Ja, zuerst. Form „mindestens, meist, höchstens“, weil ein Interview genau das hergibt. Feste Dauer bleibt der Fall, in dem alle drei gleich sind. |
-| S-3 | Anteile an Verzweigungen und an den Werten eines Felds?                             | Ja, zusammen mit S-2. „Jeder zehnte Druck misslingt“ ist heute nicht auszudrücken.                                                                |
-| S-4 | Kennzahlen je Fall und Zielwerte?                                                   | Ja, danach. Das ist der sichtbarste Gewinn aus den Daten im Netz.                                                                                 |
-| S-5 | Das Dokument der Parameter?                                                         | Ja, sobald Dauern aus Daten häufiger werden. Es behebt den Verlust aus H173.                                                                      |
-| S-6 | Kalender mit mehreren Fenstern und je Ressource?                                    | Später. Erst, wenn ein Prozess es braucht (Wochenende, Teilzeit).                                                                                 |
-| S-7 | Regel „wer zuerst“?                                                                 | Später. Sie ändert die mittlere Durchlaufzeit kaum, wohl aber die einzelner Fälle, zählt also erst mit S-4.                                       |
-| S-8 | Wohin gehört das Konzept in der Dissertation, und soll es dort werkzeugfrei stehen? | Offen. Die Abschnitte 2 bis 8 sind dafür schon ohne Werkzeug geschrieben.                                                                         |
+## 10 Beispiel: Druckfertigung
 
-## 11 Belege, noch zu prüfen
+| Aussage im Interview                                              | wird zu                                                                                                                                                                  | steht im                           |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- |
+| „Ein Druck dauert meist 4 Stunden, mindestens 3, höchstens 8.“    | Ziehung am Schritt „Drucken“, Dreipunkt 3, 4, 8, als Dauer                                                                                                               | Szenario                           |
+| „Jeder zehnte Druck misslingt.“                                   | Ziehung am Schritt „Drucken“, Anteile gelungen 9, misslungen 1. Der Schritt schreibt das Ergebnis in den Fall, die Wächter an „Fehldruck“ und „Teil in Ordnung“ lesen es | Szenario (Anteile), Netz (Wächter) |
+| „Sechs Aufträge am Tag, unregelmäßig.“                            | Ankünfte: 6 je Periode von 24 Stunden, je Lauf gezogen                                                                                                                   | Szenario                           |
+| „Gedruckt wird nur bei Sonne, ein begonnener Druck läuft weiter.“ | Kalender an der Stelle „Sonne“, ohne Ruhen. „Drucken“ liest die Stelle                                                                                                   | Szenario (Kalender), Netz (Kante)  |
+| „Ein Auftrag braucht heute im Schnitt zwei Tage.“                 | Vergleichswert für die Basis                                                                                                                                             | Abgleich                           |
+
+## 11 Stand im Werkzeug
+
+| Baustein                         | heute                                                                                                       | Lücke gegenüber dem Konzept                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Zustand, Reihenfolge, Ende (3)   | gebaut wie beschrieben, mit Schritt zurück                                                                  | keine                                                                                |
+| Dauer (4)                        | feste ganze Zahl je Transition, oder im JSON-Netz ein Ausdruck über die Bindung                             | keine gezogene Dauer; eine Dauer in einem Ausdruck ist keine Annahme mehr (H173)     |
+| Kalender (4)                     | ein Fenster je Periode (`daylight`), Arbeit ruht auf Wunsch (H179)                                          | mehrere Fenster je Periode, Wochenende, Kalender je Ressource                        |
+| Ziehung am Fall (5)              | Werte je Feld reihum, nicht gezogen (H173)                                                                  | Ziehen nach Anteilen                                                                 |
+| Ziehung am Schritt (5)           | nicht gebaut                                                                                                | ganz                                                                                 |
+| Ankünfte (5)                     | Rate je Periode, gleichmäßig verteilt oder gezogen, einmal je Szenario                                      | je Lauf ziehen: Heute sind die Ankünfte in allen Läufen eines Szenarios gleich       |
+| Verzweigung (5)                  | Wächter über Daten, wo ein Sprachmodell sie vorgeschlagen hat; sonst sind alle Zweige gleich wahrscheinlich | Anteile aus dem Interview als Ziehung mit Wächtern, auch ohne Sprachmodell           |
+| Wer zuerst (5)                   | zufällig oder die erste Bindung                                                                             | der Reihe nach, Vorrang nach Daten                                                   |
+| Zufallsfolgen (5)                | eine für die Auswahl, eine für die Ankünfte                                                                 | je Ziehung eine                                                                      |
+| Fall und Ressource als Daten (6) | Fall mit Nummer und Feldern (H174), Ressource mit Namen                                                     | weitere Felder der Ressource schlägt niemand vor                                     |
+| Parameter (6)                    | nicht gebaut                                                                                                | das Dokument der Parameter                                                           |
+| Kennzahlen (7)                   | je Lauf, je Ressource, Energie (H178, H179)                                                                 | je Fall, Zielwerte, Verläufe über die Zeit (ZIEL Q-3); Verbrauch heißt fest `energy` |
+| Wiederholung, Variante (8)       | gebaut (H172, H170)                                                                                         | keine                                                                                |
+| Urteil (8)                       | Mittelwert weicht um 3 % ab und liegt außerhalb der Spanne der Basis (H177)                                 | Vergleich in Paaren                                                                  |
+| Herkunft (9)                     | gesagt und geschätzt, mit Fundstelle                                                                        | gemessen                                                                             |
+| Abgleich der Basis (9)           | nicht gebaut                                                                                                | Vergleichswerte im Interview und ihr Abgleich im Ergebnis                            |
+| Empfindlichkeit (9)              | nicht gebaut. Das Interview fragt schon, welche Antworten unsicher sind (3.5)                               | ganz                                                                                 |
+| Prüfung des Simulators (9)       | gebaut                                                                                                      | keine                                                                                |
+
+**Die wichtigste Folge.** Heute unterscheiden sich die Läufe eines Szenarios nur durch die Auswahl: welcher Zweig, welcher Fall zuerst. Ankünfte, Dauern und Daten der Fälle sind in jedem Lauf gleich. Die Spanne auf der Ergebnisseite ist deshalb enger, als sie in der Wirklichkeit wäre, und ein Urteil „anders als die Basis“ fällt zu leicht. Feste Dauern unterschätzen außerdem das Warten.
+
+## 12 Entscheidungen für Fabian
+
+| Nr. | Frage                                                                                                                         | Vorschlag                                                                                                |
+| --- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| S-1 | Trägt die Zuordnungsregel aus Abschnitt 2?                                                                                    | Ja. Sie erklärt H179 und entscheidet die folgenden Punkte.                                               |
+| S-2 | Zufall als Ziehung mit drei Orten und zwei Verteilungen (Abschnitt 5)?                                                        | Ja. Reichen Dreipunkt und Anteile, oder fehlt Ihnen eine Verteilung?                                     |
+| S-3 | Verzweigung immer als Wächter über Daten, Anteile als Ziehung?                                                                | Ja. Folge: Anteile gibt es nur im JSON-Netz. Im einfachen Netz bleiben die Zweige gleich wahrscheinlich. |
+| S-4 | Vergleich in Paaren, Urteil ab 9 von 10?                                                                                      | Ja. Das ersetzt die Regel aus H177.                                                                      |
+| S-5 | Abgleich der Basis mit Vergleichswerten aus dem Interview?                                                                    | Ja. Das ist eine neue Frage im Interview und eine Zeile im Ergebnis. Welche Toleranz: 10 %?              |
+| S-6 | Kennzahlen je Fall und Zielwerte?                                                                                             | Ja, nach S-2 bis S-5.                                                                                    |
+| S-7 | Das Dokument der Parameter?                                                                                                   | Ja, sobald Dauern aus Daten häufiger werden. Es behebt den Verlust aus H173.                             |
+| S-8 | Später: Kalender mit mehreren Fenstern und je Ressource, „wer zuerst“, Empfindlichkeit, Annahmen aus einem Ereignisprotokoll? | Später, in dieser Reihenfolge nach Bedarf.                                                               |
+| S-9 | Wohin gehört das Konzept in der Dissertation, und soll es dort werkzeugfrei stehen?                                           | Offen. Die Abschnitte 2 bis 9 sind dafür schon ohne Werkzeug geschrieben.                                |
+
+**Reihenfolge beim Bauen, nach der Freigabe.** Erstens Ziehungen mit eigenen Zufallsfolgen, dazu Ankünfte je Lauf (S-2, S-3). Zweitens Paare und Abgleich der Basis (S-4, S-5). Drittens Kennzahlen je Fall (S-6). Viertens Parameter (S-7).
+
+## 13 Belege, noch zu prüfen
 
 Nichts davon ist in dieser Sitzung an der Quelle geprüft. Vor einer Verwendung im Text der Dissertation nachschlagen.
 
 - JSON-Netze: Fritsch, A.: Nachhaltiges Geschäftsprozessmanagement mit JSON-Netzen, 2025, DOI 10.5445/IR/1000178542. Im Werkzeug gelesen und umgesetzt (H125). Die Quelle kennt keine Zeit.
 - Zeit an den Marken: die Literatur zu zeitbehafteten gefärbten Petri-Netzen. TODO: Quelle und Stelle bestimmen.
-- Feste Last, Wiederholungen, gleiche Zufallszahlen für Basis und Variante: Lehrbücher zur ereignisdiskreten Simulation. TODO: Quelle und Stelle bestimmen.
+- Feste Last, Wiederholungen, gleiche Zufallszahlen für Basis und Variante, Vergleich in Paaren, Abgleich mit dem wirklichen System: Lehrbücher zur ereignisdiskreten Simulation. TODO: Quelle und Stelle bestimmen.
+- Dreipunkt-Schätzung als Verteilung: TODO: Quelle und Stelle bestimmen.

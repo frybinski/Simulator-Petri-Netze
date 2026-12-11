@@ -3018,6 +3018,14 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      mehreren Fenstern, eine Regel „wer zuerst“.
   5. **Nicht geprüft:** die Belege zur Literatur (zeitbehaftete Petri-Netze, ereignisdiskrete Simulation). Im Dokument stehen sie als
      offen, ohne Quelle und Stelle.
+  6. **Fassung 2 (Fabian, 11.12.2026: erst das Konzept verfeinern, dann das Werkzeug verbessern).** Drei Stellen ausgearbeitet, nichts
+     gebaut. (a) Zufall als **Ziehung** mit Namen, Ort und Verteilung: am Fall (Feld im Dokument), am Schritt (Variable in den
+     Ausdrücken), an Ankünften (je Lauf); zwei Verteilungen (Dreipunkt über ganze Zahlen, Anteile). Eine Verzweigung ist immer ein
+     Wächter über Daten; Gewichte an Transitionen taugen nicht, weil ein Zweig mit belegter Ressource seltener gewinnt, als sein Anteil
+     sagt. (b) **Vergleich in Paaren:** Lauf i der Basis gegen Lauf i der Variante, Urteil ab 9 von 10 Paaren und 3 %; das würde die
+     Regel aus H177 ersetzen (S-4). (c) Neuer Abschnitt **Gültigkeit:** Herkunft, Abgleich der Basis mit Vergleichswerten aus dem
+     Interview, Empfindlichkeit, gemessene Annahmen. Dazu ein Beispiel an der Druckfertigung und eine Reihenfolge fürs Bauen. Die Fragen
+     sind jetzt S-1 bis S-9.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
