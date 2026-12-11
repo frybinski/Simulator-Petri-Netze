@@ -9,7 +9,7 @@ import {
   withAnswer,
 } from '@petri/commands';
 import { gatesOf, runFigures } from '@petri/domainview';
-import { createRun, doneAfter, providers } from '@petri/engine';
+import { createRun, doneAfter, openBetween, providers } from '@petri/engine';
 import { formats } from '@petri/formats';
 import { prepareJsonKernel } from '@petri/kernel-json';
 import { checkScenario, defaultScenario } from '@petri/scenario';
@@ -249,6 +249,16 @@ describe('work that rests while an influence does not hold (H179)', () => {
     expect(doneAfter(day, 16, 0)).toBe(16);
     const always = providers.get('daylight').create({ period: 24, from: 0, until: 24 } as never);
     expect(doneAfter(always, 5, 100)).toBe(105);
+  });
+
+  it('says how much of a span the provider is on: the work done in it', () => {
+    // Begun at 16:00 and done at 11:00 of the next day: one hour today, three tomorrow, as the work was.
+    expect(openBetween(day, 16, 35)).toBe(4);
+    // Up to midnight only the hour before 17:00 counts; the night adds nothing.
+    expect(openBetween(day, 16, 24)).toBe(1);
+    expect(openBetween(day, 17, 32)).toBe(0);
+    expect(openBetween(day, 8, 58)).toBe(20);
+    expect(openBetween(day, 9, 9)).toBe(0);
   });
 
   /** One clerk, five hours a case, working hours 0 to 6 of every 20; one case at the start, one at 22. */

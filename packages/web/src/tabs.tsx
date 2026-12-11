@@ -9,6 +9,7 @@ import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, 
 import { type CheckResults, useChecks } from './checks.ts';
 import { domainShown } from './domainview.tsx';
 import { Icon, IconButton } from './icons.tsx';
+import type { Texts } from './texts.ts';
 import type { ViewProps } from './views.ts';
 
 /** What a tab gets: what a view gets, and a way to say why an input was not taken. */
@@ -144,6 +145,19 @@ function values(bundle: Bundle): string | undefined {
   return lines.length > 0 ? lines.join('\n') : undefined;
 }
 
+/** The transitions that fire in a bundle, by their labels. */
+export const firedOf = (bundle: Bundle, labels: Map<string, string>): string[] =>
+  bundle.events.flatMap((e) => (e.type === 'start' ? [labels.get(e.transition) ?? e.transition] : []));
+
+/** What a bundle is where no firing starts in it: firings that end, a departure, or an arrival. */
+export function kindOf(bundle: Bundle, labels: Map<string, string>, t: Texts): string {
+  const ended = bundle.events.flatMap((e) =>
+    e.type === 'end' ? [labels.get(e.transition) ?? e.transition] : [],
+  );
+  if (ended.length > 0) return t.lastEnded(ended.join(', '));
+  return bundle.events[0]?.type === 'departure' ? t.departure : t.arrival;
+}
+
 /** The bundles of the run (UI-06). A click jumps to the state after the bundle. */
 function Events({ state, t, send }: TabProps) {
   const bundles = streamOf(state)?.bundles ?? [];
@@ -158,9 +172,7 @@ function Events({ state, t, send }: TabProps) {
   return (
     <ol className="rows" ref={list}>
       {bundles.map((bundle, i) => {
-        const fired = bundle.events.flatMap((e) =>
-          e.type === 'start' ? [labels.get(e.transition) ?? e.transition] : [],
-        );
+        const fired = firedOf(bundle, labels);
         const detail = values(bundle);
         return (
           <li key={bundle.seq}>
@@ -175,9 +187,7 @@ function Events({ state, t, send }: TabProps) {
                 {fired.length > 0 ? (
                   fired.join(', ')
                 ) : (
-                  <span className="kind">
-                    {bundle.events[0]?.type === 'departure' ? t.departure : t.arrival}
-                  </span>
+                  <span className="kind">{kindOf(bundle, labels, t)}</span>
                 )}
               </span>
               <span className="moved">{moved(bundle)}</span>

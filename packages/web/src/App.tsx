@@ -15,6 +15,7 @@ import type { Bundle } from '@petri/engine';
 import { tokenCount } from '@petri/kernel-api';
 import { type Finding, isJsonNet, type Net } from '@petri/model';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Progress } from './bars.tsx';
 import { Canvas, type CanvasHandle } from './Canvas.tsx';
 import { ResultPage, RUNS_DEFAULT, useComparison } from './comparison.tsx';
 import { type Copilot, CopilotColumn, useCopilot } from './copilot.tsx';
@@ -39,6 +40,7 @@ import {
 import { Drawer } from './tabs.tsx';
 import { type Lang, TEXTS, type Texts } from './texts.ts';
 import { timeIn } from './time.ts';
+import { LastEvent, Timeline } from './timeline.tsx';
 import { availableViews, type ViewBlock, type ViewProps, views } from './views.ts';
 
 /** One step of a run at speed 1, and the part of it in which the bundle is animated, in milliseconds. */
@@ -191,6 +193,8 @@ export function App({ booting }: { booting?: Promise<void> }) {
   // at the same time moves together. `from` is the position before the beat while it moves.
   const stream = streamOf(state);
   const motion = useMedia('(prefers-reduced-motion: no-preference)');
+  // The timeline is open where the hall keeps its room (it would shrink below a readable size); a choice stays.
+  const tall = useMedia('(min-height: 800px)');
   const [shownAt, setShownAt] = useState<{ stream: typeof stream; position: number; from?: number }>({
     stream,
     position: state.position,
@@ -442,6 +446,16 @@ export function App({ booting }: { booting?: Promise<void> }) {
                 toResult={showResult}
               />
               <Views props={props} prefs={prefs} setPrefs={setPrefs} origin={origin} setOrigin={setOrigin} />
+              <LastEvent state={state} lang={prefs.lang} t={t} />
+              <Timeline
+                state={state}
+                lang={prefs.lang}
+                t={t}
+                time={time}
+                folded={prefs.timelineFolded ?? !tall}
+                setFolded={(timelineFolded) => setPrefs({ ...prefs, timelineFolded })}
+                onSeek={(position) => send('run.goto', { position })}
+              />
             </div>
             {/* In the basic mode every element is seen as in the domain view: the run, and no data. */}
             <Side
@@ -468,6 +482,8 @@ export function App({ booting }: { booting?: Promise<void> }) {
             speed={speed}
             setSpeed={setSpeed}
             time={time}
+            progress={progress}
+            smooth={motion}
             basic={prefs.basic}
           />
           {!prefs.basic && <Drawer {...props} fail={(detail) => setMessage({ kind: 'rejected', detail })} />}
@@ -865,6 +881,28 @@ function ViewFrame({
   );
 }
 
+/**
+ * The time shown while the run plays: it runs on from the time shown to the time of the next beat over
+ * the wait, a matter of display only. Undefined where the time shown stands.
+ */
+function useRunningClock({ from, to, ms, step }: Progress, running: boolean): number | undefined {
+  const [now, setNow] = useState<number>();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new step starts the clock anew
+  useEffect(() => {
+    if (!running || ms <= 0 || to <= from) return setNow(undefined);
+    const began = performance.now();
+    let frame = 0;
+    const tick = (at: number) => {
+      const done = Math.min(1, (at - began) / ms);
+      setNow(from + (to - from) * done);
+      if (done < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [running, from, to, ms, step]);
+  return running ? now : undefined;
+}
+
 /** The bar for the run (UI-04): beginning, step back, play or pause, step forward, counter, speed, seed, add a case. */
 function RunBar({
   state,
@@ -874,6 +912,8 @@ function RunBar({
   speed,
   setSpeed,
   time,
+  progress,
+  smooth,
   basic,
 }: {
   state: AppState;
@@ -883,6 +923,10 @@ function RunBar({
   speed: number;
   setSpeed: (speed: number) => void;
   time: number;
+  /** While the run plays the clock runs on from the time shown to the time of the next beat. */
+  progress: Progress;
+  /** Whether the clock runs on smoothly: not with reduced motion. */
+  smooth: boolean;
   /** The basic mode: without the seed. */
   basic?: boolean;
 }) {
@@ -891,6 +935,7 @@ function RunBar({
   const [draft, setDraft] = useState(String(seed));
   useEffect(() => setDraft(String(seed)), [seed]);
   const total = streamOf(state)?.bundles.length ?? 0;
+  const clock = useRunningClock(progress, smooth && state.playing);
   const status = state.playing
     ? t.running
     : end
@@ -950,7 +995,7 @@ function RunBar({
       {countsTime(state) && (
         <div className="field">
           <span>{t.time}</span>
-          <output aria-label={t.time}>{timeIn(t, lang, state.scenario?.unit).point(time)}</output>
+          <output aria-label={t.time}>{timeIn(t, lang, state.scenario?.unit).point(clock ?? time)}</output>
         </div>
       )}
       <label className="field">

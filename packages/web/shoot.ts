@@ -1012,6 +1012,91 @@ shots.push(
   ],
 );
 
+// The timeline and what the hall says of waiting and resting (H182): the print shop with data and the sun.
+/** The print shop J3, its scenario with work that rests outside the sun if `rests`, run to its end. */
+const sunRun = async (page: Page, rests: boolean) => {
+  await example(page, /^J3 /);
+  await page.locator('.netname b', { hasText: 'druckerei-daten' }).waitFor();
+  if (rests) {
+    const scenario = JSON.parse(
+      await readFile(join(import.meta.dirname, '../../examples/druckerei-daten.scenario.json'), 'utf8'),
+    );
+    for (const provider of scenario.providers) provider.rests = true;
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'druckerei-daten.scenario.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(scenario)),
+    });
+  }
+  await own(page, 'Bis zum Ende rechnen').click();
+  // The timeline is folded in a window that is not tall: open it, as a person would.
+  const head = page.getByRole('button', { name: 'Zeitleiste' });
+  if ((await head.getAttribute('aria-expanded')) === 'false') await head.click();
+  await page.locator('.timeline .tl-sentence').waitFor({ timeout: 30_000 });
+  await page.getByLabel('Zeit im Lauf').waitFor();
+  await page.waitForFunction(() =>
+    document.querySelector('.runbar .status')?.textContent?.includes('beendet'),
+  );
+};
+/** Moves the timeline from its beginning, one step at a time, until `selector` is in the hall. */
+const until = async (page: Page, selector: string) => {
+  const range = page.getByLabel('Zeit im Lauf');
+  await range.focus();
+  await range.press('Home');
+  for (let i = 0; i < 80 && (await page.locator(selector).count()) === 0; i++)
+    await range.press('ArrowRight');
+  await page.waitForTimeout(700);
+};
+shots.push(
+  [
+    '78-zeitleiste-ende',
+    1440,
+    900,
+    async (page) => {
+      await sunRun(page, false);
+      await page.waitForTimeout(500);
+    },
+  ],
+  [
+    '79-zeitleiste-nacht',
+    1440,
+    900,
+    async (page) => {
+      await sunRun(page, false);
+      await until(page, '.plan .badge.shut');
+    },
+  ],
+  [
+    '80-ruhende-station',
+    1440,
+    900,
+    async (page) => {
+      await sunRun(page, true);
+      await until(page, '.plan .station.resting');
+    },
+  ],
+  [
+    '81-zeitleiste-schmal',
+    400,
+    900,
+    async (page) => {
+      await sunRun(page, true);
+      await until(page, '.plan .station.resting');
+    },
+  ], // The rows "where it jams" unfolded: per place when objects waited, how many and why.
+  [
+    '82-zeitleiste-engpaesse',
+    1440,
+    900,
+    async (page) => {
+      await sunRun(page, false);
+      await until(page, '.plan .badge.shut');
+      await page.locator('.tl-jams-head').click();
+      await page.waitForTimeout(400);
+    },
+  ],
+);
+
 if (import.meta.filename === process.argv[1]) {
   const { url, close } = await serve();
   const browser = await chromium.launch();

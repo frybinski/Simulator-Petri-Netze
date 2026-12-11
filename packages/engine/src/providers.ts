@@ -32,6 +32,20 @@ export function doneAfter(provider: Provider, time: number, work: number): numbe
   return at;
 }
 
+/**
+ * How much of the time from `from` to `until` the provider is on: the work that is done in it where work
+ * rests while the provider is off. A view shows with it how far a resting firing has come.
+ */
+export function openBetween(provider: Provider, from: number, until: number): number {
+  let [at, open] = [from, 0];
+  while (at < until) {
+    const edge = Math.min(until, provider.next(at));
+    if (provider.on(at)) open += edge - at;
+    at = edge;
+  }
+  return open;
+}
+
 export interface ProviderBlock extends Block {
   /** `options` match `optionsSchema`. */
   create(options: never): Provider;

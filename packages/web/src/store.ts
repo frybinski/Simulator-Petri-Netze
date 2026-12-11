@@ -74,6 +74,8 @@ export interface Prefs {
   basic?: boolean;
   /** The band with the outcome of the run is folded away. */
   resultFolded?: boolean;
+  /** The timeline under the views is folded away or not; without a choice it is open in a tall window. */
+  timelineFolded?: boolean;
   /** The runs per scenario of the page of the result; without a choice ten. */
   runs?: number;
   copilot?: CopilotPrefs;
@@ -92,6 +94,7 @@ export function readPrefs(): Prefs {
         : undefined,
       basic: stored.basic === true,
       resultFolded: stored.resultFolded === true,
+      timelineFolded: typeof stored.timelineFolded === 'boolean' ? stored.timelineFolded : undefined,
       runs: [1, 10, 30, 100].includes(stored.runs) ? stored.runs : undefined,
       copilot: readCopilot(stored.copilot),
     };

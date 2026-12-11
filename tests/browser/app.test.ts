@@ -455,9 +455,10 @@ describe('the application in the browser', () => {
     // While the run plays the time goes on, and a beat is a whole point in time: the run stands after
     // the last bundle of one, never between two bundles of the same time.
     await button(page, 'Lauf').click();
+    // (The clock runs on towards the next beat meanwhile, so the step is what says where the run stands.)
     await expect
-      .poll(async () => await time.textContent(), { timeout: 20_000 })
-      .toMatch(/^Tag 1, (?:[7-9]|\d\d):\d\d$|^Tag [2-9]/);
+      .poll(async () => Number.parseInt((await step(page).textContent()) ?? '', 10), { timeout: 20_000 })
+      .toBeGreaterThanOrEqual(11);
     await button(page, 'Pause').click();
     expect([12, 17, 20, 23]).toContain(Number(await step(page).textContent()));
     // A net and a scenario without delays count steps: no time is shown.
@@ -846,6 +847,91 @@ describe('the application in the browser', () => {
     await page.close();
     // Thirty-five steps by hand: close to the default limit of five seconds, and over it on a busy machine.
   }, 30_000);
+
+  it('shows the timeline of the run with the sun: where it jams, shut spans, the bottleneck, and a range that steps (H182)', async () => {
+    const page = await open({}, /^J3 /);
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckerei-daten');
+    const line = page.locator('.lastline');
+    expect(await line.textContent()).toBe('Der Lauf hat noch nicht begonnen.');
+    expect(await line.getAttribute('aria-live')).toBe('off');
+    await button(page, 'Schritt vor').click();
+    await expect.poll(() => line.textContent()).toMatch(/^Tag 1, \d+:\d\d: \S/);
+    await button(page, 'Bis zum Ende rechnen').click();
+    const timeline = page.locator('section.timeline');
+    // A window of 720 px is not tall: the timeline is folded there until it is opened.
+    expect(await timeline.getByRole('button', { name: 'Zeitleiste' }).getAttribute('aria-expanded')).toBe(
+      'false',
+    );
+    await timeline.getByRole('button', { name: 'Zeitleiste' }).click();
+    await timeline.locator('.tl-sentence').waitFor({ timeout: 15_000 });
+    expect(await timeline.locator('.tl-sentence').textContent()).toMatch(
+      /^Am längsten warten Objekte an der Stelle/,
+    );
+    // The row of the place before printing has a shut span, with a hatch class and a text in its title.
+    // The rows lie folded behind the sentence until someone asks for them.
+    const queue = timeline.locator('.tl-row', { hasText: 'Auftrag wartet auf Druck' });
+    expect(await queue.isVisible()).toBe(false);
+    await timeline.locator('.tl-jams-head').click();
+    await queue.waitFor();
+    expect(await queue.locator('.tl-cell.shut').count()).toBeGreaterThan(0);
+    expect(await queue.locator('.tl-cell.shut').first().getAttribute('title')).toContain('geschlossen');
+    // The resource is the bottleneck here: the chip is at the place before printing.
+    expect(await timeline.locator('.tl-chip').allTextContents()).toEqual(['Engpass']);
+    expect(await queue.locator('.tl-chip').count()).toBe(1);
+    // The sun is a row of its own, and says when it is empty.
+    expect(
+      await timeline.locator('.tl-row', { hasText: 'Sonne' }).locator('.tl-cell.unfilled').count(),
+    ).toBeGreaterThan(0);
+    // The keys of the range step like the buttons: Home is the beginning, an arrow one step on.
+    const range = page.getByLabel('Zeit im Lauf');
+    await range.focus();
+    await range.press('Home');
+    await expect.poll(() => step(page).textContent()).toBe('0 / 77');
+    await range.press('ArrowRight');
+    await expect.poll(() => step(page).textContent()).toBe('1 / 77');
+    await range.press('End');
+    await expect.poll(() => step(page).textContent()).toBe('77');
+    // Folded away and open again, with the state announced.
+    const head = timeline.getByRole('button', { name: 'Zeitleiste' });
+    await head.click();
+    expect(await head.getAttribute('aria-expanded')).toBe('false');
+    expect(await timeline.locator('.timeline-body').isHidden()).toBe(true);
+    await head.click();
+    await page.close();
+  }, 60_000);
+
+  it('shows a shut place and a resting station in the hall, and the bar of resting work does not advance (H182)', async () => {
+    const page = await open({}, /^J3 /);
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckerei-daten');
+    const scenario = JSON.parse(readExample('druckerei-daten.scenario.json'));
+    for (const provider of scenario.providers) provider.rests = true;
+    await page
+      .locator('input[type=file]')
+      .setInputFiles(file('druckerei-daten.scenario.json', JSON.stringify(scenario)));
+    await button(page, 'Bis zum Ende rechnen').click();
+    await page.getByRole('button', { name: 'Zeitleiste' }).click();
+    await page.locator('.tl-sentence').waitFor({ timeout: 15_000 });
+    const range = page.getByLabel('Zeit im Lauf');
+    await range.focus();
+    await range.press('Home');
+    // The place before printing is shut at night: sign and word.
+    for (let i = 0; i < 80 && (await page.locator('.plan .badge.shut').count()) === 0; i++)
+      await range.press('ArrowRight');
+    expect(await page.locator('.plan .badge.shut title').first().textContent()).toBe('geschlossen');
+    expect(await lines(page, 'Fachsicht')).toContainEqual(expect.stringMatching(/, geschlossen$/));
+    // Printing begun in the evening rests at night: the state "ruht", and the bar stands while it does.
+    for (let i = 0; i < 80 && (await page.locator('.plan .station.resting').count()) === 0; i++)
+      await range.press('ArrowRight');
+    const resting = page.locator('.plan .station.resting');
+    expect(await resting.count()).toBe(1);
+    expect(await lines(page, 'Fachsicht')).toContainEqual(expect.stringMatching(/Drucken: ruht$/));
+    const bar = () => resting.locator('.bar-fill').first().getAttribute('style');
+    const before = await bar();
+    expect(before).toMatch(/--from: ([\d.]+); --to: \1;/);
+    await range.press('ArrowRight');
+    if ((await resting.count()) === 1) expect(await bar()).toBe(before);
+    await page.close();
+  }, 60_000);
 
   it('shows times with the unit of the scenario, as day and clock, and the bare numbers without one (H164)', async () => {
     const page = await open({}, /^J3 /);

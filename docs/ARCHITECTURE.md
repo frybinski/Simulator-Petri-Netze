@@ -291,6 +291,16 @@ n)` rebuilds the state from the event stream. `animate(domain, bundle)` gives th
 one group per event, and the record of the handled events. Start and end of a firing may lie in different
 bundles; a station is then occupied in between.
 
+Where objects wait and why comes from the event stream alone (`jams.ts`). `jamsOf(stream, net, provided)`
+gives, for each place of the case flow, the spans of time in which objects lay there, with their number and
+the cause: `busy` (a resource is missing), `shut` (a place of the environment that the next step reads is
+empty, a break or the night) or `other`. `waitCauses(net, marking, provided)` says the same for one moment,
+and `emptySpans` says when a place of the environment was empty. `view(domain, state, causes)` takes these
+causes: a waiting belt carries its cause, a station is `shut` when everything in front of it is shut out,
+and `resting` when the work it has begun stands still (`rests` at a provider). The web application draws
+this as a timeline under the hall (`timeline.tsx`): a track of the run to drag, one row per place of the
+environment, and, folded behind one sentence, one row per place where objects waited.
+
 A type of a language has the form of its idiom and may bring a picture of its own. A language file comes
 from outside, later from an LLM, so `checkPicture` lets nothing through but an allow-list of shapes drawn
 in `currentColor`. An LLM of a later stage fills the same files: types, their assignment and names. Idiom,

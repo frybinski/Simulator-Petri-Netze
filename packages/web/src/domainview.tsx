@@ -4,6 +4,7 @@ import {
   type Decor,
   type Domain,
   domainView,
+  environmentOf,
   type FacePart,
   type Language,
   LIFT,
@@ -12,13 +13,14 @@ import {
   type PictureNode,
   slots,
   view,
+  waitCauses,
 } from '@petri/domainview';
 import { type Marking, tokenCount } from '@petri/kernel-api';
 import type { Net } from '@petri/model';
 import { IDIOMS } from '@petri/structure';
 import { type CSSProperties, createElement, type ReactNode } from 'react';
 import Type from 'typebox';
-import { Bars } from './bars.tsx';
+import { Bars, doneBy } from './bars.tsx';
 import { lines, rounded } from './draw.ts';
 import type { Point } from './netlayout.ts';
 import { type ViewProps, views } from './views.ts';
@@ -193,6 +195,9 @@ const SIGNS: Record<NonNullable<Picture['state']>, string> = {
   waiting: 'M-2 -3V3M2 -3V3',
   crowded: 'M0 -3.6V0.6M0 3.3v.2',
   stuck: 'M-2.6 -2.6L2.6 2.6M2.6 -2.6L-2.6 2.6',
+  // A closed gate: two posts and the bar between them. Work that rests: a Z, as in sleep.
+  shut: 'M-3.2 0H3.2',
+  resting: 'M-2.4 -2.6H2.4L-2.4 2.6H2.4',
 };
 
 /** The domain a view draws: of the net that a proposed change would give, if that has one (FA-105). */
@@ -272,11 +277,29 @@ function scenery(item: Decor, key: number): ReactNode {
   );
 }
 
+/** The places of the environment of the run shown, by the stream: counted again only when it has grown. */
+const environments = new WeakMap<object, { length: number; places: Set<string> }>();
+export function environmentShown(state: AppState): Set<string> {
+  const stream = streamOf(state);
+  const provided = (state.scenario?.providers ?? []).map((p) => p.place);
+  if (!stream) return new Set(provided);
+  const known = environments.get(stream);
+  if (known?.length === stream.bundles.length) return known.places;
+  const places = environmentOf(stream, provided);
+  environments.set(stream, { length: stream.bundles.length, places });
+  return places;
+}
+
+/** The pictures of the state shown, with why objects wait where they do. */
+const picturesOf = (props: ViewProps, domain: Domain, net: Net) =>
+  view(domain, props.shown, waitCauses(net, props.shown.marking, environmentShown(props.state)));
+
 function draw(props: ViewProps) {
   const { state, shown, moving, progress, preview, t, send } = props;
   const { domain, changed, net } = shownDomain(props);
   const { layout, bounds } = domain;
-  const pictures = view(domain, shown);
+  const pictures = picturesOf(props, domain, net);
+  const done = doneBy(state.scenario?.providers);
   const byKey = Object.fromEntries(pictures.map((p) => [p.key, p]));
   const selected = new Set(state.selection);
   const typeOf = (id: string | undefined) => domain.language.types.find((type) => type.id === id);
@@ -499,6 +522,7 @@ function draw(props: ViewProps) {
           w={w - 28}
           h={6}
           progress={progress ?? { from: shown.time ?? 0, to: shown.time ?? 0, ms: 0, step: 0 }}
+          done={done}
         />
         {label('name', x + w / 2, nameAt(p), p.name, 19)}
         {names && label('caption', x + w / 2, nameAt(p) + lines(p.name, 19).length * 14 + 1, names, 20)}
@@ -839,8 +863,8 @@ function draw(props: ViewProps) {
 
 /** The pictures with what they show, one line each. */
 function describe(props: ViewProps): string[] {
-  const { domain } = shownDomain(props);
-  return view(domain, props.shown).map((p) => inWords(domain, p, props));
+  const { domain, net } = shownDomain(props);
+  return picturesOf(props, domain, net).map((p) => inWords(domain, p, props));
 }
 
 views.register({

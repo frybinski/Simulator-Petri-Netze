@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 11.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); eigene Seite „Ergebnis“ für den Vergleich der Szenarien und ein klares Ende des Interviews (H177); Auslastung in der Zeit, in der gearbeitet werden kann (H178); begonnene Arbeit ruht außerhalb eines Einflusses (H179); Simulationskonzept für JSON-Netze im Entwurf: `SIMULATIONSKONZEPT.md` (H180), Grundlagen für die Herleitung: `SIMULATIONSKONZEPT_GRUNDLAGEN.md`; Kern der Engpass-Anzeige: wo Objekte warten und warum (H181); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
+Stand: 11.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); eigene Seite „Ergebnis“ für den Vergleich der Szenarien und ein klares Ende des Interviews (H177); Auslastung in der Zeit, in der gearbeitet werden kann (H178); begonnene Arbeit ruht außerhalb eines Einflusses (H179); Simulationskonzept für JSON-Netze im Entwurf: `SIMULATIONSKONZEPT.md` (H180), Grundlagen für die Herleitung: `SIMULATIONSKONZEPT_GRUNDLAGEN.md`; Kern der Engpass-Anzeige: wo Objekte warten und warum (H181); bewegte Fachsicht im Werkzeug: Zeitleiste, Gründe des Wartens, ruhende Arbeit (H182); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168, der Vergleich der Szenarien seit H177 auf eigener Seite; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -18,9 +18,9 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 896 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 912 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
-  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 61 bestanden, 2 übersprungen, grün in
+  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 63 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
@@ -3065,6 +3065,42 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   4. **Grenzen.** Wächter eines JSON-Netzes werden nicht ausgewertet: Fehlt nichts an Marken und der Schritt schaltet trotzdem nicht,
      heißt der Grund `other`. Begonnene Arbeit, die ruht (H179), liegt in keiner Stelle und zählt hier nicht als Warten. In einem Lauf
      ohne Zeit ist ein Schritt die Einheit. **Noch nicht gebaut:** jede Anzeige (folgt als H182).
+
+- **H182 Die bewegte Fachsicht im Werkzeug: Zeitleiste, Gründe des Wartens, ruhende Arbeit (Auftrag Fabian, 11.12.2026; zweiter
+  Schritt nach H181, die Oberfläche).** Gebaut von einem Agenten nach Plan, danach durchgesehen und geändert (Punkt 6).
+  1. **Zeitleiste unter der Halle (`packages/web/src/timeline.tsx`).** Eine Spur „Lauf“ zum Ziehen: Sie zeigt, wo der Lauf steht, und
+     springt beim Ziehen dorthin (`run.goto`). Pfeiltasten, Pos1, Ende und Bild auf/ab gehen schrittweise. Darunter je Ort der Umgebung
+     (Sonne, Arbeitszeit) eine Zeile mit den Zeiten, in denen er leer war (`emptySpans` in `jams.ts`). Darunter „Wo es sich staut“: ein
+     Satz mit der Stelle, an der am längsten gewartet wird, und aufklappbar je Stelle eine Zeile mit den Zeiten des Wartens nach Grund,
+     der Summe und dem Zeichen „Engpass“ an der Stelle `worst` aus H181. Die Zeitleiste lässt sich einklappen (`prefs.timelineFolded`).
+  2. **Halle.** Ein Band, vor dem gewartet wird, trägt seinen Grund (`waitCauses`). `view(domain, state, causes)` kennt zwei neue
+     Zustände: `shut` (geschlossen) und `resting` (begonnene Arbeit ruht, H179). Der Balken ruhender Arbeit zeigt den geleisteten Anteil
+     und bleibt stehen (`openBetween` in `packages/engine/src/providers.ts`, `doneBy` in `bars.tsx`).
+  3. **Uhr und letzte Zeile.** Die Uhr in der Laufleiste läuft beim Abspielen zwischen zwei Takten weiter (nur Anzeige; nicht bei
+     „weniger Bewegung“). Über der Zeitleiste steht in einer Zeile, was zuletzt geschah, etwa „Tag 1, 20:00: Sonne endet“.
+  4. **Entscheidungen des Agenten.** Orte der Umgebung sind die Stellen der Einflüsse des Szenarios und jede Stelle mit einem Abgang im
+     Strom. `stuck` geht vor `shut`, `shut` vor `crowded`. Im Reiter „Ereignisse“ heißt ein Bündel, das nur Arbeit beendet, jetzt „X
+     fertig“ statt „Zugang“ (dieselbe Funktion wie die letzte Zeile). Ein bestehender Browsertest fragt die Schrittnummer ab statt der
+     Uhr, weil die Uhr zwischen den Takten weiterläuft.
+  5. **Farben.** `--jam-busy` (Orange) und `--jam-shut` (Violett) in `tokens.css`, hell und dunkel; das Paar besteht den Farbprüfer
+     (Farbsehschwächen, Kontrast) in beiden. Der Grund steht nie nur in der Farbe: Schraffur für geschlossen, ein Zeichen an Band und
+     Station, Text im Titel und in der Summe. Kräftiger heißt: mehr Objekte warten.
+  6. **Nach der Durchsicht geändert.** (a) Die Zeilen „Wo es sich staut“ liegen eingeklappt hinter ihrem Satz, sortiert nach dem
+     längsten Warten; so bleibt die Halle bei 1440×900 ganz sichtbar, auch am Ende eines Laufs mit dem Ergebnis darüber. (b) Die
+     Zeitleiste ist ab 800 px Fensterhöhe von Anfang an offen (der Agent hatte 1000 px gewählt, weil die Halle sonst beschnitten war).
+     (c) Eine Station gilt als geschlossen, wenn alles, was vor ihr wartet, ausgesperrt ist; vorher trug nur das Band den Grund.
+     (d) Das Zeichen für geschlossen ist ein Balken; das „Z“ bleibt der ruhenden Arbeit. (e) Die letzte Zeile sagt „Sonne beginnt“,
+     „Sonne endet“ und „Neu an der Stelle …“ statt „Zugang“ und „Abgang“. (f) Bild 82 mit aufgeklappten Zeilen.
+  7. **Geprüft.** `npm run check` 912 Tests (neu: `tests/timeline.test.ts` mit 15 Tests an Druckfertigung und Reklamationen; ein Test
+     zu `openBetween` in `tests/influence.test.ts`), `npm run build`, `npm run test:browser` 63 bestanden, 2 übersprungen (zwei neue).
+     `tests/golden` und `docs/schemas` unverändert. Angesehen: die Bilder 78 bis 82 in `docs/screens`, alle hell und dunkel, deutsch.
+  8. **Nicht gebaut, nicht geprüft.** Der Schieber der Spur springt in Takten, nur die Uhr läuft gleichmäßig. Die Engpässe stehen nicht
+     auf der Ergebnisseite. Wächter eines JSON-Netzes bleiben `other` (H181). Die englische Oberfläche ist nicht angesehen; Firefox und
+     WebKit laufen nicht (H18). Das Zeichen „Engpass“ kann unter die Summe umbrechen.
+  9. **Bekannt, schmale Ansicht.** Nach einem Lauf mit gewähltem Element (Bild 21, neu aufgenommen) bleibt den Sichten keine Höhe:
+     Ergebnis, letzte Zeile, Zeitleiste, Spalte und Laufleiste füllen das Fenster. Die Reiter „Fachsicht/Netzsicht“ liegen dann über der
+     letzten Zeile, die Lupen über dem Kopf der Zeitleiste. Die Sichten hatten in diesem Zustand schon vor H182 keine Höhe (die Reiter
+     lagen über der Spalte); die Zeitleiste hat das nicht behoben und nicht verursacht. Nicht geändert (H149).
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

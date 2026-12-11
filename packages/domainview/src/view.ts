@@ -4,6 +4,7 @@ import type { Finding, Net } from '@petri/model';
 import { analyzeStructure, fragmentLinks, IDIOMS, type Idiom, type StructureReport } from '@petri/structure';
 import { type Decor, resolveDecor } from './decor.ts';
 import { type Box, type ElementBox, type Layout, layout, SIZE } from './geometry.ts';
+import type { JamCause } from './jams.ts';
 import {
   type Language,
   type MappingEntry,
@@ -95,6 +96,8 @@ const look = (domain: Domain, place: string | undefined): string =>
 export interface Firing {
   from: number;
   until: number;
+  /** The place of the environment behind which the work rests while it is empty (the stream says so). */
+  rests?: string;
 }
 
 /** The state the view shows: the marking, and per transition the firings that have started and not ended. */
@@ -118,7 +121,7 @@ function tally(state: Required<Pick<ViewState, 'busy' | 'running'>>, bundle: Bun
       if (event.until !== undefined)
         running[event.transition] = [
           ...(running[event.transition] ?? []),
-          { from: bundle.time, until: event.until },
+          { from: bundle.time, until: event.until, ...(event.rests !== undefined && { rests: event.rests }) },
         ];
     } else if (event.type === 'end' && ends) {
       if (busy[event.transition] > 1) busy[event.transition] -= 1;
@@ -224,8 +227,12 @@ export interface Picture {
    * `waiting` while objects wait in front of it but not everything it needs is there (a resource, or the
    * other ways into a join). A belt is `crowded` from the number of objects on that it no longer shows
    * one by one. `stuck`: the run has ended, and this is where objects remain or what they wait for.
+   * `resting`: a station whose work rests because the influence behind it is off. `shut`: objects wait
+   * in a place whose next step is closed by an influence (night, pause).
    */
-  state?: 'working' | 'waiting' | 'crowded' | 'stuck';
+  state?: 'working' | 'waiting' | 'crowded' | 'stuck' | 'resting' | 'shut';
+  /** A place where objects wait: why they wait (see `waitCauses`), if the caller says. */
+  cause?: JamCause;
 }
 
 const PICTURED = new Set<string>(IDIOMS.filter((idiom) => idiom.picture).map((idiom) => idiom.id));
@@ -234,7 +241,11 @@ const PICTURED = new Set<string>(IDIOMS.filter((idiom) => idiom.picture).map((id
  * The view (FA-90): a pure function of language, mapping and state. It keeps no state of its own; the same
  * arguments give the same pictures.
  */
-export function view(domain: Domain, state: ViewState): Picture[] {
+export function view(
+  domain: Domain,
+  state: ViewState,
+  causes: Readonly<Record<string, JamCause>> = {},
+): Picture[] {
   return domain.report.elements.flatMap((element): Picture[] => {
     const entry = domain.entries[element.id];
     const station = domain.layout.fields[element.id]?.[0]?.station ?? element.takenAt?.[0];
@@ -251,28 +262,45 @@ export function view(domain: Domain, state: ViewState): Picture[] {
       const needs = Object.entries(domain.needs[element.id] ?? {});
       const fromFlow = needs.filter(([place]) => domain.inputs[element.id]?.includes(place));
       const waits = fromFlow.some(has) && !needs.every(has);
+      // What waits before it is shut out by an influence: the station is shut, not held up by a resource.
+      const held = fromFlow.filter(has).map(([place]) => place);
+      const shutOut = held.length > 0 && held.every((place) => causes[place] === 'shut');
+      // Work that rests: every firing in work waits for a place of the environment that is empty now.
+      const firings = state.running?.[element.id] ?? [];
+      const resting =
+        busy > 0 &&
+        firings.length === busy &&
+        firings.every(({ rests }) => rests !== undefined && tokenCount(state.marking[rests]) === 0);
       return [
         {
           ...picture,
           busy,
           shows: look(domain, domain.inputs[element.id]?.[0]),
-          ...(busy > 0 ? { state: 'working' } : waits ? { state: state.stuck ? 'stuck' : 'waiting' } : {}),
+          ...(busy > 0
+            ? { state: resting ? 'resting' : 'working' }
+            : waits
+              ? { state: state.stuck ? 'stuck' : shutOut ? 'shut' : 'waiting' }
+              : {}),
         },
       ];
     }
     if (element.idiom === 'exit') return [{ ...picture, count: tokens, shows: look(domain, element.id) }];
     if (element.idiom === 'occupancy' || element.idiom === 'circulation')
       return [{ ...picture, available: tokens, total: element.initialTokens ?? 0 }];
+    const cause = tokens > 0 ? causes[element.id] : undefined;
     return [
       {
         ...picture,
         objects: tokens,
         shows: look(domain, element.id),
+        ...(cause && { cause }),
         ...(state.stuck && tokens > 0
           ? { state: 'stuck' }
-          : tokens >= OVERFLOW.belt
-            ? { state: 'crowded' }
-            : {}),
+          : cause === 'shut'
+            ? { state: 'shut' }
+            : tokens >= OVERFLOW.belt
+              ? { state: 'crowded' }
+              : {}),
       },
     ];
   });

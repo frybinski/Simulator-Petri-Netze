@@ -43,7 +43,7 @@ export interface Jams {
 const RANK: Record<JamCause, number> = { other: 0, busy: 1, shut: 2 };
 
 /** The places of the environment: those a provider fills, and every place with a departure in the stream. */
-const environmentOf = (stream: Stream, provided: Iterable<string>) =>
+export const environmentOf = (stream: Stream, provided: Iterable<string>) =>
   new Set([
     ...provided,
     ...stream.bundles.flatMap((b) => b.events.flatMap((e) => (e.type === 'departure' ? [e.place] : []))),
@@ -126,4 +126,48 @@ export function jamsOf(
   );
   const worst = listed.reduce<PlaceJam | undefined>((a, b) => (b.busy > (a?.busy ?? 0) ? b : a), undefined);
   return { until: time, places: listed, ...(worst && { worst: worst.place }) };
+}
+
+/** A stretch of time. */
+export interface Span {
+  from: number;
+  until: number;
+}
+
+/**
+ * When each of these places of the environment held no token, up to the position `count`: from the
+ * `departure` and `arrival` events of the stream alone. A provider that is off leaves its place empty.
+ */
+export function emptySpans(
+  stream: Stream,
+  places: Iterable<string>,
+  count = stream.bundles.length,
+): Record<string, Span[]> {
+  const marking: Marking = { ...stream.header.initialMarking };
+  const spans: Record<string, Span[]> = {};
+  const since: Record<string, number | undefined> = {};
+  const watched = [...places];
+  for (const place of watched) {
+    spans[place] = [];
+    since[place] = tokenCount(marking[place]) === 0 ? 0 : undefined;
+  }
+  let time = 0;
+  for (const bundle of stream.bundles.slice(0, count)) {
+    applyBundle(marking, bundle);
+    time = bundle.time;
+    for (const place of watched) {
+      const empty = tokenCount(marking[place]) === 0;
+      const from = since[place];
+      if (empty && from === undefined) since[place] = time;
+      else if (!empty && from !== undefined) {
+        if (time > from) spans[place].push({ from, until: time });
+        since[place] = undefined;
+      }
+    }
+  }
+  for (const place of watched) {
+    const from = since[place];
+    if (from !== undefined && time > from) spans[place].push({ from, until: time });
+  }
+  return spans;
 }

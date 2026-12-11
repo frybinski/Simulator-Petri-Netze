@@ -894,6 +894,18 @@ details:not([open]) .fold {
   stroke: var(--waiting);
 }
 
+/* Shut by an influence, or work at rest (H182): the violet of the timeline, never the amber of a jam. */
+.plan .resting .box {
+  fill: color-mix(in oklch, var(--plate), var(--jam-shut) 14%);
+  stroke: var(--jam-shut);
+  stroke-width: 3;
+}
+
+.plan .shut .belt {
+  fill: color-mix(in oklch, var(--belt), var(--jam-shut) 40%);
+  stroke: var(--jam-shut);
+}
+
 .plan .stuck .box,
 .plan .stuck .belt {
   stroke: var(--stuck);
@@ -933,6 +945,11 @@ details:not([open]) .fold {
 .plan .badge.waiting circle,
 .plan .badge.crowded circle {
   fill: var(--waiting);
+}
+
+.plan .badge.shut circle,
+.plan .badge.resting circle {
+  fill: var(--jam-shut);
 }
 
 .plan .badge.stuck circle {
@@ -3048,5 +3065,309 @@ fieldset.iv-q > .iv-check {
 
   .start {
     padding: var(--space-5) var(--space-3);
+  }
+}
+
+/* What happened last, and the timeline of the run under the views (H182). */
+.lastline {
+  flex: none;
+  margin: 0;
+  padding: var(--space-1) var(--space-4);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-m);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timeline {
+  flex: 0 1 auto;
+  /* The hall above keeps the room it needs to stay whole; the rows of the jams unfold on demand and scroll here. */
+  max-height: 42%;
+  overflow: auto;
+  container-type: inline-size;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.timeline-head {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
+.tl-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tl-fold:hover {
+  background: var(--hover);
+}
+
+.tl-chevron {
+  display: inline-flex;
+  transition: transform var(--quick) var(--ease);
+}
+
+.tl-fold[aria-expanded="false"] .tl-chevron {
+  transform: rotate(-90deg);
+}
+
+.timeline-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.timeline-body[hidden] {
+  display: none;
+}
+
+.tl-jams {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.tl-jams-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-1) 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.tl-jams:not([open]) .tl-chevron {
+  transform: rotate(-90deg);
+}
+
+.tl-jams-head::-webkit-details-marker {
+  display: none;
+}
+
+.tl-jams-head:focus-visible {
+  outline: 2px solid var(--mark);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
+}
+
+.tl-sub {
+  margin: 0;
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
+.tl-sentence {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-m);
+}
+
+.tl-row {
+  display: grid;
+  grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr) minmax(7rem, 15rem);
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-m);
+}
+
+.tl-label {
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.tl-total {
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-total:empty {
+  display: none;
+}
+
+.tl-strip {
+  position: relative;
+  block-size: 1.1rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--chrome);
+}
+
+.tl-track {
+  block-size: 1.4rem;
+  overflow: visible;
+}
+
+.tl-done {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: var(--mark-soft);
+}
+
+.tl-seek {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: ew-resize;
+}
+
+.tl-seek::-webkit-slider-runnable-track {
+  background: transparent;
+  block-size: 100%;
+}
+
+.tl-seek::-moz-range-track {
+  background: transparent;
+  block-size: 100%;
+}
+
+.tl-seek::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: 6px;
+  block-size: 1.4rem;
+  border: 1.5px solid var(--surface);
+  border-radius: 3px;
+  background: var(--mark);
+}
+
+.tl-seek::-moz-range-thumb {
+  inline-size: 4px;
+  block-size: 1.4rem;
+  border: 1.5px solid var(--surface);
+  border-radius: 3px;
+  background: var(--mark);
+}
+
+.tl-seek:focus-visible {
+  outline: none;
+}
+
+.tl-track:has(.tl-seek:focus-visible) {
+  outline: 2px solid var(--mark);
+  outline-offset: 2px;
+}
+
+.tl-ticks {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-2);
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-cell {
+  position: absolute;
+  inset-block: 0;
+  min-inline-size: 2px;
+}
+
+.tl-cell.busy,
+.tl-swatch.busy {
+  background: var(--jam-busy);
+}
+
+/* Shut: a violet with a hatch, so that the cause does not hang on the colour alone. */
+.tl-cell.shut,
+.tl-swatch.shut {
+  background-color: var(--jam-shut);
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 3px,
+    color-mix(in oklch, var(--surface) 60%, transparent) 3px 5px
+  );
+}
+
+.tl-cell.other,
+.tl-swatch.other {
+  background: var(--ink-2);
+}
+
+.tl-cell.other {
+  opacity: 0.35;
+}
+
+.tl-cell.unfilled,
+.tl-swatch.unfilled {
+  background: var(--ink-2);
+  opacity: 0.35;
+}
+
+.tl-now {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 2px;
+  margin-inline-start: -1px;
+  background: var(--mark);
+  pointer-events: none;
+}
+
+.tl-chip {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--jam-busy);
+  border-radius: 999px;
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+.tl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-1) 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.tl-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tl-swatch {
+  display: inline-block;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: 2px;
+}
+
+/* In a narrow column the label stands above the strip and the total below it. */
+@container (max-width: 34rem) {
+  .tl-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .tl-axis > span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-chevron {
+    transition: none;
   }
 }

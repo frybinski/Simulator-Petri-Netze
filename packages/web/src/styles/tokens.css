@@ -60,6 +60,13 @@
   --stuck: oklch(0.56 0.19 28);
 
   /*
+   * Why objects wait (H182): the resource is taken, or an influence has shut the way (night, pause). The
+   * pair was checked with a palette validator for both schemes; shut also has a hatch and a sign.
+   */
+  --jam-busy: oklch(0.6 0.17 50);
+  --jam-shut: oklch(0.55 0.11 285);
+
+  /*
    * The hall of the domain view (decided on 1 December): a floor, footprints on it, walls around it. A
    * value is given for the light and for the dark scheme at once; which one applies follows `color-scheme`.
    */
@@ -120,6 +127,8 @@
   --working: oklch(0.76 0.16 152);
   --waiting: oklch(0.82 0.14 82);
   --stuck: oklch(0.72 0.17 28);
+  --jam-busy: oklch(0.66 0.16 55);
+  --jam-shut: oklch(0.62 0.11 285);
 }
 
 /* Without an explicit choice the scheme follows the system. */
@@ -142,5 +151,7 @@
     --working: oklch(0.76 0.16 152);
     --waiting: oklch(0.82 0.14 82);
     --stuck: oklch(0.72 0.17 28);
+    --jam-busy: oklch(0.66 0.16 55);
+    --jam-shut: oklch(0.62 0.11 285);
   }
 }
