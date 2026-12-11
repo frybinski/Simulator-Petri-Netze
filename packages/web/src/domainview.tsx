@@ -20,7 +20,7 @@ import type { Net } from '@petri/model';
 import { IDIOMS } from '@petri/structure';
 import { type CSSProperties, createElement, type ReactNode } from 'react';
 import Type from 'typebox';
-import { Bars, doneBy } from './bars.tsx';
+import { Bars, doneBy, lightAt } from './bars.tsx';
 import { lines, rounded } from './draw.ts';
 import type { Point } from './netlayout.ts';
 import { type ViewProps, views } from './views.ts';
@@ -714,6 +714,21 @@ function draw(props: ViewProps) {
   const wall = { x: bounds.x + 22, y: bounds.y + 8, w: bounds.w - 44, h: bounds.h - 20 };
   const [floor, right, bottom] = [wall.y + 56, wall.x + wall.w, wall.y + wall.h];
   const board = Math.min(net.id.length * 8.5 + 30, wall.w / 3);
+  const windows = Array.from(
+    { length: Math.max(0, Math.floor((wall.w - board - 150) / 150)) },
+    (_, i) => wall.x + board + 80 + i * 150,
+  );
+  // The sun by day and the moon by night cross the windows over their stretch of the day (H183): window by
+  // window, in each from its left pane to its right one. Where the picture stands the sky is in a window,
+  // never behind the wall between two.
+  const pace = progress ?? { from: shown.time ?? 0, to: shown.time ?? 0, ms: 0, step: 0 };
+  const light = lightAt(state.scenario?.providers, pace.from);
+  const along = (time: number) => {
+    if (!light || windows.length === 0) return 0;
+    const gone = Math.min(1, Math.max(0, (time - light.from) / (light.until - light.from))) * windows.length;
+    const pane = Math.min(windows.length - 1, Math.floor(gone));
+    return windows[pane] - windows[0] + (gone - pane) * 48;
+  };
   const entry = pictures.find((p) => p.idiom === 'entry')?.box;
   const out = pictures.find((p) => p.idiom === 'exit')?.box;
   const gates = [
@@ -730,7 +745,6 @@ function draw(props: ViewProps) {
   /** The sun by day, with its rays, or the moon by night, in a window. */
   const sky = (cx: number, cy: number, dark: boolean) => (
     <g className={`sky ${dark ? 'night' : 'day'}`}>
-      <title>{dark ? t.night : t.day}</title>
       {dark ? (
         <path
           className="moon"
@@ -780,17 +794,44 @@ function draw(props: ViewProps) {
       <rect className="wall-top" x={wall.x} y={wall.y} width={wall.w} height={14} rx={2} />
       <rect className="wall-face" x={wall.x} y={wall.y + 12} width={wall.w} height={44} />
       <rect className="wall-foot" x={wall.x} y={floor - 3} width={wall.w} height={3} />
-      {Array.from({ length: Math.max(0, Math.floor((wall.w - board - 150) / 150)) }, (_, i) => {
-        const x = wall.x + board + 80 + i * 150;
+      {windows.map((x, i) => {
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: the windows of a wall are alike; their place is their identity
-          <g key={i}>
-            <rect className="window" x={x} y={wall.y + 22} width={92} height={24} rx={3} />
-            {i === 0 && environment.size > 0 && sky(x + 22, wall.y + 34, night)}
-            <rect className="wall-face" x={x + 45} y={wall.y + 22} width={2} height={24} />
-          </g>
+          <rect key={i} className="window" x={x} y={wall.y + 22} width={92} height={24} rx={3} />
         );
       })}
+      {environment.size > 0 &&
+        windows.map((x) => (
+          // The sky is seen through the windows alone: each one is a view of its own onto the same way.
+          <svg
+            key={x}
+            x={x}
+            y={wall.y + 22}
+            width={92}
+            height={24}
+            viewBox={`${x} ${wall.y + 22} 92 24`}
+            aria-hidden={x !== windows[0]}
+          >
+            <title>{night ? t.night : t.day}</title>
+            {/* A new step, or a new stretch of the day, starts the way anew from where the sky stands. */}
+            <g
+              key={`${pace.step} ${light?.from}`}
+              className="sky-travel"
+              style={
+                {
+                  '--from': `${along(pace.from)}px`,
+                  '--to': `${along(pace.to)}px`,
+                  '--ms': `${pace.ms}ms`,
+                } as CSSProperties
+              }
+            >
+              {sky(windows[0] + 22, wall.y + 34, night)}
+            </g>
+          </svg>
+        ))}
+      {windows.map((x) => (
+        <rect key={x} className="wall-face" x={x + 45} y={wall.y + 22} width={2} height={24} />
+      ))}
       <rect className="wall-top" x={wall.x + 24} y={wall.y + 22} width={board} height={24} rx={4} />
       <text className="hall-name" x={wall.x + 24 + board / 2} y={wall.y + 38.5}>
         {net.id}

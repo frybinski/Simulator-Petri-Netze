@@ -363,12 +363,17 @@ define({
 define({
   name: 'run.play',
   description: {
-    de: 'Lauf: Die Oberfläche schaltet Schritt für Schritt weiter, bis der Lauf endet oder pausiert.',
-    en: 'Play: the interface steps on until the run ends or is paused.',
+    de: 'Lauf: Der Lauf wird bis zu seinem Ende gerechnet; die Oberfläche zeigt ihn Schritt für Schritt, bis er endet oder pausiert.',
+    en: 'Play: the run is reckoned to its end; the interface shows it step by step until it ends or is paused.',
   },
   args: none,
   undoable: false,
-  run: (state) => ({ state: { playing: streamOf(state) !== undefined } }),
+  run(state) {
+    // The whole run is known while it is shown, so the timeline has its end (H183). The seed makes the
+    // bundles the same as stepping would; the position stays, and a step by hand still drops what follows.
+    for (let i = 0; !state.replay && i < OUTCOME_LIMIT && state.run?.step(); i++);
+    return { state: { playing: streamOf(state) !== undefined } };
+  },
 });
 
 define({

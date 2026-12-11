@@ -24,7 +24,7 @@ import { checkScenario, defaultScenario, type Scenario } from '@petri/scenario';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { doneBy } from '../packages/web/src/bars.tsx';
+import { doneBy, lightAt } from '../packages/web/src/bars.tsx';
 import { firedOf, kindOf } from '../packages/web/src/tabs.tsx';
 import { TEXTS } from '../packages/web/src/texts.ts';
 import { LastEvent, positionAt, Timeline } from '../packages/web/src/timeline.tsx';
@@ -214,6 +214,8 @@ describe('the timeline and the line of the last event as the page draws them (H1
         lang,
         t: TEXTS[lang],
         time: 0,
+        progress: { from: 0, to: 0, ms: 0, step: 0 },
+        smooth: false,
         folded: false,
         setFolded: () => undefined,
         onSeek: () => undefined,
@@ -279,5 +281,33 @@ describe('the timeline and the line of the last event as the page draws them (H1
     expect(timeline(stateOf(net, scenario, { header: stream.header, bundles: [] }, 0))).toContain(
       'Die Zeitleiste füllt sich',
     );
+  });
+});
+
+describe('the stretch of day or night a time lies in, for the way of the sun across the windows (H183)', () => {
+  it('the print shop: the sun from 6 to 20 of every 24', () => {
+    const { providers } = printShop(false).scenario;
+    // The run begins in the night: its stretch counts from the beginning.
+    expect(lightAt(providers, 3)).toEqual({ dark: true, from: 0, until: 6 });
+    expect(lightAt(providers, 10)).toEqual({ dark: false, from: 6, until: 20 });
+    // A change belongs to the stretch that begins with it.
+    expect(lightAt(providers, 20)).toEqual({ dark: true, from: 20, until: 30 });
+  });
+
+  it('the complaints: working hours from 8 to 17 of every 24', () => {
+    const { providers } = complaints(false).scenario;
+    expect(lightAt(providers, 12)).toEqual({ dark: false, from: 8, until: 17 });
+    expect(lightAt(providers, 40)).toEqual({ dark: false, from: 32, until: 41 });
+  });
+
+  it('is dark while one of several is off, and knows no stretch without a change', () => {
+    const sun = { name: 'daylight', place: 'a', period: 24, from: 6, until: 20 };
+    const hours = { name: 'daylight', place: 'b', period: 24, from: 8, until: 17 };
+    // At 18 the sun is up but the hours are over: dark from 17 until the hours begin again at 32.
+    expect(lightAt([sun, hours], 18)).toEqual({ dark: true, from: 17, until: 32 });
+    expect(lightAt([], 5)).toBeUndefined();
+    expect(lightAt(undefined, 5)).toBeUndefined();
+    const always = { name: 'daylight', place: 'a', period: 24, from: 0, until: 24 };
+    expect(lightAt([always], 5)).toBeUndefined();
   });
 });

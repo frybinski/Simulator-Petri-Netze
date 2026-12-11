@@ -3,6 +3,7 @@ import { emptySpans, environmentOf, type JamCause, jamsOf, type Span } from '@pe
 import type { Bundle } from '@petri/engine';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import { useId, useMemo } from 'react';
+import { type Progress, useRunningClock } from './bars.tsx';
 import { domainShown } from './domainview.tsx';
 import { Icon } from './icons.tsx';
 import { firedOf, kindOf } from './tabs.tsx';
@@ -82,7 +83,9 @@ export function Timeline({
   state,
   lang,
   t,
-  time,
+  time: shownTime,
+  progress,
+  smooth,
   folded,
   setFolded,
   onSeek,
@@ -92,11 +95,16 @@ export function Timeline({
   t: Texts;
   /** The time shown. */
   time: number;
+  /** While the run plays the mark runs on to the time of the next beat, as the clock does. */
+  progress: Progress;
+  /** Whether it runs on smoothly: not with reduced motion. */
+  smooth: boolean;
   folded: boolean;
   setFolded: (folded: boolean) => void;
   onSeek: (position: number) => void;
 }) {
   const id = useId();
+  const time = useRunningClock(progress, smooth && state.playing) ?? shownTime;
   const stream = streamOf(state);
   const bundles = stream?.bundles ?? [];
   const total = bundles.length;

@@ -15,7 +15,7 @@ import type { Bundle } from '@petri/engine';
 import { tokenCount } from '@petri/kernel-api';
 import { type Finding, isJsonNet, type Net } from '@petri/model';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Progress } from './bars.tsx';
+import { type Progress, useRunningClock } from './bars.tsx';
 import { Canvas, type CanvasHandle } from './Canvas.tsx';
 import { ResultPage, RUNS_DEFAULT, useComparison } from './comparison.tsx';
 import { type Copilot, CopilotColumn, useCopilot } from './copilot.tsx';
@@ -46,6 +46,8 @@ import { availableViews, type ViewBlock, type ViewProps, views } from './views.t
 /** One step of a run at speed 1, and the part of it in which the bundle is animated, in milliseconds. */
 const STEP_MS = 700;
 const MOVE_MS = 420;
+/** While a run plays an object travels longer where the next beat is far: at most this long. */
+const TRAVEL_MS = 1200;
 /** One unit of time of a run that counts time, on the screen at speed 1. */
 const UNIT_MS = 500;
 const SPEEDS = [0.5, 1, 2, 4, 8];
@@ -215,11 +217,6 @@ export function App({ booting }: { booting?: Promise<void> }) {
     const last = bundles.at(-1);
     return last && { ...last, events: bundles.flatMap((bundle) => bundle.events) };
   }, [stream, shownAt.from, state.position]);
-  useEffect(() => {
-    if (shownAt.from === undefined) return;
-    const timer = setTimeout(() => setShownAt((at) => ({ ...at, from: undefined })), MOVE_MS / speed);
-    return () => clearTimeout(timer);
-  }, [shownAt, speed]);
   // A run that has ended although objects are still on their way: what holds them is shown as stuck.
   const dead = endOf(state)?.reason === 'dead';
   const shown = useMemo(
@@ -242,6 +239,14 @@ export function App({ booting }: { booting?: Promise<void> }) {
     [state.playing, state.position, state.run, state.replay],
   );
   const wait = Math.max(STEP_MS, ((ahead ?? time) - time) * UNIT_MS) / speed;
+  // How long a beat moves: a step by hand is quick; while the run plays an object rides for a good part of
+  // the wait, so the hall is in motion and not in jumps (H183).
+  const move = state.playing ? Math.min(TRAVEL_MS / speed, wait * 0.6) : MOVE_MS / speed;
+  useEffect(() => {
+    if (shownAt.from === undefined) return;
+    const timer = setTimeout(() => setShownAt((at) => ({ ...at, from: undefined })), move);
+    return () => clearTimeout(timer);
+  }, [shownAt, move]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: every new position sets the timer for the next step
   useEffect(() => {
     if (!state.playing) return;
@@ -314,7 +319,7 @@ export function App({ booting }: { booting?: Promise<void> }) {
   }
 
   return (
-    <div className="app" style={{ '--move': `${MOVE_MS / speed}ms` } as React.CSSProperties}>
+    <div className="app" style={{ '--move': `${move}ms` } as React.CSSProperties}>
       <Header
         state={state}
         prefs={prefs}
@@ -452,6 +457,8 @@ export function App({ booting }: { booting?: Promise<void> }) {
                 lang={prefs.lang}
                 t={t}
                 time={time}
+                progress={progress}
+                smooth={motion}
                 folded={prefs.timelineFolded ?? !tall}
                 setFolded={(timelineFolded) => setPrefs({ ...prefs, timelineFolded })}
                 onSeek={(position) => send('run.goto', { position })}
@@ -879,28 +886,6 @@ function ViewFrame({
       </div>
     </section>
   );
-}
-
-/**
- * The time shown while the run plays: it runs on from the time shown to the time of the next beat over
- * the wait, a matter of display only. Undefined where the time shown stands.
- */
-function useRunningClock({ from, to, ms, step }: Progress, running: boolean): number | undefined {
-  const [now, setNow] = useState<number>();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new step starts the clock anew
-  useEffect(() => {
-    if (!running || ms <= 0 || to <= from) return setNow(undefined);
-    const began = performance.now();
-    let frame = 0;
-    const tick = (at: number) => {
-      const done = Math.min(1, (at - began) / ms);
-      setNow(from + (to - from) * done);
-      if (done < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [running, from, to, ms, step]);
-  return running ? now : undefined;
 }
 
 /** The bar for the run (UI-04): beginning, step back, play or pause, step forward, counter, speed, seed, add a case. */

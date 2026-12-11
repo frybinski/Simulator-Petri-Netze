@@ -1,7 +1,7 @@
 import type { Firing } from '@petri/domainview';
 import { openBetween, type Provider, providers } from '@petri/engine';
 import type { Scenario } from '@petri/scenario';
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 
 /**
  * How the bars of firings run: the time that is shown, the time they fill towards while the run plays,
@@ -20,6 +20,34 @@ export type Done = (firing: Firing, time: number) => number;
 const unit = (x: number) => Math.min(1, Math.max(0, x));
 const byClock: Done = (firing, time) => unit((time - firing.from) / (firing.until - firing.from));
 
+const create = ({ name, place: _, rests: __, ...options }: NonNullable<Scenario['providers']>[number]) =>
+  providers.get(name).create(options as never);
+
+/** More changes of the light than this before a time are not walked: the sky then stays where it is. */
+const CHANGES = 10_000;
+
+/**
+ * The stretch of day or night a time lies in, by the providers of the scenario: it is dark while one of
+ * them is off. Undefined without providers, or where the light never changes again.
+ */
+export function lightAt(
+  entries: Scenario['providers'],
+  time: number,
+): { dark: boolean; from: number; until: number } | undefined {
+  const list = (entries ?? []).map(create);
+  if (list.length === 0) return undefined;
+  const darkAt = (at: number) => list.some((p) => !p.on(at));
+  const next = (at: number) => Math.min(...list.map((p) => p.next(at)));
+  let [from, dark] = [0, darkAt(0)];
+  // A change of one provider is not always a change of the light: only those begin a new stretch.
+  for (let at = next(0), i = 0; ; at = next(at), i++) {
+    if (i > CHANGES || at === Number.POSITIVE_INFINITY) return undefined;
+    const turns = darkAt(at) !== dark;
+    if (at > time && turns) return { dark, from, until: at };
+    if (turns) [from, dark] = [at, !dark];
+  }
+}
+
 /**
  * How far a firing has come (FA-93). By the clock, except for work that rests behind a provider of the
  * scenario: there it is the share of the work done, which stands still while the provider is off. Without
@@ -30,10 +58,7 @@ export function doneBy(entries: Scenario['providers']): Done {
   const find = (place: string) => {
     const entry = entries?.find((e) => e.place === place);
     if (!entry) return undefined;
-    if (!made.has(place)) {
-      const { name, place: _, rests: __, ...options } = entry;
-      made.set(place, providers.get(name).create(options as never));
-    }
+    if (!made.has(place)) made.set(place, create(entry));
     return made.get(place);
   };
   return (firing, time) => {
@@ -102,4 +127,26 @@ export function Bars({
       })}
     </g>
   );
+}
+
+/**
+ * The time shown while the run plays: it runs on from the time shown to the time of the next beat over
+ * the wait, a matter of display only. Undefined where the time shown stands.
+ */
+export function useRunningClock({ from, to, ms, step }: Progress, running: boolean): number | undefined {
+  const [now, setNow] = useState<number>();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new step starts the clock anew
+  useEffect(() => {
+    if (!running || ms <= 0 || to <= from) return setNow(undefined);
+    const began = performance.now();
+    let frame = 0;
+    const tick = (at: number) => {
+      const done = Math.min(1, (at - began) / ms);
+      setNow(from + (to - from) * done);
+      if (done < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [running, from, to, ms, step]);
+  return running ? now : undefined;
 }

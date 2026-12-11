@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 11.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); eigene Seite „Ergebnis“ für den Vergleich der Szenarien und ein klares Ende des Interviews (H177); Auslastung in der Zeit, in der gearbeitet werden kann (H178); begonnene Arbeit ruht außerhalb eines Einflusses (H179); Simulationskonzept für JSON-Netze im Entwurf: `SIMULATIONSKONZEPT.md` (H180), Grundlagen für die Herleitung: `SIMULATIONSKONZEPT_GRUNDLAGEN.md`; Kern der Engpass-Anzeige: wo Objekte warten und warum (H181); bewegte Fachsicht im Werkzeug: Zeitleiste, Gründe des Wartens, ruhende Arbeit (H182); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
+Stand: 11.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); eigene Seite „Ergebnis“ für den Vergleich der Szenarien und ein klares Ende des Interviews (H177); Auslastung in der Zeit, in der gearbeitet werden kann (H178); begonnene Arbeit ruht außerhalb eines Einflusses (H179); Simulationskonzept für JSON-Netze im Entwurf: `SIMULATIONSKONZEPT.md` (H180), Grundlagen für die Herleitung: `SIMULATIONSKONZEPT_GRUNDLAGEN.md`; Kern der Engpass-Anzeige: wo Objekte warten und warum (H181); bewegte Fachsicht im Werkzeug: Zeitleiste, Gründe des Wartens, ruhende Arbeit (H182), Bewegung beim Abspielen (H183); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168, der Vergleich der Szenarien seit H177 auf eigener Seite; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -18,7 +18,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 912 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 916 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 63 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -3101,6 +3101,30 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      Ergebnis, letzte Zeile, Zeitleiste, Spalte und Laufleiste füllen das Fenster. Die Reiter „Fachsicht/Netzsicht“ liegen dann über der
      letzten Zeile, die Lupen über dem Kopf der Zeitleiste. Die Sichten hatten in diesem Zustand schon vor H182 keine Höhe (die Reiter
      lagen über der Spalte); die Zeitleiste hat das nicht behoben und nicht verursacht. Nicht geändert (H149).
+
+- **H183 Bewegung beim Abspielen: ganzer Lauf, gleitender Schieber, längere Fahrt, wandernde Sonne (Rückmeldung Fabian, 11.12.2026 zu
+  H182: „animiert ist da doch aber nix?“).** Befund an einer Aufnahme des Werkzeugs beim Abspielen: Die Spur deckte nur den schon
+  gerechneten Teil des Laufs, der Schieber stand deshalb immer am rechten Rand. Die Objekte sprangen in 0,42 s von Bild zu Bild. Neu
+  bewegt hatte sich mit H182 nur die Uhr.
+  1. **`run.play` rechnet den Lauf bis zu seinem Ende** (wie `run.finish`, bis `OUTCOME_LIMIT`); die Position bleibt. Der Startwert
+     macht die Bündel gleich denen beim Schritt für Schritt (Test an Druckfertigung und Reklamationen). Ein Eingriff von Hand verwirft
+     weiter, was folgt. Ein Lauf, der auf eine Wahl von Hand wartet, ist bis dorthin gerechnet. Folge: Spur und „Wo es sich staut“
+     zeigen beim Abspielen den ganzen Lauf, der Zähler heißt „12 / 77“. **`docs/schemas/commands.json` bewusst geändert:** die
+     Beschreibung von `run.play` in beiden Sprachen.
+  2. **Der Schieber gleitet** mit der Uhr (`useRunningClock`, jetzt in `bars.tsx`, für Laufleiste und Zeitleiste).
+  3. **Objekte fahren länger.** Beim Abspielen dauert eine Fahrt 60 % der Wartezeit bis zum nächsten Takt, höchstens 1,2 s
+     (`TRAVEL_MS` in `App.tsx`); ein Schritt von Hand bleibt bei 0,42 s.
+  4. **Sonne und Mond wandern über die Fenster,** Fenster für Fenster über ihren Abschnitt des Tages. `lightAt` in `bars.tsx` gibt den
+     Abschnitt aus den Einflüssen des Szenarios: dunkel, solange einer aus ist. Steht das Bild, ist der Himmel immer in einem Fenster,
+     nie hinter der Wand dazwischen. Tag und Nacht blenden über (0,6 s). Bei „weniger Bewegung“ steht alles.
+  5. **Geprüft.** `npm run check` 916 Tests (neu: einer zu `run.play` in `tests/commands.test.ts`, drei zu `lightAt` in
+     `tests/timeline.test.ts`), `npm run build`, `npm run test:browser` 63 bestanden, 2 übersprungen. Zwei Browsertests angepasst: Der
+     Zähler heißt beim Abspielen „12 / 77“, und der Himmel steht in jedem Fenster einmal im Dokument. `tests/golden` unverändert.
+     Angesehen: eine Aufnahme des Abspielens der Druckerei (hell, 1280×800) in Einzelbildern; Schieber und Uhr laufen durch, die Sonne
+     wandert, die Balken füllen sich, die Objekte fahren. Bilder 78 bis 80 und 82 neu aufgenommen.
+  6. **Nicht gebaut, nicht geprüft.** Die Fahrt bleibt eine Fahrt je Takt, kein durchgehender Fluss wie in der Skizze; folgen die Takte
+     im Abstand einer Stunde (0,7 s), bleibt sie bei 0,42 s. Die Objekte sind klein und tragen keine Nummer; die Maschinen bewegen sich
+     nicht. Nicht angesehen: die Aufnahme in dunkel, die schmale Ansicht in Bewegung, die englische Oberfläche.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

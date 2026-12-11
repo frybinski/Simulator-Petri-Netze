@@ -301,6 +301,12 @@ and `resting` when the work it has begun stands still (`rests` at a provider). T
 this as a timeline under the hall (`timeline.tsx`): a track of the run to drag, one row per place of the
 environment, and, folded behind one sentence, one row per place where objects waited.
 
+While a run plays, the picture is in motion and the run behind it is whole: `run.play` reckons the run to
+its end and keeps the position, so the track has its end and its mark runs on with the clock between two
+beats. An object rides for a good part of the wait to the next beat, the bars of the firings fill, and the
+sun or the moon crosses the windows over its stretch of the day (`lightAt`). All of this is display: the
+state shown is still a function of the event stream and the position.
+
 A type of a language has the form of its idiom and may bring a picture of its own. A language file comes
 from outside, later from an LLM, so `checkPicture` lets nothing through but an allow-list of shapes drawn
 in `currentColor`. An LLM of a later stage fills the same files: types, their assignment and names. Idiom,

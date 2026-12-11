@@ -170,6 +170,35 @@ describe('commands of the run', () => {
     expect(state().playing).toBe(false);
   });
 
+  it('play reckons the run to its end and keeps the position; the bundles are those of stepping (H183)', () => {
+    for (const [name, format] of [
+      ['druckfertigung', 'wfn'],
+      ['reklamation', 'pnml'],
+    ] as const) {
+      const load = () => {
+        const instance = createApp();
+        const run = (command: string, args?: unknown) => instance.dispatch({ name: command, args });
+        run('net.load', { name, format, text: readExample(`${name}.${format}`) });
+        return { run, state: () => instance.getState() };
+      };
+      const stepped = load();
+      stepped.run('run.finish');
+      const played = load();
+      played.run('run.step');
+      played.run('run.play');
+      // The position stays where it was shown; the run behind it is whole.
+      expect(played.state()).toMatchObject({ position: 1, playing: true });
+      expect(played.state().run?.bundles).toEqual(stepped.state().run?.bundles);
+      expect(played.state().run?.bundles.length).toBeGreaterThan(1);
+      // The end is named only where the view stands at it.
+      expect(endOf(played.state())).toBeUndefined();
+      // A step by hand from the middle still drops what follows.
+      played.run('run.pause');
+      played.run('run.arrive');
+      expect(played.state().run?.bundles).toHaveLength(2);
+    }
+  });
+
   it('fires by hand and puts a case in; from a past state the run branches there', () => {
     const { run, state } = app();
     for (let i = 0; i < 3; i++) run('run.step');

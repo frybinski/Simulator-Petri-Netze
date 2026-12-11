@@ -370,8 +370,8 @@
   {
     "name": "run.play",
     "description": {
-      "de": "Lauf: Die Oberfläche schaltet Schritt für Schritt weiter, bis der Lauf endet oder pausiert.",
-      "en": "Play: the interface steps on until the run ends or is paused."
+      "de": "Lauf: Der Lauf wird bis zu seinem Ende gerechnet; die Oberfläche zeigt ihn Schritt für Schritt, bis er endet oder pausiert.",
+      "en": "Play: the run is reckoned to its end; the interface shows it step by step until it ends or is paused."
     },
     "args": {
       "type": "object",

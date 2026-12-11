@@ -1874,10 +1874,39 @@ fieldset.iv-q > .iv-check {
   }
 }
 
+/* The sun and the moon cross the windows over their stretch of the day, as the bars fill (H183). */
+.plan .sky-travel {
+  transform: translateX(var(--to));
+  animation: sky-travel var(--ms) linear;
+}
+
+@keyframes sky-travel {
+  from {
+    transform: translateX(var(--from));
+  }
+}
+
+/* Day and night come on, they do not switch. */
+.plan :is(.floor, .wall-top, .wall-face, .window) {
+  transition:
+    filter 600ms var(--ease),
+    fill 600ms var(--ease),
+    opacity 600ms var(--ease);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .canvas .bar-fill {
     transform: scaleX(var(--from));
     animation: none;
+  }
+
+  .plan .sky-travel {
+    transform: translateX(var(--from));
+    animation: none;
+  }
+
+  .plan :is(.floor, .wall-top, .wall-face, .window) {
+    transition: none;
   }
 
   .canvas .bar-fill.up {
