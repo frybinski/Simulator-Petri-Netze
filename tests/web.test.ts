@@ -174,16 +174,21 @@ describe('the domain view in the interface (AP6)', () => {
     const b2 = appFor('folge.wfn', 1);
     const stream = streamOf(b2.app.getState());
     if (!stream) throw new Error('no run');
-    const middle = picture({ ...b2.props(), shown: stateWithin(stream, 1), moving: stream.bundles[0] });
+    const middle = picture({
+      ...b2.props(),
+      shown: stateWithin(stream, 1),
+      moving: stream.bundles[0],
+      from: 0,
+    });
     expect(middle).toMatch(/class="station working"/);
-    // Two flights, one after the other: to the station in the first half, on from it in the second.
-    expect(middle.match(/class="fly"/g)).toHaveLength(2);
-    expect(middle).toMatch(/class="fly" style="--slot:0;--slots:2;/);
-    expect(middle).toMatch(/class="fly" style="--slot:1;--slots:2;/);
-    // The object that passes through is not drawn a second time at rest in the station.
-    expect(middle).not.toMatch(/class="work/);
+    // The object goes on its way through the station that it passes, in one move (H184): from the start
+    // place onto the line, to the station, and on to the place behind it. It is not drawn at rest meanwhile.
+    expect(middle.match(/class="item travel"/g)).toHaveLength(1);
+    expect(middle.match(/offset-path:path\(&#x27;M[^&]*/)?.[0].match(/V/g)?.length).toBe(6);
+    expect(middle).not.toMatch(/class="item"/);
     const after = picture(b2.props());
-    expect(after).not.toMatch(/fly|working/);
+    expect(after).not.toMatch(/travel|working/);
+    expect(after.match(/class="item"/g)).toHaveLength(1);
   });
 
   it('draws a hall with two doors, switches, and the state of a station as a colour with a sign', () => {
@@ -310,11 +315,16 @@ describe('the domain view in the interface (AP6)', () => {
     // The beat of time 2, the bundles 2 to 4: the first order comes from the desk, then the desk takes the
     // second and a printer the first. What happens at the same time moves in one beat.
     const moving = { ...stream.bundles[3], events: stream.bundles.slice(1, 4).flatMap((b) => b.events) };
-    const beat = picture({ ...props(), shown: stateWithin(stream, 4, 1), moving });
-    expect(beat.match(/class="fly" style="--slot:0;--slots:2;/g)).toHaveLength(1);
-    expect(beat.match(/class="fly" style="--slot:1;--slots:2;/g)).toHaveLength(2);
-    // Both stations take their object into work when its flight has landed.
-    expect(beat.match(/class="arrive" style="--slot:1;--slots:2"/g)).toHaveLength(2);
+    const at4 = { ...app.getState(), position: 4 };
+    const beat = picture({ ...props(), state: at4, shown: stateWithin(stream, 4, 1), moving, from: 1 });
+    // Everything that moves in the beat moves at once (H184): the first order from the desk to a printer, the
+    // second from the head of the queue to the desk, and the two behind it each one place up.
+    const lengths = [...beat.matchAll(/class="item travel" style="[^"]*--length:(\d+)/g)].map((m) =>
+      Number(m[1]),
+    );
+    expect(lengths).toHaveLength(4);
+    expect(lengths.filter((length) => length === 16)).toHaveLength(2);
+    expect(Math.max(...lengths)).toBeGreaterThan(300);
   });
 
   it('draws the scenery of a mapping under the process, and an emoji as the object of a type', () => {

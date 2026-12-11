@@ -739,6 +739,8 @@ details:not([open]) .fold {
 .plan .belt-ticks {
   fill: none;
   stroke: var(--belt-edge);
+  stroke-dasharray: 1 7;
+  stroke-dashoffset: -3;
 }
 
 .plan .belt-rim {
@@ -1912,28 +1914,67 @@ fieldset.iv-q > .iv-check {
   .canvas .bar-fill.up {
     transform: scaleY(var(--from));
   }
+
+  .plan .item.travel,
+  .plan.playing .belt-ticks {
+    animation: none;
+  }
 }
 
 /* What a station takes into work comes in when its flight has landed: at the end of its slot. */
-.plan .work {
+/*
+ * The objects of the case flow one by one (H184). On its way an object follows its route along the lines of
+ * the plan at the speed of the hall, at most as long as the beat; what leaves fades at the end of its way.
+ */
+.plan .items {
   pointer-events: none;
 }
 
-.plan .work .arrive {
-  animation: come 0s linear calc(var(--move, 420ms) / var(--slots, 2) * (var(--slot, 0) + 1)) both;
+.plan .item.travel {
+  --ride: min(var(--move, 420ms), max(180ms, calc(var(--length, 0) * 1.6ms)));
+  offset-rotate: 0deg;
+  offset-distance: 100%;
+  animation: travel var(--ride) cubic-bezier(0.45, 0, 0.25, 1) both;
 }
 
-@keyframes come {
+.plan .item.travel.leaving {
+  animation:
+    travel var(--ride) cubic-bezier(0.45, 0, 0.25, 1) both,
+    leave var(--ride) linear both;
+}
+
+@keyframes travel {
   from {
-    visibility: hidden;
-  }
-
-  to {
-    visibility: visible;
+    offset-distance: 0%;
   }
 }
 
-/* An object that has just arrived from outside appears. */
+@keyframes leave {
+  0%,
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* While the run plays the belts run, in the direction of their flow, as conveyors do. */
+.plan.playing .belt-ticks {
+  animation: roll 0.9s linear infinite;
+}
+
+.plan.playing .belt-ticks.back {
+  animation-direction: reverse;
+}
+
+@keyframes roll {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+
 .plan .new {
   animation: appear var(--quick) var(--ease) both;
 }

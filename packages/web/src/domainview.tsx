@@ -6,11 +6,13 @@ import {
   domainView,
   environmentOf,
   type FacePart,
+  itemsAt,
   type Language,
   LIFT,
   OVERFLOW,
   type Picture,
   type PictureNode,
+  type Spot,
   slots,
   view,
   waitCauses,
@@ -27,6 +29,10 @@ import { type ViewProps, views } from './views.ts';
 
 /** From one object to the next on a belt. */
 const PITCH = 16;
+/** The place on a belt from which on its objects lie on a stack; behind it on the belt stands their number. */
+const STACK = OVERFLOW.belt - 3;
+/** A point where an object stands or turns on its way, and the line it travels on there. */
+type Stop = { at: Point; line: number; hidden?: boolean };
 
 const cache = new WeakMap<
   Net,
@@ -359,15 +365,6 @@ function draw(props: ViewProps) {
   // When an event of the beat moves: its slot of the slots of the beat.
   const beat = slots(moving?.events ?? []);
   const timing = (slot: number) => ({ '--slot': slot, '--slots': beat.count }) as CSSProperties;
-  // The firings that start in the beat, per station: one whose end follows at once flies through, any
-  // other stays in work.
-  const started = (moving?.events ?? []).flatMap((e, index, events) => {
-    if (e.type !== 'start') return [];
-    const next = events[index + 1];
-    const stays = !(next?.type === 'end' && next.transition === e.transition);
-    return [{ key: e.transition, stays, slot: beat.of[index] }];
-  });
-  const appeared = new Map(motions.flatMap((m) => (m.kind === 'appear' && m.to ? [[m.to, m.count]] : [])));
 
   /** A picture as a control: a click or key selects its element of the net (FA-96). */
   const picture = (p: Picture, className: string, content: ReactNode, key = p.key) => {
@@ -406,11 +403,8 @@ function draw(props: ViewProps) {
    * above the floor; its box in the plan is where it stands.
    */
   function belt(p: Picture) {
-    const { x, y, w, h, line, anchor, flow } = p.box;
-    const [top, level] = [y - LIFT, line - LIFT];
-    const n = p.objects ?? 0;
-    const first = anchor[0] - flow * 12;
-    const fresh = appeared.get(p.key) ?? 0;
+    const { x, y, w, h, line, flow } = p.box;
+    const top = y - LIFT;
     return picture(
       p,
       // `queue`, not `waiting`: that word names a state of a station.
@@ -426,29 +420,16 @@ function draw(props: ViewProps) {
         />
         <rect className="rail" x={x} y={line - 2} width={w} height={7} rx={2} />
         <rect className="belt" x={x} y={top} width={w} height={h} rx={4} />
+        {/* The slats of the belt as the dashes of one wide line: they can run along it without end. */}
         <path
-          className="belt-ticks"
-          d={Array.from(
-            { length: Math.floor(w / 8) - 1 },
-            (_, i) => `M${x + 8 * (i + 1)} ${top + 4}V${top + h - 4}`,
-          ).join('')}
+          className={`belt-ticks${flow === 1 ? '' : ' back'}`}
+          d={`M${x + 4} ${top + h / 2}H${x + w - 4}`}
+          strokeWidth={h - 8}
         />
         <path
           className="belt-rim"
           d={`M${x + 2} ${top + 1.5}H${x + w - 2}M${x + 2} ${top + h - 1.5}H${x + w - 2}`}
         />
-        {n >= OVERFLOW.belt ? (
-          <>
-            {object(first, level, p.shows, 'first', fresh > 0 ? 'new' : '')}
-            <text className="counter" x={anchor[0] - flow * 36} y={level + 5.5}>
-              {n}
-            </text>
-          </>
-        ) : (
-          Array.from({ length: n }, (_, i) =>
-            object(first - flow * i * PITCH, level, p.shows, i, i >= n - fresh ? 'new' : ''),
-          )
-        )}
         {sign(p.type, x + w / 2, top - 12, 16, 'type-picture')}
         {label('caption', x + w / 2, y + h + 16, p.name, 16)}
         {badge(p, flow === 1 ? x + 12 : x + w - 12, top - 3)}
@@ -552,46 +533,6 @@ function draw(props: ViewProps) {
       ),
     );
 
-  /**
-   * What a station works on: in its used fields, without fields in its middle. In the beat that is
-   * animated an object that goes on at once flies through and is not drawn at rest; one that stays in
-   * work comes in when its flight has landed.
-   */
-  function work(p: Picture) {
-    const mine = started.filter((s) => s.key === p.key);
-    const fresh = mine.filter((s) => s.stays);
-    const busy = (p.busy ?? 0) - (mine.length - fresh.length);
-    if (busy <= 0) return null;
-    const [ax, ay] = seat(p);
-    const places = (cellsAt[p.key] ?? []).flatMap(({ capacity, cells }) => cells.slice(0, used(capacity)));
-    const at: Point[] =
-      places.length > 0
-        ? places.slice(0, busy).map(([cx, cy]) => [cx + 8, cy + 8])
-        : Array.from({ length: busy }, (_, i) => [ax + (i - (busy - 1) / 2) * PITCH, ay]);
-    return (
-      <g key={p.key} className="work">
-        {places.length === 0 && busy >= OVERFLOW.station ? (
-          <>
-            {object(ax - 12, ay, p.shows)}
-            <text className="counter" x={ax + 10} y={ay + 5.5}>
-              {busy}
-            </text>
-          </>
-        ) : (
-          at.map(([x, y], i) =>
-            i < at.length - fresh.length ? (
-              object(x, y, p.shows, `${x} ${y}`)
-            ) : (
-              <g key={`${x} ${y}`} className="arrive" style={timing(fresh[0].slot)}>
-                {object(x, y, p.shows)}
-              </g>
-            ),
-          )
-        )}
-      </g>
-    );
-  }
-
   /** An exit: a dock at the wall of the hall, with the number of objects that have left through it. */
   function exit(p: Picture) {
     const { x, y, w, h } = p.box;
@@ -647,25 +588,117 @@ function draw(props: ViewProps) {
     );
   }
 
-  /**
-   * Where an object leaves or reaches a picture, and the line it travels on there: the head of a belt's
-   * queue, its next free place, or the middle of a station or exit.
-   */
-  const point = (key: string | undefined, reaching: boolean): { at: Point; line: number } | undefined => {
-    const box = key === undefined ? undefined : layout.elements[key];
-    if (!box) return undefined;
-    const p = key === undefined ? undefined : byKey[key];
+  /** A leg of a way between two pictures along the lines of the plan: onto the line, level, across, level, and in. */
+  const leg = (from: Stop, to: Stop) =>
+    `V${from.line}H${(from.at[0] + to.at[0]) / 2}V${to.line}H${to.at[0]}V${to.at[1]}`;
+  // The objects of the case flow one by one (H184): each where it is, and in the beat that is animated on
+  // its way there from where it was, through the stations it passed, at the speed of the hall.
+  const stream = streamOf(state);
+  const tracked = stream ? itemsAt(stream, domain, state.position, moving ? props.from : undefined) : [];
+  const [after, before] = [new Map<string, number>(), new Map<string, number>()];
+  for (const item of tracked) {
+    if (!item.gone) after.set(item.at, (after.get(item.at) ?? 0) + 1);
+    if (item.was) before.set(item.was.at, (before.get(item.was.at) ?? 0) + 1);
+  }
+  /** Where an object stands at a spot, among `n` there. `hidden`: it is drawn there only while on its way. */
+  const stop = ({ at, index }: Spot, n: number): Stop | undefined => {
+    const p = byKey[at];
+    const box = layout.elements[at];
+    if (!p || !box) return undefined;
     // Objects travel at the height of the belts.
-    const level = box.line - LIFT;
-    if (p?.objects === undefined) return { at: p ? seat(p) : box.anchor, line: level };
-    const place = reaching && p.objects < OVERFLOW.belt - 1 ? p.objects : 0;
-    return { at: [box.anchor[0] - box.flow * (12 + place * PITCH), level], line: level };
+    const line = box.line - LIFT;
+    if (p.idiom === 'exit') return { at: seat(p), line, hidden: true };
+    if (p.busy !== undefined) {
+      const cells = (cellsAt[at] ?? []).flatMap(({ cells }) => cells);
+      const cell = cells[index];
+      if (cell) return { at: [cell[0] + 8, cell[1] + 8], line };
+      const [ax, ay] = seat(p);
+      if (n >= OVERFLOW.station) return { at: [ax - 12, ay], line, hidden: index > 0 };
+      return { at: [ax + (index - (n - 1) / 2) * PITCH, ay], line };
+    }
+    // A belt shows its first objects one by one; from the last place on they lie on a stack.
+    const slot = n < OVERFLOW.belt ? index : Math.min(index, STACK);
+    return {
+      at: [box.anchor[0] - box.flow * (12 + slot * PITCH), line],
+      line,
+      hidden: n >= OVERFLOW.belt && index > STACK,
+    };
   };
-  /** A way between two pictures along the lines of the plan: onto the line, level, across, level, and in. */
-  const way = (from: { at: Point; line: number }, to: { at: Point; line: number }) =>
-    `M${from.at[0]} ${from.at[1]}V${from.line}H${(from.at[0] + to.at[0]) / 2}V${to.line}H${to.at[0]}V${to.at[1]}`;
+  const items = (
+    <g className="items">
+      {tracked.flatMap((item) => {
+        const to = stop(item, after.get(item.at) ?? 0);
+        const from = item.was && stop(item.was, before.get(item.was.at) ?? 0);
+        // It looks as the place it reaches says, and at a station as what the station takes.
+        const shows = byKey[item.at]?.shows ?? (item.was && byKey[item.was.at]?.shows);
+        // A station it passes it goes through at its seat, a belt it only crosses at its head.
+        const through = item.via.flatMap((key): Stop[] => {
+          const box = layout.elements[key];
+          if (!byKey[key] || !box) return [];
+          const at = byKey[key].busy !== undefined ? seat(byKey[key]) : stop({ at: key, index: 0 }, 1)?.at;
+          return at ? [{ at, line: box.line - LIFT }] : [];
+        });
+        const stops = from && to ? [from, ...through, to] : [];
+        const still = stops.length === 2 && from?.at[0] === to?.at[0] && from?.at[1] === to?.at[1];
+        if (moving && from && to && !still) {
+          const legs = stops.slice(1).map((next, i) => leg(stops[i], next));
+          const length = stops
+            .slice(1)
+            .reduce(
+              (sum, b, i) =>
+                sum +
+                Math.abs(stops[i].at[1] - stops[i].line) +
+                Math.abs(b.at[0] - stops[i].at[0]) +
+                Math.abs(b.line - stops[i].line) +
+                Math.abs(b.at[1] - b.line),
+              0,
+            );
+          return [
+            <g
+              key={`${item.id} ${props.from}`}
+              className={`item travel${item.gone || to.hidden ? ' leaving' : ''}`}
+              style={
+                {
+                  offsetPath: `path('M${from.at[0]} ${from.at[1]}${legs.join('')}')`,
+                  '--length': Math.round(length),
+                } as CSSProperties
+              }
+            >
+              {object(0, 0, shows)}
+            </g>,
+          ];
+        }
+        if (item.gone || !to || to.hidden) return [];
+        return [
+          <g
+            key={item.id}
+            className={`item${moving && !item.was ? ' new' : ''}`}
+            transform={`translate(${to.at[0]} ${to.at[1]})`}
+          >
+            {object(0, 0, shows)}
+          </g>,
+        ];
+      })}
+      {[...after].flatMap(([key, n]) => {
+        const p = byKey[key];
+        if (!p || p.idiom === 'exit') return [];
+        // A crowded belt and a station with more than it shows say how many objects they hold, beside the
+        // stack: on a belt behind it, at a station after it.
+        const crowded = p.busy === undefined ? n >= OVERFLOW.belt : n >= OVERFLOW.station && !cellsAt[key];
+        const at = crowded && stop({ at: key, index: p.busy === undefined ? STACK : 0 }, n);
+        if (!at) return [];
+        const beside = p.busy === undefined ? -p.box.flow * 22 : 22;
+        return [
+          <text key={key} className="counter" x={at.at[0] + beside} y={at.at[1] + 5.5}>
+            {n}
+          </text>,
+        ];
+      })}
+    </g>
+  );
+
+  // Carriers that come back fly in the slot of their event (FA-92); objects are the items below.
   const flights = motions.flatMap((m) => {
-    // A group moves together (FA-92), in the slot of its event: first to the station, then on behind it.
     const when = timing(beat.of[m.event]);
     if (m.kind === 'return') {
       const element = domain.report.elements.find((e) => e.id === m.to);
@@ -686,26 +719,7 @@ function draw(props: ViewProps) {
           ]
         : [];
     }
-    const [from, to] = [point(m.from, false), point(m.to, true)];
-    if (m.kind !== 'move' || !from || !to) return [];
-    return [
-      <g
-        key={`${m.event} ${m.from} ${m.to}`}
-        className="fly"
-        style={{ ...when, offsetPath: `path('${way(from, to)}')` }}
-      >
-        {m.count > 4 ? (
-          <>
-            {object(0, 0, m.shows)}
-            <text className="counter" x={0} y={-10}>
-              {m.count}
-            </text>
-          </>
-        ) : (
-          Array.from({ length: m.count }, (_, i) => object(-i * PITCH, 0, m.shows, i))
-        )}
-      </g>,
-    ];
+    return [];
   });
 
   // The hall: a floor under plan and scenery, a back wall, low walls at the sides and in front. A gate is a
@@ -775,7 +789,10 @@ function draw(props: ViewProps) {
   );
 
   const content = (
-    <g className={`plan${night ? ' night' : ''}`} transform={`translate(${-bounds.x} ${-bounds.y})`}>
+    <g
+      className={`plan${night ? ' night' : ''}${state.playing ? ' playing' : ''}`}
+      transform={`translate(${-bounds.x} ${-bounds.y})`}
+    >
       <rect className="shadow" x={wall.x + 6} y={floor + 10} width={wall.w} height={bottom - floor} rx={6} />
       <rect className="floor" x={wall.x} y={floor} width={wall.w} height={bottom - floor - 12} />
       <path
@@ -894,8 +911,8 @@ function draw(props: ViewProps) {
                   : belt(p),
         )}
       {pictures.filter((p) => p.idiom === 'occupancy' && !environment.has(p.key)).flatMap(fields)}
-      {pictures.map(work)}
       {flights}
+      {items}
       {gates.map(({ x, line }) => pillar(x, line + 52, `front ${x}`))}
     </g>
   );

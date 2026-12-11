@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 11.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); eigene Seite „Ergebnis“ für den Vergleich der Szenarien und ein klares Ende des Interviews (H177); Auslastung in der Zeit, in der gearbeitet werden kann (H178); begonnene Arbeit ruht außerhalb eines Einflusses (H179); Simulationskonzept für JSON-Netze im Entwurf: `SIMULATIONSKONZEPT.md` (H180), Grundlagen für die Herleitung: `SIMULATIONSKONZEPT_GRUNDLAGEN.md`; Kern der Engpass-Anzeige: wo Objekte warten und warum (H181); bewegte Fachsicht im Werkzeug: Zeitleiste, Gründe des Wartens, ruhende Arbeit (H182), Bewegung beim Abspielen (H183); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
+Stand: 11.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); eigene Seite „Ergebnis“ für den Vergleich der Szenarien und ein klares Ende des Interviews (H177); Auslastung in der Zeit, in der gearbeitet werden kann (H178); begonnene Arbeit ruht außerhalb eines Einflusses (H179); Simulationskonzept für JSON-Netze im Entwurf: `SIMULATIONSKONZEPT.md` (H180), Grundlagen für die Herleitung: `SIMULATIONSKONZEPT_GRUNDLAGEN.md`; Kern der Engpass-Anzeige: wo Objekte warten und warum (H181); bewegte Fachsicht im Werkzeug: Zeitleiste, Gründe des Wartens, ruhende Arbeit (H182), Bewegung beim Abspielen (H183), jeder Auftrag gleitet einzeln (H184); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168, der Vergleich der Szenarien seit H177 auf eigener Seite; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -18,7 +18,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 916 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 922 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 63 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -3125,6 +3125,39 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
   6. **Nicht gebaut, nicht geprüft.** Die Fahrt bleibt eine Fahrt je Takt, kein durchgehender Fluss wie in der Skizze; folgen die Takte
      im Abstand einer Stunde (0,7 s), bleibt sie bei 0,42 s. Die Objekte sind klein und tragen keine Nummer; die Maschinen bewegen sich
      nicht. Nicht angesehen: die Aufnahme in dunkel, die schmale Ansicht in Bewegung, die englische Oberfläche.
+
+- **H184 Jeder Auftrag gleitet einzeln durch die Halle (Rückmeldung Fabian, 11.12.2026 zu H183: „aber hatten wir nicht gesagt, dass
+  wir es etwas dynamischer animieren wollen?“).** Vorbild ist die Skizze „Fachsicht in Bewegung“: Dort hat jeder Auftrag eine Nummer,
+  steht an seinem Platz und fährt von dort zum nächsten; Warteschlangen rücken sichtbar auf. Im Werkzeug wurden Objekte bisher je
+  Stelle nach Anzahl gezeichnet und flogen nur im Takt kurz von Bild zu Bild.
+  1. **Kern, `packages/domainview/src/items.ts`.** `itemsAt(stream, domain, count, from?)`: die Objekte des Fallflusses nach `count`
+     Bündeln, jedes mit fester Nummer, Ort (Stelle oder Station) und Platz (in der Schlange von vorn, an der Station das Feld seiner
+     Arbeit), dazu wo es nach `from` Bündeln war und durch welche Stationen und Bänder es dazwischen nur hindurchging. Allein aus dem
+     Ereignisstrom (FA-44). **Regel (Annahme, nur Anzeige):** Wo Marken Zahlen sind, ist eine Schlange first in, first out. In einem
+     JSON-Netz folgen die Objekte den Marken, die die Ereignisse nennen (Index beim Entnehmen, Schlüssel beim Einfügen). Eine Schaltung
+     gibt ihre Objekte in der Reihenfolge ihrer Stellen weiter: Was sie mehr erzeugt, ist neu; was sie mehr nimmt, ist weg.
+  2. **Halle.** Jedes Objekt wird einmal gezeichnet, an seinem Platz. Im Takt fährt es von dort, wo es war, entlang der Linien des
+     Plans zu seinem neuen Platz, durch Stationen und Bänder, die es nur durchquert, mit der Geschwindigkeit der Halle (rund 600
+     Einheiten je Sekunde bei Tempo 1×), höchstens so lange wie der Takt. Was die Halle verlässt, blendet am Ende seines Wegs aus.
+     Die alten Flüge der Objekte und das Zeichnen nach Anzahl in Bändern und Stationen entfallen; Träger eines Umlaufs fliegen wie
+     bisher. `ViewProps.from` gibt der Sicht die Position vor dem Takt.
+  3. **Volles Band, bewusst geändert.** Bisher: ein Objekt und die Zahl. Jetzt: drei Objekte einzeln, dahinter ein Stapel und die
+     Zahl aller Objekte des Bandes. So rückt die Schlange auch voll sichtbar auf.
+  4. **Bänder laufen,** solange der Lauf abgespielt wird: Die Latten sind jetzt Striche einer breiten Linie und wandern in
+     Flussrichtung. Bei „weniger Bewegung“ steht alles.
+  5. **Geprüft.** `npm run check` 922 Tests (neu: `tests/items.test.ts` mit 6 Tests an Druckfertigung, Reklamationen und der
+     Druckerei mit Daten; an jeder Position stimmt die Zahl der Objekte je Stelle mit den Marken und je Station mit den Schaltungen in
+     Arbeit, und jedes Objekt war dort, wo der Schritt davor es ließ), `npm run build`, `npm run test:browser` 63 bestanden, 2
+     übersprungen. Angepasst: zwei Tests in `tests/web.test.ts` (ein Objekt fährt durch die Station; im Takt um 2 Uhr fahren vier
+     Objekte, zwei davon rücken einen Platz auf) und zwei Browsertests (`.travel` statt `.fly`, ein Objekt in Ruhe statt
+     `.work > .object`). `tests/golden` und `docs/schemas` unverändert. Angesehen: Einzelbilder einer Aufnahme der Druckerei beim
+     Abspielen (hell, 1280×800), die Sortierhalle mit vollem Band in Ruhe und mitten im Takt, Bilder 13 und 15. Alle Bilder in
+     `docs/screens` neu aufgenommen (die Latten der Bänder sind anders gezeichnet).
+  6. **Nicht gebaut, nicht geprüft.** Die Objekte tragen ihre Nummer noch nicht sichtbar (sie sind bei 1440 px Breite rund 8 px
+     groß). Wege über den Boden gehen wie bisher rechtwinklig über die Mitte, nicht entlang des gezeichneten Rückwegs. Steht ein
+     Objekt in einer Station ohne Bild (Durchgang), wird es dort nicht gezeichnet. Die Maschinen selbst bewegen sich nicht. Bekannt
+     seit H182: Die Sortierhalle ist bei 1440×900 mit Ergebnis und Zeitleiste zu hoch für 60 % und startet in voller Größe oben links
+     (UI-11). Nicht angesehen: dunkel in Bewegung, die schmale Ansicht in Bewegung, die englische Oberfläche.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

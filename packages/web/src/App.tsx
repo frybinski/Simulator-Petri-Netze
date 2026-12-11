@@ -276,7 +276,17 @@ export function App({ booting }: { booting?: Promise<void> }) {
     }
   }, [state.net, pending?.id]);
 
-  const props: ViewProps = { state, shown, moving, progress, preview, lang: prefs.lang, t, send };
+  const props: ViewProps = {
+    state,
+    shown,
+    moving,
+    ...(moving && { from: shownAt.from }),
+    progress,
+    preview,
+    lang: prefs.lang,
+    t,
+    send,
+  };
 
   // What stands in the way of the domain view is said when net, language or mapping change (UI-10, FA-85).
   const { net, language, mapping, languageFindings } = state;

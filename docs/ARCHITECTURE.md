@@ -307,6 +307,13 @@ beats. An object rides for a good part of the wait to the next beat, the bars of
 sun or the moon crosses the windows over its stretch of the day (`lightAt`). All of this is display: the
 state shown is still a function of the event stream and the position.
 
+The objects of the case flow are followed one by one (`items.ts`). `itemsAt(stream, domain, count, from)`
+gives each object a number, the picture it is at and its place there, where it was after `from` bundles and
+what it only passed in between. A queue of numbers is first in, first out; in a JSON net the objects follow
+the tokens the events name. The hall draws each object once and, in the beat that is animated, lets it ride
+from where it was to where it is along the lines of the plan. This too is display: the tokens of the net
+have no identity, and the run does not depend on it.
+
 A type of a language has the form of its idiom and may bring a picture of its own. A language file comes
 from outside, later from an LLM, so `checkPicture` lets nothing through but an allow-list of shapes drawn
 in `currentColor`. An LLM of a later stage fills the same files: types, their assignment and names. Idiom,

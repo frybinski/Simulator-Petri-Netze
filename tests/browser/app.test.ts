@@ -245,7 +245,7 @@ describe('the application in the browser', () => {
     for (let i = 0; i < 4; i++) await button(page, 'Schritt vor').click();
     await expect.poll(() => step(page).textContent()).toBe('4');
     // Once the last bundle has been shown: what one view counts as tokens, the other shows as objects.
-    await expect.poll(() => page.locator('.fly').count()).toBe(0);
+    await expect.poll(() => page.locator('.travel').count()).toBe(0);
     const counts = async (view: string) =>
       Object.fromEntries(
         (await lines(page, view)).map((line) => {
@@ -356,8 +356,8 @@ describe('the application in the browser', () => {
     await expect.poll(() => lines(page, 'Fachsicht')).toContain('Station Prüfen: 1 in Arbeit');
     expect(await lines(page, 'Fachsicht')).toContain('Eintritt Antrag liegt vor: 0 Objekte');
     await expect.poll(() => page.locator('.plan .station.working').count()).toBe(1);
-    // The object rests in the station once the bundle has been shown.
-    await expect.poll(() => page.locator('.plan .work > .object').count()).toBe(1);
+    // The object rests in the station once the bundle has been shown: one object of the case flow, at rest.
+    await expect.poll(() => page.locator('.plan .item:not(.travel)').count()).toBe(1);
 
     // What the firing produced is on its way first: the station is free, then the object has come.
     await button(page, 'Schritt vor').click();
@@ -370,7 +370,7 @@ describe('the application in the browser', () => {
     const flying = async (page: Page) => {
       await button(page, 'Schritt vor').click();
       const seen = await page
-        .locator('.plan .fly')
+        .locator('.plan .travel')
         .first()
         .waitFor({ state: 'attached', timeout: 350 })
         .then(
@@ -378,7 +378,7 @@ describe('the application in the browser', () => {
           () => false,
         );
       await expect.poll(() => step(page).textContent()).toBe('1');
-      await expect.poll(() => page.locator('.fly').count()).toBe(0);
+      await expect.poll(() => page.locator('.travel').count()).toBe(0);
       return seen;
     };
     const page = await open();

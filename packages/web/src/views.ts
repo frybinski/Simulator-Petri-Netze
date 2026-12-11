@@ -13,6 +13,8 @@ export interface ViewProps {
   shown: ViewState;
   /** The bundle whose animation is running. */
   moving?: Bundle;
+  /** While `moving` is set: the position before its beat, where the objects come from. */
+  from?: number;
   /** How the bars of firings that take time fill; without it they stand at the time shown. */
   progress?: Progress;
   /** A proposed change to the net that is not confirmed yet (FA-105): the changed net and what differs. */
