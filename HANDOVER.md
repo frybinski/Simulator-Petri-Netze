@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 11.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); eigene Seite „Ergebnis“ für den Vergleich der Szenarien und ein klares Ende des Interviews (H177); Auslastung in der Zeit, in der gearbeitet werden kann (H178); begonnene Arbeit ruht außerhalb eines Einflusses (H179); Simulationskonzept für JSON-Netze im Entwurf: `SIMULATIONSKONZEPT.md` (H180), Grundlagen für die Herleitung: `SIMULATIONSKONZEPT_GRUNDLAGEN.md`; MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
+Stand: 11.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); eigene Seite „Ergebnis“ für den Vergleich der Szenarien und ein klares Ende des Interviews (H177); Auslastung in der Zeit, in der gearbeitet werden kann (H178); begonnene Arbeit ruht außerhalb eines Einflusses (H179); Simulationskonzept für JSON-Netze im Entwurf: `SIMULATIONSKONZEPT.md` (H180), Grundlagen für die Herleitung: `SIMULATIONSKONZEPT_GRUNDLAGEN.md`; Kern der Engpass-Anzeige: wo Objekte warten und warum (H181); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168, der Vergleich der Szenarien seit H177 auf eigener Seite; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -18,7 +18,7 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 892 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 896 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
   vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 61 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
@@ -3042,6 +3042,29 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      Gruppen der Fähigkeiten; ein Startauftrag zum Einfügen. **Geprüft** ist bei den Quellen nur, was eine Websuche am 11.12.2026 hergab:
      Existenz, Autoren, Ort, Kennung und der Inhalt laut Zusammenfassung. **Kein Volltext gelesen** außer Fritsch (2025). Was eine Quelle
      „stützt“, ist deshalb eine Vermutung; das steht in der Datei. Drei DOIs waren nicht zu bestätigen und sind nicht genannt.
+
+- **H181 Wo Objekte warten und warum: `jamsOf` (Auftrag Fabian, 11.12.2026: aus der Skizze „Fachsicht in Bewegung“ eine Lösung für das
+  Werkzeug machen; erster Schritt, nur der Kern).** Vorausgegangen sind vier bewegte Skizzen außerhalb des Repositorys (Halle am Netz
+  entlang, Gebäude im Querschnitt, Pixelwelt, 3D-Modell, je ein Artefakt). Fabian, 11.12.2026: Nur die Halle wirkt tragfähig, die anderen
+  nicht professionell. Aus den Skizzen übernommen werden die bewegte Halle, die Anzeige der Engpässe und eine Zeile „was zuletzt geschah“.
+  1. **Kern, `packages/domainview/src/jams.ts`.** `jamsOf(stream, net, provided, count?)`: je Stelle des Fallflusses vor dem Ende die
+     Zeitspannen, in denen dort Objekte lagen, mit Anzahl und Grund, dazu die Summen (`wait`, `busy`, `shut`, `other`, in Zeit mal
+     Objekten), der Höchststand und `worst`, die Stelle mit dem längsten Warten auf eine Ressource. Allein aus dem Ereignisstrom (FA-44).
+     `waitCauses(net, marking, provided)` sagt den Grund für eine Markierung, für die Anzeige des Augenblicks.
+  2. **Regel.** Was in einer Stelle des Fallflusses liegt, während Zeit vergeht, wartet: Was schalten kann, hat geschaltet. Der Grund
+     folgt aus dem, was dem nächsten Schritt fehlt. **`shut`:** Eine Stelle der Umwelt, die der Schritt liest, ist leer (Pause, Nacht);
+     das gilt auch, wenn zugleich die Ressource fehlt, denn eine freie Ressource ließe ihn nicht beginnen. **`busy`:** Eine Ressource
+     (Kapazität, Träger) fehlt. **`other`:** alles andere, etwa ein Partner an einer Zusammenführung oder eine Regel über Daten. Hat eine
+     Stelle mehrere Schritte hinter sich, zählt der mildeste Grund (`other` vor `busy` vor `shut`): Das Objekt wartet auf den, der zuerst
+     kommt.
+  3. **Geprüft** (`tests/jams.test.ts`, 4 Tests, drei Beispiele). Von Hand gezählt am kleinen Netz aus H179 mit zwei Fällen am Anfang
+     und einem um 7: B wartet 0 bis 5 auf die Kraft; C ist 7 bis 20 gesperrt und wartet 20 bis 24 auf die Kraft; Summen 22, davon 9
+     belegt und 13 gesperrt; Ende 43. Druckfertigung mit Sonne: Vor dem Druck wird gesperrt gewartet, und nur außerhalb von 6 bis 20
+     Uhr. Reklamationen mit Arbeitszeit: Die Stelle vor „Ware prüfen“ ist `worst`, ein zweiter Lagerist senkt das Warten auf die
+     Ressource dort auf unter die Hälfte. Stand: `npm run check` 896 Tests.
+  4. **Grenzen.** Wächter eines JSON-Netzes werden nicht ausgewertet: Fehlt nichts an Marken und der Schritt schaltet trotzdem nicht,
+     heißt der Grund `other`. Begonnene Arbeit, die ruht (H179), liegt in keiner Stelle und zählt hier nicht als Warten. In einem Lauf
+     ohne Zeit ist ein Schritt die Einheit. **Noch nicht gebaut:** jede Anzeige (folgt als H182).
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
