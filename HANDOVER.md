@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 11.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); eigene Seite „Ergebnis“ für den Vergleich der Szenarien und ein klares Ende des Interviews (H177); Auslastung in der Zeit, in der gearbeitet werden kann (H178); begonnene Arbeit ruht außerhalb eines Einflusses (H179); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
+Stand: 11.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); eigene Seite „Ergebnis“ für den Vergleich der Szenarien und ein klares Ende des Interviews (H177); Auslastung in der Zeit, in der gearbeitet werden kann (H178); begonnene Arbeit ruht außerhalb eines Einflusses (H179); Simulationskonzept für JSON-Netze im Entwurf: `SIMULATIONSKONZEPT.md` (H180); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168, der Vergleich der Szenarien seit H177 auf eigener Seite; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -2998,6 +2998,26 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      **Nicht gebaut:** die Angabe als Annahme in der Spalte „Annahmen“ oder in Szenarien; Wochenenden und mehrere Fenster je Tag (das
      wäre ein zweiter Geber-Baustein); der Fortschrittsbalken einer ruhenden Schaltung läuft in der Halle gleichmäßig weiter, auch nachts.
      Ein Einfluss ohne eine Dauer im Netz wird wie bisher abgelehnt („braucht einen Lauf, der Zeit zählt“).
+
+- **H180 Simulationskonzept für JSON-Netze, Entwurf (Auftrag Fabian, 11.12.2026: „ein Simulationskonzept allgemein für die
+  JSON-Netze“).** `SIMULATIONSKONZEPT.md` neben `ZIEL.md`, zur Freigabe. Kein Code geändert.
+  1. **Inhalt.** Vier Begriffe (Netz, Szenario, Lauf, Experiment) und eine Zuordnungsregel, wohin etwas Neues gehört; Zustand und
+     Reihenfolge eines Laufs; Dauer, Kalender, Arbeit ruht; vier Quellen des Zufalls; Fall, Ressource, Umwelt und Parameter als Daten;
+     Kennzahlen aus dem Ereignisstrom; Experiment. Die Abschnitte 2 bis 8 nennen das Werkzeug nicht, Abschnitt 9 hält den Stand dagegen,
+     Abschnitt 10 stellt acht Fragen an Fabian (S-1 bis S-8).
+  2. **Der Stand in Abschnitt 9 ist am Code gelesen**, nicht aus dem Gedächtnis: `engine` (`run.ts`, `policies.ts`, `providers.ts`),
+     `scenario`, `commands` (`assumptions.ts`, `casedata.ts`, `outcome.ts`, `findings.ts`), `domainview/figures.ts`.
+  3. **Dabei gefunden, nicht geändert.** (a) Bei mehreren Läufen je Szenario ändert `figuresOfRuns` nur den Startwert. Zufällig gezogene
+     Ankünfte stehen als Liste im Szenario und sind deshalb in allen Läufen gleich; `withSeed` zieht sie für den gezeigten Lauf neu, die
+     Rechnung über viele Läufe nicht. (b) Ohne Wächter sind die Zweige einer Verzweigung gleich wahrscheinlich. Gewichte gibt es nur als
+     Politik `weighted` in der Szenario-Datei, nicht als Annahme und nicht im Interview; kein Beispiel nutzt sie. (c) Dauern sind feste
+     Zahlen oder Ausdrücke über Daten, die selbst reihum vergeben sind. **Folge:** Die Läufe eines Szenarios unterscheiden sich nur in
+     der Auswahl. Die Spanne aus H172 ist enger als in der Wirklichkeit, und das Urteil aus H177 („außerhalb der Spanne“) fällt zu leicht.
+  4. **Vorgeschlagen, nicht gebaut:** gezogene Dauern („mindestens, meist, höchstens“), Anteile an Verzweigungen und Feldwerten, ein
+     Dokument der Parameter (behebt den Verlust aus H173), Kennzahlen je Fall mit Zielwerten, eine Zufallsfolge je Quelle, Kalender mit
+     mehreren Fenstern, eine Regel „wer zuerst“.
+  5. **Nicht geprüft:** die Belege zur Literatur (zeitbehaftete Petri-Netze, ereignisdiskrete Simulation). Im Dokument stehen sie als
+     offen, ohne Quelle und Stelle.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
