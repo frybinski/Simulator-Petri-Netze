@@ -1,6 +1,6 @@
 # Simulationskonzept für JSON-Netze
 
-**Stand:** 11.12.2026 · **Status:** vom Agenten entworfen, zur Freigabe durch Fabian. Streichen und ergänzen erwünscht · **Fassung 2:** Zufall als Ziehung, Vergleich in Paaren und Gültigkeit sind ausgearbeitet · Die Abschnitte 2 bis 9 beschreiben das Konzept ohne Bezug auf das Werkzeug, Abschnitt 10 zeigt es an einem Beispiel. Abschnitt 11 sagt, was davon gebaut ist. Abschnitt 12 nennt, was Fabian entscheiden muss.
+**Stand:** 11.12.2026 · **Status:** vom Agenten entworfen, zur Freigabe durch Fabian. Streichen und ergänzen erwünscht · **Fassung 3:** Zufall als Ziehung, Vergleich in Paaren und Gültigkeit sind ausgearbeitet; Abschnitt 11 ist eine Liste der Fähigkeiten mit Bedarf, Stand und Vorschlag · Die Abschnitte 2 bis 9 beschreiben das Konzept ohne Bezug auf das Werkzeug, Abschnitt 10 zeigt es an einem Beispiel. Abschnitt 11 listet, was die Simulation können muss, was denkbar ist und was davon gebaut ist. Abschnitt 12 nennt, was Fabian entscheiden muss.
 
 ## 1 Zweck
 
@@ -138,46 +138,95 @@ Davon getrennt ist die **Prüfung des Simulators** selbst: Gleiche Eingabe gibt 
 | „Gedruckt wird nur bei Sonne, ein begonnener Druck läuft weiter.“ | Kalender an der Stelle „Sonne“, ohne Ruhen. „Drucken“ liest die Stelle                                                                                                   | Szenario (Kalender), Netz (Kante)  |
 | „Ein Auftrag braucht heute im Schnitt zwei Tage.“                 | Vergleichswert für die Basis                                                                                                                                             | Abgleich                           |
 
-## 11 Stand im Werkzeug
+## 11 Fähigkeiten: was die Simulation können muss, und was davon steht
 
-| Baustein                         | heute                                                                                                       | Lücke gegenüber dem Konzept                                                          |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Zustand, Reihenfolge, Ende (3)   | gebaut wie beschrieben, mit Schritt zurück                                                                  | keine                                                                                |
-| Dauer (4)                        | feste ganze Zahl je Transition, oder im JSON-Netz ein Ausdruck über die Bindung                             | keine gezogene Dauer; eine Dauer in einem Ausdruck ist keine Annahme mehr (H173)     |
-| Kalender (4)                     | ein Fenster je Periode (`daylight`), Arbeit ruht auf Wunsch (H179)                                          | mehrere Fenster je Periode, Wochenende, Kalender je Ressource                        |
-| Ziehung am Fall (5)              | Werte je Feld reihum, nicht gezogen (H173)                                                                  | Ziehen nach Anteilen                                                                 |
-| Ziehung am Schritt (5)           | nicht gebaut                                                                                                | ganz                                                                                 |
-| Ankünfte (5)                     | Rate je Periode, gleichmäßig verteilt oder gezogen, einmal je Szenario                                      | je Lauf ziehen: Heute sind die Ankünfte in allen Läufen eines Szenarios gleich       |
-| Verzweigung (5)                  | Wächter über Daten, wo ein Sprachmodell sie vorgeschlagen hat; sonst sind alle Zweige gleich wahrscheinlich | Anteile aus dem Interview als Ziehung mit Wächtern, auch ohne Sprachmodell           |
-| Wer zuerst (5)                   | zufällig oder die erste Bindung                                                                             | der Reihe nach, Vorrang nach Daten                                                   |
-| Zufallsfolgen (5)                | eine für die Auswahl, eine für die Ankünfte                                                                 | je Ziehung eine                                                                      |
-| Fall und Ressource als Daten (6) | Fall mit Nummer und Feldern (H174), Ressource mit Namen                                                     | weitere Felder der Ressource schlägt niemand vor                                     |
-| Parameter (6)                    | nicht gebaut                                                                                                | das Dokument der Parameter                                                           |
-| Kennzahlen (7)                   | je Lauf, je Ressource, Energie (H178, H179)                                                                 | je Fall, Zielwerte, Verläufe über die Zeit (ZIEL Q-3); Verbrauch heißt fest `energy` |
-| Wiederholung, Variante (8)       | gebaut (H172, H170)                                                                                         | keine                                                                                |
-| Urteil (8)                       | Mittelwert weicht um 3 % ab und liegt außerhalb der Spanne der Basis (H177)                                 | Vergleich in Paaren                                                                  |
-| Herkunft (9)                     | gesagt und geschätzt, mit Fundstelle                                                                        | gemessen                                                                             |
-| Abgleich der Basis (9)           | nicht gebaut                                                                                                | Vergleichswerte im Interview und ihr Abgleich im Ergebnis                            |
-| Empfindlichkeit (9)              | nicht gebaut. Das Interview fragt schon, welche Antworten unsicher sind (3.5)                               | ganz                                                                                 |
-| Prüfung des Simulators (9)       | gebaut                                                                                                      | keine                                                                                |
+Die Liste nennt, was eine Simulation von JSON-Netzen können muss und was darüber hinaus denkbar ist. Sie ist die Grundlage für die Entscheidung, was umgesetzt wird und was Future Work bleibt (Fabian, 11.12.2026). Die Spalte „Vorschlag“ ist ein Vorschlag des Agenten.
+
+- **Kern:** Ohne das ist ein Ergebnis nicht belastbar.
+- **Ausbau:** Macht die Simulation genauer oder breiter nutzbar.
+- **denkbar:** Grundsätzlich möglich, für die Fragen dieser Arbeit nicht nötig.
+
+Von 49 Fähigkeiten sind 19 gebaut, 5 teilweise gebaut und 25 fehlen. Vom Kern sind 8 offen. Vorschlag: 11 umsetzen, 19 bleiben Future Work.
+
+| Fähigkeit                                                                  | Bedarf  | Stand     | Vorschlag   |
+| -------------------------------------------------------------------------- | ------- | --------- | ----------- |
+| **Lauf**                                                                   |         |           |             |
+| JSON-Netz ausführen: Filter, Wächter, Ausdrücke, Schemas                   | Kern    | gebaut    | –           |
+| Schritt für Schritt, zurück, von Hand wählen                               | Kern    | gebaut    | –           |
+| Ende erkennen: abgeschlossen, tot, Grenze                                  | Kern    | gebaut    | –           |
+| Gleiche Eingabe gibt gleichen Lauf                                         | Kern    | gebaut    | –           |
+| Teil einer Marke mit Dauer ändern                                          | denkbar | fehlt     | Future Work |
+| Begonnene Arbeit unterbrechen (Vorrang, Störung)                           | denkbar | fehlt     | Future Work |
+| Fristen: Etwas geschieht, wenn ein Fall zu lange wartet                    | denkbar | fehlt     | Future Work |
+| **Zeit**                                                                   |         |           |             |
+| Feste Dauer je Schritt                                                     | Kern    | gebaut    | –           |
+| Dauer aus Daten des Falls oder der Ressource                               | Kern    | gebaut    | –           |
+| Gezogene Dauer (mindestens, meist, höchstens)                              | Kern    | fehlt     | umsetzen    |
+| Zeitfenster von außen (Sonne, Schicht, Öffnungszeit), Arbeit ruht          | Kern    | gebaut    | –           |
+| Mehrere Fenster je Periode, Wochenende, Kalender je Ressource              | Ausbau  | fehlt     | Future Work |
+| Zahlen in Ausdrücken bleiben Annahmen (Parameter)                          | Ausbau  | fehlt     | umsetzen    |
+| **Fälle und Last**                                                         |         |           |             |
+| Fälle am Anfang und Ankünfte als Rate je Periode                           | Kern    | gebaut    | –           |
+| Ankünfte in jedem Lauf neu ziehen                                          | Kern    | fehlt     | umsetzen    |
+| Ankünfte nach Tagesgang (morgens mehr als abends)                          | Ausbau  | fehlt     | Future Work |
+| Fall als Dokument mit Nummer und Feldern                                   | Kern    | gebaut    | –           |
+| Felder der Fälle nach Anteilen ziehen (heute reihum)                       | Kern    | teilweise | umsetzen    |
+| Wirkliche Fälle aus einem Ereignisprotokoll nachspielen                    | denkbar | fehlt     | Future Work |
+| **Verzweigung und Zufall**                                                 |         |           |             |
+| Verzweigung nach Daten (Wächter)                                           | Kern    | gebaut    | –           |
+| Verzweigung nach Anteilen („jeder zehnte Druck misslingt“)                 | Kern    | fehlt     | umsetzen    |
+| Eigene Zufallsfolge je Ziehung                                             | Kern    | fehlt     | umsetzen    |
+| Wer zuerst: der Reihe nach oder Vorrang nach Daten (heute zufällig)        | Ausbau  | teilweise | Future Work |
+| Weitere Verteilungen, auch aus Messwerten                                  | denkbar | fehlt     | Future Work |
+| **Ressourcen**                                                             |         |           |             |
+| Ressourcen mit Anzahl, beim Beginn genommen, am Ende zurückgegeben         | Kern    | gebaut    | –           |
+| Ressourcen mit Namen, Auslastung je Ressource                              | Kern    | gebaut    | –           |
+| Passende Ressource je Fall (Qualifikation, Geschwindigkeit)                | Ausbau  | teilweise | Future Work |
+| Ausfälle, Rüstzeiten, mehrere Fälle in einem Los                           | denkbar | fehlt     | Future Work |
+| **Verbrauch und Umwelt**                                                   |         |           |             |
+| Energie je Schritt, getrennt nach Quelle                                   | Ausbau  | gebaut    | –           |
+| Verbrauch mit frei wählbarem Namen und Einheit (Kosten, CO₂, Material)     | Ausbau  | fehlt     | umsetzen    |
+| Umwelt als Verlauf statt an und aus (Sonnenleistung, Strompreis je Stunde) | denkbar | fehlt     | Future Work |
+| **Kennzahlen**                                                             |         |           |             |
+| Ereignisstrom sichern und wieder laden                                     | Kern    | gebaut    | –           |
+| Je Lauf: Zeit, Fälle, mittlere Durchlaufzeit, Wartende je Stelle           | Kern    | gebaut    | –           |
+| Je Fall: Durchlaufzeit, Verteilung, Zielwerte                              | Ausbau  | fehlt     | umsetzen    |
+| Warten und Arbeit je Schritt getrennt, Engpass benennen                    | Ausbau  | teilweise | Future Work |
+| Verläufe über die Zeit (Kurven)                                            | Ausbau  | fehlt     | Future Work |
+| Ereignisstrom als Ereignisprotokoll ausgeben, für Process Mining           | denkbar | fehlt     | Future Work |
+| **Experiment**                                                             |         |           |             |
+| Mehrere Läufe je Szenario, Mittel und Spanne                               | Kern    | gebaut    | –           |
+| Varianten über Annahmen                                                    | Kern    | gebaut    | –           |
+| Varianten, die das Netz ändern (Soll-Prozess gegen Ist-Prozess)            | Kern    | fehlt     | umsetzen    |
+| Vergleich in Paaren mit Urteil (heute: Mittel gegen Spanne der Basis)      | Kern    | teilweise | umsetzen    |
+| Empfindlichkeit gegen geschätzte Annahmen                                  | Ausbau  | fehlt     | Future Work |
+| Dauerbetrieb mit Anlaufphase                                               | denkbar | fehlt     | Future Work |
+| Selbsttätige Suche nach der besten Variante                                | denkbar | fehlt     | Future Work |
+| **Gültigkeit**                                                             |         |           |             |
+| Netz vor dem Lauf prüfen                                                   | Kern    | gebaut    | –           |
+| Herkunft jeder Annahme: gesagt oder geschätzt, mit Fundstelle              | Kern    | gebaut    | –           |
+| Abgleich der Basis mit bekannten Zahlen des wirklichen Prozesses           | Kern    | fehlt     | umsetzen    |
+| Annahmen aus einem Ereignisprotokoll bestimmen (gemessen)                  | Ausbau  | fehlt     | Future Work |
+| Eigenschaften an den Läufen prüfen („erst prüfen, dann versenden“)         | denkbar | fehlt     | Future Work |
 
 **Die wichtigste Folge.** Heute unterscheiden sich die Läufe eines Szenarios nur durch die Auswahl: welcher Zweig, welcher Fall zuerst. Ankünfte, Dauern und Daten der Fälle sind in jedem Lauf gleich. Die Spanne auf der Ergebnisseite ist deshalb enger, als sie in der Wirklichkeit wäre, und ein Urteil „anders als die Basis“ fällt zu leicht. Feste Dauern unterschätzen außerdem das Warten.
 
 ## 12 Entscheidungen für Fabian
 
-| Nr. | Frage                                                                                                                         | Vorschlag                                                                                                |
-| --- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| S-1 | Trägt die Zuordnungsregel aus Abschnitt 2?                                                                                    | Ja. Sie erklärt H179 und entscheidet die folgenden Punkte.                                               |
-| S-2 | Zufall als Ziehung mit drei Orten und zwei Verteilungen (Abschnitt 5)?                                                        | Ja. Reichen Dreipunkt und Anteile, oder fehlt Ihnen eine Verteilung?                                     |
-| S-3 | Verzweigung immer als Wächter über Daten, Anteile als Ziehung?                                                                | Ja. Folge: Anteile gibt es nur im JSON-Netz. Im einfachen Netz bleiben die Zweige gleich wahrscheinlich. |
-| S-4 | Vergleich in Paaren, Urteil ab 9 von 10?                                                                                      | Ja. Das ersetzt die Regel aus H177.                                                                      |
-| S-5 | Abgleich der Basis mit Vergleichswerten aus dem Interview?                                                                    | Ja. Das ist eine neue Frage im Interview und eine Zeile im Ergebnis. Welche Toleranz: 10 %?              |
-| S-6 | Kennzahlen je Fall und Zielwerte?                                                                                             | Ja, nach S-2 bis S-5.                                                                                    |
-| S-7 | Das Dokument der Parameter?                                                                                                   | Ja, sobald Dauern aus Daten häufiger werden. Es behebt den Verlust aus H173.                             |
-| S-8 | Später: Kalender mit mehreren Fenstern und je Ressource, „wer zuerst“, Empfindlichkeit, Annahmen aus einem Ereignisprotokoll? | Später, in dieser Reihenfolge nach Bedarf.                                                               |
-| S-9 | Wohin gehört das Konzept in der Dissertation, und soll es dort werkzeugfrei stehen?                                           | Offen. Die Abschnitte 2 bis 9 sind dafür schon ohne Werkzeug geschrieben.                                |
+| Nr.  | Frage                                                                                                                         | Vorschlag                                                                                                |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| S-1  | Trägt die Zuordnungsregel aus Abschnitt 2?                                                                                    | Ja. Sie erklärt H179 und entscheidet die folgenden Punkte.                                               |
+| S-2  | Zufall als Ziehung mit drei Orten und zwei Verteilungen (Abschnitt 5)?                                                        | Ja. Reichen Dreipunkt und Anteile, oder fehlt Ihnen eine Verteilung?                                     |
+| S-3  | Verzweigung immer als Wächter über Daten, Anteile als Ziehung?                                                                | Ja. Folge: Anteile gibt es nur im JSON-Netz. Im einfachen Netz bleiben die Zweige gleich wahrscheinlich. |
+| S-4  | Vergleich in Paaren, Urteil ab 9 von 10?                                                                                      | Ja. Das ersetzt die Regel aus H177.                                                                      |
+| S-5  | Abgleich der Basis mit Vergleichswerten aus dem Interview?                                                                    | Ja. Das ist eine neue Frage im Interview und eine Zeile im Ergebnis. Welche Toleranz: 10 %?              |
+| S-6  | Kennzahlen je Fall und Zielwerte?                                                                                             | Ja, nach S-2 bis S-5.                                                                                    |
+| S-7  | Das Dokument der Parameter?                                                                                                   | Ja, sobald Dauern aus Daten häufiger werden. Es behebt den Verlust aus H173.                             |
+| S-8  | Später: Kalender mit mehreren Fenstern und je Ressource, „wer zuerst“, Empfindlichkeit, Annahmen aus einem Ereignisprotokoll? | Später, in dieser Reihenfolge nach Bedarf.                                                               |
+| S-10 | Welche Fähigkeiten aus Abschnitt 11 werden umgesetzt, welche bleiben Future Work?                                             | Die Spalte „Vorschlag“ dort.                                                                             |
+| S-9  | Wohin gehört das Konzept in der Dissertation, und soll es dort werkzeugfrei stehen?                                           | Offen. Die Abschnitte 2 bis 9 sind dafür schon ohne Werkzeug geschrieben.                                |
 
-**Reihenfolge beim Bauen, nach der Freigabe.** Erstens Ziehungen mit eigenen Zufallsfolgen, dazu Ankünfte je Lauf (S-2, S-3). Zweitens Paare und Abgleich der Basis (S-4, S-5). Drittens Kennzahlen je Fall (S-6). Viertens Parameter (S-7).
+**Reihenfolge beim Bauen, nach der Freigabe.** Erstens Ziehungen mit eigenen Zufallsfolgen, dazu Ankünfte je Lauf (S-2, S-3). Zweitens Paare und Abgleich der Basis (S-4, S-5). Drittens der Soll-Prozess als Variante, die das Netz ändert. Viertens Kennzahlen je Fall (S-6). Fünftens Parameter (S-7). Sechstens Verbrauch mit freiem Namen.
 
 ## 13 Belege, noch zu prüfen
 

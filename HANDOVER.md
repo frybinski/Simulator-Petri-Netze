@@ -3026,6 +3026,15 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      Regel aus H177 ersetzen (S-4). (c) Neuer Abschnitt **Gültigkeit:** Herkunft, Abgleich der Basis mit Vergleichswerten aus dem
      Interview, Empfindlichkeit, gemessene Annahmen. Dazu ein Beispiel an der Druckfertigung und eine Reihenfolge fürs Bauen. Die Fragen
      sind jetzt S-1 bis S-9.
+  7. **Übersicht mit Grafiken und Fassung 3 (Fabian, 11.12.2026).** Das Konzept gibt es als Seite mit sechs Grafiken, veröffentlicht als
+     Artefakt (https://claude.ai/artifact/U2gQbV1bZCeY1DnfsGeoU6), nicht im Repository; der Text hier bleibt die Quelle, die Seite wird
+     nachgezogen. Aus Fabians Anmerkungen an der Seite: (a) Abschnitt 11 ist jetzt eine **Liste der Fähigkeiten** statt der Tabelle zum
+     Stand: 49 Zeilen in neun Gruppen, je mit Bedarf (Kern, Ausbau, denkbar), Stand (19 gebaut, 5 teilweise, 25 fehlen) und Vorschlag
+     (11 umsetzen, 19 Future Work); S-10 fragt danach. Neu gegenüber der alten Tabelle sind unter anderem Varianten, die das Netz ändern
+     (Soll-Prozess, Kern, fehlt: `Change` im Szenario kennt nur Annahmen), Verbrauch mit freiem Namen (`ZIEL.md` Z-3), Fristen,
+     Unterbrechen, Tagesgang der Ankünfte und das Ausgeben des Stroms als Ereignisprotokoll. (b) Fabian hält auf längere Sicht ein
+     Ereignisprotokoll als Quelle für den Ist-Prozess für richtig, das Interview dann für Soll-Prozess und Szenarien. Das steht in der
+     Liste als Future Work und ist nicht als Zielbild eingetragen, solange er es nicht bestätigt.
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 
