@@ -19,6 +19,11 @@ export const StreamEvent = Type.Union([
       binding: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
       /** The time at which what the firing produces is available, if that is later. Its `end` is then in a later bundle. */
       until: Type.Optional(Type.Integer({ minimum: 0 })),
+      /**
+       * The place of the provider behind which the work of this firing rests while the provider is off
+       * (scenario: `rests`). The time until `until` then holds more than the work.
+       */
+      rests: Type.Optional(Type.String()),
       case: Case,
     },
     closed,
@@ -101,6 +106,7 @@ export function serializeStream({ header: h, bundles, end }: EventStream): strin
               consumed: tokens(e.consumed),
               binding: e.binding,
               until: e.until,
+              rests: e.rests,
               case: e.case,
             }
           : { type: e.type, transition: e.transition, produced: tokens(e.produced), case: e.case };

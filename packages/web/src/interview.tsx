@@ -344,7 +344,7 @@ export function InterviewPage({
               </p>
             </fieldset>
           );
-        const [name, from, until, period, steps] = INFLUENCE_PARTS.map((part) => keyOf(q.id, part));
+        const [name, from, until, period, steps, rests] = INFLUENCE_PARTS.map((part) => keyOf(q.id, part));
         const chosen = Array.isArray(get(steps).value) ? (get(steps).value as string[]) : [];
         return (
           <fieldset className="iv-q" key={key}>
@@ -380,6 +380,14 @@ export function InterviewPage({
                 </label>
               ))}
             </div>
+            <label className="iv-check">
+              <input
+                type="checkbox"
+                checked={get(rests).value === true}
+                onChange={(event) => patch(rests, { value: event.target.checked })}
+              />
+              {t.interviewInfluenceRests}
+            </label>
             {note(name)}
           </fieldset>
         );

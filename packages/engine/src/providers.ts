@@ -11,6 +11,27 @@ export interface Provider {
   period: number;
 }
 
+/**
+ * When work of `work` units of time that begins at `time` is done, if it rests while the provider is off
+ * (working hours: what was begun at 16:00 and needs four hours is done at 11:00 of the next day). Infinity if
+ * the provider never comes on again.
+ */
+export function doneAfter(provider: Provider, time: number, work: number): number {
+  let [at, left] = [time, work];
+  while (left > 0) {
+    const edge = provider.next(at);
+    if (provider.on(at)) {
+      const span = Math.min(left, edge - at);
+      left -= span;
+      at += span;
+    } else {
+      if (edge === Number.POSITIVE_INFINITY) return edge;
+      at = edge;
+    }
+  }
+  return at;
+}
+
 export interface ProviderBlock extends Block {
   /** `options` match `optionsSchema`. */
   create(options: never): Provider;

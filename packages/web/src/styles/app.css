@@ -1764,6 +1764,11 @@ code {
   min-height: var(--control);
 }
 
+/* A check that stands for itself under a row of checks (whether work rests): set apart from that row. */
+fieldset.iv-q > .iv-check {
+  margin-top: var(--space-2);
+}
+
 .iv-check input[type="checkbox"] {
   width: 1.1rem;
   height: 1.1rem;

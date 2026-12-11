@@ -79,7 +79,7 @@ export interface Question {
 export const RATE_PARTS = ['arrivals', 'period', 'periods', 'random'] as const;
 
 /** The parts of an influence from outside (1.5a): each is an answer of its own, `"1.5a:<part>"`. */
-export const INFLUENCE_PARTS = ['name', 'from', 'until', 'period', 'steps'] as const;
+export const INFLUENCE_PARTS = ['name', 'from', 'until', 'period', 'steps', 'rests'] as const;
 
 export const QUESTIONS: readonly Question[] = [
   { id: '1.1', part: 1, kind: 'text' },
@@ -275,6 +275,8 @@ export function enrichmentFromInterview(
       from: f,
       until: u,
       takenAt: steps,
+      // Working hours: what was begun rests while the influence does not hold. Not said: it goes on.
+      ...(said1('rests') === true ? { rests: true } : {}),
       source: source(keyOf('1.5a', 'name'), '1.5'),
     };
   })();

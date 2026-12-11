@@ -393,7 +393,7 @@ function Proposal({
         tm.clock(p.until, p.period),
         tm.duration(p.period),
         p.takenAt.map(names).join(', '),
-      ),
+      ) + (p.rests ? `; ${t.influenceRests}` : ''),
       p,
     ]),
     ...metrics.flatMap((m) =>

@@ -77,6 +77,8 @@ export const Enrichment = Type.Object(
             from: Type.Integer({ minimum: 0 }),
             until: Type.Integer({ minimum: 1 }),
             takenAt: Type.Array(Name, { minItems: 1 }),
+            /** The work of those transitions rests while the provider is off (scenario: `rests`). */
+            rests: Type.Optional(Type.Boolean()),
             ...origin,
           },
           closed,
@@ -284,12 +286,13 @@ export function enrichScenario(net: Net, scenario: Scenario, content: Enrichment
     ...(arrivals ? { arrivals: arrivals.map(({ atTime, count }) => ({ atTime, place, count })) } : {}),
     ...(providers.length
       ? {
-          providers: providers.map(({ id, period, from, until }) => ({
+          providers: providers.map(({ id, period, from, until, rests }) => ({
             name: 'daylight',
             place: id,
             period,
             from,
             until,
+            ...(rests ? { rests: true } : {}),
           })),
         }
       : {}),

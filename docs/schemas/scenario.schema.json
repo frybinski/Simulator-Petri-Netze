@@ -151,6 +151,9 @@
           "place": {
             "type": "string",
             "minLength": 1
+          },
+          "rests": {
+            "type": "boolean"
           }
         },
         "additionalProperties": true

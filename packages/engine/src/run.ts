@@ -12,7 +12,7 @@ import {
 import { analyzeRoles, assertValid, isJsonNet, type Net, netHash } from '@petri/model';
 import { type Scenario, scenarioHash } from '@petri/scenario';
 import { policies } from './policies.ts';
-import { providers } from './providers.ts';
+import { doneAfter, providers } from './providers.ts';
 import { createRng } from './rng.ts';
 import type { Bundle, End, EndReason, EventStream, Header, StreamEvent } from './stream.ts';
 
@@ -144,7 +144,7 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
   // provider is on, and nothing while it is off. Firings only read it (see `fire`).
   const entries = scenario.providers ?? [];
   if (entries.length > 0 && !timed) throw new Error("scenario: 'providers' needs a run that counts time");
-  const provided = entries.map(({ name, place, ...options }) => {
+  const provided = entries.map(({ name, place, rests, ...options }) => {
     const block = providers.get(name);
     assertValid(block.optionsSchema, options, `provider '${name}'`);
     if (!places.includes(place)) throw new Error(`scenario: unknown place '${place}' in 'providers'`);
@@ -154,8 +154,13 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
     const provider = block.create(options as never);
     // The header shows the state at time 0.
     if (!provider.on(0)) kernel.setMarking(place, noTokens(full));
-    return { place, provider, full };
+    return { place, provider, full, rests: rests === true };
   });
+  /** The provider behind which the work of a transition rests while it is off: the transition reads its place. */
+  const restsBehind = (transition: string) =>
+    provided.find(
+      (p) => p.rests && net.arcs.some((arc) => arc.source === p.place && arc.target === transition),
+    );
   const isProvided = (place: string) => provided.some((p) => p.place === place);
   const holds = (place: string) => tokenCount(kernel.marking()[place]) > 0;
   /** The first provider whose place is not as it is at the current time. */
@@ -290,10 +295,14 @@ export function createRun(net: Net, scenario: Scenario, options: RunOptions = {}
       // The kernel fires at once. What the firing produces is taken out again until it is available.
       for (const [place, tokens] of Object.entries(produced))
         kernel.setMarking(place, removeTokens(kernel.marking()[place], tokens));
-      const until = now + delay;
+      // Behind a provider that makes work rest, the delay is work: it is done only while the provider is on.
+      const gate = restsBehind(transition);
+      const until = gate ? doneAfter(gate.provider, now, delay) : now + delay;
+      if (!Number.isFinite(until))
+        throw new Error(`the work of '${transition}' never ends: the provider of '${gate?.place}' stays off`);
       // A stable sort: tokens that are available at the same time come in the order of their firings.
       pending = [...pending, { until, transition, produced }].sort((a, b) => a.until - b.until);
-      return emit([{ ...start, until }]);
+      return emit([{ ...start, until, ...(gate ? { rests: gate.place } : {}) }]);
     }
     const events: StreamEvent[] = [start, { type: 'end', transition, produced }];
     options.afterFiring?.(kernel, events);

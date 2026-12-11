@@ -634,7 +634,11 @@ const shots: [name: string, width: number, height: number, act: (page: Page) => 
         await column.evaluate((el) => {
           for (const e of [el, ...el.querySelectorAll('*')]) e.scrollTop = e.scrollHeight;
         });
-      } else await page.getByRole('group', { name: 'Was, und wann?' }).getByLabel('Name').focus();
+      } else
+        await page
+          .getByRole('group', { name: 'Was, und wann?' })
+          .getByLabel(/Begonnene Arbeit ruht/)
+          .focus();
       await page.waitForTimeout(300);
     },
   ]),

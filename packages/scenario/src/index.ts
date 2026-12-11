@@ -71,11 +71,19 @@ export const Scenario = Type.Object(
      * also on a net without delays.
      */
     delays: Type.Optional(Type.Record(Type.String(), Type.Integer({ minimum: 0 }))),
-    /** Environment places filled by a registered provider ("Geber"), with the provider's own options next to it. */
+    /**
+     * Environment places filled by a registered provider ("Geber"), with the provider's own options next to it.
+     * A transition that reads the place can only begin while the provider is on. With `rests` its work also
+     * rests while the provider is off (working hours); without, what was begun goes on (a print after sunset).
+     */
     providers: Type.Optional(
       Type.Array(
         Type.Object(
-          { name: Type.String({ minLength: 1 }), place: Type.String({ minLength: 1 }) },
+          {
+            name: Type.String({ minLength: 1 }),
+            place: Type.String({ minLength: 1 }),
+            rests: Type.Optional(Type.Boolean()),
+          },
           { additionalProperties: true },
         ),
       ),

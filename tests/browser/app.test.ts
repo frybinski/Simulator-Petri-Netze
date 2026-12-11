@@ -844,7 +844,8 @@ describe('the application in the browser', () => {
     for (let i = 0; i < 27; i++) await button(page, 'Schritt vor').click();
     await expect.poll(() => page.locator('.plan.night').count()).toBe(1);
     await page.close();
-  });
+    // Thirty-five steps by hand: close to the default limit of five seconds, and over it on a busy machine.
+  }, 30_000);
 
   it('shows times with the unit of the scenario, as day and clock, and the bare numbers without one (H164)', async () => {
     const page = await open({}, /^J3 /);
@@ -2156,6 +2157,49 @@ describe('the application in the browser', () => {
     await expect.poll(() => page.locator('.netname b').textContent()).toBe('druckfertigung');
     expect(await prevented('dragover')).toBe(true);
     expect(await prevented('drop')).toBe(true);
+    await page.close();
+  }, 60_000);
+
+  it('asks whether work rests outside an influence, and says so in the preview and the scenario (H179)', async () => {
+    const page = await startPage();
+    await page
+      .locator('.start input[type=file]')
+      .setInputFiles(file('reklamation.pnml', readExample('reklamation.pnml')));
+    await expect.poll(() => page.locator('.netname b').textContent()).toBe('reklamation');
+    await guide(page)
+      .getByRole('button', { name: /^2 Interview/ })
+      .click();
+    await page.locator('.interview').waitFor();
+    await page
+      .getByRole('group', { name: /^Wirkt etwas von außen/ })
+      .getByText('Ja', { exact: true })
+      .click();
+    const what = page.locator('fieldset.iv-q', { hasText: 'Was, und wann?' });
+    await what.getByLabel('Name').fill('Arbeitszeit');
+    await what.getByLabel(/^von/).fill('8');
+    await what.getByLabel(/^bis/).fill('17');
+    await what.getByLabel(/^Periode/).fill('24');
+    await what.getByLabel('Ware prüfen').check();
+    const rests = what.getByLabel(/^Begonnene Arbeit ruht außerhalb dieser Zeit/);
+    expect(await rests.isChecked()).toBe(false);
+    await rests.check();
+    // An influence needs a run that counts time: one step gets a duration.
+    await page.locator('.iv-steps').getByText('Ist-Prozess').click();
+    await page
+      .locator('main fieldset')
+      .filter({ has: page.locator('legend', { hasText: 'Schritt' }) })
+      .filter({ hasText: 'Ware prüfen' })
+      .first()
+      .getByLabel(/^Dauer in/)
+      .fill('4');
+    await button(page, 'JSON-Netz bilden').click();
+    const proposal = page.getByRole('complementary', { name: 'Vorschlag' });
+    await proposal.getByText('Arbeitszeit').first().waitFor();
+    expect(await proposal.textContent()).toContain('begonnene Arbeit ruht außerhalb');
+    await proposal.getByRole('button', { name: 'Bestätigen' }).click();
+    await expect.poll(() => guide(page).textContent()).toContain('Das Netz ist bereit.');
+    // That the answer reaches the scenario and the run is checked in `tests/influence.test.ts`.
+    expect(await page.getByRole('alert').count()).toBe(0);
     await page.close();
   }, 60_000);
 

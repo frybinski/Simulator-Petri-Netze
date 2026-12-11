@@ -1,6 +1,6 @@
 # HANDOVER
 
-Stand: 10.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); eigene Seite „Ergebnis“ für den Vergleich der Szenarien und ein klares Ende des Interviews (H177); Auslastung in der Zeit, in der gearbeitet werden kann (H178); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
+Stand: 11.12.2026 · Aufträge: `Auftrag_Simulator_Ausbaustufe_A_2026-11-27.md`, `AUFTRAG_B.md`, `AUFTRAG_C.md`; Ziel im Entwurf mit MVP: `ZIEL.md` (H169) · Fertig: AP0 bis AP6, BP0 bis BP6, CP0, CP1, CP2, CP3, CP4; MVP Schritt 1: Szenarien mit Namen (H170); MVP Schritt 2: JSON-Netz aus einfachem Netz und Interview, ohne Sprachmodell (H171); MVP Schritt 3: Daten je Fall und Regeln aus dem Interview durch ein Sprachmodell, als Vorschlag mit Fundstellen (H173), mit Zusammenführen über die Nummer des Falls und Namen der Ressourcen (H174); Probelauf des ganzen Wegs ab PNML (H175); Startseite mit Hochladen und Leiste durch die vier Schritte (H176); eigene Seite „Ergebnis“ für den Vergleich der Szenarien und ein klares Ende des Interviews (H177); Auslastung in der Zeit, in der gearbeitet werden kann (H178); begonnene Arbeit ruht außerhalb eines Einflusses (H179); MVP Schritt 4: viele Läufe je Szenario mit Mittelwert und Spanne (H172) ·
 Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und H154, CP1 in H153, CP2 in H155, CP3 und CP4 in H162, Ergebnis erst am Ende in H163, als Band über den Sichten mit Vergleich der Läufe in H168, der Vergleich der Szenarien seit H177 auf eigener Seite; L-C6 entschieden in H154). Abnahme von Stufe B, der Leiste zur Auswahl (H133 bis H135), des Vorschlags zu den Annahmen (H136, mit der Berichtigung H137), der Anreicherung aus dem Interview (H138 und H139, Beispiel „Vorschlag aus dem Interview zu B1“), der Ankünfte als Annahme (H140), des Ergebnisses des Laufs mit Vergleich (H141), des Basis- und Expertenmodus (H142) der Ankünfte als Rate, auch im JSON-Netz (H143, ersetzt die Felder aus H140) der Seite mit nur einem Beispiel (H144) und der Sonne in der Druckerei mit Daten (H145) und der Energie dazu (H146) sowie des Vorschlags zum Interview (H147, `docs/INTERVIEW.md`) und der Seite dazu (H148) mit B1 als Beispiel dort (H149) durch Fabian, auf der Seite anzusehen. Berichte zu Stufe B: H127 (BP0), H131 (BP4), H132 (BP5 und BP6). Zu bestätigen: die eigene Ausgabe von Jsonnet aus H127 und die Lesart L-7 aus H128. Offen bleibt die Abnahme der Fachsicht im neuen Stil (H108 bis H114, Abschnitt 9) und der Regeln für Zeit und Dauer (H115 bis H123). Berichte: Abschnitte 5, 7 und 8.
 
 ## 1 Stand je Arbeitspaket
@@ -18,9 +18,9 @@ Nächster Schritt: Stufe C weiterbauen mit CP5 (H151, Berichte: CP0 in H152 und 
 ## 2 Wie geprüft wurde
 
 - `npm run check` läuft Stil (Biome), Typen (zweimal `tsc`, einmal nur die Kernpakete ohne DOM und Node)
-  und Tests (Vitest) in einem Lauf. Stand: 887 Tests, alle grün.
+  und Tests (Vitest) in einem Lauf. Stand: 892 Tests, alle grün.
 - `npm run test:browser` baut Kern, Formate und Ablaufsteuerung zu einem Skript, lädt es in eine Seite und
-  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 60 bestanden, 2 übersprungen, grün in
+  vergleicht die dort berechneten Ereignisströme per Prüfsumme mit `tests/golden/streams`. Stand: 61 bestanden, 2 übersprungen, grün in
   Chromium. Firefox und WebKit waren in der Arbeitsumgebung nicht installiert, der Test überspringt sie
   dann (H18).
 - Gegenprobe: Eine von Hand geänderte erwartete Datei lässt den Browser-Test fehlschlagen.
@@ -2959,6 +2959,45 @@ Bildschirmfoto der Sortierhalle und die dortige Definition.
      und `docs/schemas` unverändert. Kein bestehender Test erwartete einen Wert, der sich geändert hat. Bilder 63 und 68 neu.
      **Nicht gebaut:** Arbeit, die außerhalb des Fensters ruht (das wäre eine Änderung am Lauf, nicht an der Kennzahl); der Hinweis im
      Band; Wochenenden.
+
+- **H179 Begonnene Arbeit ruht, solange ein Einfluss nicht gilt (Auftrag Fabian, 11.12.2026: „die Lösung, die am wenigsten
+  hingebastelt ist“).** Ein Einfluss von außen (Arbeitszeit, Sonne) sperrte bisher nur den Beginn eines Schritts: Was um 16 Uhr begann und
+  vier Stunden braucht, lief bis 20 Uhr (H178, Punkt 2). Jetzt kann ein Einfluss sagen, dass begonnene Arbeit ruht.
+  1. **Entscheidung für den Weg.** Drei Wege standen zur Wahl. (a) Im Netz in Scheiben schneiden (ein Schritt von vier Stunden wird vier
+     Schritte): viele zusätzliche Schaltungen, nur auf die Scheibe genau. (b) Im JSON-Netz als Ausdruck für die Dauer über Daten der Stelle
+     „Arbeitszeit“: braucht die Zeit des Laufs im Ausdruck, einen erzeugten Ausdruck an jedem betroffenen Schritt, gilt nur im
+     JSON-Netz, **und die Dauer jedes betroffenen Schritts wäre keine Zahl mehr, also in Szenarien nicht mehr zu ändern** (H173, `lost`).
+     (c) Im Lauf, als Eigenschaft des Einflusses im Szenario. Gebaut ist (c): eine Angabe, eine Funktion, dieselbe Stelle im Lauf, an der
+     der Einfluss schon wirkt; gilt für einfache Netze und JSON-Netze; die Fenster stehen weiter nur an einer Stelle (beim Geber), und
+     jede Annahme, die sie ändert, wirkt von selbst. Fabian hatte (b) angeregt; der Nachteil mit den Dauern zeigte sich erst beim
+     Durchdenken.
+  2. **Regel.** `scenario.providers[]` hat die Angabe `rests` (wahr oder fehlt). Liest eine Transition die Stelle eines Gebers mit
+     `rests`, ist ihre Verzögerung Arbeit: Sie schreitet nur voran, solange der Geber an ist (`doneAfter` in
+     `packages/engine/src/providers.ts`, aus `on` und `next` des Gebers, für jeden Geber gleich). Beginn 16 Uhr, vier Stunden, Fenster 8
+     bis 17: eine Stunde, Pause, drei Stunden, fertig um 11 Uhr des nächsten Tags. Ohne `rests` bleibt alles wie bisher (der Druck läuft
+     nach Sonnenuntergang weiter und zieht Netzstrom). Das Ereignis `start` trägt dann `rests` mit der Stelle des Gebers; `until` ist
+     das wirkliche Ende.
+  3. **Kennzahlen.** Energie: Eine ruhende Schaltung zählt nur die Zeit, in der sie arbeitet (`runFigures`: ihre Spanne ohne die Zeiten,
+     in denen die Stelle leer ist), auch für den Anteil Netzstrom. Auslastung: unverändert nach H178; weil alle Arbeit im Fenster
+     liegt, ist sie jetzt genau Arbeit durch verfügbare Zeit. Die Ressource bleibt über die Pause belegt.
+  4. **Interview und Vorschlag.** Frage 1.5a hat ein Kästchen „Begonnene Arbeit ruht außerhalb dieser Zeit und geht danach weiter“
+     (Schlüssel `1.5a:rests`, aus: wie bisher). Die Anreicherung trägt `rests` am Geber, `enrichScenario` schreibt es ins Szenario, die
+     Vorschau sagt „begonnene Arbeit ruht außerhalb“. Die Umschreibung ins JSON-Netz nimmt es mit.
+  5. **Formate, bewusst geändert:** `docs/schemas/scenario.schema.json` (`rests` am Geber), `event-stream-record.schema.json`
+     (`rests` am `start`), `commands.json` und `enrichment.schema.json` (`rests` am Geber der Anreicherung); `docs/FORMATS.md` nachgezogen. `tests/golden` unverändert:
+     Kein Beispiel setzt `rests`.
+  6. **Geprüft** (`tests/influence.test.ts`, 5 neu). `doneAfter` an sechs von Hand gerechneten Fällen. Ein kleines Netz von Hand gezählt:
+     eine Kraft, fünf Stunden je Fall, Fenster 0 bis 6 von 20, zweiter Fall um 22: Beginn 22, Ende 41 (vier Stunden, Pause, eine Stunde);
+     Energie 1000 Wh ohne Netzstrom; Auslastung 10 von 13 Stunden; ohne `rests` Ende 27 und 100 Wh Netzstrom. Druckfertigung, wenn der
+     Druck ohne Sonne ruhte: ein um 14 Uhr begonnener Druck endet um 32. Reklamationen mit Arbeitszeit 8 bis 17: jedes Ende liegt
+     zwischen 8 und 17 Uhr, alle Fälle werden fertig, ohne `rests` endet etwas nachts. Dazu je ein Test in `tests/web.test.ts` und im
+     Browser (Kästchen, Vorschau, Bestätigen). Stand: `npm run check` 892 Tests, `npm run test:browser` 61 bestanden, 2 übersprungen.
+     Die Interviewseite mit dem Kästchen angesehen.
+     **Nebenbei:** Der Browser-Test „Tag und Nacht in der Halle“ brauchte mit und ohne diese Änderung knapp fünf Sekunden und hatte als
+     einer der wenigen keine eigene Zeitgrenze; er hat jetzt 30 Sekunden (gemessen: 4,6 bis 5,0 s, vor der Änderung ebenso).
+     **Nicht gebaut:** die Angabe als Annahme in der Spalte „Annahmen“ oder in Szenarien; Wochenenden und mehrere Fenster je Tag (das
+     wäre ein zweiter Geber-Baustein); der Fortschrittsbalken einer ruhenden Schaltung läuft in der Halle gleichmäßig weiter, auch nachts.
+     Ein Einfluss ohne eine Dauer im Netz wird wie bisher abgelehnt („braucht einen Lauf, der Zeit zählt“).
 
 **Festlegungen zur LLM-Stufe (Fabian, 01.12.2026), noch nicht gebaut**
 

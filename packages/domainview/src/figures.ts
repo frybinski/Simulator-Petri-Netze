@@ -122,6 +122,26 @@ export interface RunFigures {
   energy?: { total: number; grid?: number };
 }
 
+type Span = [from: number, until: number];
+const length = (spans: Span[]) => spans.reduce((n, [a, b]) => n + (b - a), 0);
+/** The parts of the spans that lie within `[a, b)`. */
+const within = (spans: Span[], [a, b]: Span): Span[] =>
+  spans.flatMap(([x, y]): Span[] =>
+    Math.min(y, b) > Math.max(x, a) ? [[Math.max(x, a), Math.min(y, b)]] : [],
+  );
+/** What is left of `[a, b)` outside the holes, which are in order and apart. */
+function without([a, b]: Span, holes: Span[]): Span[] {
+  const left: Span[] = [];
+  let at = a;
+  for (const [x, y] of holes) {
+    if (y <= at || x >= b) continue;
+    if (x > at) left.push([at, x]);
+    at = Math.max(at, y);
+  }
+  if (at < b) left.push([at, b]);
+  return left;
+}
+
 /** The metric `energy` of a scenario: the watts of a transition while it fires, and the place of the cheap supply. */
 export interface EnergyMetric {
   power: Record<string, number>;
@@ -173,11 +193,15 @@ export function runFigures(
   const most = { ...initial };
   // The sum of the times at which cases entered and left: their difference is the time all cases spent.
   let [time, arrived, enteredAt, leftAt] = [0, 0, 0, 0];
-  // The firings that use power, and the spans of time in which the supply place holds no tokens.
-  const prints: { power: number; from: number; until: number }[] = [];
-  const empty: [from: number, until: number][] = [];
+  // The firings that use power, and the spans of time in which the supply place holds no tokens. A firing
+  // whose work rests behind a place uses power only while that place holds tokens: its spans are kept too.
+  const prints: { power: number; from: number; until: number; rests?: string }[] = [];
+  const empty: Span[] = [];
+  const shut: Record<string, Span[]> = {};
+  const shutSince: Record<string, number | undefined> = {};
   const supply = metric?.supply;
   let emptySince = supply !== undefined && tokenCount(marking[supply]) === 0 ? 0 : undefined;
+  for (const place of environment) if (tokenCount(marking[place]) === 0) shutSince[place] = 0;
   for (const bundle of stream.bundles) {
     for (const place of places) held[place] += tokenCount(marking[place]) * (bundle.time - time);
     for (const [place, gate] of gates)
@@ -188,7 +212,12 @@ export function runFigures(
     time = bundle.time;
     for (const event of bundle.events) {
       if (event.type === 'start' && event.until !== undefined && metric && event.transition in metric.power)
-        prints.push({ power: metric.power[event.transition], from: bundle.time, until: event.until });
+        prints.push({
+          power: metric.power[event.transition],
+          from: bundle.time,
+          until: event.until,
+          rests: event.rests,
+        });
       if (event.type === 'start' || event.type === 'departure') continue;
       const produced = event.produced as Record<string, unknown>;
       if (event.type === 'arrival' && start !== undefined) {
@@ -199,6 +228,14 @@ export function runFigures(
     }
     applyBundle(marking, bundle);
     for (const place of places) most[place] = Math.max(most[place], tokenCount(marking[place]));
+    for (const place of environment) {
+      const none = tokenCount(marking[place]) === 0;
+      if (none && shutSince[place] === undefined) shutSince[place] = bundle.time;
+      if (!none && shutSince[place] !== undefined) {
+        shut[place] = [...(shut[place] ?? []), [shutSince[place] as number, bundle.time]];
+        shutSince[place] = undefined;
+      }
+    }
     if (supply !== undefined) {
       const none = tokenCount(marking[supply]) === 0;
       if (none && emptySince === undefined) emptySince = bundle.time;
@@ -209,18 +246,17 @@ export function runFigures(
     }
   }
   if (emptySince !== undefined) empty.push([emptySince, Infinity]);
+  for (const [place, since] of Object.entries(shutSince))
+    if (since !== undefined) shut[place] = [...(shut[place] ?? []), [since, Infinity]];
   const sum = (part: (p: (typeof prints)[number]) => number) => prints.reduce((n, p) => n + part(p), 0);
+  /** The spans in which a firing works: all of it, or what is left of it outside the spans its place is shut. */
+  const working = (p: (typeof prints)[number]): Span[] =>
+    p.rests === undefined ? [[p.from, p.until]] : without([p.from, p.until], shut[p.rests] ?? []);
   const energy = metric && {
-    total: sum((p) => p.power * (p.until - p.from)),
+    total: sum((p) => p.power * length(working(p))),
     ...(supply === undefined
       ? {}
-      : {
-          grid: sum(
-            (p) =>
-              p.power *
-              empty.reduce((n, [a, b]) => n + Math.max(0, Math.min(p.until, b) - Math.max(p.from, a)), 0),
-          ),
-        }),
+      : { grid: sum((p) => p.power * working(p).reduce((n, span) => n + length(within(empty, span)), 0)) }),
   };
   const mean = (place: string) => (time > 0 ? held[place] / time : initial[place]);
   const resource = (place: string) => kinds[place] === 'capacity' || kinds[place] === 'carrier';

@@ -223,6 +223,9 @@
             },
             "minItems": 1
           },
+          "rests": {
+            "type": "boolean"
+          },
           "source": {
             "type": "string",
             "minLength": 1

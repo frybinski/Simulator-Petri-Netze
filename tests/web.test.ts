@@ -1485,6 +1485,8 @@ describe('the end of the interview (H177)', () => {
       open(['druckfertigung.wfn', 'druckfertigung.scenario.json', 'druckfertigung.interview.json']),
     );
     expect(filled).toContain('value="Die Dachanlage liefert Strom, solange die Sonne scheint."');
+    // Whether work that was begun rests outside the hours of an influence is asked with it, and is off (H179).
+    expect(filled).toContain('Begonnene Arbeit ruht außerhalb dieser Zeit und geht danach weiter');
     expect(filled.match(/placeholder="Wortlaut"/g)).toHaveLength(1);
     expect(filled).toContain('>+ Wortlaut dazu</button>');
   });

@@ -152,6 +152,9 @@
                     "type": "integer",
                     "minimum": 0
                   },
+                  "rests": {
+                    "type": "string"
+                  },
                   "case": {
                     "type": "string"
                   }

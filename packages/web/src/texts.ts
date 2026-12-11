@@ -406,6 +406,8 @@ const de = {
   influence: 'Einfluss',
   influenceWhen: (from: string, until: string, period: string, steps: string) =>
     `von ${from} bis ${until}, Periode ${period}, Schritte: ${steps}`,
+  influenceRests: 'begonnene Arbeit ruht außerhalb',
+  interviewInfluenceRests: 'Begonnene Arbeit ruht außerhalb dieser Zeit und geht danach weiter',
   interviewSave: 'Speichern',
   interviewSaveHint: 'Die Antworten als Datei speichern',
   interviewPropose: 'Vorschlag erzeugen',
@@ -956,6 +958,8 @@ const en: Texts = {
   influence: 'Influence',
   influenceWhen: (from, until, period, steps) =>
     `from ${from} until ${until}, period ${period}, steps: ${steps}`,
+  influenceRests: 'work that was begun rests outside',
+  interviewInfluenceRests: 'Work that was begun rests outside this time and goes on after it',
   interviewSave: 'Save',
   interviewSaveHint: 'Save the answers as a file',
   interviewPropose: 'Make a proposal',
